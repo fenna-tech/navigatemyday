@@ -373,7 +373,7 @@ void main() {
         expect(server.requests[1].body!.containsKey('cursor'), isFalse);
         expect(c.groupsState.cursor, 'fresh');
         expect(c.groupsState.groups.map((g) => g.id), ['g1']);
-        expect(c.groupsState.removedGroupNotices, ['Two']);
+        expect(c.groupsState.removedGroupNotices.values, ['Two']);
       },
     );
 
@@ -493,7 +493,7 @@ void main() {
       expect(s.groups.map((g) => g.name), ['Renamed']);
       expect(s.places['g1']!.map((p) => p.name), ['P2b']);
       expect(s.events['g1']!.map((e) => e.id), ['e2']);
-      expect(s.removedGroupNotices, ['Two']);
+      expect(s.removedGroupNotices.values, ['Two']);
     });
 
     test('G-R48: a page without a cursor keeps the previous one', () async {
@@ -526,8 +526,8 @@ void main() {
       await c.groups.syncAll();
       await c.groups.syncAll();
       expect(c.groupsState.groups, isEmpty);
-      expect(c.groups.consumeRemovedNotice(), 'Fam');
-      expect(c.groups.consumeRemovedNotice(), isNull);
+      expect(c.groups.consumeRemovedNotice('g1'), 'Fam');
+      expect(c.groups.consumeRemovedNotice('g1'), isNull);
     });
 
     test('G-R51: concurrent syncAll calls send one request', () async {

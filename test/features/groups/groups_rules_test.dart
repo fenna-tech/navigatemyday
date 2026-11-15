@@ -219,6 +219,33 @@ void main() {
     );
 
     testWidgets(
+      'G-R50: a group removed while the hub is open shows the notice on the hub and clears it',
+      (tester) async {
+        final repo = ScriptedGroupsRepository();
+        final g = (await repo.createGroup(name: 'Care Team')).valueOrNull!;
+        final container = await pumpHub(tester, repo);
+        expect(find.text('Care Team'), findsOneWidget);
+        repo.onSyncAll = (_) async => Ok(
+          SyncOutcome(
+            cursor: 'c2',
+            pages: [
+              fxPage(revokedGroupIds: [g.id]),
+            ],
+          ),
+        );
+        await container.groups.syncAll();
+        await pumpFrames(tester);
+        expect(
+          find.text(GroupStrings.removedNotice('Care Team')),
+          findsOneWidget,
+        );
+        expect(container.groupsState.removedGroupNotices, isEmpty);
+        expect(find.text('Care Team'), findsNothing);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
       'G-R54: cold start restores once per app run; later opens only sync',
       (tester) async {
         final repo = ScriptedGroupsRepository();
@@ -561,6 +588,78 @@ void main() {
           find.text(GroupStrings.removedNotice('Care Team')),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'G-R50: two groups removed in one sync each pop their own page with their own name',
+      (tester) async {
+        final repo = ScriptedGroupsRepository();
+        final a = (await repo.createGroup(name: 'Alpha')).valueOrNull!;
+        final b = (await repo.createGroup(name: 'Beta')).valueOrNull!;
+        final container = await pumpGroupsApp(
+          tester,
+          Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () {
+                  final nav = Navigator.of(ctx);
+                  nav.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GroupDetailPage(groupId: a.id),
+                    ),
+                  );
+                  nav.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GroupDetailPage(groupId: b.id),
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+          repo: repo,
+          syncFirst: true,
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(GroupDetailPage, skipOffstage: false),
+          findsNWidgets(2),
+        );
+        repo.onSyncAll = (_) async => Ok(
+          SyncOutcome(
+            cursor: 'c2',
+            pages: [
+              fxPage(revokedGroupIds: [a.id, b.id]),
+            ],
+          ),
+        );
+        await container.groups.syncAll();
+        await pumpFrames(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.byType(GroupDetailPage, skipOffstage: false), findsNothing);
+        expect(container.groupsState.removedGroupNotices, isEmpty);
+        final seen = <String>{};
+        void collect() {
+          for (final name in ['Alpha', 'Beta']) {
+            if (find
+                .text(GroupStrings.removedNotice(name))
+                .evaluate()
+                .isNotEmpty) {
+              seen.add(name);
+            }
+          }
+        }
+
+        collect();
+        // Snackbars queue: the second one shows after the first expires.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump(const Duration(milliseconds: 500));
+        collect();
+        expect(seen, {'Alpha', 'Beta'});
+        await tester.pumpAndSettle(const Duration(seconds: 5));
       },
     );
 

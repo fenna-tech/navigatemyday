@@ -186,7 +186,7 @@ void main() {
       expect(s.places['g1']!.map((p) => p.id), ['p2']);
       expect(s.events['g1']!.map((e) => e.id), ['e2']);
       expect(s.events.containsKey('g2'), isFalse);
-      expect(s.removedGroupNotices, ['Three', 'Two']);
+      expect(s.removedGroupNotices.values, ['Three', 'Two']);
     });
 
     test('G-R47: within a page tombstones apply before upserts, so an id in both survives', () async {
@@ -202,6 +202,7 @@ void main() {
       ]);
       await c.groups.syncAll();
       expect(c.groupsState.groups.single.name, 'Back');
+      expect(c.groupsState.removedGroupNotices, isEmpty);
     });
 
     test(
@@ -267,7 +268,7 @@ void main() {
         await c.groups.syncAll();
         final s = c.groupsState;
         expect(s.groups.map((g) => g.name), ['One v2']);
-        expect(s.removedGroupNotices, ['Two']);
+        expect(s.removedGroupNotices.values, ['Two']);
         expect(s.members.containsKey('g2'), isFalse);
         expect(s.cursor, 'fresh');
       });
@@ -277,7 +278,7 @@ void main() {
         repo.onSyncAll = (_) async => outcome([], reset: true, cursor: 'fresh');
         await c.groups.syncAll();
         expect(c.groupsState.groups, isEmpty);
-        expect(c.groupsState.removedGroupNotices, ['One', 'Two']);
+        expect(c.groupsState.removedGroupNotices.values, ['One', 'Two']);
       });
 
       test(
@@ -318,7 +319,7 @@ void main() {
         final names = c.groupsState.groups.map((g) => g.name).toList();
         expect(names, containsAll(['One', 'Local']));
         expect(names, isNot(contains('Two')));
-        expect(c.groupsState.removedGroupNotices, ['Two']);
+        expect(c.groupsState.removedGroupNotices.values, ['Two']);
       });
     });
 
@@ -371,6 +372,24 @@ void main() {
       expect(repo.syncAllCursors, hasLength(1));
       expect(c.groupsState.groups.single.id, 'g1');
     });
+
+    test(
+      'concurrent calls restore and sync once and share the result',
+      () async {
+        final gate = Completer<Result<List<SharedGroup>, AppFailure>>();
+        repo.onRestoreIfEmpty = () => gate.future;
+        repo.onSyncAll = (_) async => outcome([]);
+        final a = c.groups.restoreIfEmptyThenSync();
+        final b = c.groups.restoreIfEmptyThenSync();
+        gate.complete(Ok([fxGroup('r1')]));
+        expect(await a, isNull);
+        expect(await b, isNull);
+        expect(repo.restoreIfEmptyCalls, 1);
+        expect(repo.syncAllCursors, hasLength(1));
+        await c.groups.restoreIfEmptyThenSync();
+        expect(repo.restoreIfEmptyCalls, 2);
+      },
+    );
 
     test(
       'a failed restore is returned, stored in syncFailure and skips the sync',
@@ -470,13 +489,13 @@ void main() {
       expect(s.groups, isEmpty);
       expect(s.places.containsKey(id), isFalse);
       expect(s.members.containsKey(id), isFalse);
-      expect(s.removedGroupNotices, ['Fam']);
+      expect(s.removedGroupNotices.values, ['Fam']);
     });
 
     test('G-R34: leaveGroup removes the group with a notice', () async {
       expect(await c.groups.leaveGroup(id), isNull);
       expect(c.groupsState.groups, isEmpty);
-      expect(c.groupsState.removedGroupNotices, ['Fam']);
+      expect(c.groupsState.removedGroupNotices.values, ['Fam']);
     });
 
     test('G-R34: a failed delete keeps the group and adds no notice', () async {
@@ -486,13 +505,37 @@ void main() {
       expect(c.groupsState.removedGroupNotices, isEmpty);
     });
 
-    test('consumeRemovedNotice pops notices oldest first, then null', () async {
+    test(
+      'consumeRemovedNotice pops the notice of that group only, then null',
+      () async {
+        await c.groups.leaveGroup(id);
+        final second = (await c.groups.createGroup('Second')).group!;
+        await c.groups.deleteGroup(second.id);
+        expect(c.groups.consumeRemovedNotice(second.id), 'Second');
+        expect(c.groups.consumeRemovedNotice(second.id), isNull);
+        expect(c.groupsState.removedGroupNotices.values, ['Fam']);
+        expect(c.groups.consumeRemovedNotice(id), 'Fam');
+        expect(c.groupsState.removedGroupNotices, isEmpty);
+      },
+    );
+
+    test('consumeAllRemovedNotices returns every name oldest first and clears them', () async {
       await c.groups.leaveGroup(id);
       final second = (await c.groups.createGroup('Second')).group!;
       await c.groups.deleteGroup(second.id);
-      expect(c.groups.consumeRemovedNotice(), 'Fam');
-      expect(c.groups.consumeRemovedNotice(), 'Second');
-      expect(c.groups.consumeRemovedNotice(), isNull);
+      expect(c.groups.consumeAllRemovedNotices(), ['Fam', 'Second']);
+      expect(c.groupsState.removedGroupNotices, isEmpty);
+      expect(c.groups.consumeAllRemovedNotices(), isEmpty);
+    });
+
+    test('upserting a group drops its pending removal notice', () async {
+      await c.groups.leaveGroup(id);
+      expect(c.groupsState.removedGroupNotices, hasLength(1));
+      repo.onSyncAll = (_) async => outcome([
+        fxPage(groups: [fxGroup(id, name: 'Fam')]),
+      ]);
+      await c.groups.syncAll();
+      expect(c.groupsState.removedGroupNotices, isEmpty);
     });
   });
 
