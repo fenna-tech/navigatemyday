@@ -464,3 +464,9 @@ Section headers and the phrase badge must not concatenate fragments; use ICU pla
 Pending (2026-11-15): Q1-Q23 await Marcus. The four M6 brief decisions above are recorded as `DECIDED (M6 brief)`.
 
 - 2026-11-15 (Marcus): every recommendation in section 9 (Q1–Q23) is ACCEPTED, so all rules above are DECIDED. Highlights: Q4 address required (1–400), `Custom address` removed, Go hidden on legacy blank rows; Q12/Q13 move = confirm, upload to the group, delete the private copy on success (pin, phrase and category dropped), keep it on failure; Q23 typed addresses are sent to Google while typing (debounced, ≥2 chars) — Marcus updates the privacy policy and store labels before release.
+- 2026-11-15 (Marcus, after api-integrator findings):
+  - Two Google Places keys, one per platform: `GOOGLE_PLACES_API_KEY_IOS` (iOS bundle restriction) and `GOOGLE_PLACES_API_KEY_ANDROID` (Android package + SHA-1); the app picks by platform. Replaces the single `GOOGLE_PLACES_API_KEY`.
+  - Add `package_info_plus` to read the Android signing-cert SHA-1 (`buildSignature`) and send `X-Android-Cert`.
+  - Coordinates: keep `lat`/`lng` but refresh within 30 days (Google terms). Store `coordinatesFetchedAt` (UTC); places with Google coordinates older than 30 days are refreshed through Place Details by `googlePlaceId` (at app start / when Places loads, in the background, at most once per place per day); if the refresh fails or the place id is gone, clear `lat`/`lng`/`coordinatesFetchedAt` (keep address and place id). `googlePlaceId` is kept indefinitely. Coordinates not from Google (none today) are not subject to expiry.
+  - Google attribution is shown with autocomplete suggestions (UI slice).
+

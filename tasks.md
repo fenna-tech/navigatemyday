@@ -109,6 +109,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - Saved places persist on the device with `drift` (SQLite + codegen; new deps `drift`, `drift_flutter` or `sqlite3_flutter_libs`, dev `drift_dev`, approved). Sample places only in the demo profile.
   - Place groups use the real Groups from the M3 repository (shared places = `GroupPlace`); hidden when the user has no groups. Hard-coded group strings removed.
   - Address autocomplete uses Google Places API (New) (Autocomplete + Place Details) through the existing dio stack. Key `GOOGLE_PLACES_API_KEY` in `env/<name>.json` (real files untracked, example tracked); Marcus creates and restricts the key (bundle ID / package + SHA-1). Interface + fake for demo/tests. `integration-verifier` runs.
+  - Revised 2026-11-15: two keys (`GOOGLE_PLACES_API_KEY_IOS` / `_ANDROID`); `package_info_plus` approved for the Android SHA-1 header; Google lat/lng refreshed within 30 days (see `docs/design/places/spec.md` → Decisions log).
 - **Flow:** `app-bridge` (extract) → `test-writer` (pin) → `api-integrator` (drift store, places repository, Google Places client, env key) → `feature-builder` slices (UI, tokens, l10n) → `tester` → `code-reviewer` → `integration-verifier`.
 - **Carried from M5:** test apps built in `test/features/places/` need `AppLocalizations` delegates once strings move to `.arb` (same for Groups/Home/Events tests when those screens adopt l10n).
 - **Flow:** same five legacy steps as M2.
