@@ -62,7 +62,7 @@ All-day
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
 | R16 | All-day events are stored as local calendar dates: a start date and an exclusive end date (Google convention), with no timezone conversion. They show the "All day" label and sort first within their day (R3). A one-day event has end = next day (`:231-242`) | CURRENT CODE DIFFERS: all-day is a boolean flag on an instant pair, with the sample end at 23:59:59 on the same day; there is no exclusive end date (D3) | DECIDED (D3) |
-| R17 | The editor has no All-day toggle for M2. An existing all-day event stays all-day and the editor shows **date-only** pickers (no time) for start and end; the end date is stored exclusive (D3) (`event_editor_sheet.dart:133-161`) | CURRENT CODE DIFFERS: shows date+time pickers (R17 decision 2026-11-15) | DECIDED (D3) |
+| R17 | The editor has no All-day toggle for M2. An existing all-day event stays all-day and the editor shows **date-only** pickers (no time) for start and end. The end label and picker show the **last day covered** (inclusive): a one-day event on Nov 23 shows "Nov 23" to "Nov 23". The end picker cannot go before the start day. On save the last day is converted back to the stored exclusive end (last day + 1), so storage is unchanged (D3) (`event_editor_sheet.dart:133-161`) | Coupling (R32), in whole days: picking a start on or after the stored end moves the end to start + max(previous span, 1 day); a picked last day before the start moves the start to that day. Saving an all-day event whose stored end is on or before its start sets end = start + 1 day (R31). CURRENT CODE DIFFERS: shows date+time pickers (R17 decision 2026-11-15) | DECIDED (D3) |
 
 Travel mode and ETA
 
@@ -139,6 +139,8 @@ Cross-cutting date handling
 **Decision (Marcus, 2026-11-15):** Exclusive end date (as Google does), stored as local calendar dates with no timezone conversion. Keep the "All day" label, sorted first within a day. No All-day toggle in the editor for M2.
 
 **Follow-up (Marcus, 2026-11-15):** For an existing all-day event the editor shows date-only pickers (no time). The event stays all-day and its end date is stored exclusive. Still no All-day toggle (R17).
+
+**Follow-up (Marcus, 2026-11-15):** For all-day events the editor's end label and picker show the last day covered (inclusive), so a one-day event on Nov 23 shows "Nov 23" to "Nov 23". The value is converted back to an exclusive end on save; storage is unchanged (R17).
 
 **D4 (R25): "Start directions"**: (A) keep stub until a maps hand-off exists (recommended for M2, tracked out of scope); (B) open the user's chosen maps app (`mapsApp` setting) with the address; (C) hide the button when there is no location. Recommended: A now, C as a cheap interim.
 

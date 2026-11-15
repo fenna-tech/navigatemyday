@@ -613,8 +613,8 @@ void main() {
         expect(_inEditor(find.text('All day')), findsNothing);
         expect(_inEditor(find.byType(Switch)), findsNothing);
         expect(_inEditor(find.byType(CupertinoSwitch)), findsNothing);
-        expect(find.text('Nov 23'), findsOneWidget);
-        expect(find.text('Nov 24'), findsOneWidget);
+        // Start and last day covered (inclusive end label, D3 follow-up).
+        expect(find.text('Nov 23'), findsNWidgets(2));
         expect(find.textContaining('12:00 AM'), findsNothing);
 
         await _tapText(tester, 'Save');
@@ -639,15 +639,149 @@ void main() {
         picker.onDateTimeChanged(DateTime(2026, 11, 26, 13, 0));
         await tester.pump();
         await _tapText(tester, 'Done');
-        // One-day span kept: end (exclusive) is the day after the new start.
-        expect(find.text('Nov 26'), findsOneWidget);
-        expect(find.text('Nov 27'), findsOneWidget);
+        // One-day span kept: the last day covered is the new start day
+        // (stored end, exclusive, is the day after).
+        expect(find.text('Nov 26'), findsNWidgets(2));
+        expect(find.text('Nov 27'), findsNothing);
 
         await _tapText(tester, 'Save');
         final saved = _byId(h.events, 'writable-all-day');
         expect(saved.isAllDay, isTrue);
         expect(saved.startsAt, DateTime(2026, 11, 26));
         expect(saved.endsAt, DateTime(2026, 11, 27));
+      },
+    );
+
+    testWidgets(
+      'R17/R32: picking an all-day start on the stored end moves the end to start + 1 day, never zero days',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        // Nov 24 is the stored (exclusive) end of the Nov 23 event.
+        await _tapText(tester, 'Starts');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 24));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 24'), findsNWidgets(2));
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.startsAt, DateTime(2026, 11, 24));
+        expect(saved.endsAt, DateTime(2026, 11, 25));
+      },
+    );
+
+    testWidgets(
+      'R17/R32: picking an all-day start past the end keeps a multi-day span',
+      (tester) async {
+        final h = _Harness(
+          initial: [
+            fixtureEvent(
+              id: 'three-day',
+              title: 'Three Day',
+              startsAt: fixtureDay(8),
+              endsAt: fixtureDay(11),
+              isAllDay: true,
+            ),
+          ],
+        );
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Three Day');
+        expect(find.text('Nov 23'), findsOneWidget);
+        expect(find.text('Nov 25'), findsOneWidget);
+
+        await _tapText(tester, 'Starts');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 26));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 26'), findsOneWidget);
+        expect(find.text('Nov 28'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'three-day');
+        expect(saved.startsAt, DateTime(2026, 11, 26));
+        expect(saved.endsAt, DateTime(2026, 11, 29));
+      },
+    );
+
+    testWidgets(
+      'R17: the all-day end picker shows the last day, cannot go before the start, and saves an exclusive end',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        await _tapText(tester, 'Ends');
+        final picker = tester.widget<CupertinoDatePicker>(
+          find.byType(CupertinoDatePicker),
+        );
+        expect(picker.mode, CupertinoDatePickerMode.date);
+        expect(picker.initialDateTime, DateTime(2026, 11, 23));
+        expect(picker.minimumDate, DateTime(2026, 11, 23));
+        picker.onDateTimeChanged(DateTime(2026, 11, 25));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 23'), findsOneWidget);
+        expect(find.text('Nov 25'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.startsAt, DateTime(2026, 11, 23));
+        expect(saved.endsAt, DateTime(2026, 11, 26));
+      },
+    );
+
+    testWidgets(
+      'R17/R32: an all-day last day before the start moves the start to that day',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        await _tapText(tester, 'Ends');
+        // Bypasses the picker's minimum date, as a defensive check.
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 21));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 21'), findsNWidgets(2));
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.startsAt, DateTime(2026, 11, 21));
+        expect(saved.endsAt, DateTime(2026, 11, 22));
+      },
+    );
+
+    testWidgets(
+      'R17/R31: saving an all-day event whose end equals its start ends it the next day',
+      (tester) async {
+        final h = _Harness(
+          initial: [
+            fixtureEvent(
+              id: 'zero-day',
+              title: 'Zero Day',
+              startsAt: fixtureDay(8),
+              endsAt: fixtureDay(8),
+              isAllDay: true,
+            ),
+          ],
+        );
+        await _pumpPage(tester, h);
+        await _openEditorFor(tester, 'Zero Day');
+        // The last day shown is never before the start day.
+        expect(find.text('Nov 23'), findsNWidgets(2));
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'zero-day');
+        expect(saved.startsAt, fixtureDay(8));
+        expect(saved.endsAt, fixtureDay(9));
       },
     );
 

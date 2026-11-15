@@ -92,6 +92,14 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   static DateTime _plusDays(DateTime date, int days) =>
       DateTime(date.year, date.month, date.day + days);
 
+  /// The last day an all-day event covers, shown by the end label and
+  /// picker (R17, inclusive): the stored exclusive end minus one day, never
+  /// before the start day.
+  DateTime get _allDayLastDay {
+    final lastDay = _plusDays(_endsAt, -1);
+    return lastDay.isBefore(_startsAt) ? _plusDays(_startsAt, 0) : lastDay;
+  }
+
   /// Whole calendar days from [from] to [to] (negative when [to] is
   /// earlier), ignoring time of day and DST.
   static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
@@ -138,13 +146,14 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       }
     }
 
-    // End before start (R31): a timed event gets start + 45 min; an all-day
-    // event keeps midnight alignment with an exclusive end of start + 1 day.
+    // End before start (R31): a timed event gets start + 45 min. An all-day
+    // end is exclusive (R16), so an end on or before the start gets
+    // start + 1 day, keeping midnight alignment.
     var endsAt = _endsAt;
-    if (endsAt.isBefore(_startsAt)) {
-      endsAt = _isAllDay
-          ? _plusDays(_startsAt, 1)
-          : _startsAt.add(const Duration(minutes: 45));
+    if (_isAllDay) {
+      if (!endsAt.isAfter(_startsAt)) endsAt = _plusDays(_startsAt, 1);
+    } else if (endsAt.isBefore(_startsAt)) {
+      endsAt = _startsAt.add(const Duration(minutes: 45));
     }
 
     final isAllDay = _isAllDay;
@@ -188,8 +197,14 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   /// only the picker's value, Done applies it to the editor (with R32
   /// coupling), and Cancel or dismissing discards it. The event itself
   /// changes only on Save.
+  ///
+  /// For an all-day event the end picker shows the last day covered
+  /// (inclusive) and cannot go before the start day (R17).
   void _pickDateTime({required bool isStart}) {
-    final initial = isStart ? _startsAt : _endsAt;
+    final allDayEnd = _isAllDay && !isStart;
+    final initial = allDayEnd
+        ? _allDayLastDay
+        : (isStart ? _startsAt : _endsAt);
     var picked = initial;
     showCupertinoModalPopup<void>(
       context: context,
@@ -233,6 +248,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                         ? CupertinoDatePickerMode.date
                         : CupertinoDatePickerMode.dateAndTime,
                     initialDateTime: initial,
+                    minimumDate: allDayEnd ? _plusDays(_startsAt, 0) : null,
                     use24hFormat: _settings.use24HourTime,
                     onDateTimeChanged: (DateTime value) => picked = value,
                   ),
@@ -270,21 +286,23 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     }
   }
 
-  /// R32 coupling for an all-day event, in whole days at local midnight: a
-  /// start moved past the end moves the end by the previous span (1 day if
-  /// it was negative); an end moved before the start moves the start to
-  /// end - 1 day. The end stays exclusive (R16, R17).
+  /// R32 coupling for an all-day event, in whole days at local midnight.
+  /// The stored end is exclusive (R16), so end == start would be a zero-day
+  /// event: a start moved to or past the end moves the end to start +
+  /// max(previous span, 1 day); a picked end (the last day covered, R17)
+  /// becomes the exclusive end = last day + 1, and if that is not after the
+  /// start, the start moves to end - 1 day (the picked last day).
   void _applyAllDayPick(DateTime picked, {required bool isStart}) {
     final date = _plusDays(picked, 0);
     if (isStart) {
       final span = _daysBetween(_startsAt, _endsAt);
       _startsAt = date;
-      if (_endsAt.isBefore(_startsAt)) {
-        _endsAt = _plusDays(_startsAt, span < 0 ? 1 : span);
+      if (!_endsAt.isAfter(_startsAt)) {
+        _endsAt = _plusDays(_startsAt, span < 1 ? 1 : span);
       }
     } else {
-      _endsAt = date;
-      if (_endsAt.isBefore(_startsAt)) {
+      _endsAt = _plusDays(date, 1);
+      if (!_endsAt.isAfter(_startsAt)) {
         _startsAt = _plusDays(_endsAt, -1);
       }
     }
@@ -327,8 +345,8 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     );
   }
 
-  /// Start/end label: date only for all-day events (R17), else date and time
-  /// (R14).
+  /// Start/end label: date only for all-day events (R17; the end label gets
+  /// the last day covered), else date and time (R14).
   String _formatDateTimeLabel(DateTime dt) => _isAllDay
       ? _events.timeFormat.editorDate(dt)
       : _events.timeFormat.editorDateTime(dt);
@@ -540,7 +558,9 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      _formatDateTimeLabel(_endsAt),
+                                      _formatDateTimeLabel(
+                                        _isAllDay ? _allDayLastDay : _endsAt,
+                                      ),
                                       textAlign: TextAlign.end,
                                       style: AppTextStyles.tabular(
                                         TextStyle(
