@@ -340,10 +340,26 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
 
   Widget _buildEventsTab(BuildContext context, DateTime now) {
     final palette = context.palette;
-    final events = ref
-        .read(groupsNotifierProvider.notifier)
-        .eventsFor(widget.groupId);
+    // In-progress and upcoming only, sorted by start (G-R17).
+    final events = [
+      for (final e
+          in ref
+              .read(groupsNotifierProvider.notifier)
+              .eventsFor(widget.groupId))
+        if (e.endsAt.isAfter(now)) e,
+    ];
     final timeFormat = _timeFormat();
+    // A DateTime entry is a local-day header; a GroupEvent is a row.
+    final items = <Object>[];
+    String? lastDay;
+    for (final e in events) {
+      final day = GroupTimeFormat.dateKey(e.startsAt);
+      if (day != lastDay) {
+        items.add(e.startsAt);
+        lastDay = day;
+      }
+      items.add(e);
+    }
 
     if (events.isEmpty) {
       return Center(
@@ -359,18 +375,12 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               ),
               const SizedBox(height: 12),
               Text(
-                'No events scheduled',
+                'No upcoming events.',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: palette.foreground,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Group events will appear here once added.',
-                style: TextStyle(fontSize: 14, color: palette.mutedForeground),
-                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -380,10 +390,32 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: events.length,
+      itemCount: items.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final event = events[index];
+        final item = items[index];
+        if (item is DateTime) {
+          return Semantics(
+            header: true,
+            child: Padding(
+              key: ValueKey<String>(
+                'groups-events-day-${GroupTimeFormat.dateKey(item)}',
+              ),
+              padding: const EdgeInsets.only(left: 4, top: 4),
+              child: Text(
+                timeFormat.dayLabel(item),
+                style: AppTextStyles.tabular(
+                  TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: palette.mutedForeground,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        final event = item as GroupEvent;
         final timeText = timeFormat.eventRange(
           event.startsAt,
           event.endsAt,
