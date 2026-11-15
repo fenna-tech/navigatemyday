@@ -8,10 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
+- Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
 - Deleting an event asks for confirmation.
 
 ### Changed
 
+- Shared groups no longer show a built-in sample group outside the demo build.
+- Group errors show short, friendly messages instead of raw error text.
+- Viewers see group Day sheets read-only.
+- Group event times show in your local time, grouped by day.
 - Events tab no longer shows built-in sample events outside the demo build.
 - Events now shows only your primary and extra calendars.
 - Multi-day and all-day events appear on every day they cover.

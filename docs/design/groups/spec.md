@@ -31,8 +31,8 @@ Format note: AGENTS.md uses `| ID | Rule | Edge cases | Status |`; this table fo
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | G-R1 | Groups are listed in insertion order (create/join append; sync and restore upsert in place by `id`); there is no sort. | `gc:165-172`, `hub:305-388` | DECIDED |
-| G-R2 | `selectedGroupId` is the explicit selection, else the first group's id, else null; `selectedGroup` falls back to the first group when the id is missing; removing the selected group selects the first remaining one; `selectGroup` notifies only on change. No UI reads these today. | `gc:32-53,181-183` | DECIDED (keep in state; harmless) |
-| G-R3 | A group just created or joined becomes the selected group. | `gc:283,345` | DECIDED |
+| G-R2 | `selectedGroupId` is the explicit selection, else the first group's id, else null; `selectedGroup` falls back to the first group when the id is missing; removing the selected group selects the first remaining one; `selectGroup` notifies only on change. No UI reads these today. | `gc:32-53,181-183` | SUPERSEDED (M3: GroupsNotifier keeps no selection; nothing read it) |
+| G-R3 | A group just created or joined becomes the selected group. | `gc:283,345` | SUPERSEDED (M3: create/join return the group and the hub pushes its detail page) |
 | G-R4 | Hub shows a row per group: name, subtitle `<Role label> · <memberCount> members`, chevron; tap pushes `GroupDetailPage(groupId)`. Count comes from `SharedGroup.memberCount`, not the members list. The subtitle never singularizes ("1 members"): copy/l10n question, see section 4. | `hub:305-388`, `gm:6-15` | DECIDED |
 | G-R5 | Empty list shows "No shared groups yet. Create one or join below." | `hub:285-303` | DECIDED |
 | G-R6 | Settings row subtitle is `"1 active group"` or `"N active groups"` (0 gives "0 active groups"); counts `groups.length`. | `set:116-119` | DECIDED |
@@ -193,3 +193,4 @@ PRODUCT DECISIONs above, collected with a recommendation each.
 - All PRODUCT DECISION recommendations in this spec and in Open questions accepted as written (sync triggers, UTC send / local display, 1 cursor reset per `syncAll`, 50-page cap, single-flight sync, drop malformed sync rows, auto-pop removed group with notice, day sheet defaults to today, hide Places Go stub, skeleton + retry banner, 10 s connect / 20 s receive timeouts, Invite tab for all roles and trim/non-empty only until the backend owner answers Q10/Q18).
 - Cold start (G-R54): with no stored tokens, call `POST /groups/restore` once, then sync.
 - Error copy (G-R40): PM drafts short messages per `AppFailure` kind as literal strings (until M5 l10n); Marcus reviews in the PR.
+- G-R25 (midnight re-seed) is implemented but untested: the detail page has no injectable clock. Open item.
