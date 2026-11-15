@@ -703,7 +703,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Read-only access to group day sheets',
+                                    'See the group without making changes',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: palette.mutedForeground,
