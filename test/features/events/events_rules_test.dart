@@ -1199,20 +1199,15 @@ void main() {
   });
 
   group('Cross-cutting date handling', () {
-    test(
-      'R42: startsAt/endsAt are stored as UTC',
-      () {
-        final h = _Harness(initial: null);
-        for (final e in h.events.events) {
-          expect(e.startsAt.isUtc, isTrue, reason: e.id);
-          expect(e.endsAt.isUtc, isTrue, reason: e.id);
-        }
-      },
-      skip:
-          'BLOCKED (spec conflict): timed events are stored as UTC, but the '
-          'sample all-day event stays a local DateTime until D3 (R16), so '
-          'this all-events assertion cannot pass yet',
-    );
+    test('R42: timed startsAt/endsAt are stored as UTC', () {
+      final h = _Harness(initial: null);
+      final timed = h.events.events.where((e) => !e.isAllDay).toList();
+      expect(timed, isNotEmpty);
+      for (final e in timed) {
+        expect(e.startsAt.isUtc, isTrue, reason: e.id);
+        expect(e.endsAt.isUtc, isTrue, reason: e.id);
+      }
+    });
   });
 
   group('current behavior (legacy)', () {

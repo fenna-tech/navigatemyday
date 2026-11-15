@@ -110,7 +110,7 @@ Cross-cutting date handling
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
-| R42 | All `startsAt`/`endsAt` values are local `DateTime`s; nothing is stored or converted as UTC, and grouping/window use local date components | `KNOWN BUG` vs Dates hard rule. Intended: store UTC, convert to the user's timezone for display and for window/grouping boundaries. Whether the boundary timezone is the device zone or the event's own zone is open for travelers (folded into D2/D3 options) | DECIDED (UTC storage, device-local display); timezone-of-event for all-day = D3 |
+| R42 | **Timed** events store `startsAt`/`endsAt` as UTC instants and are converted to the user's local timezone for display, day grouping and window boundaries | All-day events: see R16/D3 (local calendar dates, exclusive end). Whether the boundary timezone is the device zone or the event's own zone for travelers is open (folded into D2/D3) | DECIDED |
 
 ## 3. Product decisions
 
