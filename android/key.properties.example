@@ -1,0 +1,7 @@
+# Copy to android/key.properties (untracked) to sign release builds with the upload key.
+# Without key.properties, release builds fall back to debug signing.
+# storeFile is resolved relative to the android/ directory.
+storeFile=upload-keystore.jks
+storePassword=
+keyAlias=upload
+keyPassword=

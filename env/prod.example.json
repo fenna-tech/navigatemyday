@@ -1,0 +1,9 @@
+{
+  "APP_FLAVOR": "prod",
+  "GOOGLE_IOS_CLIENT_ID": "",
+  "GOOGLE_WEB_CLIENT_ID": "",
+  "GOOGLE_MAPS_API_KEY": "",
+  "MSAL_CLIENT_ID": "",
+  "MSAL_TENANT_ID": "",
+  "NMD_API_BASE_URL": "https://fenna.tech/api/nmd"
+}

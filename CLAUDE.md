@@ -203,8 +203,8 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 - **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
 - **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
 - **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
-- **Flavors:** none. No `productFlavors` in `android/app/build.gradle.kts`, only the default `Runner` scheme on iOS. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `NMD_API_BASE_URL`); keys are listed in `.env.example`, but nothing currently loads a file of them
-- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release currently signs with the debug config
+- **Flavors:** `dev`, `beta`, `prod`, `demo`. Android: `productFlavors` (dimension `env`) in `android/app/build.gradle.kts`; iOS: per-flavor build configurations (`Debug-<flavor>`, `Release-<flavor>`, `Profile-<flavor>`) with `ios/Flutter/<Config>-<flavor>.xcconfig` setting the bundle ID, and shared schemes named after each flavor. IDs: `prod` keeps `tech.fenna.NavigateMyDay` / `tech.fenna.navigatemyday`; the others append `.dev` / `.beta` / `.demo`. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`APP_FLAVOR` plus the keys in `.env.example`), supplied by `--dart-define-from-file=env/<flavor>.json` (copy `env/<flavor>.example.json` to `env/<flavor>.json`; real files are gitignored). Android release signing reads untracked `android/key.properties` (template: `android/key.properties.example`) and falls back to debug signing when it is absent
+- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release signs with `android/key.properties` when present, else the debug config
 - **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
 - **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
 - **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
@@ -237,11 +237,17 @@ flutter pub get
 dart format .
 flutter analyze
 flutter test
-flutter run --dart-define=NMD_API_BASE_URL=https://fenna.tech/api/nmd   # add other keys from .env.example as needed
-flutter build ipa       /   flutter build appbundle
+
+# One-time: create real env files from the templates (gitignored), then fill in values
+for f in dev beta prod demo; do cp env/$f.example.json env/$f.json; done
+
+flutter run --flavor dev --dart-define-from-file=env/dev.json   # flavors: dev | beta | prod | demo
+flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
+flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
+# beta/demo/dev builds: same commands with --flavor <flavor> and env/<flavor>.json
 ```
 
-Not available yet: no flavors (`--flavor` fails), no `build_runner` (no codegen dependencies), no `integration_test/` directory, no `env/<flavor>.json` files. Update this section when they are added.
+Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
 
 A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
 
