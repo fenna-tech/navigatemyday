@@ -18,7 +18,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
-| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | IN PROGRESS |
+| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | PR OPEN |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
@@ -140,3 +140,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M4 | Ready for review (code-reviewer APPROVE on both diffs + re-review, integration-verifier READY; 778 tests, 9 skips); Home MIGRATED | |
 | 2026-11-15 | M4 | Merged (PR #12); set DONE | https://github.com/mfan88/nmd/pull/12 |
 | 2026-11-15 | M5 | Started; tokens location, literals policy, l10n decided | |
+| 2026-11-15 | M5 | Ready for review (code-reviewer APPROVE; 790 tests, 9 skips); theme MIGRATED | |
