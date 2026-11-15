@@ -16,8 +16,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 |---|---|---|---|---|
 | M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
-| M3 | Groups data layer | `feature/groups-data-layer` | M1 | PR OPEN |
-| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
+| M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
+| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | IN PROGRESS |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
@@ -86,7 +86,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 ### M4: Home (Next Up) migration
 - **Goal:** migrate `lib/features/home/`: sample Next Up stops and ETAs (`home_stop.dart`), literal leave-by strings, and "Route all" / "Start directions" stubs. Derive stops from the migrated Events data; today the two datasets disagree.
 - **Decides:** nothing new (uses M2's decisions).
-- **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in `docs/technical-architecture.md`).
+- **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in `docs/technical-architecture.md`). Answered 2026-11-15 (Marcus): hide leave-by until a real ETA engine exists; "Start directions"/"Go" open Apple Maps (iOS) / Google Maps (Android) via `url_launcher` with the event address and travel mode (new dep `url_launcher` approved; needs iOS `LSApplicationQueriesSchemes` and Android `<queries>`, so `integration-verifier` runs); remove "Route all"; Home shows today's remaining timed events with an address from the primary + extra calendars (all-day and multi-day excluded).
 - **Flow:** same five legacy steps as M2.
 - **Decided (Marcus, 2026-11-15, during M2):** multi-day events (all-day spanning several days, or timed spanning 2+ nights) do **not** appear on Home, even though the Events tab repeats them on each day.
 - **Done when:** Home reads from the events repository or fake; no sample stops are left in production paths.
@@ -132,3 +132,5 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M3 | Started; HTTP/Errors/Repositories/Persistence decided | |
 | 2026-11-15 | M3 | Ready for review (code-reviewer APPROVE on both diffs + re-reviews, integration-verifier READY; 636 tests, 19 a11y skips); Groups MIGRATED | |
 | 2026-11-15 | M3 | PR review: Day sheet removed, 48 dp targets, server contract fixed (api-structure), owner-only members; code-reviewer APPROVE; 676 tests, 6 a11y skips | https://github.com/mfan88/nmd/pull/11 |
+| 2026-11-15 | M3 | Merged (PR #11); set DONE | https://github.com/mfan88/nmd/pull/11 |
+| 2026-11-15 | M4 | Started; leave-by, Maps, Route all, event selection decided | |
