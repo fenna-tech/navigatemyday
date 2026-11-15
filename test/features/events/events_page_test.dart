@@ -18,24 +18,26 @@ import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+
+import '../../fixtures/places_fixtures.dart';
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
     late SettingsController settingsController;
-    late PlacesController placesController;
     late ProviderContainer container;
     late FakeMapsLauncher maps;
 
     setUp(() {
       settingsController = SettingsController();
-      placesController = PlacesController();
       maps = FakeMapsLauncher();
       final clock = FixedClock(DateTime(2026, 11, 15, 9, 0));
       container = ProviderContainer(
         overrides: [
+          // The four legacy sample places (Home, Gym, Oak Clinic, Pharmacy).
+          ...fxPlacesOverrides(),
           settingsControllerProvider.overrideWithValue(settingsController),
           mapsLauncherProvider.overrideWithValue(maps),
           clockProvider.overrideWithValue(clock),
@@ -50,7 +52,6 @@ void main() {
 
     tearDown(() {
       container.dispose();
-      placesController.dispose();
       settingsController.dispose();
     });
 
@@ -59,9 +60,9 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light,
-          home: NowRefresher(
-            child: EventsPage(placesController: placesController),
-          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const NowRefresher(child: EventsPage()),
         ),
       );
     }

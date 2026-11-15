@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
@@ -23,7 +24,6 @@ import 'package:navigatemyday/features/events/widgets/permission_empty_state.dar
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
@@ -59,6 +59,8 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
       container: h.container,
       child: MaterialApp(
         theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: AppShell(settingsController: h.settings),
       ),
     ),
@@ -985,14 +987,14 @@ void main() {
       );
       await tester.binding.setSurfaceSize(const Size(1000, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final places = PlacesController();
-      addTearDown(places.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: h.container,
           child: MaterialApp(
             theme: AppTheme.light,
-            home: EventsPage(placesController: places),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const EventsPage(),
           ),
         ),
       );
@@ -1029,14 +1031,14 @@ void main() {
       );
       await tester.binding.setSurfaceSize(const Size(1000, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final places = PlacesController();
-      addTearDown(places.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: h.container,
           child: MaterialApp(
             theme: AppTheme.light,
-            home: EventsPage(placesController: places),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const EventsPage(),
           ),
         ),
       );
@@ -1060,14 +1062,14 @@ void main() {
       );
       await tester.binding.setSurfaceSize(const Size(1000, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final places = PlacesController();
-      addTearDown(places.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: h.container,
           child: MaterialApp(
             theme: AppTheme.light,
-            home: EventsPage(placesController: places),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const EventsPage(),
           ),
         ),
       );
@@ -1323,6 +1325,8 @@ void main() {
           container: h.container,
           child: MaterialApp(
             theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: HomePage()),
           ),
         ),
