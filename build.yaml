@@ -22,6 +22,8 @@ targets:
           - lib/data/clock_providers.dart
           - lib/data/eta/eta_estimator_provider.dart
           - lib/data/events/events_repository_provider.dart
+          - lib/data/groups/groups_repository_provider.dart
+          - lib/data/storage/secure_store_provider.dart
           - lib/features/events/providers/**.dart
       freezed:
         generate_for:

@@ -2,7 +2,7 @@
 
 Source of truth: `lib/features/groups/data/nmd_api_client.dart` (`:N` below), `lib/features/groups/models/group_models.dart` (`gm:N`), `lib/features/groups/controllers/groups_controller.dart` (`gc:N`), `test/features/groups/nmd_api_client_test.dart` (`t:N`). Extracted 2026-11-15 for M3 (`docs/design/groups/spec.md`). This documents what the **client sends and tolerates**; the server's own validation, error codes beyond those below, rate limits and field limits are **not visible in the code** and are marked UNKNOWN. Line numbers are post `dart format` (the inventory/app-map numbers were stale).
 
-Status today: the client is **never constructed in `lib/`** (`GroupsController()` at `lib/app/app_shell.dart:43`); only tests build it (`t:18`). `AppEnv.nmdApiBaseUrl` (`lib/core/config/app_env.dart:50`) is defined but read nowhere.
+Status: M3 step 3 added the new data layer (section 10), which supersedes `NmdApiClient`; the old client stays only until the Groups controller is rewired. Status of the old client: it is **never constructed in `lib/`** (`GroupsController()` at `lib/app/app_shell.dart:43`); only tests build it (`t:18`). `AppEnv.nmdApiBaseUrl` (`lib/core/config/app_env.dart:50`) is defined but read nowhere.
 
 ## 1. Base
 
@@ -96,3 +96,24 @@ Keychain storage of `X-Device-Id` and tokens; outbox with attempts and permanent
 ## 9. UNKNOWN (code does not settle; needs the backend owner)
 
 Max lengths for names/addresses/code; whether `X-Device-Id` is required on `/health`; rate limits and `429` shape; exact `code` strings for an invalid or rotated join code (probably `404`/`409`/`410`); whether `asViewer` is honored for an expired code; whether `/sync` returns `410` for expired cursors only or also for unknown tokens; whether the server treats offset-less ISO times as UTC or rejects them; token expiry/rotation lifetime; whether `restore` returns groups the device has been revoked from.
+
+## 10. New data layer (M3 step 3): what changed against sections 1-7
+
+Code: `lib/data/http/` (dio client), `lib/data/groups/` (`GroupsRepository`, `NmdGroupsRepository`, `AppFailure`, models), `lib/data/storage/` (secure storage). Contract endpoints and payloads are unchanged; the differences are client behavior. No OAuth scope, client ID or platform config is involved (the NMD backend uses a device id and per-group bearer tokens).
+
+| Topic | Now |
+|---|---|
+| Transport | dio, 10 s connect / 20 s receive timeouts, plain-text responses parsed by the repository |
+| Base / health URL | `AppEnv.nmdApiBaseUrl` (`NMD_API_BASE_URL`, default `https://fenna.tech/api/nmd`); health is derived as `<origin>/api/health` |
+| `X-Device-Id` | random UUID v4 created on first use, stored in secure storage as `nmd.deviceID`, never regenerated; storage failure is `AppFailure.storage` |
+| Tokens | secure storage `nmd.token.<groupId>` (iOS Keychain `first_unlock`, Android Keystore via `flutter_secure_storage` defaults); written after create / join / restore, deleted on delete, leave, and sync tombstones (`deletedGroupIds`, `revokedGroupIds`); never in app state or logs. Missing/empty token in a create, join or restore answer is `invalidResponse` and nothing is stored |
+| `Idempotency-Key` | a UUID on every POST/PATCH/PUT/DELETE except `/sync` and `/groups/restore`; kept on every retry |
+| 401 | group calls: one `POST /groups/restore` (concurrent 401s share one), then one retry with the refreshed token; if the group's token is unchanged after restore there is no retry and the call fails `unauthorized`. `/sync`: restore once per `syncAll`. Create/join/restore never restore. A body `code: unauthorized` counts as 401 |
+| Retry | GET, PUT, DELETE only (POST/PATCH never), at most 2 retries, on connection errors and 429/502/503/504; exponential backoff (500 ms base, 50-100% jitter), `Retry-After` (seconds or HTTP date) honored, a wait over 30 s is not waited for. 400/403/404/409/410/500 are never retried |
+| Sync | `syncAll`: at most 50 pages, one cursor reset on 410 (a second 410 is `gone`), previous cursor kept when a page has none, `hasMore` without a cursor is `invalidResponse`, single-flight, no request when no token is stored; malformed rows in a page are dropped |
+| Event times | parsed to UTC (offset-less strings are read as UTC; the server's handling of offset-less times is still UNKNOWN), sent as UTC `...Z`; a missing or unparsable time is `invalidResponse` (single item) or a dropped row (sync), never 1970 |
+| Paths | every path segment is percent-encoded |
+| Errors | `Result<T, AppFailure>`; kinds `offline`, `timeout`, `unauthorized`, `forbidden`, `notFound`, `conflict`, `gone`, `badRequest`, `server` (5xx, 429 and any other status), `invalidResponse`, `storage`, `unknown` (TLS, cancel). Raw server text is in `debugMessage` for logs only |
+| Cold start | `restoreIfEmpty()` calls `/groups/restore` once per run when no token is stored |
+
+Still UNKNOWN (section 9): server limits, `429` body shape, join-code error codes, role enforcement, offset-less time handling, token lifetime.
