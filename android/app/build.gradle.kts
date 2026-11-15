@@ -50,27 +50,6 @@ android {
         }
     }
 
-    // Flavors: dev, beta, prod, demo. prod keeps the original applicationId.
-    // Dart config comes from --dart-define-from-file=env/<flavor>.json.
-    flavorDimensions += "env"
-    productFlavors {
-        create("dev") {
-            dimension = "env"
-            applicationIdSuffix = ".dev"
-        }
-        create("beta") {
-            dimension = "env"
-            applicationIdSuffix = ".beta"
-        }
-        create("prod") {
-            dimension = "env"
-        }
-        create("demo") {
-            dimension = "env"
-            applicationIdSuffix = ".demo"
-        }
-    }
-
     buildTypes {
         release {
             signingConfig = if (hasReleaseKeystore) {
