@@ -1,0 +1,99 @@
+{
+  "@@locale": "en",
+  "appTitle": "NavigateMyDay",
+  "@appTitle": {
+    "description": "The application title shown in the OS app switcher."
+  },
+  "appearanceTitle": "Appearance",
+  "@appearanceTitle": {
+    "description": "Title of the Appearance settings page."
+  },
+  "appearanceSectionTheme": "Theme",
+  "@appearanceSectionTheme": {
+    "description": "Section header for theme selection; shown uppercased."
+  },
+  "appearanceThemeSystem": "System",
+  "@appearanceThemeSystem": {
+    "description": "Theme option: follow the system setting."
+  },
+  "appearanceThemeLight": "Light",
+  "@appearanceThemeLight": {
+    "description": "Theme option: light mode."
+  },
+  "appearanceThemeDark": "Dark",
+  "@appearanceThemeDark": {
+    "description": "Theme option: dark mode."
+  },
+  "appearanceSectionContrastDensity": "Contrast & density",
+  "@appearanceSectionContrastDensity": {
+    "description": "Section header for contrast and density; shown uppercased."
+  },
+  "appearanceContrastLabel": "Contrast",
+  "@appearanceContrastLabel": {
+    "description": "Row label for the contrast preference."
+  },
+  "appearanceContrastStandard": "Standard",
+  "@appearanceContrastStandard": {
+    "description": "Contrast option: standard."
+  },
+  "appearanceContrastHigh": "High",
+  "@appearanceContrastHigh": {
+    "description": "Contrast option: high."
+  },
+  "appearanceDensityLabel": "Density",
+  "@appearanceDensityLabel": {
+    "description": "Row label for the density preference."
+  },
+  "appearanceDensityComfortable": "Comfortable",
+  "@appearanceDensityComfortable": {
+    "description": "Density option: comfortable."
+  },
+  "appearanceDensityCompact": "Compact",
+  "@appearanceDensityCompact": {
+    "description": "Density option: compact."
+  },
+  "appearanceSectionDisplay": "Display",
+  "@appearanceSectionDisplay": {
+    "description": "Section header for display options; shown uppercased."
+  },
+  "appearanceTime24Title": "24-hour time",
+  "@appearanceTime24Title": {
+    "description": "Switch title for 24-hour time."
+  },
+  "appearanceTime24Subtitle": "Display itinerary times in 24h format",
+  "@appearanceTime24Subtitle": {
+    "description": "Switch subtitle for 24-hour time."
+  },
+  "appearanceEmphasizePlacesTitle": "Emphasize places",
+  "@appearanceEmphasizePlacesTitle": {
+    "description": "Switch title for emphasizing places."
+  },
+  "appearanceEmphasizePlacesSubtitle": "Highlight pinned places and favorite hubs",
+  "@appearanceEmphasizePlacesSubtitle": {
+    "description": "Switch subtitle for emphasizing places."
+  },
+  "appearanceShowPageBarTitle": "Show page bar",
+  "@appearanceShowPageBarTitle": {
+    "description": "Switch title for showing the page bar."
+  },
+  "appearanceShowPageBarSubtitle": "Display floating step scrubber during travel",
+  "@appearanceShowPageBarSubtitle": {
+    "description": "Switch subtitle for showing the page bar."
+  },
+  "appearanceSectionAppIcon": "App icon",
+  "@appearanceSectionAppIcon": {
+    "description": "Section header for app icon choice; shown uppercased."
+  },
+  "appearanceIconStandard": "Default",
+  "@appearanceIconStandard": {
+    "description": "App icon option: the default icon."
+  },
+  "appearanceIconMonochrome": "Monochrome",
+  "@appearanceIconMonochrome": {
+    "description": "App icon option: monochrome icon."
+  },
+  "appearanceIconFounders": "Founder's",
+  "@appearanceIconFounders": {
+    "description": "App icon option: founders icon."
+  }
+}

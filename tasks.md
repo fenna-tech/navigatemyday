@@ -17,8 +17,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
-| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | PR OPEN |
-| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
+| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
+| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | PR OPEN |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
@@ -93,7 +93,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M5: Theme tokens and l10n foundation
 - **Goal:** add spacing, radius and type tokens; set up `flutter_localizations` + `intl` + `.arb`. Do not sweep every widget: feature migrations adopt the tokens and strings as they go. Optionally convert one small screen (e.g. `appearance_page.dart`) as the reference.
-- **Decides:** the "Theme tokens location", "Hard-coded colors/spacing" and "l10n" rows. Adding `intl`/`flutter_localizations` is a dependency change: ask Marcus.
+- **Decides:** the "Theme tokens location", "Hard-coded colors/spacing" and "l10n" rows. Adding `intl`/`flutter_localizations` is a dependency change: ask Marcus. Answered 2026-11-15: `lib/theme/`; literals banned in new/migrated widgets (no sweep); `flutter_localizations` (SDK) approved, en only; reference screen `appearance_page.dart`.
 - **Flow:**
   1. `color-designer` / `ui-layout-engineer`, if their agent files exist; otherwise ask Marcus.
   2. `feature-builder` (tokens, l10n setup).
@@ -104,10 +104,12 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M6: Places migration
 - **Goal:** migrate `lib/features/places/`: sample places in `place.dart` and the Go SnackBar stub. Adopt the M5 tokens and strings.
+- **Carried from M5:** test apps built in `test/features/places/` need `AppLocalizations` delegates once strings move to `.arb` (same for Groups/Home/Events tests when those screens adopt l10n).
 - **Flow:** same five legacy steps as M2.
 
 ### M7: Settings and onboarding migration
 - **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **Carried from M5:** `settings_page.dart:260` still shows `AppIconOption.label` (hard-coded English); switch to the localized lookup used in `appearance_page.dart`, then remove `label` from `app_settings.dart`. Hero-card text alpha 0.82 (4.01:1) is still open for Home (`docs/design/theme/tokens.md` §3).
 - **Carried from M4 (Marcus, 2026-11-15):** Home uses the platform Maps app; reconcile or remove the unused `SettingsController.mapsApp` picker in Settings and onboarding.
 - **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
 - **PRODUCT DECISIONs:**
@@ -136,3 +138,6 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M3 | Merged (PR #11); set DONE | https://github.com/mfan88/nmd/pull/11 |
 | 2026-11-15 | M4 | Started; leave-by, Maps, Route all, event selection decided | |
 | 2026-11-15 | M4 | Ready for review (code-reviewer APPROVE on both diffs + re-review, integration-verifier READY; 778 tests, 9 skips); Home MIGRATED | |
+| 2026-11-15 | M4 | Merged (PR #12); set DONE | https://github.com/mfan88/nmd/pull/12 |
+| 2026-11-15 | M5 | Started; tokens location, literals policy, l10n decided | |
+| 2026-11-15 | M5 | Ready for review (code-reviewer APPROVE; 790 tests, 9 skips); theme MIGRATED | |

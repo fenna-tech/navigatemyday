@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 /// Modal bottom sheet guiding the user through fixing calendar permission
@@ -174,7 +174,7 @@ class PermissionRecoverySheet extends StatelessWidget {
                     );
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: palette.primary,
+                    backgroundColor: palette.primaryFill,
                     foregroundColor: palette.primaryForeground,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

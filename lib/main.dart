@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/app/app_shell.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting();
   runApp(const NavigateMyDayApp());
 }
 
@@ -68,7 +72,9 @@ class _NavigateMyDayAppState extends State<NavigateMyDayApp> {
           };
 
           return MaterialApp(
-            title: 'NavigateMyDay',
+            onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: themeMode,

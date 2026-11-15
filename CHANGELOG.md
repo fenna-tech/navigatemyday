@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Dark mode: buttons, switches and other filled accent surfaces use a deeper blue so white labels stay readable; accent text is slightly brighter. Status badge colors are darker for contrast.
+- Appearance settings: cards and rows are slightly larger and spacing is more consistent.
 - Next Up shows today's remaining events from your calendars instead of built-in sample stops, and updates when a stop starts or ends.
 - Next Up shows "Starts at" instead of a leave-by time; the "Route all" button is removed.
 - Next Up times follow the 24-hour setting.

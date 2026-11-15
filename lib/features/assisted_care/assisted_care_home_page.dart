@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
@@ -297,7 +297,7 @@ class _HeroCard extends StatelessWidget {
                   height: 54,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: palette.primary,
+                      backgroundColor: palette.primaryFill,
                       foregroundColor: palette.primaryForeground,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

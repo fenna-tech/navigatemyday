@@ -1,6 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_motion.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 /// Appearance, theme, and visual customization page (S14).
@@ -12,6 +18,8 @@ class AppearancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -24,80 +32,47 @@ class AppearancePage extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Appearance',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            color: palette.foreground,
-          ),
+          l10n.appearanceTitle,
+          style: textTheme.titleLarge?.copyWith(color: palette.foreground),
         ),
         centerTitle: true,
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: palette.border, height: 1),
+          preferredSize: const Size.fromHeight(AppStroke.hairline),
+          child: Container(color: palette.border, height: AppStroke.hairline),
         ),
       ),
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
           return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: <Widget>[
               // Theme Section
-              _buildSectionHeader(context, 'THEME'),
+              _buildSectionHeader(
+                context,
+                l10n.appearanceSectionTheme.toUpperCase(),
+              ),
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.border),
-                ),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: _cardDecoration(palette),
                 child: SizedBox(
                   width: double.infinity,
                   child: CupertinoSlidingSegmentedControl<AppThemePreference>(
                     groupValue: controller.themePreference,
                     backgroundColor: palette.border.withValues(alpha: 0.5),
                     thumbColor: palette.surface,
-                    children: const <AppThemePreference, Widget>{
-                      AppThemePreference.system: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'System',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                    children: <AppThemePreference, Widget>{
+                      AppThemePreference.system: _SegmentLabel(
+                        l10n.appearanceThemeSystem,
+                        wide: true,
                       ),
-                      AppThemePreference.light: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Light',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      AppThemePreference.light: _SegmentLabel(
+                        l10n.appearanceThemeLight,
+                        wide: true,
                       ),
-                      AppThemePreference.dark: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Dark',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      AppThemePreference.dark: _SegmentLabel(
+                        l10n.appearanceThemeDark,
+                        wide: true,
                       ),
                     },
                     onValueChanged: (pref) {
@@ -108,30 +83,27 @@ class AppearancePage extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxl),
 
               // Contrast & Density Section
-              _buildSectionHeader(context, 'CONTRAST & DENSITY'),
+              _buildSectionHeader(
+                context,
+                l10n.appearanceSectionContrastDensity.toUpperCase(),
+              ),
               Container(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.border),
-                ),
+                decoration: _cardDecoration(palette),
                 child: Column(
                   children: <Widget>[
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
                       ),
                       child: Row(
                         children: <Widget>[
                           Text(
-                            'Contrast',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
+                            l10n.appearanceContrastLabel,
+                            style: textTheme.titleSmall?.copyWith(
                               color: palette.foreground,
                             ),
                           ),
@@ -144,32 +116,12 @@ class AppearancePage extends StatelessWidget {
                               alpha: 0.5,
                             ),
                             thumbColor: palette.surface,
-                            children: const <AppContrastPreference, Widget>{
-                              AppContrastPreference.standard: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: Text(
-                                  'Standard',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                            children: <AppContrastPreference, Widget>{
+                              AppContrastPreference.standard: _SegmentLabel(
+                                l10n.appearanceContrastStandard,
                               ),
-                              AppContrastPreference.high: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: Text(
-                                  'High',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                              AppContrastPreference.high: _SegmentLabel(
+                                l10n.appearanceContrastHigh,
                               ),
                             },
                             onValueChanged: (val) {
@@ -181,24 +133,17 @@ class AppearancePage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 14,
-                      color: palette.border,
-                    ),
+                    _buildDivider(palette),
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
                       ),
                       child: Row(
                         children: <Widget>[
                           Text(
-                            'Density',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
+                            l10n.appearanceDensityLabel,
+                            style: textTheme.titleSmall?.copyWith(
                               color: palette.foreground,
                             ),
                           ),
@@ -211,32 +156,12 @@ class AppearancePage extends StatelessWidget {
                               alpha: 0.5,
                             ),
                             thumbColor: palette.surface,
-                            children: const <AppDensityPreference, Widget>{
-                              AppDensityPreference.comfortable: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: Text(
-                                  'Comfortable',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                            children: <AppDensityPreference, Widget>{
+                              AppDensityPreference.comfortable: _SegmentLabel(
+                                l10n.appearanceDensityComfortable,
                               ),
-                              AppDensityPreference.compact: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: Text(
-                                  'Compact',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                              AppDensityPreference.compact: _SegmentLabel(
+                                l10n.appearanceDensityCompact,
                               ),
                             },
                             onValueChanged: (val) {
@@ -251,86 +176,78 @@ class AppearancePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxl),
 
               // Display Section
-              _buildSectionHeader(context, 'DISPLAY'),
+              _buildSectionHeader(
+                context,
+                l10n.appearanceSectionDisplay.toUpperCase(),
+              ),
               Container(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.border),
-                ),
+                decoration: _cardDecoration(palette),
                 child: Column(
                   children: <Widget>[
                     _buildSwitchRow(
                       context,
-                      title: '24-hour time',
-                      subtitle: 'Display itinerary times in 24h format',
+                      title: l10n.appearanceTime24Title,
+                      subtitle: l10n.appearanceTime24Subtitle,
                       value: controller.use24HourTime,
                       onChanged: controller.setUse24HourTime,
                     ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 14,
-                      color: palette.border,
-                    ),
+                    _buildDivider(palette),
                     _buildSwitchRow(
                       context,
-                      title: 'Emphasize places',
-                      subtitle: 'Highlight pinned places and favorite hubs',
+                      title: l10n.appearanceEmphasizePlacesTitle,
+                      subtitle: l10n.appearanceEmphasizePlacesSubtitle,
                       value: controller.emphasizePlaces,
                       onChanged: controller.setEmphasizePlaces,
                     ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 14,
-                      color: palette.border,
-                    ),
+                    _buildDivider(palette),
                     _buildSwitchRow(
                       context,
-                      title: 'Show page bar',
-                      subtitle: 'Display floating step scrubber during travel',
+                      title: l10n.appearanceShowPageBarTitle,
+                      subtitle: l10n.appearanceShowPageBarSubtitle,
                       value: controller.showPageBar,
                       onChanged: controller.setShowPageBar,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxl),
 
               // App Icon Section
-              _buildSectionHeader(context, 'APP ICON'),
+              _buildSectionHeader(
+                context,
+                l10n.appearanceSectionAppIcon.toUpperCase(),
+              ),
               Row(
                 children: <Widget>[
                   Expanded(
                     child: _AppIconCard(
-                      option: AppIconOption.standard,
+                      label: l10n.appearanceIconStandard,
                       isSelected: controller.appIcon == AppIconOption.standard,
-                      color: const Color(0xFF2563EB),
+                      color: palette.appIconStandard,
                       onTap: () =>
                           controller.setAppIcon(AppIconOption.standard),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: _AppIconCard(
-                      option: AppIconOption.monochrome,
+                      label: l10n.appearanceIconMonochrome,
                       isSelected:
                           controller.appIcon == AppIconOption.monochrome,
-                      color: const Color(0xFF1E232D),
+                      color: palette.appIconMonochrome,
                       onTap: () =>
                           controller.setAppIcon(AppIconOption.monochrome),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: _AppIconCard(
-                      option: AppIconOption.founders,
+                      label: l10n.appearanceIconFounders,
                       isSelected: controller.appIcon == AppIconOption.founders,
-                      color: const Color(0xFFD97706),
+                      color: palette.appIconFounders,
                       onTap: () =>
                           controller.setAppIcon(AppIconOption.founders),
                     ),
@@ -344,19 +261,35 @@ class AppearancePage extends StatelessWidget {
     );
   }
 
+  BoxDecoration _cardDecoration(AppPalette palette) {
+    return BoxDecoration(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      border: Border.all(color: palette.border),
+    );
+  }
+
+  Widget _buildDivider(AppPalette palette) {
+    return Divider(
+      height: AppStroke.hairline,
+      thickness: AppStroke.hairline,
+      indent: AppSpacing.lg,
+      color: palette.border,
+    );
+  }
+
   Widget _buildSectionHeader(BuildContext context, String text) {
     final palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.xs,
+        bottom: AppSpacing.sm,
+      ),
       child: Text(
         text,
         style: AppTextStyles.tabular(
-          TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: palette.mutedForeground,
-          ),
+          Theme.of(context).textTheme.labelSmall!
+              .copyWith(color: palette.mutedForeground),
         ),
       ),
     );
@@ -370,11 +303,15 @@ class AppearancePage extends StatelessWidget {
     required ValueChanged<bool> onChanged,
   }) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -383,17 +320,14 @@ class AppearancePage extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                    style: textTheme.titleSmall?.copyWith(
                       color: palette.foreground,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: textTheme.bodySmall?.copyWith(
                       color: palette.mutedForeground,
                     ),
                   ),
@@ -401,10 +335,10 @@ class AppearancePage extends StatelessWidget {
               ),
             ),
             SizedBox(
-              height: 44,
+              height: 44, // switch control size, not a gap
               child: CupertinoSwitch(
                 value: value,
-                activeTrackColor: palette.primary,
+                activeTrackColor: palette.primaryFill,
                 onChanged: onChanged,
               ),
             ),
@@ -415,15 +349,36 @@ class AppearancePage extends StatelessWidget {
   }
 }
 
+/// Segment text for the sliding segmented controls.
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel(this.text, {this.wide = false});
+
+  final String text;
+
+  /// Wider vertical padding used by the theme selector.
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: wide ? AppSpacing.sm : AppSpacing.md,
+        vertical: wide ? AppSpacing.md : AppSpacing.sm,
+      ),
+      child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+    );
+  }
+}
+
 class _AppIconCard extends StatelessWidget {
   const _AppIconCard({
-    required this.option,
+    required this.label,
     required this.isSelected,
     required this.color,
     required this.onTap,
   });
 
-  final AppIconOption option;
+  final String label;
   final bool isSelected;
   final Color color;
   final VoidCallback onTap;
@@ -431,21 +386,25 @@ class _AppIconCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
     return Material(
-      color: Colors.transparent,
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          duration: AppMotion.fast,
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.lg,
+            horizontal: AppSpacing.sm,
+          ),
           decoration: BoxDecoration(
             color: palette.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
               color: isSelected ? palette.primary : palette.border,
-              width: isSelected ? 2 : 1,
+              width: isSelected ? AppStroke.selected : AppStroke.hairline,
             ),
           ),
           child: Column(
@@ -456,7 +415,7 @@ class _AppIconCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
                       color: color.withValues(alpha: 0.25),
@@ -465,25 +424,24 @@ class _AppIconCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
                     CupertinoIcons.compass,
                     size: 28,
-                    color: Colors.white,
+                    color: palette.onAccent,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
               Text(
-                option.label,
-                style: TextStyle(
-                  fontSize: 13,
+                label,
+                style: textTheme.labelMedium?.copyWith(
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected ? palette.primary : palette.foreground,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.sm),
               Icon(
                 isSelected
                     ? CupertinoIcons.checkmark_circle_fill

@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 
 /// Modal bottom sheet (S7) for creating or editing a saved place.
@@ -570,7 +570,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                           ),
                           CupertinoSwitch(
                             value: _isPinned,
-                            activeTrackColor: palette.primary,
+                            activeTrackColor: palette.primaryFill,
                             onChanged: isShared
                                 ? null
                                 : (value) => setState(() => _isPinned = value),

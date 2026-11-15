@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
@@ -1018,7 +1018,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? palette.primary : palette.surface,
+          color: isSelected ? palette.primaryFill : palette.surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? palette.primary : palette.border,

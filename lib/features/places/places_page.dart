@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/features/places/widgets/place_row_card.dart';
@@ -72,7 +72,7 @@ class PlacesPage extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: palette.primary,
+                        color: palette.primaryFill,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -293,7 +293,7 @@ class _FilterChipsRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? palette.primary : palette.surface,
+                color: isSelected ? palette.primaryFill : palette.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected ? palette.primary : palette.border,

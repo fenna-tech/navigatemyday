@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
@@ -41,14 +41,14 @@ class NextStopHeroCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          color: palette.primary,
+          color: palette.primaryFill,
           borderRadius: BorderRadius.circular(20),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              palette.primary,
-              palette.primary.withValues(alpha: 0.92),
+              palette.primaryFill,
+              palette.primaryFill.withValues(alpha: 0.92),
             ],
           ),
           boxShadow: <BoxShadow>[
