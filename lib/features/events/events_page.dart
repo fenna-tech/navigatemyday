@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
@@ -9,6 +10,7 @@ import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
@@ -16,8 +18,8 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 /// Events screen presenting a 30-day chronological lookahead (S3).
 ///
 /// Rebuilds on [eventsProvider], which also notifies on every settings
-/// change (banner and source badge). [NowRefresher] keeps "now" current on
-/// app resume and at local midnight (R28).
+/// change (permission empty state and source badge). [NowRefresher] keeps
+/// "now" current on app resume and at local midnight (R28).
 class EventsPage extends ConsumerWidget {
   const EventsPage({super.key, required this.placesController});
 
@@ -47,6 +49,39 @@ class EventsPage extends ConsumerWidget {
     );
   }
 
+  /// The R26 empty state for [state] (not full access). `writeOnly` and
+  /// `denied` reuse the former banner texts with "Fix"; `notDetermined` has
+  /// its own copy and "Allow". Both open [PermissionRecoverySheet].
+  Widget _buildPermissionEmptyState(
+    BuildContext context,
+    CalendarPermissionState state,
+    SettingsController settingsController,
+  ) {
+    void openRecovery() {
+      PermissionRecoverySheet.show(context, controller: settingsController);
+    }
+
+    return switch (state) {
+      CalendarPermissionState.notDetermined => PermissionEmptyState(
+        title: EventsStrings.permissionNotDeterminedTitle,
+        message: EventsStrings.permissionNotDeterminedBody,
+        actionLabel: EventsStrings.permissionAllowAction,
+        onAction: openRecovery,
+      ),
+      CalendarPermissionState.writeOnly => PermissionEmptyState(
+        message: 'Write-only calendar access. Cannot read upcoming events.',
+        actionLabel: 'Fix',
+        onAction: openRecovery,
+      ),
+      // denied (fullAccess shows the list and never gets here).
+      _ => PermissionEmptyState(
+        message: 'Calendar access denied. Tap Fix to enable access.',
+        actionLabel: 'Fix',
+        onAction: openRecovery,
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
@@ -56,9 +91,7 @@ class EventsPage extends ConsumerWidget {
     final settingsController = ref.watch(settingsControllerProvider);
 
     final dayGroups = controller.groupedEvents;
-    final needsPermissionBanner =
-        settingsController.permissionState !=
-        CalendarPermissionState.fullAccess;
+    final permissionState = settingsController.permissionState;
 
     final page = Scaffold(
       backgroundColor: palette.background,
@@ -122,81 +155,23 @@ class EventsPage extends ConsumerWidget {
                         ),
                       ],
                     ),
-
-                    // Optional warning banner for limited or denied permissions
-                    if (needsPermissionBanner) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: palette.warningSoft,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: palette.warning.withValues(alpha: 0.3),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              CupertinoIcons.exclamationmark_triangle_fill,
-                              color: palette.warning,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                settingsController.permissionState ==
-                                        CalendarPermissionState.writeOnly
-                                    ? 'Write-only calendar access. Cannot read upcoming events.'
-                                    : 'Calendar access denied. Tap Fix to enable access.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: palette.warning,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 44,
-                              ),
-                              child: CupertinoButton(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                color: palette.warning,
-                                borderRadius: BorderRadius.circular(8),
-                                minimumSize: const Size(44, 44),
-                                onPressed: () {
-                                  PermissionRecoverySheet.show(
-                                    context,
-                                    controller: settingsController,
-                                  );
-                                },
-                                child: const Text(
-                                  'Fix',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
             ),
 
-            if (dayGroups.isEmpty)
+            // Not full access: the permission empty state replaces the list
+            // (and there is no banner) (R26, D5).
+            if (permissionState != CalendarPermissionState.fullAccess)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _buildPermissionEmptyState(
+                  context,
+                  permissionState,
+                  settingsController,
+                ),
+              )
+            else if (dayGroups.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(

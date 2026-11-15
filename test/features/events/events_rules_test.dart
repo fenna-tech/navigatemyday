@@ -905,10 +905,23 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(PermissionRecoverySheet), findsOneWidget);
       },
-      // skip reason: DECIDED CHANGE (D5/R26): empty state replaces list and
-      // banner, notDetermined has its own copy and an "Allow" action.
-      // (testWidgets only accepts a bool for skip.)
-      skip: true,
+    );
+
+    testWidgets(
+      'R26: Fix opens the recovery sheet and full access brings the list back',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        h.settings.setPermissionState(CalendarPermissionState.denied);
+        await _pumpPage(tester, h);
+        await tester.tap(find.text('Fix'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+
+        h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+        await tester.pumpAndSettle();
+        expect(find.text('Fix'), findsNothing);
+        expect(find.text('Dentist Appointment'), findsOneWidget);
+      },
     );
   });
 
@@ -1567,38 +1580,6 @@ void main() {
       expect(_inDetail(find.text('Edit')), findsNothing);
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
-
-    testWidgets(
-      'R26 legacy: banner above the list, events still listed, notDetermined shows denied text, Fix opens recovery sheet',
-      (tester) async {
-        final h = _Harness(initial: [storyboardSampleEvents().first]);
-        h.settings.setPermissionState(CalendarPermissionState.writeOnly);
-        await _pumpPage(tester, h);
-        expect(find.text('Dentist Appointment'), findsOneWidget);
-        expect(
-          find.text('Write-only calendar access. Cannot read upcoming events.'),
-          findsOneWidget,
-        );
-
-        h.settings.setPermissionState(CalendarPermissionState.notDetermined);
-        await tester.pumpAndSettle();
-        expect(find.text('Dentist Appointment'), findsOneWidget);
-        expect(
-          find.text('Calendar access denied. Tap Fix to enable access.'),
-          findsOneWidget,
-        );
-
-        h.settings.setPermissionState(CalendarPermissionState.fullAccess);
-        await tester.pumpAndSettle();
-        expect(find.text('Fix'), findsNothing);
-
-        h.settings.setPermissionState(CalendarPermissionState.denied);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Fix'));
-        await tester.pumpAndSettle();
-        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
-      },
-    );
 
     testWidgets(
       'R32 legacy: picker couples start and end live and Cancel does not revert',
