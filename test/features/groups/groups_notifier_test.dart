@@ -6,7 +6,6 @@ import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 import '../../fixtures/groups_fixtures.dart';
 import 'support/groups_test_support.dart';
@@ -127,32 +126,21 @@ void main() {
       expect(c.groupsState.hasSyncedOnce, isTrue);
     });
 
-    test(
-      'G-R47: a page upserts groups, places, events and day sheets',
-      () async {
-        final start = DateTime.utc(2026, 11, 15, 10);
-        repo.onSyncAll = (_) async => outcome([
-          fxPage(
-            groups: [fxGroup('g1'), fxGroup('g2')],
-            places: [fxPlace('p1', 'g1')],
-            events: [fxEvent('e1', 'g1', startsAt: start)],
-            daySheets: const [
-              GroupDaySheet(
-                groupId: 'g1',
-                date: '2026-11-15',
-                eventIds: ['e1'],
-              ),
-            ],
-          ),
-        ]);
-        await c.groups.syncAll();
-        final s = c.groupsState;
-        expect(s.groups.map((g) => g.id), ['g1', 'g2']);
-        expect(s.places['g1']!.single.id, 'p1');
-        expect(s.events['g1']!.single.id, 'e1');
-        expect(s.daySheets[daySheetKey('g1', '2026-11-15')]!.eventIds, ['e1']);
-      },
-    );
+    test('G-R47: a page upserts groups, places and events', () async {
+      final start = DateTime.utc(2026, 11, 15, 10);
+      repo.onSyncAll = (_) async => outcome([
+        fxPage(
+          groups: [fxGroup('g1'), fxGroup('g2')],
+          places: [fxPlace('p1', 'g1')],
+          events: [fxEvent('e1', 'g1', startsAt: start)],
+        ),
+      ]);
+      await c.groups.syncAll();
+      final s = c.groupsState;
+      expect(s.groups.map((g) => g.id), ['g1', 'g2']);
+      expect(s.places['g1']!.single.id, 'p1');
+      expect(s.events['g1']!.single.id, 'e1');
+    });
 
     test('G-R47: tombstones remove places, events and groups, and deleted then revoked groups leave a notice', () async {
       final start = DateTime.utc(2026, 11, 15, 10);
@@ -648,97 +636,6 @@ void main() {
       await c.groups.syncAll();
       expect(c.groups.eventsFor(id).map((e) => e.id), ['c', 'a', 'b']);
       expect(c.groups.eventsFor('unknown'), isEmpty);
-    });
-  });
-
-  group('day sheet', () {
-    late String id;
-    setUp(() async {
-      id = (await c.groups.createGroup('Fam')).group!.id;
-    });
-
-    test(
-      'G-R23: saveDaySheet stores the ids in order under the local date',
-      () async {
-        final day = DateTime(2026, 3, 4, 23, 30);
-        expect(await c.groups.saveDaySheet(id, day, ['b', 'a']), isNull);
-        expect(
-          c.groupsState.daySheets[daySheetKey(id, '2026-03-04')]!.eventIds,
-          ['b', 'a'],
-        );
-        expect(c.groups.daySheetFor(id, day)!.eventIds, ['b', 'a']);
-        expect(c.groups.daySheetFor(id, DateTime(2026, 3, 5)), isNull);
-      },
-    );
-
-    test('G-R27: an empty selection is saved as an empty sheet', () async {
-      final day = DateTime(2026, 3, 4);
-      await c.groups.saveDaySheet(id, day, ['a']);
-      await c.groups.saveDaySheet(id, day, []);
-      expect(c.groups.daySheetFor(id, day)!.eventIds, isEmpty);
-    });
-
-    test('a failed save is returned and keeps the previous sheet', () async {
-      final day = DateTime(2026, 3, 4);
-      await c.groups.saveDaySheet(id, day, ['a']);
-      repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
-      expect(await c.groups.saveDaySheet(id, day, []), isA<ForbiddenFailure>());
-      expect(c.groups.daySheetFor(id, day)!.eventIds, ['a']);
-    });
-
-    test('G-R24: todaysEventIds are the events that touch the local day of now, in start order', () async {
-      final now = DateTime(2026, 11, 15, 12);
-      repo.onSyncAll = (_) async => outcome([
-        fxPage(
-          groups: [fxGroup(id)],
-          events: [
-            fxEvent(
-              'yesterday',
-              id,
-              startsAt: DateTime(2026, 11, 14, 9),
-              endsAt: DateTime(2026, 11, 14, 10),
-            ),
-            fxEvent(
-              'overnight-in',
-              id,
-              startsAt: DateTime(2026, 11, 14, 23),
-              endsAt: DateTime(2026, 11, 15, 1),
-            ),
-            fxEvent(
-              'today',
-              id,
-              startsAt: DateTime(2026, 11, 15, 18),
-              endsAt: DateTime(2026, 11, 15, 19),
-            ),
-            fxEvent(
-              'overnight-out',
-              id,
-              startsAt: DateTime(2026, 11, 15, 23),
-              endsAt: DateTime(2026, 11, 16, 2),
-            ),
-            fxEvent(
-              'spanning',
-              id,
-              startsAt: DateTime(2026, 11, 14, 8),
-              endsAt: DateTime(2026, 11, 16, 8),
-            ),
-            fxEvent(
-              'tomorrow',
-              id,
-              startsAt: DateTime(2026, 11, 16, 9),
-              endsAt: DateTime(2026, 11, 16, 10),
-            ),
-          ],
-        ),
-      ]);
-      await c.groups.syncAll();
-      expect(c.groups.todaysEventIds(id, now), [
-        'spanning',
-        'overnight-in',
-        'today',
-        'overnight-out',
-      ]);
-      expect(c.groups.todaysEventIds('unknown', now), isEmpty);
     });
   });
 }

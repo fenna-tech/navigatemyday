@@ -79,6 +79,8 @@ void main() {
         await tester.ensureVisible(find.byType(CupertinoSwitch));
         await tester.tap(find.byType(CupertinoSwitch));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Join group'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Join group'));
         await tester.pumpAndSettle();
         expect(find.byType(GroupDetailPage), findsOneWidget);
@@ -86,32 +88,23 @@ void main() {
       },
     );
 
-    testWidgets(
-      'detail walks Events, Places and Day sheet and saves the sheet',
-      (tester) async {
-        final repo = FakeGroupsRepository();
-        await pumpGroupsApp(
-          tester,
-          const GroupDetailPage(groupId: sampleGroupId),
-          repo: repo,
-          syncFirst: true,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Family Care'), findsOneWidget);
-        await tester.tap(find.text('Places'));
-        await tester.pumpAndSettle();
-        expect(find.text('Oak Clinic'), findsOneWidget);
-        expect(find.text('100 Medical Center Way'), findsOneWidget);
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text('Cardiology Checkup'), findsOneWidget);
-        await tester.tap(find.text('Save day sheet'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('Day sheet saved'), findsOneWidget);
-        await tester.pumpAndSettle();
-      },
-    );
+    testWidgets('detail walks the Events and Places tabs', (tester) async {
+      await pumpGroupsApp(
+        tester,
+        const GroupDetailPage(groupId: sampleGroupId),
+        repo: FakeGroupsRepository(),
+        syncFirst: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Family Care'), findsOneWidget);
+      expect(find.text('Day sheet'), findsNothing);
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(find.text('Oak Clinic'), findsOneWidget);
+      expect(find.text('100 Medical Center Way'), findsOneWidget);
+      await tester.tap(find.text('Events'));
+      await tester.pumpAndSettle();
+    });
   });
 
   group('accessibility', () {
@@ -125,7 +118,7 @@ void main() {
         );
         await tester.pumpAndSettle();
       },
-      for (final tab in ['Events', 'Places', 'Day sheet'])
+      for (final tab in ['Events', 'Places'])
         'detail $tab tab': (tester) async {
           await pumpGroupsApp(
             tester,
@@ -162,42 +155,24 @@ void main() {
     };
 
     final guidelines = <String, AccessibilityGuideline>{
-      'iOS tap target': iOSTapTargetGuideline,
       'labeled tap target': labeledTapTargetGuideline,
       'text contrast': textContrastGuideline,
-      'Android tap target': androidTapTargetGuideline,
+      '48 dp tap target': androidTapTargetGuideline,
     };
 
-    // Accessibility defects found in the existing Groups UI (not caused by
-    // M3). Each is a lib bug to fix; the test is the repro. Remove the entry
-    // when it is fixed.
-    const androidReason =
-        'BUG: tap targets are 44 pt (app-wide convention); Android guideline needs 48 dp';
+    // Accessibility defects still open in the Groups UI. Each is a lib bug;
+    // the test is the repro. Remove the entry when it is fixed.
     const bugs = <String, String>{
-      'hub|iOS tap target':
-          'BUG: the "Join as viewer" CupertinoSwitch is 59x39 pt (needs 44)',
-      'hub|labeled tap target': 'BUG: the "Join as viewer" switch and the app-bar "+" button have no semantic label',
+      'hub|48 dp tap target':
+          'BUG: the join code text field is 325x44 dp (needs 48)',
       'hub|text contrast': 'BUG: the disabled "Join group" label is 1.80:1 (white on primary at 40% alpha)',
-      'hub|Android tap target': androidReason,
       'hub|overflow': 'BUG: hub overflows by 61 px at a 2x text scale',
-      'detail Events tab|iOS tap target': 'BUG: the Events / Places / Day sheet segments are 120x36 pt (needs 44)',
-      'detail Events tab|Android tap target': androidReason,
       'detail Events tab|overflow':
           'BUG: the detail app bar overflows by 78 px at a 2x text scale',
-      'detail Places tab|iOS tap target': 'BUG: the Events / Places / Day sheet segments are 120x36 pt (needs 44)',
-      'detail Places tab|Android tap target': androidReason,
       'detail Places tab|overflow':
           'BUG: the detail app bar overflows by 78 px at a 2x text scale',
-      'detail Day sheet tab|iOS tap target': 'BUG: the Events / Places / Day sheet segments are 120x36 pt (needs 44)',
-      'detail Day sheet tab|Android tap target': androidReason,
-      'detail Day sheet tab|overflow': 'BUG: the app bar overflows by 78 px and the "Today" header row by 275 px at a 2x text scale',
-      'members sheet|iOS tap target':
-          'BUG: the Invite / Members segments are 36 pt high (needs 44)',
-      'members sheet|labeled tap target':
-          'BUG: the close (x) button has no semantic label',
       'members sheet|text contrast':
           'BUG: the "Delete group" label is 4.12:1 (needs 4.5)',
-      'members sheet|Android tap target': androidReason,
       'members sheet|overflow':
           'BUG: the sheet rows overflow by up to 174 px at a 2x text scale',
     };

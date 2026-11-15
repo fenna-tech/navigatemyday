@@ -8,7 +8,6 @@ import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
-import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 import 'support/fake_nmd_server.dart';
 import 'support/groups_test_support.dart';
@@ -247,30 +246,6 @@ void main() {
       expect(store.values['nmd.token.g1'], 'tok1');
     });
 
-    test(
-      'G-R27: saveDaySheet PUTs the ids in order; an empty list is allowed',
-      () async {
-        server.handler = (r, i) => FakeResponse(200, {
-          'daySheet': {
-            'groupId': 'g1',
-            'date': '2026-11-15',
-            'eventIds': <String>[],
-          },
-        });
-        expect(
-          await c.groups.saveDaySheet('g1', DateTime(2026, 11, 15), []),
-          isNull,
-        );
-        expect(server.requests.single.method, 'PUT');
-        expect(server.requests.single.path, '/groups/g1/daysheet/2026-11-15');
-        expect(server.requests.single.body, {'eventIds': <String>[]});
-        expect(
-          c.groupsState.daySheets[daySheetKey('g1', '2026-11-15')]!.eventIds,
-          isEmpty,
-        );
-      },
-    );
-
     test('G-R38: a failed mutation returns a failure and the notifier is not left busy', () async {
       server.handler = (r, i) =>
           const FakeResponse(409, {'error': 'dup', 'code': 'conflict'});
@@ -438,7 +413,7 @@ void main() {
       expect(c.groupsState.groups, hasLength(1));
     });
 
-    test('G-R47: JSON pages upsert groups, places, events and day sheets, then apply tombstones', () async {
+    test('G-R47: JSON pages upsert groups, places and events, then apply tombstones', () async {
       server.handler = (r, i) => FakeResponse(
         200,
         page(
@@ -456,13 +431,6 @@ void main() {
               eventJson('e1', 'g1', '2026-11-15T10:00:00Z'),
               eventJson('e2', 'g1', '2026-11-15T12:00:00Z'),
             ],
-            'daySheets': [
-              {
-                'groupId': 'g1',
-                'date': '2026-11-15',
-                'eventIds': ['e1'],
-              },
-            ],
           },
         ),
       );
@@ -471,7 +439,6 @@ void main() {
       expect(s.groups.map((g) => g.id), ['g1', 'g2']);
       expect(s.places['g1']!.map((p) => p.id), ['p1', 'p2']);
       expect(s.events['g1']!.map((e) => e.id), ['e1', 'e2']);
-      expect(s.daySheets[daySheetKey('g1', '2026-11-15')]!.eventIds, ['e1']);
 
       server.handler = (r, i) => FakeResponse(
         200,

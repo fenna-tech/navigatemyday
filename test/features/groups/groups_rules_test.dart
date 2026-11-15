@@ -382,6 +382,8 @@ void main() {
         await pumpHub(tester, repo);
         await tester.enterText(find.byType(CupertinoTextField).last, 'abcd');
         await tester.pump();
+        await tester.ensureVisible(find.text('Join group'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Join group'));
         await pumpFrames(tester);
         expect(repo.groups.last.joinCode, 'ABCD');
@@ -399,6 +401,8 @@ void main() {
       await tester.ensureVisible(find.byType(CupertinoSwitch));
       await tester.tap(find.byType(CupertinoSwitch));
       await tester.pump();
+      await tester.ensureVisible(find.text('Join group'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Join group'));
       await pumpFrames(tester);
       expect(repo.groups.last.role, GroupRole.viewer);
@@ -413,6 +417,8 @@ void main() {
         repo.failNextWith(const AppFailure.notFound(statusCode: 404));
         await tester.enterText(find.byType(CupertinoTextField).last, 'zzzz');
         await tester.pump();
+        await tester.ensureVisible(find.text('Join group'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Join group'));
         await pumpFrames(tester);
         expect(
@@ -502,10 +508,6 @@ void main() {
         'Cardiology Checkup',
         'Pharmacy Pickup',
       ]);
-      expect(
-        c.groups.daySheetFor(sampleGroupId, DateTime.now())!.eventIds,
-        hasLength(2),
-      );
       await c.groups.loadMembers(sampleGroupId);
       expect(c.groupsState.members[sampleGroupId], hasLength(3));
     });
@@ -513,12 +515,12 @@ void main() {
 
   group('detail page', () {
     testWidgets(
-      'G-R15: shows title, Members button and Events / Places / Day sheet tabs',
+      'G-R15: shows title, Members button and Events and Places tabs',
       (tester) async {
         await pumpDetail(tester, FakeGroupsRepository(), sampleGroupId);
         expect(find.text('Family Care'), findsOneWidget);
         expect(find.text('Members'), findsOneWidget);
-        for (final t in ['Events', 'Places', 'Day sheet']) {
+        for (final t in ['Events', 'Places']) {
           expect(find.text(t), findsOneWidget);
         }
       },
@@ -829,221 +831,6 @@ void main() {
         findsOneWidget,
       );
     });
-
-    testWidgets('G-R15: switching tabs hides the current snackbar', (
-      tester,
-    ) async {
-      final repo = FakeGroupsRepository();
-      await pumpDetail(tester, repo, sampleGroupId);
-      await tester.tap(find.text('Day sheet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save day sheet'));
-      await pumpFrames(tester);
-      expect(find.text('Day sheet saved'), findsOneWidget);
-      await tester.tap(find.text('Places'));
-      await tester.pumpAndSettle();
-      expect(find.text('Day sheet saved'), findsNothing);
-    });
-  });
-
-  group('Day sheet tab', () {
-    final now = DateTime.now();
-
-    Future<(FakeGroupsRepository, String)> repoWith(
-      GroupRole role, {
-      List<(String, DateTime)> events = const [],
-    }) async {
-      final repo = FakeGroupsRepository.empty();
-      final g = role == GroupRole.owner
-          ? (await repo.createGroup(name: 'Fam')).valueOrNull!
-          : (await repo.joinGroup(
-              code: 'ABCD',
-              asViewer: role == GroupRole.viewer,
-            )).valueOrNull!;
-      for (final (id, start) in events) {
-        await repo.createEvent(
-          g.id,
-          id: id,
-          title: 'T $id',
-          address: 'A',
-          startsAt: start,
-          endsAt: start.add(const Duration(hours: 1)),
-        );
-      }
-      return (repo, g.id);
-    }
-
-    Future<void> openDaySheet(WidgetTester tester) async {
-      await tester.tap(find.text('Day sheet'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets(
-      'G-R23: header is "Today · yyyy-MM-dd" with the device-local date',
-      (tester) async {
-        final (repo, id) = await repoWith(GroupRole.owner);
-        await pumpDetail(tester, repo, id);
-        await openDaySheet(tester);
-        expect(
-          find.text('Today · ${GroupTimeFormat.dateKey(DateTime.now())}'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'G-R24: with no saved sheet only events on today are preselected',
-      (tester) async {
-        final (repo, id) = await repoWith(
-          GroupRole.owner,
-          events: [('today', now), ('far', now.add(const Duration(days: 40)))],
-        );
-        final c = await pumpDetail(tester, repo, id);
-        await openDaySheet(tester);
-        expect(
-          find.byIcon(CupertinoIcons.checkmark_circle_fill),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Save day sheet'));
-        await pumpFrames(tester);
-        expect(c.groups.daySheetFor(id, now)!.eventIds, ['today']);
-        await tester.pumpAndSettle();
-      },
-    );
-
-    testWidgets('G-R24: a saved sheet wins over today\'s events', (
-      tester,
-    ) async {
-      final (repo, id) = await repoWith(
-        GroupRole.owner,
-        events: [('today', now), ('far', now.add(const Duration(days: 40)))],
-      );
-      await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), ['far']);
-      final c = await pumpDetail(tester, repo, id);
-      await openDaySheet(tester);
-      await tester.tap(find.text('Save day sheet'));
-      await pumpFrames(tester);
-      expect(c.groups.daySheetFor(id, now)!.eventIds, ['far']);
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets(
-      'G-R24: ids of events that no longer exist are dropped on save',
-      (tester) async {
-        final (repo, id) = await repoWith(
-          GroupRole.owner,
-          events: [('today', now)],
-        );
-        await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), [
-          'today',
-          'ghost',
-        ]);
-        final c = await pumpDetail(tester, repo, id);
-        await openDaySheet(tester);
-        await tester.tap(find.text('Save day sheet'));
-        await pumpFrames(tester);
-        expect(c.groups.daySheetFor(id, now)!.eventIds, ['today']);
-        await tester.pumpAndSettle();
-      },
-    );
-
-    testWidgets('G-R26: with no events the empty text is shown', (
-      tester,
-    ) async {
-      final (repo, id) = await repoWith(GroupRole.owner);
-      await pumpDetail(tester, repo, id);
-      await openDaySheet(tester);
-      expect(find.text("No events to add to today's sheet."), findsOneWidget);
-    });
-
-    testWidgets(
-      'G-R27: rows toggle, saving shows "Day sheet saved", an empty selection is saved as an empty sheet',
-      (tester) async {
-        final repo = FakeGroupsRepository();
-        final c = await pumpDetail(tester, repo, sampleGroupId);
-        await openDaySheet(tester);
-        expect(
-          find.byIcon(CupertinoIcons.checkmark_circle_fill),
-          findsNWidgets(2),
-        );
-        await tester.tap(find.text('Cardiology Checkup'));
-        await tester.tap(find.text('Pharmacy Pickup'));
-        await tester.pump();
-        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
-        await tester.tap(find.text('Save day sheet'));
-        await pumpFrames(tester);
-        expect(find.text('Day sheet saved'), findsOneWidget);
-        expect(
-          c.groups.daySheetFor(sampleGroupId, DateTime.now())!.eventIds,
-          isEmpty,
-        );
-        await tester.pumpAndSettle();
-      },
-    );
-
-    testWidgets(
-      'G-R27, G-R39: a failed save shows friendly copy and not "Day sheet saved"',
-      (tester) async {
-        final repo = FakeGroupsRepository();
-        await pumpDetail(tester, repo, sampleGroupId);
-        await openDaySheet(tester);
-        repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
-        await tester.tap(find.text('Save day sheet'));
-        await pumpFrames(tester);
-        expect(
-          find.text(GroupStrings.failure(const AppFailure.forbidden())),
-          findsOneWidget,
-        );
-        expect(find.text('Day sheet saved'), findsNothing);
-        await tester.pumpAndSettle();
-      },
-    );
-
-    testWidgets('G-R28: an editor can toggle and save', (tester) async {
-      final (repo, id) = await repoWith(
-        GroupRole.editor,
-        events: [('today', now)],
-      );
-      await pumpDetail(tester, repo, id);
-      await openDaySheet(tester);
-      expect(find.text('Save day sheet'), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
-    });
-
-    testWidgets(
-      'G-R28: a viewer has no Save button and no toggles, and sees only the saved sheet',
-      (tester) async {
-        final (repo, id) = await repoWith(
-          GroupRole.viewer,
-          events: [('on', now), ('off', now)],
-        );
-        await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), ['on']);
-        await pumpDetail(tester, repo, id);
-        await openDaySheet(tester);
-        expect(find.text('Save day sheet'), findsNothing);
-        expect(find.byIcon(CupertinoIcons.circle), findsNothing);
-        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
-        expect(find.text('T on'), findsOneWidget);
-        expect(find.text('T off'), findsNothing);
-        await tester.tap(find.text('T on'));
-        await tester.pump();
-        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'G-R28: a viewer with no saved sheet sees "No events on today\'s sheet."',
-      (tester) async {
-        final (repo, id) = await repoWith(
-          GroupRole.viewer,
-          events: [('today', now)],
-        );
-        await pumpDetail(tester, repo, id);
-        await openDaySheet(tester);
-        expect(find.text("No events on today's sheet."), findsOneWidget);
-        expect(find.text('T today'), findsNothing);
-      },
-    );
   });
 
   group('invite / members sheet', () {
