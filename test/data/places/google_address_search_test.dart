@@ -625,5 +625,24 @@ void main() {
       expect(result.isOk, isTrue);
       expect(adapter.requests.single.header('X-Android-Cert'), isNull);
     });
+
+    test('a failed header load is not cached; the next call retries', () async {
+      var loads = 0;
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      final client = GooglePlacesAddressSearch(
+        apiKey: _key,
+        httpClientAdapter: adapter,
+        loadAppHeaders: () async {
+          loads++;
+          if (loads == 1) throw StateError('boom');
+          return {'X-Android-Package': 'p'};
+        },
+      );
+      await client.suggest('abc', sessionToken: _token);
+      await client.suggest('abc', sessionToken: _token);
+      expect(loads, 2);
+      expect(adapter.requests.first.header('X-Android-Package'), isNull);
+      expect(adapter.requests.last.header('X-Android-Package'), 'p');
+    });
   });
 }

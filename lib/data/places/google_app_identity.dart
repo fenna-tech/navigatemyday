@@ -24,7 +24,7 @@ enum PlacesPlatform {
 
 /// Reads the SHA-1 of the app's signing certificate on Android (40 hex
 /// characters), or null when it is not available. Injected so tests can fake
-/// it; the production lookup is not wired yet (see `google-places.md`).
+/// it; production uses `MethodChannelAndroidCertLookup`.
 typedef AndroidCertLookup = Future<String?> Function();
 
 final RegExp _sha1Hex = RegExp(r'^[0-9A-F]{40}$');

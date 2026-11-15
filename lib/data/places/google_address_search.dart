@@ -75,6 +75,8 @@ class GooglePlacesAddressSearch implements AddressSearch {
       try {
         return await load();
       } on Object {
+        // Do not cache a failed load: the next request tries again.
+        _loadedHeaders = null;
         return const <String, String>{};
       }
     }();
