@@ -8,6 +8,7 @@ import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
@@ -86,7 +87,11 @@ class EventDetailSheet extends ConsumerWidget {
     try {
       opened = await ref
           .read(mapsLauncherProvider)
-          .openDirections(address: event.location?.trim() ?? '', mode: mode);
+          .openDirections(
+            address: event.location?.trim() ?? '',
+            mode: mode,
+            app: ref.read(settingsNotifierProvider).mapsApp,
+          );
     } on Object {
       opened = false;
     }

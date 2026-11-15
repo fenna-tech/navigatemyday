@@ -11,14 +11,12 @@ import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/places/places_selection.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// High-contrast, simplified care dashboard for Assisted Care Mode (S2).
 class AssistedCareHomePage extends ConsumerWidget {
-  const AssistedCareHomePage({super.key, required this.settingsController});
-
-  final SettingsController settingsController;
+  const AssistedCareHomePage({super.key});
 
   static const List<String> _weekdays = <String>[
     'Monday',
@@ -76,6 +74,7 @@ class AssistedCareHomePage extends ConsumerWidget {
     // Same stops as Home (H-R36).
     final stops = ref.watch(homeStopsProvider).stops;
     final now = ref.watch(currentNowProvider);
+    final settings = ref.watch(settingsNotifierProvider);
 
     // Places page order: pinned, then private A-Z, then shared (P-R54).
     final sections = buildPlacesSections(
@@ -89,11 +88,10 @@ class AssistedCareHomePage extends ConsumerWidget {
       for (final section in sections.shared) ...section.places,
     ];
 
-    return ListenableBuilder(
-      listenable: settingsController,
-      builder: (context, _) {
+    return Builder(
+      builder: (context) {
         final timeFormat = EventTimeFormat(
-          use24HourTime: settingsController.use24HourTime,
+          use24HourTime: settings.use24HourTime,
         );
         final hasStops = stops.isNotEmpty;
         final carePlaces = allPlaces
@@ -170,9 +168,7 @@ class AssistedCareHomePage extends ConsumerWidget {
                                   onPressed: () => Navigator.of(ctx).pop(),
                                 ),
                               ),
-                              body: SettingsPage(
-                                settingsController: settingsController,
-                              ),
+                              body: const SettingsPage(),
                             ),
                           ),
                         );
@@ -191,7 +187,7 @@ class AssistedCareHomePage extends ConsumerWidget {
               ),
 
               // Later Today
-              if (settingsController.showLaterToday && stops.length > 1) ...[
+              if (settings.showLaterToday && stops.length > 1) ...[
                 const SizedBox(height: 24),
                 _LaterTodayCard(
                   stops: stops.skip(1).toList(),

@@ -17,22 +17,18 @@ import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 /// Events state at [eventsFixtureNow] over [initial], kept alive (as AppShell
 /// does) until the container is disposed.
-ProviderContainer _container(
-  SettingsController settings,
-  List<CalendarEvent> initial,
-) {
+ProviderContainer _container(List<CalendarEvent> initial) {
   final container = ProviderContainer(
     overrides: [
       ...fxPlacesOverrides(),
-      settingsControllerProvider.overrideWithValue(settings),
+      ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       eventsRepositoryProvider.overrideWithValue(
         InMemoryEventsRepository(initial),
@@ -127,13 +123,9 @@ void main() {
           startsAt: DateTime.utc(2026, 11, 17, 0, 30),
           endsAt: DateTime.utc(2026, 11, 17, 1, 0),
         );
-        final settings = SettingsController();
-        final container = _container(settings, [late, early]);
+        final container = _container([late, early]);
         final controller = container.read(eventsProvider.notifier);
-        addTearDown(() {
-          container.dispose();
-          settings.dispose();
-        });
+        addTearDown(container.dispose);
 
         String localKey(DateTime d) {
           final l = d.toLocal();
@@ -162,13 +154,9 @@ void main() {
       WidgetTester tester,
       List<CalendarEvent> initial,
     ) async {
-      final settings = SettingsController();
-      final container = _container(settings, initial);
+      final container = _container(initial);
       final controller = container.read(eventsProvider.notifier);
-      addTearDown(() {
-        container.dispose();
-        settings.dispose();
-      });
+      addTearDown(container.dispose);
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.resetPhysicalSize);

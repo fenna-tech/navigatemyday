@@ -425,7 +425,7 @@ void main() {
       'P-R14: Go opens directions with the default mode and shows no SnackBar',
       (tester) async {
         final h = PlacesHarness(places: [fxHome]);
-        h.settings.setTravelMode(TravelMode.walking);
+        h.settings.setDefaultTravelMode(TravelMode.walking);
         await pumpPlacesPage(tester, h);
 
         await tester.tap(find.text('Go'));
@@ -772,44 +772,39 @@ void main() {
     // `Semantics(button: true, excludeSemantics: true)` in the page drops the
     // InkWell's tap action and (not being a `container`) merges into its
     // neighbours, so the control has no tap action of its own.
-    _a11yTest(
-      'the + button is its own semantics node with a tap action',
-      (tester) async {
-        final h = PlacesHarness();
-        await pumpAccessible(tester, h);
-        final add = tester.getSemantics(find.byIcon(CupertinoIcons.add));
-        final title = tester.getSemantics(find.text('Places'));
-        expect(add.id, isNot(title.id));
-        expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      },
-    );
+    _a11yTest('the + button is its own semantics node with a tap action', (
+      tester,
+    ) async {
+      final h = PlacesHarness();
+      await pumpAccessible(tester, h);
+      final add = tester.getSemantics(find.byIcon(CupertinoIcons.add));
+      final title = tester.getSemantics(find.text('Places'));
+      expect(add.id, isNot(title.id));
+      expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    });
 
-    _a11yTest(
-      'each filter chip has a tap action',
-      (tester) async {
-        final h = PlacesHarness(places: [fxGym]);
-        await pumpAccessible(tester, h);
-        for (final label in ['All', 'Pinned', 'Private']) {
-          final data = tester.getSemantics(find.text(label)).getSemanticsData();
-          expect(
-            data.hasAction(SemanticsAction.tap),
-            isTrue,
-            reason: 'chip $label',
-          );
-        }
-      },
-    );
+    _a11yTest('each filter chip has a tap action', (tester) async {
+      final h = PlacesHarness(places: [fxGym]);
+      await pumpAccessible(tester, h);
+      for (final label in ['All', 'Pinned', 'Private']) {
+        final data = tester.getSemantics(find.text(label)).getSemanticsData();
+        expect(
+          data.hasAction(SemanticsAction.tap),
+          isTrue,
+          reason: 'chip $label',
+        );
+      }
+    });
 
-    _a11yTest(
-      'the Go pill is its own semantics node, separate from the row',
-      (tester) async {
-        final h = PlacesHarness(places: [fxGym]);
-        await pumpAccessible(tester, h);
-        final go = tester.getSemantics(find.text('Go'));
-        final row = tester.getSemantics(find.text('Gym'));
-        expect(go.id, isNot(row.id));
-        expect(go.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      },
-    );
+    _a11yTest('the Go pill is its own semantics node, separate from the row', (
+      tester,
+    ) async {
+      final h = PlacesHarness(places: [fxGym]);
+      await pumpAccessible(tester, h);
+      final go = tester.getSemantics(find.text('Go'));
+      final row = tester.getSemantics(find.text('Gym'));
+      expect(go.id, isNot(row.id));
+      expect(go.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    });
   });
 }

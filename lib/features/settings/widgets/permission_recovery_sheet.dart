@@ -1,26 +1,24 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 
 /// Modal bottom sheet guiding the user through fixing calendar permission
 /// on iOS or simulating recovery in preview mode (S15).
-class PermissionRecoverySheet extends StatelessWidget {
+class PermissionRecoverySheet extends ConsumerWidget {
   const PermissionRecoverySheet({
     super.key,
-    required this.controller,
     this.titleOverride,
     this.descriptionOverride,
   });
 
-  final SettingsController controller;
   final String? titleOverride;
   final String? descriptionOverride;
 
   /// Convenience helper to present the recovery sheet.
   static Future<void> show(
     BuildContext context, {
-    required SettingsController controller,
     String? titleOverride,
     String? descriptionOverride,
   }) {
@@ -29,7 +27,6 @@ class PermissionRecoverySheet extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => PermissionRecoverySheet(
-        controller: controller,
         titleOverride: titleOverride,
         descriptionOverride: descriptionOverride,
       ),
@@ -37,7 +34,7 @@ class PermissionRecoverySheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final headline = titleOverride ?? 'Allow full calendar access';
     final description =
@@ -192,9 +189,9 @@ class PermissionRecoverySheet extends StatelessWidget {
                 height: 48,
                 child: OutlinedButton(
                   onPressed: () {
-                    controller.setPermissionState(
-                      CalendarPermissionState.fullAccess,
-                    );
+                    ref
+                        .read(permissionStatusNotifierProvider.notifier)
+                        .requestCalendar();
                     Navigator.of(context).pop();
                   },
                   style: OutlinedButton.styleFrom(

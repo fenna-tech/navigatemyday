@@ -7,8 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
@@ -36,7 +35,7 @@ class EventEditorSheet extends ConsumerStatefulWidget {
 class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   Events get _events => ref.read(eventsProvider.notifier);
 
-  SettingsController get _settings => ref.read(settingsControllerProvider);
+  AppSettings get _settings => ref.read(settingsNotifierProvider);
 
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
@@ -240,7 +239,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     if (destination.isGroup) {
       colorValue = 0xFF0D9488;
     } else {
-      final active = _settings.activeCalendars;
+      final active = _events.activeCalendars;
       final match = active.where((c) => c.id == destination.id);
       if (match.isNotEmpty) {
         colorValue = match.first.colorValue;

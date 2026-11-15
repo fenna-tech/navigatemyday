@@ -26,7 +26,7 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AppShell(settingsController: h.settings),
+        home: const AppShell(),
       ),
     ),
   );
@@ -203,8 +203,7 @@ void main() {
         final handle = tester.ensureSemantics();
         final h = HomeHarness(
           events: threeStopsToday(),
-          configure: (s) =>
-              s.setPermissionState(CalendarPermissionState.denied),
+          calendarPermission: CalendarPermissionState.denied,
         );
         await pumpHome(tester, h, theme: entry.value);
 
@@ -247,9 +246,8 @@ void main() {
     for (final scenario in <String, HomeHarness Function()>{
       'success': () => HomeHarness(events: threeStopsToday()),
       'empty': () => HomeHarness(),
-      'permission denied': () => HomeHarness(
-        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
-      ),
+      'permission denied': () =>
+          HomeHarness(calendarPermission: CalendarPermissionState.denied),
     }.entries) {
       testWidgets('renders without overflow at a 2.0 text scale on a phone '
           '(${scenario.key})', (tester) async {

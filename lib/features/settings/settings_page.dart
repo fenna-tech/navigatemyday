@@ -8,25 +8,27 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 /// Main settings hub organized into clean iOS grouped sections (S12).
 class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key, required this.settingsController});
+  const SettingsPage({super.key});
 
-  final SettingsController settingsController;
-
-  void _showTravelModeSheet(BuildContext context) {
+  void _showTravelModeSheet(BuildContext context, WidgetRef ref) {
+    final settings = ref.read(settingsNotifierProvider);
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
         title: const Text('Default Travel Mode'),
         message: const Text('Choose your primary transportation method'),
         actions: TravelMode.values.map((mode) {
-          final isSelected = settingsController.defaultTravelMode == mode;
+          final isSelected = settings.defaultTravelMode == mode;
           return CupertinoActionSheetAction(
             onPressed: () {
-              settingsController.setTravelMode(mode);
+              ref
+                  .read(settingsNotifierProvider.notifier)
+                  .setDefaultTravelMode(mode);
               Navigator.of(ctx).pop();
             },
             child: Row(
@@ -55,7 +57,8 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  void _showMapsAppSheet(BuildContext context) {
+  void _showMapsAppSheet(BuildContext context, WidgetRef ref) {
+    final settings = ref.read(settingsNotifierProvider);
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
@@ -64,10 +67,10 @@ class SettingsPage extends ConsumerWidget {
           'Select which app launches when starting directions',
         ),
         actions: MapsAppPreference.values.map((app) {
-          final isSelected = settingsController.mapsApp == app;
+          final isSelected = settings.mapsApp == app;
           return CupertinoActionSheetAction(
             onPressed: () {
-              settingsController.setMapsApp(app);
+              ref.read(settingsNotifierProvider.notifier).setMapsApp(app);
               Navigator.of(ctx).pop();
             },
             child: Row(
@@ -99,13 +102,14 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    final settings = ref.watch(settingsNotifierProvider);
+    final notifier = ref.read(settingsNotifierProvider.notifier);
 
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: settingsController,
-          builder: (context, _) {
+        child: Builder(
+          builder: (context) {
             final activeGroupsCount = ref.watch(
               groupsNotifierProvider.select((s) => s.groups.length),
             );
@@ -136,40 +140,24 @@ class SettingsPage extends ConsumerWidget {
                       badgeColor: const Color(0xFF2563EB),
                       icon: CupertinoIcons.car_detailed,
                       title: 'Travel mode',
-                      trailingText: settingsController.defaultTravelMode.label,
-                      onTap: () => _showTravelModeSheet(context),
+                      trailingText: settings.defaultTravelMode.label,
+                      onTap: () => _showTravelModeSheet(context, ref),
                     ),
                     _buildDivider(context),
                     _SettingsNavRow(
                       badgeColor: const Color(0xFF10B981),
                       icon: CupertinoIcons.map_pin_ellipse,
                       title: 'Maps app',
-                      trailingText: settingsController.mapsApp.label,
-                      onTap: () => _showMapsAppSheet(context),
+                      trailingText: settings.mapsApp.label,
+                      onTap: () => _showMapsAppSheet(context, ref),
                     ),
                     _buildDivider(context),
                     _SettingsSwitchRow(
                       badgeColor: const Color(0xFFF59E0B),
                       icon: CupertinoIcons.bell_fill,
                       title: 'Leave-by alerts',
-                      value: settingsController.leaveByReminders,
-                      onChanged: settingsController.setLeaveByReminders,
-                    ),
-                    _buildDivider(context),
-                    _SettingsSwitchRow(
-                      badgeColor: const Color(0xFF06B6D4),
-                      icon: CupertinoIcons.arrow_up_right_diamond_fill,
-                      title: 'Auto-start navigation',
-                      value: settingsController.autoStartNavigation,
-                      onChanged: settingsController.setAutoStartNavigation,
-                    ),
-                    _buildDivider(context),
-                    _SettingsSwitchRow(
-                      badgeColor: const Color(0xFF8B5CF6),
-                      icon: CupertinoIcons.speaker_2_fill,
-                      title: 'Speak destination',
-                      value: settingsController.speakDestination,
-                      onChanged: settingsController.setSpeakDestination,
+                      value: settings.leaveByReminders,
+                      onChanged: notifier.setLeaveByReminders,
                     ),
                   ],
                 ),
@@ -184,13 +172,11 @@ class SettingsPage extends ConsumerWidget {
                       badgeColor: const Color(0xFFEF4444),
                       icon: CupertinoIcons.calendar,
                       title: 'Calendar source',
-                      trailingText: settingsController.activeSource.shortLabel,
+                      trailingText: settings.activeSource.shortLabel,
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (ctx) => CalendarPickerPage(
-                              controller: settingsController,
-                            ),
+                            builder: (ctx) => const CalendarPickerPage(),
                           ),
                         );
                       },
@@ -223,25 +209,25 @@ class SettingsPage extends ConsumerWidget {
                       badgeColor: const Color(0xFFEC4899),
                       icon: CupertinoIcons.heart_fill,
                       title: 'Assisted Care',
-                      value: settingsController.assistedCareEnabled,
-                      onChanged: settingsController.setAssistedCareEnabled,
+                      value: settings.assistedCareEnabled,
+                      onChanged: notifier.setAssistedCareEnabled,
                     ),
-                    if (settingsController.assistedCareEnabled) ...[
+                    if (settings.assistedCareEnabled) ...[
                       _buildDivider(context),
                       _SettingsSwitchRow(
                         badgeColor: const Color(0xFF3B82F6),
                         icon: CupertinoIcons.square_grid_2x2,
                         title: 'Simple display',
-                        value: settingsController.simpleDisplay,
-                        onChanged: settingsController.setSimpleDisplay,
+                        value: settings.simpleDisplay,
+                        onChanged: notifier.setSimpleDisplay,
                       ),
                       _buildDivider(context),
                       _SettingsSwitchRow(
                         badgeColor: const Color(0xFF10B981),
                         icon: CupertinoIcons.clock,
                         title: 'Show later today',
-                        value: settingsController.showLaterToday,
-                        onChanged: settingsController.setShowLaterToday,
+                        value: settings.showLaterToday,
+                        onChanged: notifier.setShowLaterToday,
                       ),
                     ],
                   ],
@@ -257,12 +243,10 @@ class SettingsPage extends ConsumerWidget {
                       badgeColor: const Color(0xFF6366F1),
                       icon: CupertinoIcons.paintbrush_fill,
                       title: 'Appearance & icon',
-                      trailingText: settingsController.appIcon.label,
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (ctx) =>
-                                AppearancePage(controller: settingsController),
+                            builder: (ctx) => const AppearancePage(),
                           ),
                         );
                       },
@@ -281,7 +265,7 @@ class SettingsPage extends ConsumerWidget {
                       icon: CupertinoIcons.arrow_counterclockwise,
                       title: 'Replay onboarding',
                       onTap: () {
-                        settingsController.replayOnboarding();
+                        notifier.replayOnboarding();
                       },
                     ),
                     _buildDivider(context),
@@ -290,10 +274,7 @@ class SettingsPage extends ConsumerWidget {
                       icon: CupertinoIcons.shield_lefthalf_fill,
                       title: 'Permission recovery preview',
                       onTap: () {
-                        PermissionRecoverySheet.show(
-                          context,
-                          controller: settingsController,
-                        );
+                        PermissionRecoverySheet.show(context);
                       },
                     ),
                   ],

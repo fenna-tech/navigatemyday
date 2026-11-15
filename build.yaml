@@ -29,6 +29,8 @@ targets:
           - lib/features/events/providers/**.dart
           - lib/features/groups/providers/**.dart
           - lib/features/home/providers/**.dart
+          - lib/features/settings/providers/calendars_provider.dart
+          - lib/features/settings/providers/permission_status_provider.dart
       # drift_dev analyzes every input it is given, so list only the two files
       # that need it. The connection and provider files import
       # `drift_flutter`, and must not be inputs (same analyzer limit as above).

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/groups/group_strings.dart';
 import 'package:navigatemyday/features/groups/group_time_format.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -31,7 +31,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   String? _lastKnownName;
 
   GroupTimeFormat _timeFormat() => GroupTimeFormat(
-    use24HourTime: ref.read(settingsControllerProvider).use24HourTime,
+    use24HourTime: ref.read(settingsNotifierProvider).use24HourTime,
   );
 
   void _showInviteMembersSheet(SharedGroup group) {
@@ -111,7 +111,8 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final settings = ref.watch(settingsControllerProvider);
+    // Rebuilds when the 24-hour setting changes.
+    ref.watch(settingsNotifierProvider.select((s) => s.use24HourTime));
     // Rebuilds on every change of the group's data.
     final groupsState = ref.watch(groupsNotifierProvider);
     final group = groupsState.groups
@@ -128,9 +129,8 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       },
     );
 
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) {
+    return Builder(
+      builder: (context) {
         if (group == null) {
           return Scaffold(
             backgroundColor: palette.background,

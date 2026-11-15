@@ -5,7 +5,6 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
@@ -13,7 +12,8 @@ import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/widgets/later_today_stop_card.dart';
 import 'package:navigatemyday/features/home/widgets/next_stop_hero_card.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 /// Next Up primary itinerary view: today's remaining stops with an address,
@@ -58,7 +58,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     try {
       opened = await ref
           .read(mapsLauncherProvider)
-          .openDirections(address: stop.address, mode: stop.travelMode);
+          .openDirections(
+            address: stop.address,
+            mode: stop.travelMode,
+            app: ref.read(settingsNotifierProvider).mapsApp,
+          );
     } on Object {
       opened = false;
     }
@@ -165,12 +169,9 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   /// The permission empty state for [state] (not full access), the same copy
   /// and action as Events (H-R31).
-  Widget _buildPermissionEmptyState(
-    CalendarPermissionState state,
-    SettingsController settings,
-  ) {
+  Widget _buildPermissionEmptyState(CalendarPermissionState state) {
     void openRecovery() {
-      PermissionRecoverySheet.show(context, controller: settings);
+      PermissionRecoverySheet.show(context);
     }
 
     return switch (state) {
@@ -196,16 +197,21 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final settings = ref.watch(settingsControllerProvider);
+    final settings = ref.watch(settingsNotifierProvider);
+    // Null until the OS status is read: no body yet, so the "Allow" empty
+    // state never flashes before the real one.
+    final calendarPermission = ref
+        .watch(permissionStatusNotifierProvider)
+        .valueOrNull
+        ?.calendar;
     final homeState = ref.watch(homeStopsProvider);
     // The headline depends on "now" even when the stops do not change.
     final now = ref.watch(currentNowProvider);
 
     return SafeArea(
       bottom: false,
-      child: ListenableBuilder(
-        listenable: settings,
-        builder: (context, _) {
+      child: Builder(
+        builder: (context) {
           final stops = homeState.stops;
           final timeFormat = EventTimeFormat(
             use24HourTime: settings.use24HourTime,
@@ -224,8 +230,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (!homeState.hasCalendarAccess)
-                _buildPermissionEmptyState(settings.permissionState, settings)
+              if (calendarPermission == null)
+                const SizedBox.shrink()
+              else if (!homeState.hasCalendarAccess)
+                _buildPermissionEmptyState(calendarPermission)
               else if (stops.isEmpty)
                 _EmptyScheduleCard(onSwitchTab: widget.onSwitchTab)
               else ...<Widget>[

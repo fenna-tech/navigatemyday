@@ -62,7 +62,7 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AppShell(settingsController: h.settings),
+        home: const AppShell(),
       ),
     ),
   );
@@ -163,7 +163,7 @@ void main() {
       h.settings.toggleExtraCalendar('google_holidays', enabled: false);
       expect(h.ids, ['primary']);
 
-      h.settings.setCalendarSource(CalendarSource.apple);
+      h.settings.setActiveSource(CalendarSource.apple);
       expect(h.ids, ['apple']);
     });
 
@@ -476,9 +476,9 @@ void main() {
         'calendar choice)', () {
       final h = HomeHarness(events: [todayStop('a', 10, 0)]);
       expect(h.state.stops.single.travelMode, TravelMode.driving);
-      h.settings.setTravelMode(TravelMode.transit);
+      h.settings.setDefaultTravelMode(TravelMode.transit);
       expect(h.state.stops.single.travelMode, TravelMode.transit);
-      h.settings.setCalendarSource(CalendarSource.apple);
+      h.settings.setActiveSource(CalendarSource.apple);
       expect(h.ids, isEmpty);
     });
 
@@ -601,7 +601,7 @@ void main() {
           h.state.stops.firstWhere((s) => s.eventId == id).travelMode;
       expect(modeOf('default'), TravelMode.driving);
       expect(modeOf('override'), TravelMode.cycling);
-      h.settings.setTravelMode(TravelMode.walking);
+      h.settings.setDefaultTravelMode(TravelMode.walking);
       expect(modeOf('default'), TravelMode.walking);
       expect(modeOf('override'), TravelMode.cycling);
     });
@@ -682,7 +682,7 @@ void main() {
       await pumpHome(tester, h);
       expect(find.text('NEXT STOP · TRANSIT'), findsOneWidget);
 
-      h.settings.setTravelMode(TravelMode.walking);
+      h.settings.setDefaultTravelMode(TravelMode.walking);
       h.events.setTravelModeOverride('a', null);
       await tester.pumpAndSettle();
       expect(find.text('NEXT STOP · WALKING'), findsOneWidget);
@@ -870,10 +870,6 @@ void main() {
           return true;
         },
       );
-      final settings = SettingsController()
-        ..setMapsApp(MapsAppPreference.appleMaps);
-      addTearDown(settings.dispose);
-
       await ios.openDirections(address: '1 A St', mode: TravelMode.driving);
       await android.openDirections(address: '1 A St', mode: TravelMode.driving);
       expect(iosLaunched.single.host, 'maps.apple.com');
@@ -1157,11 +1153,11 @@ void main() {
         CalendarPermissionState.denied,
         CalendarPermissionState.notDetermined,
       ]) {
-        h.settings.setPermissionState(state);
+        h.permissions.calendar = state;
         expect(h.state.hasCalendarAccess, isFalse, reason: '$state');
         expect(h.state.stops, isEmpty, reason: '$state');
       }
-      h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+      h.permissions.calendar = CalendarPermissionState.fullAccess;
       expect(h.state.hasCalendarAccess, isTrue);
       expect(h.ids, hasLength(3));
     });
@@ -1188,7 +1184,7 @@ void main() {
       for (final entry in cases.entries) {
         final h = HomeHarness(
           events: threeStopsToday(),
-          configure: (s) => s.setPermissionState(entry.key),
+          calendarPermission: entry.key,
         );
         await pumpHome(tester, h);
         final (title, message, action) = entry.value;
@@ -1207,7 +1203,7 @@ void main() {
     ) async {
       final h = HomeHarness(
         events: threeStopsToday(),
-        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
+        calendarPermission: CalendarPermissionState.denied,
       );
       await pumpHome(tester, h);
       await tester.tap(find.text('Fix'));
@@ -1220,10 +1216,10 @@ void main() {
     ) async {
       final h = HomeHarness(
         events: threeStopsToday(),
-        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
+        calendarPermission: CalendarPermissionState.denied,
       );
       await pumpHome(tester, h);
-      h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+      h.permissions.calendar = CalendarPermissionState.fullAccess;
       await tester.pumpAndSettle();
       expect(find.byType(PermissionEmptyState), findsNothing);
       expect(find.text('Dentist Appointment'), findsOneWidget);

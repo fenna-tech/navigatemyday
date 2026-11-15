@@ -13,42 +13,16 @@ import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
-import 'package:navigatemyday/main.dart';
 
-Widget createTestApp(Widget child) {
-  return MaterialApp(
-    theme: AppTheme.light,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: child,
-  );
-}
-
-/// Wraps [child] in a [ProviderScope] with an empty in-memory groups
-/// repository unless [overrides] supply another (no network in tests).
-Widget createScopedTestApp(Widget child, {List<Override>? overrides}) =>
-    ProviderScope(
-      overrides:
-          overrides ??
-          [
-            groupsRepositoryProvider.overrideWithValue(
-              FakeGroupsRepository.empty(),
-            ),
-          ],
-      child: createTestApp(child),
-    );
+import 'support/settings_test_support.dart';
 
 void main() {
   group('PermissionRecoverySheet (S15) Widget Tests', () {
-    late SettingsController controller;
+    late TestSettings controller;
 
     setUp(() {
-      controller = SettingsController();
+      controller = TestSettings();
       controller.setPermissionState(CalendarPermissionState.writeOnly);
-    });
-
-    tearDown(() {
-      controller.dispose();
     });
 
     testWidgets('renders warning card, 3-step guide, and action buttons', (
@@ -58,9 +32,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          Scaffold(body: PermissionRecoverySheet(controller: controller)),
-        ),
+        controller.app(const Scaffold(body: PermissionRecoverySheet())),
       );
 
       expect(find.text('Allow full calendar access'), findsOneWidget);
@@ -77,9 +49,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          Scaffold(body: PermissionRecoverySheet(controller: controller)),
-        ),
+        controller.app(const Scaffold(body: PermissionRecoverySheet())),
       );
 
       await tester.tap(find.text('Open iOS Settings'));
@@ -95,13 +65,13 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
+        controller.app(
           Builder(
             builder: (ctx) => Scaffold(
               body: Center(
                 child: ElevatedButton(
                   onPressed: () {
-                    PermissionRecoverySheet.show(ctx, controller: controller);
+                    PermissionRecoverySheet.show(ctx);
                   },
                   child: const Text('Open Sheet'),
                 ),
@@ -132,14 +102,10 @@ void main() {
   });
 
   group('CalendarPickerPage (S13) Widget Tests', () {
-    late SettingsController controller;
+    late TestSettings controller;
 
     setUp(() {
-      controller = SettingsController();
-    });
-
-    tearDown(() {
-      controller.dispose();
+      controller = TestSettings();
     });
 
     testWidgets(
@@ -148,9 +114,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(800, 1000));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        await tester.pumpWidget(
-          createTestApp(CalendarPickerPage(controller: controller)),
-        );
+        await tester.pumpWidget(controller.app(const CalendarPickerPage()));
 
         expect(find.text('Calendar Source'), findsOneWidget);
         expect(find.text('Apple'), findsOneWidget);
@@ -189,9 +153,7 @@ void main() {
 
       controller.setPermissionState(CalendarPermissionState.writeOnly);
 
-      await tester.pumpWidget(
-        createTestApp(CalendarPickerPage(controller: controller)),
-      );
+      await tester.pumpWidget(controller.app(const CalendarPickerPage()));
 
       expect(
         find.text('Calendar access is restricted (Write Only).'),
@@ -207,31 +169,23 @@ void main() {
   });
 
   group('AppearancePage (S14) Widget Tests', () {
-    late SettingsController controller;
+    late TestSettings controller;
 
     setUp(() {
-      controller = SettingsController();
+      controller = TestSettings();
     });
 
-    tearDown(() {
-      controller.dispose();
-    });
-
-    testWidgets('renders theme, contrast, density, display, and icon options', (
-      tester,
-    ) async {
+    testWidgets('renders theme and display options', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createTestApp(AppearancePage(controller: controller)),
-      );
+      await tester.pumpWidget(controller.app(const AppearancePage()));
 
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('THEME'), findsOneWidget);
-      expect(find.text('CONTRAST & DENSITY'), findsOneWidget);
+      expect(find.text('CONTRAST & DENSITY'), findsNothing);
       expect(find.text('DISPLAY'), findsOneWidget);
-      expect(find.text('APP ICON'), findsOneWidget);
+      expect(find.text('APP ICON'), findsNothing);
 
       // Theme toggle
       await tester.tap(find.text('Dark'));
@@ -240,34 +194,13 @@ void main() {
 
       // Display toggles
       expect(find.text('24-hour time'), findsOneWidget);
-      expect(find.text('Emphasize places'), findsOneWidget);
+      expect(find.text('Emphasize places'), findsNothing);
       expect(find.text('Show page bar'), findsOneWidget);
 
       final switches = find.byType(CupertinoSwitch);
       await tester.tap(switches.first);
       await tester.pumpAndSettle();
       expect(controller.use24HourTime, isTrue);
-
-      expect(find.text('Default'), findsOneWidget);
-      expect(find.text('Monochrome'), findsOneWidget);
-      expect(find.text("Founder's"), findsOneWidget);
-
-      await tester.tap(find.text("Founder's"));
-      await tester.pumpAndSettle();
-      expect(controller.appIcon, equals(AppIconOption.founders));
-    });
-
-    testWidgets('app icon options render localized labels', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(
-        createTestApp(AppearancePage(controller: controller)),
-      );
-
-      expect(find.text('Default'), findsOneWidget);
-      expect(find.text('Monochrome'), findsOneWidget);
-      expect(find.text("Founder's"), findsOneWidget);
     });
 
     testWidgets('renders under dark theme with uppercased localized headers', (
@@ -277,11 +210,13 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: AppearancePage(controller: controller),
+        controller.scope(
+          MaterialApp(
+            theme: AppTheme.dark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AppearancePage(),
+          ),
         ),
       );
 
@@ -291,25 +226,17 @@ void main() {
   });
 
   group('SettingsPage (S12) Widget Tests', () {
-    late SettingsController settingsController;
+    late TestSettings settingsController;
 
     setUp(() {
-      settingsController = SettingsController();
-    });
-
-    tearDown(() {
-      settingsController.dispose();
+      settingsController = TestSettings();
     });
 
     testWidgets('renders all grouped settings rows and badges', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createScopedTestApp(
-          SettingsPage(settingsController: settingsController),
-        ),
-      );
+      await tester.pumpWidget(settingsController.app(const SettingsPage()));
 
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('NAVIGATION'), findsOneWidget);
@@ -321,8 +248,8 @@ void main() {
       expect(find.text('Travel mode'), findsOneWidget);
       expect(find.text('Maps app'), findsOneWidget);
       expect(find.text('Leave-by alerts'), findsOneWidget);
-      expect(find.text('Auto-start navigation'), findsOneWidget);
-      expect(find.text('Speak destination'), findsOneWidget);
+      expect(find.text('Auto-start navigation'), findsNothing);
+      expect(find.text('Speak destination'), findsNothing);
       expect(find.text('Calendar source'), findsOneWidget);
       expect(find.text('Shared groups'), findsOneWidget);
       expect(find.text('Assisted Care'), findsOneWidget);
@@ -335,11 +262,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createScopedTestApp(
-          SettingsPage(settingsController: settingsController),
-        ),
-      );
+      await tester.pumpWidget(settingsController.app(const SettingsPage()));
 
       expect(settingsController.hasOnboarded, isTrue);
       await tester.tap(find.text('Replay onboarding'));
@@ -353,11 +276,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createScopedTestApp(
-          SettingsPage(settingsController: settingsController),
-        ),
-      );
+      await tester.pumpWidget(settingsController.app(const SettingsPage()));
 
       await tester.tap(find.text('Permission recovery preview'));
       await tester.pumpAndSettle();
@@ -366,24 +285,14 @@ void main() {
   });
 
   group('SettingsPage Shared groups row (G-R36)', () {
-    late SettingsController settingsController;
+    late TestSettings settingsController;
 
-    setUp(() => settingsController = SettingsController());
-    tearDown(() => settingsController.dispose());
+    setUp(() => settingsController = TestSettings());
 
     testWidgets('production starts with 0 active groups', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        createScopedTestApp(
-          SettingsPage(settingsController: settingsController),
-          overrides: [
-            groupsRepositoryProvider.overrideWithValue(
-              FakeGroupsRepository.empty(),
-            ),
-          ],
-        ),
-      );
+      await tester.pumpWidget(settingsController.app(const SettingsPage()));
       expect(find.text('0 active groups'), findsOneWidget);
     });
 
@@ -391,12 +300,10 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = FakeGroupsRepository();
-      await tester.pumpWidget(
-        createScopedTestApp(
-          SettingsPage(settingsController: settingsController),
-          overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
-        ),
+      settingsController = TestSettings(
+        overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
       );
+      await tester.pumpWidget(settingsController.app(const SettingsPage()));
       final container = ProviderScope.containerOf(
         tester.element(find.byType(SettingsPage)),
       );
@@ -412,23 +319,17 @@ void main() {
   });
 
   group('OnboardingFlow (S0) Widget Tests', () {
-    late SettingsController controller;
+    late TestSettings controller;
 
     setUp(() {
-      controller = SettingsController(initialHasOnboarded: false);
-    });
-
-    tearDown(() {
-      controller.dispose();
+      controller = TestSettings(onboarded: false);
     });
 
     testWidgets('progresses through 4 steps to completion', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createTestApp(OnboardingFlow(controller: controller)),
-      );
+      await tester.pumpWidget(controller.app(const OnboardingFlow()));
 
       // Step 1: Welcome
       expect(find.text('Step 1 of 4'), findsOneWidget);
@@ -483,9 +384,8 @@ void main() {
 
       bool joinTapped = false;
       await tester.pumpWidget(
-        createTestApp(
+        controller.app(
           OnboardingFlow(
-            controller: controller,
             onJoinGroup: () {
               joinTapped = true;
             },
@@ -504,8 +404,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final controller = SettingsController(initialHasOnboarded: false);
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      final controller = TestSettings(onboarded: false);
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingFlow), findsOneWidget);
@@ -516,8 +416,6 @@ void main() {
 
       expect(find.byType(OnboardingFlow), findsNothing);
       expect(find.text('Next Up'), findsWidgets);
-
-      controller.dispose();
     });
   });
 }

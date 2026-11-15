@@ -15,21 +15,18 @@ import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/main.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../settings/support/settings_test_support.dart';
 
 Future<void> _pumpFlow(
   WidgetTester tester,
-  SettingsController controller, {
+  TestSettings controller, {
   VoidCallback? onJoinGroup,
 }) async {
   await useTallSurface(tester);
   await tester.pumpWidget(
-    settingsTestApp(
-      OnboardingFlow(controller: controller, onJoinGroup: onJoinGroup),
-    ),
+    controller.app(OnboardingFlow(onJoinGroup: onJoinGroup)),
   );
 }
 
@@ -74,12 +71,9 @@ void main() {
       'rebuilt on every settings change',
       (tester) async {
         await useTallSurface(tester);
-        final controller = SettingsController(initialHasOnboarded: true);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: true);
 
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
         expect(find.byType(AppShell), findsOneWidget);
         expect(find.byType(OnboardingFlow), findsNothing);
@@ -101,12 +95,9 @@ void main() {
       'it at tab 0',
       (tester) async {
         await useTallSurface(tester);
-        final controller = SettingsController(initialHasOnboarded: true);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: true);
 
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
         await tester.tap(find.text('Settings'));
         await tester.pumpAndSettle();
@@ -123,15 +114,13 @@ void main() {
     );
 
     test('S-R2: hasOnboarded defaults to false on a fresh install', () {
-      final controller = SettingsController();
-      addTearDown(controller.dispose);
+      final controller = TestSettings();
       expect(controller.hasOnboarded, isFalse);
     }, skip: 'KNOWN BUG / M7 target: S-R2');
 
     test('S-R3: completeOnboarding sets hasOnboarded and is a no-op when '
         'already true', () {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       var notifications = 0;
       controller.addListener(() => notifications++);
 
@@ -147,8 +136,7 @@ void main() {
     testWidgets('S-R3: Finish setup on step 4 completes onboarding', (
       tester,
     ) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
 
       await _continue(tester, 3);
@@ -163,8 +151,7 @@ void main() {
     testWidgets(
       'S-R3: Join a shared group without a callback completes onboarding',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
 
         await tester.tap(find.text('Join a shared group'));
@@ -176,8 +163,7 @@ void main() {
     testWidgets(
       'S-R3: Join a shared group with a callback hands over to the callback',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         var joined = 0;
         await _pumpFlow(tester, controller, onJoinGroup: () => joined++);
 
@@ -193,11 +179,8 @@ void main() {
       'hub',
       (tester) async {
         await useTallSurface(tester);
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        final controller = TestSettings(onboarded: false);
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Join a shared group'));
@@ -210,10 +193,9 @@ void main() {
 
     test('S-R5: replayOnboarding sets hasOnboarded false only when true and '
         'keeps earlier choices', () {
-      final controller = SettingsController(initialHasOnboarded: true);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: true);
       controller
-        ..setCalendarSource(CalendarSource.apple)
+        ..setActiveSource(CalendarSource.apple)
         ..setMapsApp(MapsAppPreference.googleMaps)
         ..setAssistedCareEnabled(true);
       var notifications = 0;
@@ -233,10 +215,9 @@ void main() {
     testWidgets('S-R5: replay restarts the flow at step 1 with the previous '
         'selection shown', (tester) async {
       await useTallSurface(tester);
-      final controller = SettingsController(initialHasOnboarded: true)
-        ..setCalendarSource(CalendarSource.microsoft);
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      final controller = TestSettings(onboarded: true)
+        ..setActiveSource(CalendarSource.microsoft);
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
 
       controller.replayOnboarding();
@@ -266,11 +247,8 @@ void main() {
       'S-R7: root configures localization, light/dark themes and themeMode',
       (tester) async {
         await useTallSurface(tester);
-        final controller = SettingsController(initialHasOnboarded: true);
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        final controller = TestSettings(onboarded: true);
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
 
         MaterialApp app() =>
@@ -302,8 +280,7 @@ void main() {
   group('2.2 Onboarding flow', () {
     testWidgets('S-R8: four steps in order; the step is local, choices are '
         'applied at once', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
 
       expect(find.text('Know when to leave'), findsOneWidget);
@@ -323,9 +300,7 @@ void main() {
       // A relaunch (fresh widget) restarts at step 1; the choices survive in
       // the controller.
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(
-        settingsTestApp(OnboardingFlow(controller: controller)),
-      );
+      await tester.pumpWidget(controller.app(const OnboardingFlow()));
       expect(find.text('Step 1 of 4'), findsOneWidget);
       expect(controller.activeSource, CalendarSource.apple);
       expect(controller.mapsApp, MapsAppPreference.googleMaps);
@@ -333,8 +308,7 @@ void main() {
 
     testWidgets('S-R9: back chevron on steps 2-4 only, step label, four '
         'progress pills', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       final palette = tester.element(find.byType(OnboardingFlow)).palette;
 
@@ -366,8 +340,7 @@ void main() {
     testWidgets('S-R9: there is no Skip and no system-back handling', (
       tester,
     ) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
 
       expect(find.textContaining('Skip'), findsNothing);
@@ -384,8 +357,7 @@ void main() {
       'S-R10: step 1 shows the compass, headline, three feature cards, '
       'Continue and Join a shared group',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
 
         expect(find.byIcon(CupertinoIcons.compass_fill), findsOneWidget);
@@ -400,8 +372,7 @@ void main() {
 
     testWidgets('S-R11: step 2 lists three providers; a tap only sets '
         'activeSource; Continue is always enabled', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       await _continue(tester);
 
@@ -450,8 +421,7 @@ void main() {
         (tester) async {
           debugDefaultTargetPlatformOverride = platform;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
-          final controller = SettingsController(initialHasOnboarded: false);
-          addTearDown(controller.dispose);
+          final controller = TestSettings(onboarded: false);
           await _pumpFlow(tester, controller);
           await _continue(tester);
 
@@ -469,8 +439,7 @@ void main() {
       'S-R12: in dev/demo, step 2 shows Preview .writeOnly recovery, which '
       'opens the recovery sheet',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
         await _continue(tester);
 
@@ -488,8 +457,7 @@ void main() {
 
     testWidgets('S-R13: step 3 has Location and Leave-By switches and an '
         'always-enabled Continue', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       await _continue(tester, 2);
 
@@ -507,8 +475,7 @@ void main() {
       (tester) async {
         // Target: a FakePermissionService (denied by default) backs the
         // switches; both start off and are never on while denied.
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
         await _continue(tester, 2);
 
@@ -534,8 +501,7 @@ void main() {
     skippedWidgetTest(
       'S-R14: the privacy card makes no unverified "locally" claim',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
         await _continue(tester, 2);
 
@@ -546,8 +512,7 @@ void main() {
 
     testWidgets('S-R15: step 4 controls bind to mapsApp, travel mode and '
         'Assisted Care and apply at once', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       await _continue(tester, 3);
 
@@ -577,8 +542,7 @@ void main() {
     skippedWidgetTest(
       'S-R15: travel-mode segments follow TravelMode.values order',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
         await _continue(tester, 3);
 
@@ -594,8 +558,7 @@ void main() {
     skippedWidgetTest(
       'S-R15: the Assisted Care subtitle does not promise high contrast',
       (tester) async {
-        final controller = SettingsController(initialHasOnboarded: false);
-        addTearDown(controller.dispose);
+        final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
         await _continue(tester, 3);
 
@@ -606,8 +569,7 @@ void main() {
 
     testWidgets('S-R16: step content rebuilds when settings change '
         'underneath it', (tester) async {
-      final controller = SettingsController(initialHasOnboarded: false);
-      addTearDown(controller.dispose);
+      final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       await _continue(tester);
 
@@ -617,7 +579,7 @@ void main() {
       );
       expect(checkIn('Google Calendar'), findsOneWidget);
 
-      controller.setCalendarSource(CalendarSource.microsoft);
+      controller.setActiveSource(CalendarSource.microsoft);
       await tester.pumpAndSettle();
       expect(checkIn('Microsoft Outlook'), findsOneWidget);
       expect(checkIn('Google Calendar'), findsNothing);

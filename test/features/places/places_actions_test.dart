@@ -16,12 +16,12 @@ import 'package:navigatemyday/data/places/place_validation.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 import 'support/places_test_support.dart';
 
 class _ThrowingLauncher implements MapsLauncher {
@@ -63,9 +63,8 @@ class _ThrowingGroups extends FakeGroupsRepository {
   Future<Result<void, AppFailure>> deletePlace(
     String groupId,
     String placeId,
-  ) => throwing
-      ? throw StateError('boom')
-      : super.deletePlace(groupId, placeId);
+  ) =>
+      throwing ? throw StateError('boom') : super.deletePlace(groupId, placeId);
 }
 
 class _Setup {
@@ -76,29 +75,27 @@ class _Setup {
   }) : places = places ?? FakePlacesRepository(seed: [fxHome, fxGym]),
        groups = groups ?? FakeGroupsRepository.empty(),
        maps = FakeMapsLauncher() {
-    settings = SettingsController();
     container = ProviderContainer(
       overrides: [
         placesRepositoryProvider.overrideWithValue(this.places),
         groupsRepositoryProvider.overrideWithValue(this.groups),
         mapsLauncherProvider.overrideWithValue(launcher ?? maps),
-        settingsControllerProvider.overrideWithValue(settings),
+        ...fxSettingsOverrides(settings: fxDemoSettings()),
         clockProvider.overrideWithValue(FixedClock(fxPlacesNow)),
       ],
     );
     // The actions notifier is auto-dispose: keep it alive for the test.
     container.listen(placesActionsProvider, (_, _) {});
-    addTearDown(() {
-      container.dispose();
-      settings.dispose();
-    });
+    addTearDown(container.dispose);
   }
 
   final FakePlacesRepository places;
   final FakeGroupsRepository groups;
   final FakeMapsLauncher maps;
-  late final SettingsController settings;
   late final ProviderContainer container;
+
+  SettingsNotifier get settings =>
+      container.read(settingsNotifierProvider.notifier);
 
   PlacesActions get actions => container.read(placesActionsProvider.notifier);
 
@@ -741,7 +738,7 @@ void main() {
 
     test('P-R14: uses the mode set in settings', () async {
       final s = _Setup();
-      s.settings.setTravelMode(TravelMode.walking);
+      s.settings.setDefaultTravelMode(TravelMode.walking);
       await s.actions.go(PlaceEntry.private(fxHome));
       expect(s.maps.calls.single.mode, TravelMode.walking);
     });
@@ -786,34 +783,37 @@ void main() {
   });
 
   group('PlacesActions when Groups throws', () {
-    test('delete, updateShared and moveToGroup return Err(UnknownFailure)', () async {
-      final groups = _ThrowingGroups();
-      final s = _Setup(groups: groups);
-      final group = await s.addGroup(
-        'Family',
-        places: [(id: 'gp1', name: 'Park', address: '1 Park St')],
-      );
-      final entry = s.sharedEntry(group.id, 'gp1');
-      groups.throwing = true;
+    test(
+      'delete, updateShared and moveToGroup return Err(UnknownFailure)',
+      () async {
+        final groups = _ThrowingGroups();
+        final s = _Setup(groups: groups);
+        final group = await s.addGroup(
+          'Family',
+          places: [(id: 'gp1', name: 'Park', address: '1 Park St')],
+        );
+        final entry = s.sharedEntry(group.id, 'gp1');
+        groups.throwing = true;
 
-      final deleted = await s.actions.delete(entry);
-      expect(deleted.errorOrNull, isA<UnknownFailure>());
+        final deleted = await s.actions.delete(entry);
+        expect(deleted.errorOrNull, isA<UnknownFailure>());
 
-      final updated = await s.actions.updateShared(
-        entry,
-        name: 'Park 2',
-        address: '2 Park St',
-      );
-      expect(updated.errorOrNull, isA<UnknownFailure>());
+        final updated = await s.actions.updateShared(
+          entry,
+          name: 'Park 2',
+          address: '2 Park St',
+        );
+        expect(updated.errorOrNull, isA<UnknownFailure>());
 
-      final moved = await s.actions.moveToGroup(
-        place: fxGym,
-        groupId: group.id,
-        name: 'Gym',
-        address: '5 Fit St',
-      );
-      expect(moved.errorOrNull, isA<UnknownFailure>());
-      expect(await s.stored(), contains(fxGym), reason: 'private copy kept');
-    });
+        final moved = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: 'Gym',
+          address: '5 Fit St',
+        );
+        expect(moved.errorOrNull, isA<UnknownFailure>());
+        expect(await s.stored(), contains(fxGym), reason: 'private copy kept');
+      },
+    );
   });
 }

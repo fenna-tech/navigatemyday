@@ -1,19 +1,28 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 /// Calendar source picker and account management page (S13).
-class CalendarPickerPage extends StatelessWidget {
-  const CalendarPickerPage({super.key, required this.controller});
-
-  final SettingsController controller;
+class CalendarPickerPage extends ConsumerWidget {
+  const CalendarPickerPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    final settings = ref.watch(settingsNotifierProvider);
+    final notifier = ref.read(settingsNotifierProvider.notifier);
+    final calendarPermission = ref
+        .watch(permissionStatusNotifierProvider)
+        .valueOrNull
+        ?.calendar;
+    final calendarsBySource = ref.watch(calendarsBySourceProvider);
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -40,13 +49,12 @@ class CalendarPickerPage extends StatelessWidget {
           child: Container(color: palette.border, height: 1),
         ),
       ),
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final activeSource = controller.activeSource;
+      body: Builder(
+        builder: (context) {
+          final activeSource = settings.activeSource;
           final isRestricted =
-              controller.permissionState == CalendarPermissionState.writeOnly ||
-              controller.permissionState == CalendarPermissionState.denied;
+              calendarPermission == CalendarPermissionState.writeOnly ||
+              calendarPermission == CalendarPermissionState.denied;
 
           final hasCredentials = switch (activeSource) {
             CalendarSource.apple => true,
@@ -54,8 +62,8 @@ class CalendarPickerPage extends StatelessWidget {
             CalendarSource.microsoft => AppEnv.hasMicrosoftCredentials,
           };
 
-          final primaryId = controller.activeChoice.primaryId;
-          final allCalendars = controller.activeCalendars;
+          final primaryId = settings.activeChoice.primaryId;
+          final allCalendars = calendarsBySource.of(activeSource);
           final extraCalendars = allCalendars
               .where((c) => c.id != primaryId)
               .toList();
@@ -113,7 +121,7 @@ class CalendarPickerPage extends StatelessWidget {
                   },
                   onValueChanged: (source) {
                     if (source != null) {
-                      controller.setCalendarSource(source);
+                      notifier.setActiveSource(source);
                     }
                   },
                 ),
@@ -179,7 +187,7 @@ class CalendarPickerPage extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Calendar access is restricted (${controller.permissionState.label}).',
+                          'Calendar access is restricted (${calendarPermission?.label ?? ''}).',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -198,10 +206,7 @@ class CalendarPickerPage extends StatelessWidget {
                           color: palette.warning,
                           borderRadius: BorderRadius.circular(8),
                           onPressed: () {
-                            PermissionRecoverySheet.show(
-                              context,
-                              controller: controller,
-                            );
+                            PermissionRecoverySheet.show(context);
                           },
                           child: const Text(
                             'Fix access',
@@ -254,7 +259,7 @@ class CalendarPickerPage extends StatelessWidget {
                         calendar: allCalendars[i],
                         isSelected: allCalendars[i].id == primaryId,
                         onTap: () {
-                          controller.setPrimaryCalendar(allCalendars[i].id);
+                          notifier.setPrimaryCalendar(allCalendars[i].id);
                         },
                       ),
                     ],
@@ -309,10 +314,10 @@ class CalendarPickerPage extends StatelessWidget {
                               ),
                             _ExtraCalendarRow(
                               calendar: extraCalendars[i],
-                              isEnabled: controller.activeChoice.extraIds
+                              isEnabled: settings.activeChoice.extraIds
                                   .contains(extraCalendars[i].id),
                               onChanged: (val) {
-                                controller.toggleExtraCalendar(
+                                notifier.toggleExtraCalendar(
                                   extraCalendars[i].id,
                                   enabled: val,
                                 );

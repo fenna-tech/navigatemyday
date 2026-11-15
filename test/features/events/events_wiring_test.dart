@@ -9,12 +9,14 @@ import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/storage/secure_store_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 /// Returns a different instant on every call.
 class _TickingClock implements Clock {
@@ -46,7 +48,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           clockProvider.overrideWithValue(_TickingClock()),
-          settingsControllerProvider.overrideWithValue(SettingsController()),
+          ...fxSettingsOverrides(settings: fxDemoSettings()),
         ],
       );
       addTearDown(container.dispose);
@@ -99,21 +101,18 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(800, 1200));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        final settings = SettingsController()
-          ..setAssistedCareEnabled(true)
-          ..setShowPageBar(false);
-        addTearDown(settings.dispose);
-
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
               ...fxPlacesOverrides(),
-              settingsControllerProvider.overrideWithValue(settings),
+              ...fxSettingsOverrides(
+                settings: fxDemoSettings().copyWith(
+                  assistedCareEnabled: true,
+                  showPageBar: false,
+                ),
+              ),
             ],
-            child: MaterialApp(
-              theme: AppTheme.light,
-              home: AppShell(settingsController: settings),
-            ),
+            child: MaterialApp(theme: AppTheme.light, home: const AppShell()),
           ),
         );
         expect(find.text('Events'), findsNothing); // no tab bar
@@ -139,13 +138,21 @@ void main() {
         'remounts', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final settings = SettingsController(initialHasOnboarded: true);
-      addTearDown(settings.dispose);
 
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: settings));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...fxPlacesOverrides(),
+            ...fxSettingsOverrides(settings: fxDemoSettings()),
+            secureStoreProvider.overrideWithValue(FakeSecureStore()),
+          ],
+          child: const NavigateMyDayApp(),
+        ),
+      );
       expect(find.byType(AppShell), findsOneWidget);
 
       var container = _containerOf(tester, AppShell);
+      final settings = container.read(settingsNotifierProvider.notifier);
       container
           .read(eventsProvider.notifier)
           .addEvent(
@@ -169,29 +176,6 @@ void main() {
 
       container = _containerOf(tester, AppShell);
       expect(container.read(eventsProvider), isEmpty);
-    });
-  });
-
-  group('AppShell settingsController bridge', () {
-    testWidgets('debug assert fires for a different settingsController', (
-      tester,
-    ) async {
-      final bridge = SettingsController();
-      final other = SettingsController();
-      addTearDown(bridge.dispose);
-      addTearDown(other.dispose);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [settingsControllerProvider.overrideWithValue(bridge)],
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: AppShell(settingsController: other),
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isA<AssertionError>());
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:navigatemyday/data/calendars/models/calendar_info.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
@@ -8,8 +9,8 @@ import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 part 'events_provider.g.dart';
 
@@ -34,33 +35,33 @@ bool isEventVisible(CalendarEvent event, CalendarChoice choice) {
 /// snapshot taken by the last build or `_reload` (`state`), not the
 /// repository; every mutation reloads that snapshot before notifying.
 ///
-/// Listeners are notified on every successful mutation and on every
-/// [SettingsController] notification (R7); the notifier listens to the
-/// controller itself so the notification is synchronous, as before.
+/// Listeners are notified on every successful mutation and on every settings
+/// change (R7): the notifier listens to [settingsNotifierProvider] and
+/// reloads, and likewise when the calendar catalog finishes loading.
 @riverpod
 class Events extends _$Events {
-  late SettingsController _settings;
   late EventsRepository _repository;
   late EtaEstimator _eta;
   late DateTime _now;
 
   @override
   List<CalendarEvent> build() {
-    _settings = ref.watch(settingsControllerProvider);
     _repository = ref.watch(eventsRepositoryProvider);
     _eta = ref.watch(etaEstimatorProvider);
     _now = ref.watch(currentNowProvider);
 
-    final settings = _settings;
-    settings.addListener(_onSettingsChanged);
-    ref.onDispose(() => settings.removeListener(_onSettingsChanged));
+    ref.listen(settingsNotifierProvider, (_, _) => _reload());
+    ref.listen(calendarsBySourceProvider, (_, _) => _reload());
 
     return _repository.loadEvents();
   }
 
-  void _onSettingsChanged() {
-    _reload();
-  }
+  /// The current settings, read at use (not watched: changes reload).
+  AppSettings get _settings => ref.read(settingsNotifierProvider);
+
+  /// The calendars of the active source from the catalog; empty until loaded.
+  List<CalendarInfo> get activeCalendars =>
+      ref.read(calendarsBySourceProvider).of(_settings.activeSource);
 
   void _reload() {
     state = _repository.loadEvents();
@@ -212,7 +213,7 @@ class Events extends _$Events {
   /// source's calendar order: the calendars the list shows (R9, R33).
   List<CalendarInfo> get _visibleCalendars {
     final choice = _settings.activeChoice;
-    final calendars = _settings.activeCalendars;
+    final calendars = activeCalendars;
     return [
       ...calendars.where((c) => c.id == choice.primaryId),
       ...calendars.where(

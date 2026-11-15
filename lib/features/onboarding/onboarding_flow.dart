@@ -1,29 +1,52 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 /// 4-step onboarding introduction and initial setup wizard (S0).
-class OnboardingFlow extends StatefulWidget {
-  const OnboardingFlow({super.key, required this.controller, this.onJoinGroup});
+class OnboardingFlow extends ConsumerStatefulWidget {
+  const OnboardingFlow({super.key, this.onJoinGroup});
 
-  final SettingsController controller;
   final VoidCallback? onJoinGroup;
 
   @override
-  State<OnboardingFlow> createState() => _OnboardingFlowState();
+  ConsumerState<OnboardingFlow> createState() => _OnboardingFlowState();
 }
 
-class _OnboardingFlowState extends State<OnboardingFlow> {
+class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _currentStep = 0;
+
+  // Read in `build` (`ref.watch` is only allowed there) for the step builders.
+  late AppSettings _settings;
+  PermissionStatuses? _permissions;
+
+  SettingsNotifier get _settingsNotifier =>
+      ref.read(settingsNotifierProvider.notifier);
+
+  /// Switch on asks the OS; switch off cannot revoke, and a refusal leaves the
+  /// switch off: both open the recovery guidance (Q8). Never shows "on" when
+  /// not granted (S-R13).
+  Future<void> _onPermissionSwitch(
+    bool wanted,
+    Future<AppPermissionStatus> Function() request,
+  ) async {
+    if (wanted) {
+      final result = await request();
+      if (result.isGranted || !mounted) return;
+    }
+    if (!mounted) return;
+    PermissionRecoverySheet.show(context);
+  }
 
   void _nextStep() {
     if (_currentStep < 3) {
       setState(() => _currentStep++);
     } else {
-      widget.controller.completeOnboarding();
+      _settingsNotifier.completeOnboarding();
     }
   }
 
@@ -36,6 +59,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    _settings = ref.watch(settingsNotifierProvider);
+    _permissions = ref.watch(permissionStatusNotifierProvider).valueOrNull;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -103,9 +128,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
             // Step Content
             Expanded(
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
+              child: Builder(
+                builder: (context) {
                   return switch (_currentStep) {
                     0 => _buildWelcomeStep(context),
                     1 => _buildCalendarStep(context),
@@ -217,7 +241,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               if (widget.onJoinGroup != null) {
                 widget.onJoinGroup!();
               } else {
-                widget.controller.completeOnboarding();
+                _settingsNotifier.completeOnboarding();
               }
             },
             child: Text(
@@ -237,7 +261,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   Widget _buildCalendarStep(BuildContext context) {
     final palette = context.palette;
-    final activeSource = widget.controller.activeSource;
+    final activeSource = _settings.activeSource;
 
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -269,8 +293,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           icon: CupertinoIcons.calendar,
           badgeColor: const Color(0xFFEF4444),
           isSelected: activeSource == CalendarSource.apple,
-          onTap: () =>
-              widget.controller.setCalendarSource(CalendarSource.apple),
+          onTap: () => _settingsNotifier.setActiveSource(CalendarSource.apple),
         ),
         const SizedBox(height: 12),
         _CalendarOptionCard(
@@ -279,8 +302,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           icon: CupertinoIcons.calendar_badge_plus,
           badgeColor: const Color(0xFF2563EB),
           isSelected: activeSource == CalendarSource.google,
-          onTap: () =>
-              widget.controller.setCalendarSource(CalendarSource.google),
+          onTap: () => _settingsNotifier.setActiveSource(CalendarSource.google),
         ),
         const SizedBox(height: 12),
         _CalendarOptionCard(
@@ -290,7 +312,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           badgeColor: const Color(0xFF0078D4),
           isSelected: activeSource == CalendarSource.microsoft,
           onTap: () =>
-              widget.controller.setCalendarSource(CalendarSource.microsoft),
+              _settingsNotifier.setActiveSource(CalendarSource.microsoft),
         ),
         const SizedBox(height: 16),
 
@@ -300,10 +322,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             child: CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               onPressed: () {
-                PermissionRecoverySheet.show(
-                  context,
-                  controller: widget.controller,
-                );
+                PermissionRecoverySheet.show(context);
               },
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -485,9 +504,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       SizedBox(
                         height: 44,
                         child: CupertinoSwitch(
-                          value: widget.controller.locationAlertsGranted,
+                          value: _permissions?.location.isGranted ?? false,
                           activeTrackColor: palette.primaryFill,
-                          onChanged: widget.controller.setLocationAlertsGranted,
+                          onChanged: (wanted) => _onPermissionSwitch(
+                            wanted,
+                            ref
+                                .read(permissionStatusNotifierProvider.notifier)
+                                .requestLocation,
+                          ),
                         ),
                       ),
                     ],
@@ -551,9 +575,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       SizedBox(
                         height: 44,
                         child: CupertinoSwitch(
-                          value: widget.controller.notificationsGranted,
+                          value: _permissions?.notifications.isGranted ?? false,
                           activeTrackColor: palette.primaryFill,
-                          onChanged: widget.controller.setNotificationsGranted,
+                          onChanged: (wanted) => _onPermissionSwitch(
+                            wanted,
+                            ref
+                                .read(permissionStatusNotifierProvider.notifier)
+                                .requestNotifications,
+                          ),
                         ),
                       ),
                     ],
@@ -638,7 +667,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           child: SizedBox(
             width: double.infinity,
             child: CupertinoSlidingSegmentedControl<MapsAppPreference>(
-              groupValue: widget.controller.mapsApp,
+              groupValue: _settings.mapsApp,
               backgroundColor: palette.border.withValues(alpha: 0.5),
               thumbColor: palette.surface,
               children: const <MapsAppPreference, Widget>{
@@ -658,7 +687,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                 ),
               },
               onValueChanged: (app) {
-                if (app != null) widget.controller.setMapsApp(app);
+                if (app != null) _settingsNotifier.setMapsApp(app);
               },
             ),
           ),
@@ -688,7 +717,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           child: SizedBox(
             width: double.infinity,
             child: CupertinoSlidingSegmentedControl<TravelMode>(
-              groupValue: widget.controller.defaultTravelMode,
+              groupValue: _settings.defaultTravelMode,
               backgroundColor: palette.border.withValues(alpha: 0.5),
               thumbColor: palette.surface,
               children: const <TravelMode, Widget>{
@@ -722,7 +751,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                 ),
               },
               onValueChanged: (mode) {
-                if (mode != null) widget.controller.setTravelMode(mode);
+                if (mode != null) _settingsNotifier.setDefaultTravelMode(mode);
               },
             ),
           ),
@@ -796,9 +825,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                   SizedBox(
                     height: 44,
                     child: CupertinoSwitch(
-                      value: widget.controller.assistedCareEnabled,
+                      value: _settings.assistedCareEnabled,
                       activeTrackColor: palette.primaryFill,
-                      onChanged: widget.controller.setAssistedCareEnabled,
+                      onChanged: _settingsNotifier.setAssistedCareEnabled,
                     ),
                   ),
                 ],
@@ -813,7 +842,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           height: 50,
           child: FilledButton(
             onPressed: () {
-              widget.controller.completeOnboarding();
+              _settingsNotifier.completeOnboarding();
             },
             style: FilledButton.styleFrom(
               backgroundColor: palette.primaryFill,

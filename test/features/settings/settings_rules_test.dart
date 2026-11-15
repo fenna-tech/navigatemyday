@@ -34,43 +34,26 @@ import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
-import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/settings_fixtures.dart';
 import 'support/settings_test_support.dart';
 
-Future<void> _pumpSettings(
-  WidgetTester tester,
-  SettingsController controller, {
-  List<Override>? overrides,
-}) async {
+Future<void> _pumpSettings(WidgetTester tester, TestSettings controller) async {
   await useTallSurface(tester);
-  await tester.pumpWidget(
-    scopedSettingsTestApp(
-      SettingsPage(settingsController: controller),
-      overrides: overrides,
-    ),
-  );
+  await tester.pumpWidget(controller.app(const SettingsPage()));
 }
 
-Future<void> _pumpPicker(
-  WidgetTester tester,
-  SettingsController controller,
-) async {
+Future<void> _pumpPicker(WidgetTester tester, TestSettings controller) async {
   await useTallSurface(tester);
-  await tester.pumpWidget(
-    settingsTestApp(CalendarPickerPage(controller: controller)),
-  );
+  await tester.pumpWidget(controller.app(const CalendarPickerPage()));
 }
 
 Future<void> _pumpAppearance(
   WidgetTester tester,
-  SettingsController controller,
+  TestSettings controller,
 ) async {
   await useTallSurface(tester);
-  await tester.pumpWidget(
-    settingsTestApp(AppearancePage(controller: controller)),
-  );
+  await tester.pumpWidget(controller.app(const AppearancePage()));
 }
 
 /// Texts of the actions in the open Cupertino action sheet, in order.
@@ -84,11 +67,10 @@ List<String> _sheetActions(WidgetTester tester) => tester
     .map((t) => t.data!)
     .toList();
 
-SettingsController _controller({bool onboarded = true}) {
-  final c = SettingsController(initialHasOnboarded: onboarded);
-  addTearDown(c.dispose);
-  return c;
-}
+TestSettings _controller({
+  bool onboarded = true,
+  List<Override> overrides = const [],
+}) => TestSettings(onboarded: onboarded, overrides: overrides);
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -207,7 +189,7 @@ void main() {
       expect(controller.leaveByReminders, isFalse);
     });
 
-    skippedWidgetTest(
+    testWidgets(
       'S-R18: Auto-start navigation and Speak destination rows are removed',
       (tester) async {
         await _pumpSettings(tester, _controller());
@@ -215,7 +197,6 @@ void main() {
         expect(find.text('Auto-start navigation'), findsNothing);
         expect(find.text('Speak destination'), findsNothing);
       },
-      skip: 'KNOWN BUG / M7 target: S-R18 (Q2: remove unused fields)',
     );
 
     test('S-R18: removed fields are gone from the settings model', () {
@@ -240,7 +221,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CalendarPickerPage), findsOneWidget);
 
-        controller.setCalendarSource(CalendarSource.microsoft);
+        controller.setActiveSource(CalendarSource.microsoft);
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
         await tester.pumpAndSettle();
@@ -253,8 +234,9 @@ void main() {
       final repo = FakeGroupsRepository();
       await _pumpSettings(
         tester,
-        _controller(),
-        overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+        _controller(
+          overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+        ),
       );
       final container = ProviderScope.containerOf(
         tester.element(find.byType(SettingsPage)),
@@ -314,9 +296,7 @@ void main() {
       (tester) async {
         await useTallSurface(tester);
         final controller = _controller()..setAssistedCareEnabled(true);
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
 
         expect(find.byType(AssistedCareHomePage), findsOneWidget);
@@ -332,9 +312,7 @@ void main() {
         final controller = _controller()
           ..setAssistedCareEnabled(true)
           ..setShowPageBar(true);
-        await tester.pumpWidget(
-          NavigateMyDayApp(settingsController: controller),
-        );
+        await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
 
         expect(find.byType(AssistedCareHomePage), findsOneWidget);
@@ -344,17 +322,14 @@ void main() {
     );
 
     testWidgets(
-      'S-R22: Appearance row shows the icon label and opens the Appearance '
-      'page',
+      'S-R22: Appearance row opens the Appearance page (the icon label is '
+      'gone with the app-icon option, Q2)',
       (tester) async {
         final controller = _controller();
         await _pumpSettings(tester, controller);
 
         expect(find.text('Appearance & icon'), findsOneWidget);
-        expect(find.text('Default'), findsOneWidget);
-        controller.setAppIcon(AppIconOption.monochrome);
-        await tester.pumpAndSettle();
-        expect(find.text('Monochrome'), findsOneWidget);
+        expect(find.text('Default'), findsNothing);
 
         await tester.tap(find.text('Appearance & icon'));
         await tester.pumpAndSettle();
@@ -397,7 +372,7 @@ void main() {
     ) async {
       await useTallSurface(tester);
       final controller = _controller();
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
 
       expect(find.byType(SettingsPage), findsNothing); // offstage tab
@@ -411,7 +386,7 @@ void main() {
     ) async {
       await useTallSurface(tester);
       final controller = _controller()..setAssistedCareEnabled(true);
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Open settings'));
@@ -707,9 +682,9 @@ void main() {
     test('S-R31: mapsApp defaults to the platform Maps app (iOS Apple, '
         'Android Google)', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final ios = SettingsController().mapsApp;
+      final ios = _controller().mapsApp;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final android = SettingsController().mapsApp;
+      final android = _controller().mapsApp;
       debugDefaultTargetPlatformOverride = null;
 
       expect(ios, MapsAppPreference.appleMaps);
@@ -774,7 +749,7 @@ void main() {
     ) async {
       await useTallSurface(tester);
       final controller = _controller();
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
 
       ThemeMode mode() =>
@@ -785,7 +760,7 @@ void main() {
       expect(mode(), ThemeMode.dark);
     });
 
-    skippedWidgetTest(
+    testWidgets(
       'S-R33: the Appearance page has no Contrast and Density section',
       (tester) async {
         await _pumpAppearance(tester, _controller());
@@ -794,7 +769,6 @@ void main() {
         expect(find.text('High'), findsNothing);
         expect(find.text('Compact'), findsNothing);
       },
-      skip: 'KNOWN BUG / M7 target: S-R33 (Q2: remove contrast and density)',
     );
 
     testWidgets('S-R34: display switches default off and write through', (
@@ -804,17 +778,17 @@ void main() {
       await _pumpAppearance(tester, controller);
 
       expect(find.text('24-hour time'), findsOneWidget);
-      expect(find.text('Emphasize places'), findsOneWidget);
       expect(find.text('Show page bar'), findsOneWidget);
       expect(controller.use24HourTime, isFalse);
       expect(controller.showPageBar, isFalse);
 
-      // Order on the page: 24-hour, Emphasize places, Show page bar.
+      // Order on the page: 24-hour, Show page bar (Emphasize places is gone,
+      // Q2).
       final switches = find.byType(CupertinoSwitch);
       await tester.tap(switches.at(0));
       await tester.pumpAndSettle();
       expect(controller.use24HourTime, isTrue);
-      await tester.tap(switches.at(2));
+      await tester.tap(switches.at(1));
       await tester.pumpAndSettle();
       expect(controller.showPageBar, isTrue);
     });
@@ -823,7 +797,7 @@ void main() {
         'Care', (tester) async {
       await useTallSurface(tester);
       final controller = _controller()..setAssistedCareEnabled(true);
-      await tester.pumpWidget(NavigateMyDayApp(settingsController: controller));
+      await tester.pumpWidget(controller.root());
       await tester.pumpAndSettle();
       expect(find.text('Events'), findsNothing);
 
@@ -832,13 +806,11 @@ void main() {
       expect(find.text('Events'), findsOneWidget);
     });
 
-    skippedWidgetTest('S-R34: the Emphasize places row is removed', (
-      tester,
-    ) async {
+    testWidgets('S-R34: the Emphasize places row is removed', (tester) async {
       await _pumpAppearance(tester, _controller());
 
       expect(find.text('Emphasize places'), findsNothing);
-    }, skip: 'KNOWN BUG / M7 target: S-R34 (Q2: remove emphasizePlaces)');
+    });
 
     skippedWidgetTest(
       'S-R34: 24-hour time defaults from the OS setting on first launch',
@@ -846,7 +818,14 @@ void main() {
         tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
         addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-        expect(SettingsController().use24HourTime, isTrue);
+        expect(
+          TestSettings(
+            settings: fxFreshSettings(
+              use24HourTime: tester.platformDispatcher.alwaysUse24HourFormat,
+            ),
+          ).use24HourTime,
+          isTrue,
+        );
       },
       skip: 'KNOWN BUG / M7 target: S-R34 (Q15: default from the OS)',
     );
@@ -867,19 +846,15 @@ void main() {
   });
 
   group('2.6 Permission recovery sheet', () {
-    Future<void> openSheet(
-      WidgetTester tester,
-      SettingsController controller,
-    ) async {
+    Future<void> openSheet(WidgetTester tester, TestSettings controller) async {
       await useTallSurface(tester);
       await tester.pumpWidget(
-        settingsTestApp(
+        controller.app(
           Builder(
             builder: (ctx) => Scaffold(
               body: Center(
                 child: ElevatedButton(
-                  onPressed: () =>
-                      PermissionRecoverySheet.show(ctx, controller: controller),
+                  onPressed: () => PermissionRecoverySheet.show(ctx),
                   child: const Text('Open Sheet'),
                 ),
               ),
@@ -922,10 +897,9 @@ void main() {
         'headline text', (tester) async {
       await useTallSurface(tester);
       await tester.pumpWidget(
-        settingsTestApp(
-          Scaffold(
+        _controller().app(
+          const Scaffold(
             body: PermissionRecoverySheet(
-              controller: _controller(),
               titleOverride: 'Custom title',
               descriptionOverride: 'Custom description',
             ),
@@ -1073,10 +1047,10 @@ void main() {
       c.addListener(() => notifications++);
 
       c
-        ..setTravelMode(c.defaultTravelMode)
+        ..setDefaultTravelMode(c.defaultTravelMode)
         ..setMapsApp(c.mapsApp)
         ..setLeaveByReminders(c.leaveByReminders)
-        ..setCalendarSource(c.activeSource)
+        ..setActiveSource(c.activeSource)
         ..setThemePreference(c.themePreference)
         ..setUse24HourTime(c.use24HourTime)
         ..setShowPageBar(c.showPageBar)
@@ -1084,10 +1058,10 @@ void main() {
         ..setSimpleDisplay(c.simpleDisplay)
         ..setShowLaterToday(c.showLaterToday)
         ..setAssistedGroupId(c.assistedGroupId)
-        ..setHasOnboarded(c.hasOnboarded);
+        ..completeOnboarding();
       expect(notifications, 0);
 
-      c.setTravelMode(TravelMode.cycling);
+      c.setDefaultTravelMode(TravelMode.cycling);
       expect(notifications, 1);
     });
 

@@ -9,16 +9,14 @@ import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 Map<String, List<String>> _days(List<CalendarEvent> events) {
-  final settings = SettingsController();
   final container = ProviderContainer(
     overrides: [
-      settingsControllerProvider.overrideWithValue(settings),
+      ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
       eventsRepositoryProvider.overrideWithValue(
@@ -26,10 +24,7 @@ Map<String, List<String>> _days(List<CalendarEvent> events) {
       ),
     ],
   );
-  addTearDown(() {
-    container.dispose();
-    settings.dispose();
-  });
+  addTearDown(container.dispose);
   container.listen(eventsProvider, (_, _) {});
   return {
     for (final g in container.read(eventsProvider.notifier).groupedEvents)

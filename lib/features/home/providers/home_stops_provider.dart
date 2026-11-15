@@ -4,10 +4,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 part 'home_stops_provider.g.dart';
 
@@ -21,12 +21,17 @@ part 'home_stops_provider.g.dart';
 /// (H-R31).
 @riverpod
 HomeStopsState homeStops(Ref ref) {
-  final settings = ref.watch(settingsControllerProvider);
+  final settings = ref.watch(settingsNotifierProvider);
+  final calendarPermission = ref
+      .watch(permissionStatusNotifierProvider)
+      .valueOrNull
+      ?.calendar;
   final events = ref.watch(eventsProvider);
   final eventsNotifier = ref.read(eventsProvider.notifier);
   final now = ref.watch(currentNowProvider);
 
-  if (settings.permissionState != CalendarPermissionState.fullAccess) {
+  // Not full access, or not read yet: no stops (H-R31).
+  if (calendarPermission != CalendarPermissionState.fullAccess) {
     return const HomeStopsState(hasCalendarAccess: false);
   }
 

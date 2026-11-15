@@ -8,9 +8,9 @@ import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+
+import '../../fixtures/settings_fixtures.dart';
 
 CalendarEvent _event(String id) => CalendarEvent(
   id: id,
@@ -31,10 +31,9 @@ Events _controller({
   List<CalendarEvent>? initialEvents,
   InMemoryEventsRepository? repository,
 }) {
-  final settings = SettingsController();
   final container = ProviderContainer(
     overrides: [
-      settingsControllerProvider.overrideWithValue(settings),
+      ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(DateTime(2026, 11, 15, 8))),
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
       eventsRepositoryProvider.overrideWithValue(
@@ -43,10 +42,7 @@ Events _controller({
     ],
   );
   container.listen(eventsProvider, (_, _) {});
-  addTearDown(() {
-    container.dispose();
-    settings.dispose();
-  });
+  addTearDown(container.dispose);
   final events = container.read(eventsProvider.notifier);
   _containers[events] = container;
   return events;
