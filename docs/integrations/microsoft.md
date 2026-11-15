@@ -2,10 +2,10 @@
 
 No secrets in this file. Client IDs and tenant IDs are fine to record here.
 
-**Status: not implemented.** As of the baseline import there is no Microsoft sign-in and no Graph call anywhere in `lib/`. The only Microsoft-related code is a compile-time "is a client ID configured" check and sample data that is labeled Microsoft (`lib/core/config/app_env.dart:18-26,36`; `lib/features/settings/models/app_settings.dart:486-508`). Everything below is what the code confirms; "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
+**Status: not implemented.** As of the baseline import there is no Microsoft sign-in and no Graph call anywhere in `lib/`. The only Microsoft-related code is a compile-time "is a client ID configured" check and sample data that is labeled Microsoft (`lib/core/config/app_env.dart:40-48,58`; `lib/features/settings/models/app_settings.dart:486-508`). Everything below is what the code confirms; "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
 
 ## Package choices
-- Auth: Not implemented yet. `pubspec.yaml:30-47` has no `msal_auth`, `flutter_appauth` or any third-party package. The compile-time keys are named for MSAL (`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `app_env.dart:18-26`), but no MSAL library is present.
+- Auth: Not implemented yet. `pubspec.yaml:30-47` has no `msal_auth`, `flutter_appauth` or any third-party package. The compile-time keys are named for MSAL (`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `app_env.dart:40-48`), but no MSAL library is present.
 - Graph: Not implemented yet. No REST client for Graph. The only HTTP client in the app is `dart:io` `HttpClient` inside `lib/features/groups/data/nmd_api_client.dart:10`, which talks only to the NMD backend. (The template's "REST via dio" is not true: `dio` is not a dependency.)
 - Planned per legacy doc (not implemented): MSAL for auth and Microsoft Graph v1.0 for calendars (`docs/technical-architecture.md` §3).
 
@@ -14,7 +14,7 @@ All builds share one app identity; dev/prod/demo differ only in `env/<name>.json
 
 | Build | Bundle ID / package | Client ID | Authority (common / organizations / consumers / tenant) | iOS redirect | Android redirects (debug / upload / Play hash) |
 |---|---|---|---|---|---|
-| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`) | `--dart-define=MSAL_CLIENT_ID` (`app_env.dart:18-21`); value not recorded in the repo | `--dart-define=MSAL_TENANT_ID` exists (`app_env.dart:23-26`) but is never read; the authority choice is Unknown — PRODUCT DECISION | None registered: `ios/Runner/Info.plist` has no URL types. Planned per legacy doc (not implemented): `msauth.tech.fenna.NavigateMyDay://auth` | None. `AndroidManifest.xml:23-26` has only MAIN/LAUNCHER; no redirect activity. Signature hashes unknown (release builds use the debug key, `android/app/build.gradle.kts:34-36`) |
+| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:19,29`) | `--dart-define=MSAL_CLIENT_ID` (`app_env.dart:40-43`); value not recorded in the repo | `--dart-define=MSAL_TENANT_ID` exists (`app_env.dart:45-48`) but is never read; the authority choice is Unknown — PRODUCT DECISION | None registered: `ios/Runner/Info.plist` has no URL types. Planned per legacy doc (not implemented): `msauth.tech.fenna.NavigateMyDay://auth` | None. `AndroidManifest.xml:23-26` has only MAIN/LAUNCHER; no redirect activity. Signature hashes unknown (release builds use the debug key, `android/app/build.gradle.kts:56-59`) |
 
 Note for registration: the Android package and iOS bundle ID differ in case (`tech.fenna.navigatemyday` vs `tech.fenna.NavigateMyDay`); `docs/technical-architecture.md` §1 and the legacy README use the iOS form for both, which is wrong for Android. An Azure app registration must use the right value per platform. Registration changes need Marcus's approval (CLAUDE.md hard rules).
 
@@ -41,8 +41,8 @@ Planned per legacy doc (not implemented): `/me/calendars/{id}/calendarView/delta
 
 ## Known quirks
 - Microsoft is selectable as the active source (`app_settings.dart:16-20`, `onboarding_flow.dart:293-301`, `calendar_picker_page.dart:98-108`), but its calendars (`ms_calendar`, `ms_projects`, `ms_holidays`) and the account `alex@outlook.com` are sample data (`app_settings.dart:486-508`). Switching source changes the badge and the calendar picker list, and also the editor's writable destinations via `activeCalendars` (`calendar_event.dart:391-402`); the Events list keeps the same sample events (`calendar_event.dart:190-192,259-275`).
-- `AppEnv.hasMicrosoftCredentials` is true if `MSAL_CLIENT_ID` is non-empty (`app_env.dart:36`). When false, the picker shows "OAuth client ID not configured in env — using preview calendars" (`calendar_picker_page.dart:54-58,120-152`). When true, nothing else changes: there is no sign-in button.
-- `MSAL_TENANT_ID` is declared but unused (`app_env.dart:23-26`).
+- `AppEnv.hasMicrosoftCredentials` is true if `MSAL_CLIENT_ID` is non-empty (`app_env.dart:58`). When false, the picker shows "OAuth client ID not configured in env — using preview calendars" (`calendar_picker_page.dart:54-58,120-152`). When true, nothing else changes: there is no sign-in button.
+- `MSAL_TENANT_ID` is declared but unused (`app_env.dart:45-48`).
 - All-day and time zone handling are not mapped. The legacy plan asks Graph for UTC times (`Prefer: outlook.timezone="UTC"`), but all `DateTime`s in the app are local and there is no UTC handling (`calendar_event.dart:176,259-264`). Graph's all-day events (date-time with `isAllDay`) need an explicit mapping when built (CLAUDE.md dates rule).
 - Read-only calendars (holidays) are modeled via `isWritable` (`app_settings.dart:501-507`), and editing/deleting is hidden for them (`event_detail_sheet.dart:122-135,446`).
 - Open decisions that block a real Microsoft build: authority and account types; scope set and admin-consent handling; auth library choice; where tokens are stored (no secure-storage package; `docs/technical-architecture.md` plans Keychain and `nmd.msal.accountID`); whether the Microsoft ID token goes to the NMD backend as `provider` + `idToken` (the client accepts these fields, `nmd_api_client.dart:126-155`, but no caller passes them).
