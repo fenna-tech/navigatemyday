@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Places: address search with Google suggestions when adding or editing a place, and in the event editor's Search tab.
+- Places: "Go" opens Apple Maps (iOS) or Google Maps (Android) for the place.
+- Places: saved places are kept on the device between launches.
+- Places: your groups' shared places appear on Places; editors can edit them and move a private place into a group.
 - "Start directions" and "Go" open Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details.
 - Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
 - Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
@@ -15,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Places: a place needs an address; deleting a place asks for confirmation; viewers of a group see its places read-only.
+- Places: the built-in sample places are gone outside the demo.
 - Dark mode: buttons, switches and other filled accent surfaces use a deeper blue so white labels stay readable; accent text is slightly brighter. Status badge colors are darker for contrast.
 - Appearance settings: cards and rows are slightly larger and spacing is more consistent.
 - Next Up shows today's remaining events from your calendars instead of built-in sample stops, and updates when a stop starts or ends.
@@ -35,3 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cancel in the event time pickers now discards changes.
 - All-day events are edited with date-only pickers.
 - The end date of an all-day event in the editor now shows the last day it covers.
+
+### Fixed
+
+- Android release builds can reach the network (missing INTERNET permission).
+- Places: Go, filter and add buttons work with screen readers.
