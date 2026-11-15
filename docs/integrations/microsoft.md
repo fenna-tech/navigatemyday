@@ -21,7 +21,7 @@ Note for registration: the Android package and iOS bundle ID differ in case (`te
 ## Account types supported
 DECIDED (2026-11-15): any account. Authority `common`; supports work/school accounts from any tenant and personal Microsoft accounts. Note: some organizations require admin consent for third-party apps; their users may see an approval-required screen.
 
-Evidence (the code does not request a sign-in): the onboarding copy describes the source as "Exchange & Office 365 work accounts" (`lib/features/onboarding/onboarding_flow.dart:295`; this string appears only in onboarding, not in the picker) while the sample calendar account is a personal address `alex@outlook.com` (`app_settings.dart:490`); the intended mix of work/school and personal accounts is not settled. The authority (`common`, `organizations`, `consumers`, or a tenant) follows from this decision.
+Evidence (the code does not request a sign-in): the onboarding copy describes the source as "Exchange & Office 365 work accounts" (`lib/features/onboarding/onboarding_flow.dart:295`; this string appears only in onboarding, not in the picker) while the sample calendar account is a personal address `alex@outlook.com` (`app_settings.dart:490`) (context for the decision above).
 
 ## Scopes in use
 None requested in code.
