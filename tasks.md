@@ -15,8 +15,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
 | M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
-| M2 | Events migration | `feature/events-migration` | M1 | PR OPEN |
-| M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
+| M2 | Events migration | `feature/events-migration` | M1 | DONE |
+| M3 | Groups data layer | `feature/groups-data-layer` | M1 | IN PROGRESS |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
@@ -71,10 +71,10 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - `GroupRole.canEdit` is unused;
   - `toIso8601String()` on local times sends no offset;
   - nothing is persisted.
-- **Decides:** the "HTTP", "Errors", "Repositories" and "Persistence" rows. Token storage needs secure storage, which means adding a dependency: ask Marcus first.
+- **Decides:** the "HTTP", "Errors", "Repositories" and "Persistence" rows. Token storage needs secure storage, which means adding a dependency: ask Marcus first. Answered 2026-11-15: dio (interceptors in `lib/data/http/`); sealed `Result<T, AppFailure>`; repositories in `lib/data/groups/`; `flutter_secure_storage` for device ID + tokens, group data in memory. New deps approved: `dio`, `flutter_secure_storage`.
 - **PRODUCT DECISIONs:**
-  - Do viewers get a read-only UI (Q5)?
-  - Where does the backend contract doc live (Q6)?
+  - Do viewers get a read-only UI (Q5)? Answered 2026-11-15: yes, via `GroupRole.canEdit`.
+  - Where does the backend contract doc live (Q6)? Decided 2026-11-15: `docs/integrations/nmd-backend.md`.
 - **Flow:**
   1. `app-bridge` (extract) → `docs/design/groups/spec.md`.
   2. `test-writer` pins the current behavior, including the 401 and 410 paths.
@@ -128,3 +128,5 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M1 | Merged (PR #4); set DONE | https://github.com/mfan88/nmd/pull/4 |
 | 2026-11-15 | M2 | Started; convention decisions recorded | |
 | 2026-11-15 | M2 | Ready for review (code-reviewer APPROVE on every diff; 210 tests, 0 skips); Events MIGRATED | |
+| 2026-11-15 | M2 | Merged (PR #9); set DONE | https://github.com/mfan88/nmd/pull/9 |
+| 2026-11-15 | M3 | Started; HTTP/Errors/Repositories/Persistence decided | |
