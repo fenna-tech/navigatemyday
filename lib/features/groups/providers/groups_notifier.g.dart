@@ -6,7 +6,7 @@ part of 'groups_notifier.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$groupsNotifierHash() => r'9e265145edf03602fa9ee5fa7c7d624cccd99734';
+String _$groupsNotifierHash() => r'c875e5c80087064da643fec2f09d0bafb93b42b2';
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
