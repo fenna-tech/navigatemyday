@@ -1,0 +1,502 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/places/address_search.dart';
+import 'package:navigatemyday/data/places/google_address_search.dart';
+import 'package:navigatemyday/data/places/google_app_identity.dart';
+
+import '../http/scripted_adapter.dart';
+
+const String _key = 'AIza-test-key-not-real';
+const String _token = '11111111-2222-4333-8444-555555555555';
+
+const String _autocompleteBody = '''
+{
+  "suggestions": [
+    {
+      "placePrediction": {
+        "place": "places/ChIJ1",
+        "placeId": "ChIJ1",
+        "text": {"text": "742 Evergreen Terrace, Boston, MA, USA", "matches": [{"endOffset": 3}]},
+        "structuredFormat": {
+          "mainText": {"text": "742 Evergreen Terrace"},
+          "secondaryText": {"text": "Boston, MA, USA"}
+        },
+        "types": ["street_address"]
+      }
+    },
+    {"queryPrediction": {"text": {"text": "742 evergreen pizza"}}},
+    {
+      "placePrediction": {
+        "placeId": "ChIJ2",
+        "text": {"text": "Evergreen Park"}
+      }
+    },
+    {"placePrediction": {"placeId": "", "text": {"text": "no id"}}},
+    {"placePrediction": {"placeId": "ChIJ4"}}
+  ]
+}
+''';
+
+const String _detailsBody = '''
+{
+  "id": "ChIJ1",
+  "formattedAddress": "742 Evergreen Terrace, Boston, MA 02108, USA",
+  "location": {"latitude": 42.3601, "longitude": -71.0589}
+}
+''';
+
+class _ThrowingAdapter implements HttpClientAdapter {
+  _ThrowingAdapter(this.type);
+
+  final DioExceptionType type;
+  int calls = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    calls++;
+    throw DioException(requestOptions: options, type: type);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+GooglePlacesAddressSearch _client(
+  ScriptedAdapter adapter, {
+  Map<String, String> appHeaders = const {},
+}) => GooglePlacesAddressSearch(
+  apiKey: _key,
+  appHeaders: appHeaders,
+  httpClientAdapter: adapter,
+);
+
+void main() {
+  group('suggest', () {
+    test('POSTs the autocomplete request and maps place predictions', () async {
+      final adapter = ScriptedAdapter(
+        (_, _) => const Reply(200, _autocompleteBody),
+      );
+      final result = await _client(
+        adapter,
+        appHeaders: {'X-Ios-Bundle-Identifier': 'tech.fenna.NavigateMyDay'},
+      ).suggest('  742 ever ', sessionToken: _token, languageCode: 'en-US');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.uri.toString(),
+        'https://places.googleapis.com/v1/places:autocomplete',
+      );
+      expect(request.header('X-Goog-Api-Key'), _key);
+      expect(request.header('X-Goog-FieldMask'), kAutocompleteFieldMask);
+      expect(request.header('Content-Type'), contains('application/json'));
+      expect(
+        request.header('X-Ios-Bundle-Identifier'),
+        'tech.fenna.NavigateMyDay',
+      );
+      final body = jsonDecode(request.body as String) as Map<String, dynamic>;
+      expect(body, {
+        'input': '742 ever',
+        'sessionToken': _token,
+        'languageCode': 'en-US',
+      });
+      // No location bias or restriction (the app has no location access).
+      expect(body.keys, isNot(contains('locationBias')));
+      expect(body.keys, isNot(contains('locationRestriction')));
+
+      final suggestions = result.valueOrNull!;
+      expect(suggestions.map((s) => s.placeId), ['ChIJ1', 'ChIJ2']);
+      expect(suggestions[0].primaryText, '742 Evergreen Terrace');
+      expect(suggestions[0].secondaryText, 'Boston, MA, USA');
+      expect(suggestions[0].fullText, '742 Evergreen Terrace, Boston, MA, USA');
+      // Without structuredFormat the full text is the primary text.
+      expect(suggestions[1].primaryText, 'Evergreen Park');
+      expect(suggestions[1].secondaryText, isNull);
+    });
+
+    test('the key is only in a header, never in the URL or body', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      await _client(adapter).suggest('abc', sessionToken: _token);
+      final request = adapter.requests.single;
+      expect(request.uri.toString(), isNot(contains(_key)));
+      expect(request.uri.query, isEmpty);
+      expect(request.body as String, isNot(contains(_key)));
+    });
+
+    test('omits languageCode when none is given', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      await _client(adapter)
+          .suggest('abc', sessionToken: _token, languageCode: ' ');
+      final body = jsonDecode(adapter.requests.single.body as String) as Map;
+      expect(body.keys, isNot(contains('languageCode')));
+    });
+
+    test('fewer than 2 characters makes no request', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      final client = _client(adapter);
+      for (final query in ['', ' ', 'a', ' a ']) {
+        final result = await client.suggest(query, sessionToken: _token);
+        expect(result.valueOrNull, isEmpty, reason: '"$query"');
+      }
+      expect(adapter.requests, isEmpty);
+      await client.suggest('ab', sessionToken: _token);
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test('no match ({}) is Ok(empty)', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      final result = await _client(adapter)
+          .suggest('zzzz', sessionToken: _token);
+      expect(result.isOk, isTrue);
+      expect(result.valueOrNull, isEmpty);
+    });
+
+    test('an empty suggestions list is Ok(empty)', () async {
+      final adapter = ScriptedAdapter(
+        (_, _) => const Reply(200, '{"suggestions": []}'),
+      );
+      final result = await _client(adapter)
+          .suggest('zzzz', sessionToken: _token);
+      expect(result.valueOrNull, isEmpty);
+    });
+
+    group('failures map to AppFailure', () {
+      Future<AppFailure> fail(Reply reply) async {
+        final adapter = ScriptedAdapter((_, _) => reply);
+        final result = await _client(adapter)
+            .suggest('abc', sessionToken: _token);
+        // Never retried: one request per call.
+        expect(adapter.requests, hasLength(1));
+        return result.errorOrNull!;
+      }
+
+      const forbiddenBody =
+          '{"error": {"code": 403, "message": "Requests from this '
+          'iOS client application <empty> are blocked.", '
+          '"status": "PERMISSION_DENIED"}}';
+
+      test('400 -> badRequest', () async {
+        final f = await fail(
+          const Reply(400, '{"error": {"status": "INVALID_ARGUMENT"}}'),
+        );
+        expect(f, isA<BadRequestFailure>());
+        expect(f.statusCode, 400);
+        expect(f.serverCode, 'INVALID_ARGUMENT');
+      });
+
+      test('403 (key restricted or API not enabled) -> forbidden', () async {
+        final f = await fail(const Reply(403, forbiddenBody));
+        expect(f, isA<ForbiddenFailure>());
+        expect(f.serverCode, 'PERMISSION_DENIED');
+        expect(f.debugMessage, contains('blocked'));
+      });
+
+      test('401 -> forbidden (not the Groups re-auth failure)', () async {
+        final f = await fail(const Reply(401, '{"error": {"code": 401}}'));
+        expect(f, isA<ForbiddenFailure>());
+        expect(f.statusCode, 401);
+      });
+
+      test('429 quota -> server, not retried', () async {
+        final f = await fail(
+          const Reply(429, '{"error": {"status": "RESOURCE_EXHAUSTED"}}', {
+            'retry-after': '1',
+          }),
+        );
+        expect(f, isA<ServerFailure>());
+        expect(f.statusCode, 429);
+        expect(f.serverCode, 'RESOURCE_EXHAUSTED');
+      });
+
+      test('500 and 503 -> server', () async {
+        expect(await fail(const Reply(500, '')), isA<ServerFailure>());
+        final f = await fail(const Reply(503, 'Service Unavailable'));
+        expect(f, isA<ServerFailure>());
+        expect(f.statusCode, 503);
+      });
+
+      test('an error body that is not JSON still maps by status', () async {
+        final f = await fail(const Reply(403, '<html>nope</html>'));
+        expect(f, isA<ForbiddenFailure>());
+        expect(f.serverCode, isNull);
+      });
+
+      test('no connection -> offline', () async {
+        final f = await fail(const Reply.connectionError());
+        expect(f, isA<OfflineFailure>());
+      });
+
+      test('failures never carry the key', () async {
+        final f = await fail(const Reply(403, forbiddenBody));
+        expect('$f ${f.debugMessage}', isNot(contains(_key)));
+      });
+    });
+
+    test('timeouts -> timeout', () async {
+      for (final type in [
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.sendTimeout,
+        DioExceptionType.receiveTimeout,
+      ]) {
+        final adapter = _ThrowingAdapter(type);
+        final client = GooglePlacesAddressSearch(
+          apiKey: _key,
+          httpClientAdapter: adapter,
+        );
+        final result = await client.suggest('abc', sessionToken: _token);
+        expect(result.errorOrNull, isA<TimeoutFailure>(), reason: '$type');
+        expect(adapter.calls, 1);
+      }
+    });
+
+    group('malformed responses -> invalidResponse', () {
+      for (final entry in {
+        'not JSON': '<html>hi</html>',
+        'empty body': '',
+        'a JSON array': '[1, 2]',
+        'a JSON string': '"x"',
+        'suggestions is not a list': '{"suggestions": 5}',
+        'a suggestion is not an object': '{"suggestions": [1]}',
+        'placePrediction is not an object':
+            '{"suggestions": [{"placePrediction": "x"}]}',
+        'text is not an object': '{"suggestions": [{"placePrediction": {"placeId": "a", "text": 3}}]}',
+      }.entries) {
+        test(entry.key, () async {
+          final adapter = ScriptedAdapter((_, _) => Reply(200, entry.value));
+          final result = await _client(adapter)
+              .suggest('abc', sessionToken: _token);
+          expect(result.errorOrNull, isA<InvalidResponseFailure>());
+        });
+      }
+
+      test('the failure does not echo the response body', () async {
+        final adapter = ScriptedAdapter(
+          (_, _) => const Reply(200, 'secret address 1 Main St'),
+        );
+        final failure = (await _client(
+          adapter,
+        ).suggest('abc', sessionToken: _token)).errorOrNull!;
+        expect('$failure ${failure.debugMessage}', isNot(contains('Main St')));
+      });
+    });
+
+    test('a cancelled request is a quiet unknown failure', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      final cancel = CancelToken()..cancel();
+      final result = await _client(adapter)
+          .suggest('abc', sessionToken: _token, cancelToken: cancel);
+      expect(result.errorOrNull, isA<UnknownFailure>());
+      expect(result.errorOrNull!.debugMessage, 'cancelled');
+    });
+  });
+
+  group('details', () {
+    test('GETs the place with the Essentials field mask and maps it', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, _detailsBody));
+      final result = await _client(
+        adapter,
+        appHeaders: {'X-Android-Package': 'tech.fenna.navigatemyday'},
+      ).details('ChIJ1', sessionToken: _token, languageCode: 'en');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '/v1/places/ChIJ1');
+      expect(request.uri.host, 'places.googleapis.com');
+      expect(request.uri.queryParameters, {
+        'sessionToken': _token,
+        'languageCode': 'en',
+      });
+      expect(request.header('X-Goog-Api-Key'), _key);
+      expect(
+        request.header('X-Goog-FieldMask'),
+        'id,formattedAddress,location',
+      );
+      expect(request.header('X-Android-Package'), 'tech.fenna.navigatemyday');
+      expect(request.uri.toString(), isNot(contains(_key)));
+
+      final details = result.valueOrNull!;
+      expect(details.placeId, 'ChIJ1');
+      expect(
+        details.formattedAddress,
+        '742 Evergreen Terrace, Boston, MA 02108, USA',
+      );
+      expect(details.lat, 42.3601);
+      expect(details.lng, -71.0589);
+    });
+
+    test('whole-number coordinates parse as doubles', () async {
+      final adapter = ScriptedAdapter(
+        (_, _) => const Reply(
+          200,
+          '{"id":"x","formattedAddress":"A","location":{"latitude":42,"longitude":-71}}',
+        ),
+      );
+      final details = (await _client(
+        adapter,
+      ).details('x', sessionToken: _token)).valueOrNull!;
+      expect(details.lat, 42.0);
+      expect(details.lng, -71.0);
+    });
+
+    test('a missing id falls back to the requested place id', () async {
+      final adapter = ScriptedAdapter(
+        (_, _) => const Reply(
+          200,
+          '{"formattedAddress":"A","location":{"latitude":1,"longitude":2}}',
+        ),
+      );
+      final details = (await _client(
+        adapter,
+      ).details('req', sessionToken: _token)).valueOrNull!;
+      expect(details.placeId, 'req');
+    });
+
+    test('a blank place id is badRequest without a request', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, _detailsBody));
+      final result = await _client(adapter).details(' ', sessionToken: _token);
+      expect(result.errorOrNull, isA<BadRequestFailure>());
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('404 -> notFound, 403 -> forbidden, 429 -> server, offline', () async {
+      Future<AppFailure> fail(Reply reply) async {
+        final adapter = ScriptedAdapter((_, _) => reply);
+        final result = await _client(adapter)
+            .details('x', sessionToken: _token);
+        expect(
+          adapter.requests,
+          hasLength(1),
+          reason: 'Details is not retried',
+        );
+        return result.errorOrNull!;
+      }
+
+      expect(await fail(const Reply(404, '{}')), isA<NotFoundFailure>());
+      expect(await fail(const Reply(403, '{}')), isA<ForbiddenFailure>());
+      expect(
+        await fail(const Reply(429, '{}', {'retry-after': '2'})),
+        isA<ServerFailure>(),
+      );
+      expect(await fail(const Reply(502, '')), isA<ServerFailure>());
+      expect(await fail(const Reply.connectionError()), isA<OfflineFailure>());
+    });
+
+    test('timeout -> timeout', () async {
+      final client = GooglePlacesAddressSearch(
+        apiKey: _key,
+        httpClientAdapter: _ThrowingAdapter(DioExceptionType.receiveTimeout),
+      );
+      final result = await client.details('x', sessionToken: _token);
+      expect(result.errorOrNull, isA<TimeoutFailure>());
+    });
+
+    group('malformed responses -> invalidResponse', () {
+      for (final entry in {
+        'not JSON': 'nope',
+        'a JSON array': '[]',
+        'no address': '{"id":"x","location":{"latitude":1,"longitude":2}}',
+        'blank address':
+            '{"formattedAddress":"  ","location":{"latitude":1,"longitude":2}}',
+        'no location': '{"formattedAddress":"A"}',
+        'location without longitude':
+            '{"formattedAddress":"A","location":{"latitude":1}}',
+        'latitude out of range':
+            '{"formattedAddress":"A","location":{"latitude":91,"longitude":2}}',
+        'longitude out of range': '{"formattedAddress":"A","location":{"latitude":1,"longitude":181}}',
+        'location is a string': '{"formattedAddress":"A","location":"here"}',
+        'latitude is a string': '{"formattedAddress":"A","location":{"latitude":"1","longitude":2}}',
+      }.entries) {
+        test(entry.key, () async {
+          final adapter = ScriptedAdapter((_, _) => Reply(200, entry.value));
+          final result = await _client(adapter)
+              .details('x', sessionToken: _token);
+          expect(result.errorOrNull, isA<InvalidResponseFailure>());
+        });
+      }
+    });
+
+    test('a cancelled request is a quiet unknown failure', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, _detailsBody));
+      final cancel = CancelToken()..cancel();
+      final result = await _client(adapter)
+          .details('x', sessionToken: _token, cancelToken: cancel);
+      expect(result.errorOrNull!.debugMessage, 'cancelled');
+    });
+  });
+
+  test('newSessionToken is a UUID v4 and changes each time', () {
+    final client = GooglePlacesAddressSearch(apiKey: _key);
+    final a = client.newSessionToken();
+    final b = client.newSessionToken();
+    expect(
+      a,
+      matches(
+        RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ),
+      ),
+    );
+    expect(a, isNot(b));
+  });
+
+  group('NoAddressSearch (no key configured)', () {
+    test(
+      'suggest is Ok(empty), details is a failure, nothing throws',
+      () async {
+        const search = NoAddressSearch();
+        final token = search.newSessionToken();
+        expect(token, isNotEmpty);
+        final suggestions = await search.suggest(
+          '742 ever',
+          sessionToken: token,
+        );
+        expect(suggestions.isOk, isTrue);
+        expect(suggestions.valueOrNull, isEmpty);
+        expect(
+          (await search.details('x', sessionToken: token)).errorOrNull,
+          isA<UnknownFailure>(),
+        );
+      },
+    );
+  });
+
+  group('googleAppRestrictionHeaders', () {
+    test('iOS sends the bundle id only', () {
+      expect(googleAppRestrictionHeaders(isIos: true, isAndroid: false), {
+        'X-Ios-Bundle-Identifier': 'tech.fenna.NavigateMyDay',
+      });
+    });
+
+    test('Android sends the package, and the cert once it is known', () {
+      expect(googleAppRestrictionHeaders(isIos: false, isAndroid: true), {
+        'X-Android-Package': 'tech.fenna.navigatemyday',
+      });
+      expect(
+        googleAppRestrictionHeaders(
+          isIos: false,
+          isAndroid: true,
+          androidCertSha1: 'aa:bb:cc',
+        ),
+        {
+          'X-Android-Package': 'tech.fenna.navigatemyday',
+          'X-Android-Cert': 'AABBCC',
+        },
+      );
+    });
+
+    test('other platforms send nothing', () {
+      expect(
+        googleAppRestrictionHeaders(isIos: false, isAndroid: false),
+        isEmpty,
+      );
+    });
+  });
+}

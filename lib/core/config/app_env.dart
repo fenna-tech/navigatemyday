@@ -37,6 +37,14 @@ abstract final class AppEnv {
     defaultValue: '',
   );
 
+  /// Places API (New) key for address autocomplete. Empty disables
+  /// suggestions (manual entry only). Restricted in Google Cloud to this
+  /// app and to Places API (New); see `docs/integrations/google-places.md`.
+  static const String googlePlacesApiKey = String.fromEnvironment(
+    'GOOGLE_PLACES_API_KEY',
+    defaultValue: '',
+  );
+
   static const String msalClientId = String.fromEnvironment(
     'MSAL_CLIENT_ID',
     defaultValue: '',
@@ -54,6 +62,8 @@ abstract final class AppEnv {
 
   static bool get hasGoogleCredentials =>
       googleIosClientId.isNotEmpty || googleWebClientId.isNotEmpty;
+
+  static bool get hasGooglePlacesKey => googlePlacesApiKey.trim().isNotEmpty;
 
   static bool get hasMicrosoftCredentials => msalClientId.isNotEmpty;
 }
