@@ -13,6 +13,15 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 part 'events_provider.g.dart';
 
+/// Whether [event] belongs in the Events list and on Home (R9, D1, H-R2):
+/// every group event (one with a `groupName`), plus events on [choice]'s
+/// primary or extra calendars.
+bool isEventVisible(CalendarEvent event, CalendarChoice choice) {
+  if (event.groupName != null) return true;
+  return event.calendarId == choice.primaryId ||
+      choice.extraIds.contains(event.calendarId);
+}
+
 /// Events state: the stored events (unmodifiable, insertion order), plus the
 /// derived views and mutations the Events screens use.
 ///
@@ -195,15 +204,9 @@ class Events extends _$Events {
     }
   }
 
-  /// Whether [event] belongs in the list (R9, D1): every group event (one
-  /// with a `groupName`), plus events on the active source's primary or
-  /// extra calendars.
-  bool _isVisible(CalendarEvent event) {
-    if (event.groupName != null) return true;
-    final choice = _settings.activeChoice;
-    return event.calendarId == choice.primaryId ||
-        choice.extraIds.contains(event.calendarId);
-  }
+  /// Whether [event] belongs in the list (R9, D1); see [isEventVisible].
+  bool _isVisible(CalendarEvent event) =>
+      isEventVisible(event, _settings.activeChoice);
 
   /// The active source's primary calendar, then its extra calendars in the
   /// source's calendar order: the calendars the list shows (R9, R33).

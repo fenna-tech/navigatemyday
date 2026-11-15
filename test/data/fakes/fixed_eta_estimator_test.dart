@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 void main() {
   group('FixedEtaEstimator', () {

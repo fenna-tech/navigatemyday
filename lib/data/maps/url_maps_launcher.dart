@@ -1,0 +1,140 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+import 'package:navigatemyday/data/maps/maps_launcher.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:url_launcher/url_launcher.dart' as ul;
+
+/// Signature of the function that opens [uri] in an external application.
+typedef UrlLaunch = Future<bool> Function(Uri uri);
+
+Future<bool> _launchExternal(Uri uri) =>
+    ul.launchUrl(uri, mode: ul.LaunchMode.externalApplication);
+
+String _enc(String value) => Uri.encodeComponent(value);
+
+/// Google Maps directions URL (Maps URLs `dir` action). No `origin` (current
+/// location) and no `dir_action=navigate` (no auto-start).
+@visibleForTesting
+Uri googleDirectionsUri(String address, TravelMode mode) {
+  final travelMode = switch (mode) {
+    TravelMode.driving => 'driving',
+    TravelMode.walking => 'walking',
+    TravelMode.transit => 'transit',
+    TravelMode.cycling => 'bicycling',
+  };
+  return Uri(
+    scheme: 'https',
+    host: 'www.google.com',
+    path: '/maps/dir/',
+    query: 'api=1&destination=${_enc(address)}&travelmode=$travelMode',
+  );
+}
+
+/// Apple Maps unified directions URL (`/directions`, `destination`, `mode`).
+/// Documented for iOS 18.4 and later.
+@visibleForTesting
+Uri appleDirectionsUri(String address, TravelMode mode) {
+  final modeValue = switch (mode) {
+    TravelMode.driving => 'driving',
+    TravelMode.walking => 'walking',
+    TravelMode.transit => 'transit',
+    TravelMode.cycling => 'cycling',
+  };
+  return Uri(
+    scheme: 'https',
+    host: 'maps.apple.com',
+    path: '/directions',
+    query: 'destination=${_enc(address)}&mode=$modeValue',
+  );
+}
+
+/// Apple Maps legacy directions URL (`daddr`, `dirflg`) for iOS below 18.4.
+/// Legacy has no cycling flag, so cycling omits `dirflg` (Maps default).
+@visibleForTesting
+Uri appleLegacyDirectionsUri(String address, TravelMode mode) {
+  final flag = switch (mode) {
+    TravelMode.driving => 'd',
+    TravelMode.walking => 'w',
+    TravelMode.transit => 'r',
+    TravelMode.cycling => null,
+  };
+  return Uri(
+    scheme: 'https',
+    host: 'maps.apple.com',
+    path: '/',
+    query: 'daddr=${_enc(address)}${flag == null ? '' : '&dirflg=$flag'}',
+  );
+}
+
+/// True when [version] (e.g. `Version 18.4 (Build 22E240)`) is iOS 18.4 or
+/// later. Unparseable input is `false`, so callers use the legacy URL.
+@visibleForTesting
+bool supportsUnifiedMapsUrls(String version) {
+  final m = RegExp(r'(\d+)(?:\.(\d+))?').firstMatch(version);
+  if (m == null) return false;
+  final major = int.parse(m.group(1)!);
+  final minor = int.tryParse(m.group(2) ?? '') ?? 0;
+  return major > 18 || (major == 18 && minor >= 4);
+}
+
+/// Android `geo:` fallback: a search for the address (no travel mode).
+@visibleForTesting
+Uri geoUri(String address) =>
+    Uri(scheme: 'geo', path: '0,0', query: 'q=${_enc(address)}');
+
+/// [MapsLauncher] backed by `url_launcher`: Apple Maps on iOS, Google Maps
+/// elsewhere (H-R24). On Android, falls back to a `geo:` intent when the https
+/// link cannot be launched. Never throws.
+class UrlMapsLauncher implements MapsLauncher {
+  UrlMapsLauncher({
+    TargetPlatform? platform,
+    UrlLaunch? launch,
+    this._osVersion,
+  }) : _platform = platform ?? defaultTargetPlatform,
+       _launch = launch ?? _launchExternal;
+
+  final TargetPlatform _platform;
+  final String? _osVersion;
+  final UrlLaunch _launch;
+
+  @override
+  Future<bool> openDirections({
+    required String address,
+    required TravelMode mode,
+  }) async {
+    final trimmed = address.trim();
+    if (trimmed.isEmpty) return false;
+
+    if (_platform == TargetPlatform.iOS) {
+      return _tryLaunch(
+        supportsUnifiedMapsUrls(_readOsVersion())
+            ? appleDirectionsUri(trimmed, mode)
+            : appleLegacyDirectionsUri(trimmed, mode),
+      );
+    }
+    if (await _tryLaunch(googleDirectionsUri(trimmed, mode))) return true;
+    if (_platform == TargetPlatform.android) {
+      return _tryLaunch(geoUri(trimmed));
+    }
+    return false;
+  }
+
+  /// The injected version, else the real one; unreadable gives `''` (legacy).
+  String _readOsVersion() {
+    try {
+      return _osVersion ?? Platform.operatingSystemVersion;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<bool> _tryLaunch(Uri uri) async {
+    try {
+      return await _launch(uri);
+    } catch (_) {
+      // PlatformException etc. must not reach the UI (H-R26).
+      return false;
+    }
+  }
+}

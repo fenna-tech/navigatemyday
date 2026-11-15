@@ -8,12 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- "Start directions" and "Go" open Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details.
 - Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
 - Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
 - Deleting an event asks for confirmation.
 
 ### Changed
 
+- Next Up shows today's remaining events from your calendars instead of built-in sample stops, and updates when a stop starts or ends.
+- Next Up shows "Starts at" instead of a leave-by time; the "Route all" button is removed.
+- Next Up times follow the 24-hour setting.
 - Shared groups no longer show a built-in sample group outside the demo build.
 - Group errors show short, friendly messages instead of raw error text.
 - The group Day sheet is removed.

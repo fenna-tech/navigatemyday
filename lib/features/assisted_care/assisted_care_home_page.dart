@@ -1,22 +1,25 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// High-contrast, simplified care dashboard for Assisted Care Mode (S2).
-class AssistedCareHomePage extends StatelessWidget {
+class AssistedCareHomePage extends ConsumerWidget {
   const AssistedCareHomePage({
     super.key,
     required this.settingsController,
-    required this.homeController,
     required this.placesController,
   });
 
   final SettingsController settingsController;
-  final HomeController homeController;
   final PlacesController placesController;
 
   static const List<String> _weekdays = <String>[
@@ -70,17 +73,21 @@ class AssistedCareHomePage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    // Same stops as Home (H-R36).
+    final stops = ref.watch(homeStopsProvider).stops;
+    final now = ref.watch(currentNowProvider);
 
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         settingsController,
-        homeController,
         placesController,
       ]),
       builder: (context, _) {
-        final stops = homeController.stops;
+        final timeFormat = EventTimeFormat(
+          use24HourTime: settingsController.use24HourTime,
+        );
         final hasStops = stops.isNotEmpty;
         final carePlaces = placesController.places
             .where((p) => p.isShared || p.isPinned)
@@ -170,12 +177,19 @@ class AssistedCareHomePage extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Hero Card
-              _HeroCard(stop: hasStops ? stops.first : null),
+              _HeroCard(
+                stop: hasStops ? stops.first : null,
+                timeFormat: timeFormat,
+                now: now,
+              ),
 
               // Later Today
               if (settingsController.showLaterToday && stops.length > 1) ...[
                 const SizedBox(height: 24),
-                _LaterTodayCard(stops: stops.skip(1).toList()),
+                _LaterTodayCard(
+                  stops: stops.skip(1).toList(),
+                  timeFormat: timeFormat,
+                ),
               ],
 
               // Saved Places · Care Group
@@ -215,9 +229,11 @@ class AssistedCareHomePage extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({this.stop});
+  const _HeroCard({this.stop, required this.timeFormat, required this.now});
 
   final HomeStop? stop;
+  final EventTimeFormat timeFormat;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +253,14 @@ class _HeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'LEAVE AT ${activeStop.leaveByLabel.toUpperCase()}',
+                  (activeStop.startsAt.isAfter(now)
+                          ? HomeStrings.startsAt(
+                              timeFormat.time(activeStop.startsAt),
+                            )
+                          : HomeStrings.startedAt(
+                              timeFormat.time(activeStop.startsAt),
+                            ))
+                      .toUpperCase(),
                   style: AppTextStyles.tabular(
                     TextStyle(
                       fontSize: 13,
@@ -259,7 +282,7 @@ class _HeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${activeStop.startTimeLabel} · ${activeStop.location}',
+                  '${timeFormat.timeRange(activeStop.startsAt, activeStop.endsAt)} · ${activeStop.address}',
                   style: AppTextStyles.tabular(
                     TextStyle(
                       fontSize: 15,
@@ -338,9 +361,10 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _LaterTodayCard extends StatelessWidget {
-  const _LaterTodayCard({required this.stops});
+  const _LaterTodayCard({required this.stops, required this.timeFormat});
 
   final List<HomeStop> stops;
+  final EventTimeFormat timeFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -399,7 +423,7 @@ class _LaterTodayCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${s.startTimeLabel} · ${s.title}',
+                            '${timeFormat.time(s.startsAt)} · ${s.title}',
                             style: AppTextStyles.tabular(
                               TextStyle(
                                 fontSize: 16,

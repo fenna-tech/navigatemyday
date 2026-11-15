@@ -1,25 +1,44 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/widgets/later_today_stop_card.dart';
 import 'package:navigatemyday/features/home/widgets/next_stop_hero_card.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
-/// Next Up primary itinerary view displaying the user's daily schedule.
-class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.controller, this.onSwitchTab});
+/// Next Up primary itinerary view: today's remaining stops with an address,
+/// derived from the events data (H-R1) by [homeStopsProvider].
+///
+/// Read-only (H-R30): directions open the maps app (H-R23); nothing edits
+/// events.
+class HomePage extends ConsumerStatefulWidget {
+  const HomePage({super.key, this.onSwitchTab});
 
-  final HomeController controller;
   final ValueChanged<int>? onSwitchTab;
 
-  void _showRouteAllSnackBar(BuildContext context, int count) {
+  @override
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  void _showSnackBar(String message) {
     final palette = context.palette;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Routing all $count stops in Maps...',
+            message,
             style: TextStyle(color: palette.primaryForeground),
           ),
           backgroundColor: palette.foreground,
@@ -32,30 +51,26 @@ class HomePage extends StatelessWidget {
       );
   }
 
-  void _startDirections(BuildContext context, HomeStop stop) {
-    final palette = context.palette;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Starting directions to ${stop.title}...',
-            style: TextStyle(color: palette.primaryForeground),
-          ),
-          backgroundColor: palette.foreground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  /// Opens directions to [stop]'s address with its travel mode (H-R23); shows
+  /// a SnackBar when the maps app cannot be opened (H-R26).
+  Future<void> _startDirections(HomeStop stop) async {
+    var opened = false;
+    try {
+      opened = await ref
+          .read(mapsLauncherProvider)
+          .openDirections(address: stop.address, mode: stop.travelMode);
+    } on Object {
+      opened = false;
+    }
+    if (opened || !mounted) return;
+    _showSnackBar(HomeStrings.mapsOpenFailed);
   }
 
-  void _showStopDetailSheet(BuildContext context, HomeStop stop) {
+  void _showStopDetailSheet(HomeStop stop, EventTimeFormat timeFormat) {
     final palette = context.palette;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -63,7 +78,7 @@ class HomePage extends StatelessWidget {
       builder: (sheetContext) {
         return SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -92,19 +107,21 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 _DetailRow(
                   icon: CupertinoIcons.clock,
-                  text:
-                      '${stop.timeRangeLabel} · Leave by ${stop.leaveByLabel}',
+                  text: timeFormat.timeRange(stop.startsAt, stop.endsAt),
                   isTabular: true,
                 ),
                 const SizedBox(height: 12),
                 _DetailRow(
                   icon: CupertinoIcons.map_pin_ellipse,
-                  text: stop.location,
+                  text: stop.address,
                 ),
                 const SizedBox(height: 12),
                 _DetailRow(
                   icon: CupertinoIcons.compass,
-                  text: '${stop.travelMode.label} · ${stop.etaMinutes} min ETA',
+                  text: HomeStrings.detailMode(
+                    stop.travelMode,
+                    stop.etaMinutes,
+                  ),
                   isTabular: true,
                 ),
                 if (stop.calendarName.isNotEmpty) ...<Widget>[
@@ -121,10 +138,10 @@ class HomePage extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
-                      _startDirections(context, stop);
+                      _startDirections(stop);
                     },
                     icon: const Icon(CupertinoIcons.location_fill, size: 16),
-                    label: const Text('Start directions'),
+                    label: const Text(HomeStrings.startDirections),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.primary,
                       foregroundColor: palette.primaryForeground,
@@ -146,89 +163,92 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  /// The permission empty state for [state] (not full access), the same copy
+  /// and action as Events (H-R31).
+  Widget _buildPermissionEmptyState(
+    CalendarPermissionState state,
+    SettingsController settings,
+  ) {
+    void openRecovery() {
+      PermissionRecoverySheet.show(context, controller: settings);
+    }
+
+    return switch (state) {
+      CalendarPermissionState.notDetermined => PermissionEmptyState(
+        title: EventsStrings.permissionNotDeterminedTitle,
+        message: EventsStrings.permissionNotDeterminedBody,
+        actionLabel: EventsStrings.permissionAllowAction,
+        onAction: openRecovery,
+      ),
+      CalendarPermissionState.writeOnly => PermissionEmptyState(
+        message: EventsStrings.permissionWriteOnlyMessage,
+        actionLabel: EventsStrings.permissionFixAction,
+        onAction: openRecovery,
+      ),
+      _ => PermissionEmptyState(
+        message: EventsStrings.permissionDeniedMessage,
+        actionLabel: EventsStrings.permissionFixAction,
+        onAction: openRecovery,
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final settings = ref.watch(settingsControllerProvider);
+    final homeState = ref.watch(homeStopsProvider);
+    // The headline depends on "now" even when the stops do not change.
+    final now = ref.watch(currentNowProvider);
 
     return SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: controller,
+        listenable: settings,
         builder: (context, _) {
-          final stops = controller.stops;
-          final notice = controller.notice;
+          final stops = homeState.stops;
+          final timeFormat = EventTimeFormat(
+            use24HourTime: settings.use24HourTime,
+          );
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: <Widget>[
-              // Header row: Screen title and optional Route All button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Text(
-                    'Next Up',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.5,
-                      color: palette.foreground,
-                    ),
-                  ),
-                  if (stops.length > 1)
-                    SizedBox(
-                      height: 44,
-                      child: Center(
-                        child: OutlinedButton(
-                          onPressed: () =>
-                              _showRouteAllSnackBar(context, stops.length),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: palette.surface,
-                            foregroundColor: palette.foreground,
-                            side: BorderSide(color: palette.border),
-                            shape: const StadiumBorder(),
-                            minimumSize: const Size(44, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                          ),
-                          child: Text(
-                            'Route all (${stops.length})',
-                            style: AppTextStyles.tabular(
-                              TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: palette.foreground,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              Text(
+                HomeStrings.title,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: -0.5,
+                  color: palette.foreground,
+                ),
               ),
               const SizedBox(height: 16),
-              // Non-blocking notice banner if present
-              if (notice != null) ...<Widget>[
-                _NoticeBanner(
-                  notice: notice,
-                  onAction: () => controller.clearNotice(),
-                ),
-                const SizedBox(height: 16),
-              ],
-              // Empty State or Scheduled Stops
-              if (stops.isEmpty)
-                _EmptyScheduleCard(onSwitchTab: onSwitchTab)
+              if (!homeState.hasCalendarAccess)
+                _buildPermissionEmptyState(settings.permissionState, settings)
+              else if (stops.isEmpty)
+                _EmptyScheduleCard(onSwitchTab: widget.onSwitchTab)
               else ...<Widget>[
                 NextStopHeroCard(
                   stop: stops.first,
-                  onStartDirections: () =>
-                      _startDirections(context, stops.first),
-                  onTap: () => _showStopDetailSheet(context, stops.first),
+                  headline: stops.first.startsAt.isAfter(now)
+                      ? HomeStrings.startsAt(
+                          timeFormat.time(stops.first.startsAt),
+                        )
+                      : HomeStrings.startedAt(
+                          timeFormat.time(stops.first.startsAt),
+                        ),
+                  timeRange: timeFormat.timeRange(
+                    stops.first.startsAt,
+                    stops.first.endsAt,
+                  ),
+                  onStartDirections: () => _startDirections(stops.first),
+                  onTap: () => _showStopDetailSheet(stops.first, timeFormat),
                 ),
                 if (stops.length > 1) ...<Widget>[
                   const SizedBox(height: 24),
                   Text(
-                    'LATER TODAY',
+                    HomeStrings.laterToday,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -241,8 +261,12 @@ class HomePage extends StatelessWidget {
                     if (i > 1) const SizedBox(height: 10),
                     LaterTodayStopCard(
                       stop: stops[i],
-                      onGo: () => _startDirections(context, stops[i]),
-                      onTap: () => _showStopDetailSheet(context, stops[i]),
+                      subtitle: HomeStrings.laterSubtitle(
+                        timeFormat.time(stops[i].startsAt),
+                        stops[i].etaMinutes,
+                      ),
+                      onGo: () => _startDirections(stops[i]),
+                      onTap: () => _showStopDetailSheet(stops[i], timeFormat),
                     ),
                   ],
                 ],
@@ -250,60 +274,6 @@ class HomePage extends StatelessWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _NoticeBanner extends StatelessWidget {
-  const _NoticeBanner({required this.notice, required this.onAction});
-
-  final HomeNotice notice;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.warningSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.warning.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            CupertinoIcons.exclamationmark_triangle,
-            size: 18,
-            color: palette.warning,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              notice.message,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: palette.foreground,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(44, 44),
-              foregroundColor: palette.warning,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: Text(
-              notice.actionLabel,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -344,7 +314,7 @@ class _EmptyScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            "You're all clear for today",
+            HomeStrings.emptyTitle,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -354,7 +324,7 @@ class _EmptyScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            "No remaining stops with addresses on today's schedule.",
+            HomeStrings.emptyBody,
             style: TextStyle(
               fontSize: 14,
               color: palette.mutedForeground,
@@ -371,9 +341,9 @@ class _EmptyScheduleCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(1),
                 icon: const Icon(CupertinoIcons.calendar, size: 16),
-                label: const Text('View Events'),
+                label: const Text(HomeStrings.viewEvents),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(130, 44),
+                  minimumSize: const Size(130, 48),
                   foregroundColor: palette.primary,
                   side: BorderSide(color: palette.border),
                   shape: RoundedRectangleBorder(
@@ -384,9 +354,9 @@ class _EmptyScheduleCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(2),
                 icon: const Icon(CupertinoIcons.map_pin, size: 16),
-                label: const Text('Saved Places'),
+                label: const Text(HomeStrings.savedPlaces),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(130, 44),
+                  minimumSize: const Size(130, 48),
                   foregroundColor: palette.primary,
                   side: BorderSide(color: palette.border),
                   shape: RoundedRectangleBorder(

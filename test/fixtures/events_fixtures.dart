@@ -1,6 +1,6 @@
 import 'package:navigatemyday/data/fakes/sample_events.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Fixed "now" used by every Events test: Sunday 2026-11-15, 09:00 local.
 final DateTime eventsFixtureNow = DateTime(2026, 11, 15, 9, 0);

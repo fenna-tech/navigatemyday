@@ -9,7 +9,7 @@ import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 CalendarEvent _event(String id) => CalendarEvent(

@@ -6,7 +6,7 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 
 /// Modal sheet for creating a new calendar event or editing an existing one (S5).

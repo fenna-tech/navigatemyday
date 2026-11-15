@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Navigation map application options.
 enum MapsAppPreference {

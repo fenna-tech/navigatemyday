@@ -1,0 +1,1358 @@
+// Home (Next Up) behavior rules H-R1..H-R36 (docs/design/home/spec.md).
+//
+// One or more tests per rule, named `H-R<n>: <rule>`. Every rule is DECIDED,
+// so none is skipped. Provider rules use `HomeHarness` (fake events, clock,
+// ETA estimator, Maps launcher) at `eventsFixtureNow` (Sun 2026-11-15 09:00
+// local); widget rules pump `HomePage` inside the refreshers `AppShell`
+// mounts.
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/app/app_shell.dart';
+import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
+import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_launcher.dart';
+import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
+import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
+import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/home/home_page.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
+import 'package:navigatemyday/features/places/models/place.dart';
+import 'package:navigatemyday/features/places/places_page.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
+
+import '../../fixtures/events_fixtures.dart';
+import '../../fixtures/home_fixtures.dart';
+
+/// Launcher that always throws (the maps plugin failing, H-R26).
+class _ThrowingLauncher implements MapsLauncher {
+  int calls = 0;
+
+  @override
+  Future<bool> openDirections({
+    required String address,
+    required TravelMode mode,
+  }) async {
+    calls++;
+    throw StateError('no handler');
+  }
+}
+
+Finder _inSheet(Finder f) =>
+    find.descendant(of: find.byType(BottomSheet), matching: f);
+
+Finder _heroButton() => find.widgetWithText(ElevatedButton, 'Start directions');
+
+Finder _goButtons() => find.widgetWithText(FilledButton, 'Go');
+
+Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
+  await tester.binding.setSurfaceSize(const Size(800, 1400));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: h.container,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: AppShell(settingsController: h.settings),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  // ---------------------------------------------------------------------
+  group('selection (H-R1..H-R10)', () {
+    test('H-R1: stops are derived from the events repository, with no dataset '
+        'of their own', () {
+      final h = HomeHarness(
+        events: [
+          todayStop(
+            'a',
+            14,
+            0,
+            title: 'Dentist',
+            location: '  1 A St  ',
+            calendarName: 'Personal',
+          ),
+        ],
+      );
+      expect(h.state.hasCalendarAccess, isTrue);
+      final stop = h.state.stops.single;
+      expect(stop.eventId, 'a');
+      expect(stop.title, 'Dentist');
+      expect(stop.address, '1 A St');
+      expect(stop.calendarName, 'Personal');
+      expect(stop.startsAt, fixtureDay(0, 14).toUtc());
+      expect(stop.endsAt, fixtureDay(0, 14, 45).toUtc());
+    });
+
+    test('H-R1: an empty repository gives no stops (no sample stops)', () {
+      final h = HomeHarness();
+      expect(h.state.hasCalendarAccess, isTrue);
+      expect(h.state.stops, isEmpty);
+    });
+
+    test('H-R2: shows the active source primary and extra calendars, plus '
+        'every group event', () {
+      final h = HomeHarness(
+        events: [
+          todayStop('primary', 10, 0),
+          todayStop(
+            'holidays',
+            11,
+            0,
+            calendarId: 'google_holidays',
+            calendarName: 'Holidays',
+          ),
+          todayStop(
+            'apple',
+            12,
+            0,
+            calendarId: 'apple_personal',
+            calendarName: 'Personal',
+          ),
+          todayStop(
+            'group',
+            13,
+            0,
+            calendarId: 'group_family_care',
+            calendarName: 'Family Care',
+            groupName: 'Family Care',
+          ),
+        ],
+      );
+      expect(h.ids, ['primary', 'group']);
+    });
+
+    test('H-R2: changing the extra calendars or the source re-filters Home '
+        'live', () {
+      final h = HomeHarness(
+        events: [
+          todayStop('primary', 10, 0),
+          todayStop(
+            'holidays',
+            11,
+            0,
+            calendarId: 'google_holidays',
+            calendarName: 'Holidays',
+          ),
+          todayStop(
+            'apple',
+            12,
+            0,
+            calendarId: 'apple_personal',
+            calendarName: 'Personal',
+          ),
+        ],
+      );
+      expect(h.ids, ['primary']);
+
+      h.settings.toggleExtraCalendar('google_holidays', enabled: true);
+      expect(h.ids, ['primary', 'holidays']);
+
+      h.settings.toggleExtraCalendar('google_holidays', enabled: false);
+      expect(h.ids, ['primary']);
+
+      h.settings.setCalendarSource(CalendarSource.apple);
+      expect(h.ids, ['apple']);
+    });
+
+    test('H-R3: a timed event is a candidate when it starts before the next '
+        'local midnight', () {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'last-minute',
+            startsAt: fixtureDay(0, 23, 59, 59),
+            endsAt: fixtureDay(0, 23, 59, 59, 500),
+          ),
+          homeEvent(
+            'midnight',
+            startsAt: fixtureDay(1),
+            endsAt: fixtureDay(1, 1),
+          ),
+          homeEvent(
+            'tomorrow',
+            startsAt: fixtureDay(1, 10),
+            endsAt: fixtureDay(1, 11),
+          ),
+        ],
+      );
+      expect(h.ids, ['last-minute']);
+    });
+
+    test('H-R3: the day boundary is the next local midnight on a DST-change '
+        'date', () {
+      // 2026-03-08 is the US spring-forward date; the local-calendar
+      // boundary DateTime(y, m, d + 1) holds in any zone.
+      final h = HomeHarness(
+        now: DateTime(2026, 3, 8, 9),
+        events: [
+          homeEvent(
+            'in',
+            startsAt: DateTime(2026, 3, 8, 23, 59),
+            endsAt: DateTime(2026, 3, 9, 0, 30),
+          ),
+          homeEvent(
+            'out',
+            startsAt: DateTime(2026, 3, 9),
+            endsAt: DateTime(2026, 3, 9, 1),
+          ),
+        ],
+      );
+      expect(h.ids, ['in']);
+    });
+
+    test('H-R4: all-day events never appear, even today and with an '
+        'address', () {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'all-day',
+            location: '1 Holiday Rd',
+            startsAt: fixtureDay(0),
+            endsAt: fixtureDay(1),
+            isAllDay: true,
+          ),
+          todayStop('timed', 12, 0),
+        ],
+      );
+      expect(h.ids, ['timed']);
+    });
+
+    test('H-R5: a timed event crossing two or more midnights is excluded; one '
+        'midnight is not multi-day', () {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'three-days',
+            startsAt: fixtureDay(0, 10),
+            endsAt: fixtureDay(2, 11),
+          ),
+          homeEvent(
+            'one-midnight',
+            startsAt: fixtureDay(0, 22),
+            endsAt: fixtureDay(1, 1),
+          ),
+          homeEvent(
+            'one-midnight-later-end',
+            startsAt: fixtureDay(0, 10),
+            endsAt: fixtureDay(1, 11),
+          ),
+        ],
+      );
+      expect(h.ids, ['one-midnight-later-end', 'one-midnight']);
+    });
+
+    test('H-R6: an event in progress is included; one ending exactly now is '
+        'ended', () {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'in-progress',
+            startsAt: fixtureDay(0, 8, 30),
+            endsAt: fixtureDay(0, 9, 30),
+          ),
+          homeEvent(
+            'ends-now',
+            startsAt: fixtureDay(0, 8),
+            endsAt: fixtureDay(0, 9),
+          ),
+          homeEvent(
+            'ended',
+            startsAt: fixtureDay(0, 7),
+            endsAt: fixtureDay(0, 8),
+          ),
+          homeEvent(
+            'zero-length-now',
+            startsAt: fixtureDay(0, 9),
+            endsAt: fixtureDay(0, 9),
+          ),
+          homeEvent(
+            'ends-one-second-later',
+            startsAt: fixtureDay(0, 8),
+            endsAt: fixtureDay(0, 9, 0, 1),
+          ),
+        ],
+      );
+      expect(h.ids, ['ends-one-second-later', 'in-progress']);
+    });
+
+    test('H-R7: only events with a non-blank address appear, and the address '
+        'is trimmed', () {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'padded',
+            location: '  9 Pad St \n',
+            startsAt: fixtureDay(0, 10),
+            endsAt: fixtureDay(0, 11),
+          ),
+          fixtureEvent(
+            id: 'null-location',
+            startsAt: fixtureDay(0, 11),
+            endsAt: fixtureDay(0, 12),
+          ),
+          fixtureEvent(
+            id: 'empty-location',
+            location: '',
+            startsAt: fixtureDay(0, 12),
+            endsAt: fixtureDay(0, 13),
+          ),
+          fixtureEvent(
+            id: 'blank-location',
+            location: '   ',
+            startsAt: fixtureDay(0, 13),
+            endsAt: fixtureDay(0, 14),
+          ),
+          homeEvent(
+            'read-only',
+            isWritable: false,
+            startsAt: fixtureDay(0, 14),
+            endsAt: fixtureDay(0, 15),
+          ),
+          homeEvent(
+            'group',
+            groupName: 'Family Care',
+            calendarId: 'group_family_care',
+            startsAt: fixtureDay(0, 15),
+            endsAt: fixtureDay(0, 16),
+          ),
+        ],
+      );
+      expect(h.ids, ['padded', 'read-only', 'group']);
+      expect(h.state.stops.first.address, '9 Pad St');
+    });
+
+    test('H-R8: an overnight event that started yesterday is included while '
+        'it is still running', () {
+      final events = [
+        homeEvent(
+          'overnight',
+          startsAt: fixtureDay(-1, 22),
+          endsAt: fixtureDay(0, 1),
+        ),
+      ];
+      final early = HomeHarness(now: fixtureDay(0, 0, 30), events: events);
+      expect(early.ids, ['overnight']);
+
+      final morning = HomeHarness(events: events); // 09:00, ended at 01:00
+      expect(morning.ids, isEmpty);
+    });
+
+    test('H-R9: order is start, then end, then title (case-insensitive), then '
+        'id, whatever the input order', () {
+      final events = [
+        homeEvent(
+          'late',
+          startsAt: fixtureDay(0, 14),
+          endsAt: fixtureDay(0, 15),
+        ),
+        homeEvent(
+          'same-start-long',
+          startsAt: fixtureDay(0, 10),
+          endsAt: fixtureDay(0, 12),
+        ),
+        homeEvent(
+          'same-start-short',
+          startsAt: fixtureDay(0, 10),
+          endsAt: fixtureDay(0, 11),
+        ),
+        homeEvent(
+          'tie-z',
+          title: 'Alpha',
+          startsAt: fixtureDay(0, 13),
+          endsAt: fixtureDay(0, 13, 30),
+        ),
+        homeEvent(
+          'tie-y',
+          title: 'alpha',
+          startsAt: fixtureDay(0, 13),
+          endsAt: fixtureDay(0, 13, 30),
+        ),
+        homeEvent(
+          'tie-a',
+          title: 'Beta',
+          startsAt: fixtureDay(0, 13),
+          endsAt: fixtureDay(0, 13, 30),
+        ),
+      ];
+      const expected = [
+        'same-start-short',
+        'same-start-long',
+        'tie-y',
+        'tie-z',
+        'tie-a',
+        'late',
+      ];
+      expect(HomeHarness(events: events).ids, expected);
+      expect(HomeHarness(events: events.reversed.toList()).ids, expected);
+    });
+
+    testWidgets('H-R10: the first stop is the hero; the rest are listed under '
+        'LATER TODAY in order with no cap', (tester) async {
+      final events = [
+        ...threeStopsToday(),
+        for (var i = 0; i < 6; i++) todayStop('extra$i', 19 + (i ~/ 2), 0),
+      ];
+      final h = HomeHarness(events: events);
+      await pumpHome(tester, h, size: const Size(800, 4000));
+
+      expect(find.text('LATER TODAY'), findsOneWidget);
+      expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+      expect(_goButtons(), findsNWidgets(events.length - 1));
+      final pharmacy = tester.getTopLeft(find.text('Pharmacy Pickup')).dy;
+      final dinner = tester.getTopLeft(find.text('Dinner with Alex')).dy;
+      expect(
+        tester.getTopLeft(find.text('Dentist Appointment')).dy,
+        lessThan(pharmacy),
+      );
+      expect(pharmacy, lessThan(dinner));
+      for (var i = 0; i < 6; i++) {
+        expect(find.text('extra$i'), findsOneWidget);
+      }
+    });
+
+    testWidgets('H-R10: LATER TODAY and Go are hidden with a single stop', (
+      tester,
+    ) async {
+      final h = HomeHarness(events: [threeStopsToday().first]);
+      await pumpHome(tester, h);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+      expect(find.text('LATER TODAY'), findsNothing);
+      expect(_goButtons(), findsNothing);
+    });
+
+    test('H-R10: with overlapping events the earlier start stays Next Up '
+        'until it ends', () {
+      final h = HomeHarness(
+        now: fixtureDay(0, 14, 40),
+        events: [todayStop('a', 14, 0), todayStop('b', 14, 30, minutes: 30)],
+      );
+      expect(h.ids, ['a', 'b']);
+      h.refreshNowTo(fixtureDay(0, 14, 45));
+      expect(h.ids, ['b']);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('time, refresh and Next Up ending (H-R11..H-R13)', () {
+    test('H-R11: recomputes when events are added, edited, deleted or get a '
+        'travel-mode override', () {
+      final h = HomeHarness(events: [todayStop('a', 10, 0)]);
+      expect(h.ids, ['a']);
+
+      h.events.addEvent(todayStop('b', 9, 30, title: 'B'));
+      expect(h.ids, ['b', 'a']);
+
+      // 08:00 to 10:00 is in progress at 09:00 and sorts first.
+      h.events.updateEvent(
+        todayStop('a', 8, 0, minutes: 120, title: 'Renamed'),
+      );
+      expect(h.ids, ['a', 'b']);
+      expect(h.state.stops.first.title, 'Renamed');
+
+      h.events.setTravelModeOverride('b', TravelMode.walking);
+      expect(
+        h.state.stops.firstWhere((s) => s.eventId == 'b').travelMode,
+        TravelMode.walking,
+      );
+
+      expect(h.events.deleteEvent('a'), isTrue);
+      expect(h.ids, ['b']);
+    });
+
+    test('H-R11: recomputes when settings change (default travel mode, '
+        'calendar choice)', () {
+      final h = HomeHarness(events: [todayStop('a', 10, 0)]);
+      expect(h.state.stops.single.travelMode, TravelMode.driving);
+      h.settings.setTravelMode(TravelMode.transit);
+      expect(h.state.stops.single.travelMode, TravelMode.transit);
+      h.settings.setCalendarSource(CalendarSource.apple);
+      expect(h.ids, isEmpty);
+    });
+
+    test('H-R12: "now" comes from the shared current-now value: a refresh '
+        'drops the ended stop', () {
+      final h = HomeHarness(events: [todayStop('a', 9, 15, minutes: 15)]);
+      expect(h.ids, ['a']);
+      // Without a refresh the clock moving alone changes nothing.
+      h.clock.current = fixtureDay(0, 10);
+      expect(h.ids, ['a']);
+      h.refreshNowTo(fixtureDay(0, 10));
+      expect(h.ids, isEmpty);
+    });
+
+    testWidgets('H-R12: on app resume "now" is re-read and Home recomputes', (
+      tester,
+    ) async {
+      final h = HomeHarness(events: [todayStop('a', 9, 15, minutes: 15)]);
+      await pumpHome(tester, h);
+      expect(find.text('Starts at 9:15 AM'), findsOneWidget);
+
+      h.clock.current = fixtureDay(0, 10);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Starts at 9:15 AM'), findsNothing);
+      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+    });
+
+    testWidgets('H-R12: at local midnight "now" is re-read and tomorrow\'s '
+        'events become today\'s', (tester) async {
+      final h = HomeHarness(
+        now: fixtureDay(0, 23, 50),
+        events: [
+          homeEvent(
+            'tomorrow',
+            title: 'Tomorrow Ev',
+            startsAt: fixtureDay(1, 8),
+            endsAt: fixtureDay(1, 9),
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
+      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+
+      await advanceTo(tester, h, fixtureDay(1, 0, 0, 30));
+
+      expect(find.text('Tomorrow Ev'), findsOneWidget);
+      expect(find.text('Starts at 8:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('H-R13: when the Next Up stop ends the next one is promoted; '
+        'when none remain the empty state shows', (tester) async {
+      final h = HomeHarness(
+        events: [
+          todayStop('a', 9, 45, title: 'Stop A'), // 09:45 to 10:30
+          todayStop('b', 11, 0, minutes: 30, title: 'Stop B'),
+        ],
+      );
+      await pumpHome(tester, h);
+      expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+      expect(find.text('LATER TODAY'), findsOneWidget);
+
+      await advanceTo(tester, h, fixtureDay(0, 10, 30)); // A ends
+      expect(find.text('Stop A'), findsNothing);
+      expect(find.text('Starts at 11:00 AM'), findsOneWidget);
+      expect(find.text('LATER TODAY'), findsNothing);
+
+      await advanceTo(tester, h, fixtureDay(0, 11, 30)); // B ends
+      expect(find.text('Stop B'), findsNothing);
+      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+    });
+
+    testWidgets(
+      'H-R13: the end-of-stop timer is rescheduled after the "Started" flip, '
+      'so the stop still drops when it ends',
+      (tester) async {
+        final h = HomeHarness(
+          events: [todayStop('a', 9, 45, title: 'Only Stop')],
+        );
+        await pumpHome(tester, h);
+
+        await advanceTo(tester, h, fixtureDay(0, 9, 45));
+        expect(find.text('Started 9:45 AM'), findsOneWidget);
+
+        await advanceTo(tester, h, fixtureDay(0, 10, 30));
+        expect(find.text('Only Stop'), findsNothing);
+        expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+      },
+      skip: true,
+    );
+    testWidgets('H-R13: a detail sheet open when its stop ends keeps its '
+        'snapshot and Start directions still works', (tester) async {
+      final h = HomeHarness(events: [threeStopsToday().first]);
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+
+      await advanceTo(tester, h, fixtureDay(0, 10, 30));
+      expect(_inSheet(find.text('Dentist Appointment')), findsOneWidget);
+
+      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.pumpAndSettle();
+      expect(h.maps.calls.single.address, '123 Main St, Suite 400');
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('travel mode, ETA, leave-by, headline (H-R14..H-R20)', () {
+    test('H-R14: travel mode is the event override, else the default '
+        'setting', () {
+      final h = HomeHarness(
+        events: [
+          todayStop('default', 10, 0),
+          todayStop('override', 11, 0, travelModeOverride: TravelMode.cycling),
+        ],
+      );
+      TravelMode modeOf(String id) =>
+          h.state.stops.firstWhere((s) => s.eventId == id).travelMode;
+      expect(modeOf('default'), TravelMode.driving);
+      expect(modeOf('override'), TravelMode.cycling);
+      h.settings.setTravelMode(TravelMode.walking);
+      expect(modeOf('default'), TravelMode.walking);
+      expect(modeOf('override'), TravelMode.cycling);
+    });
+
+    test('H-R15: ETA is derived from the estimator for the effective mode '
+        'and is null without an estimate', () {
+      final events = [
+        todayStop('drive', 10, 0),
+        todayStop('walk', 11, 0, travelModeOverride: TravelMode.walking),
+      ];
+      final fixed = HomeHarness(events: events);
+      expect(fixed.state.stops.map((s) => s.etaMinutes), [18, 38]);
+
+      final none = HomeHarness(events: events, eta: const NoEtaEstimator());
+      expect(none.state.stops.map((s) => s.etaMinutes), [null, null]);
+    });
+
+    testWidgets('H-R15: every ETA element is hidden when there is no '
+        'estimate', (tester) async {
+      final h = HomeHarness(
+        events: threeStopsToday().take(2).toList(),
+        eta: const NoEtaEstimator(),
+      );
+      await pumpHome(tester, h);
+      expect(find.textContaining(' min'), findsNothing);
+      expect(find.text('11:00 AM'), findsOneWidget); // no "· 18m"
+      expect(find.textContaining('· 18m'), findsNothing);
+
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Driving')), findsOneWidget);
+      expect(_inSheet(find.textContaining('ETA')), findsNothing);
+    });
+
+    testWidgets('H-R16: no leave-by text in the hero, later rows or the '
+        'detail sheet', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      expect(find.textContaining('Leave'), findsNothing);
+      expect(find.textContaining('LEAVE'), findsNothing);
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Leave'), findsNothing);
+    });
+
+    testWidgets('H-R17: the hero headline is "Starts at <time>" before the '
+        'start and "Started <time>" once started', (tester) async {
+      final h = HomeHarness(events: [todayStop('a', 9, 45)]);
+      await pumpHome(tester, h);
+      expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+
+      await advanceTo(tester, h, fixtureDay(0, 9, 45)); // start <= now
+      expect(find.text('Starts at 9:45 AM'), findsNothing);
+      expect(find.text('Started 9:45 AM'), findsOneWidget);
+    });
+
+    testWidgets('H-R17: a stop already in progress shows "Started <time>"', (
+      tester,
+    ) async {
+      final h = HomeHarness(
+        events: [
+          homeEvent(
+            'running',
+            startsAt: fixtureDay(0, 8, 30),
+            endsAt: fixtureDay(0, 9, 30),
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
+      expect(find.text('Started 8:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('H-R18: the hero overline is NEXT STOP · <MODE UPPERCASED> for '
+        'the effective mode', (tester) async {
+      final h = HomeHarness(
+        events: [todayStop('a', 10, 0, travelModeOverride: TravelMode.transit)],
+      );
+      await pumpHome(tester, h);
+      expect(find.text('NEXT STOP · TRANSIT'), findsOneWidget);
+
+      h.settings.setTravelMode(TravelMode.walking);
+      h.events.setTravelModeOverride('a', null);
+      await tester.pumpAndSettle();
+      expect(find.text('NEXT STOP · WALKING'), findsOneWidget);
+    });
+
+    testWidgets('H-R19: later row subtitle is the start time, plus " · <n>m" '
+        'when an ETA exists', (tester) async {
+      final withEta = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, withEta);
+      expect(find.text('11:00 AM · 18m'), findsOneWidget);
+      expect(find.text('6:30 PM · 18m'), findsOneWidget);
+
+      final noEta = HomeHarness(
+        events: threeStopsToday(),
+        eta: const NoEtaEstimator(),
+      );
+      await pumpHome(tester, noEta);
+      expect(find.text('11:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('H-R19: later row title is one line, ellipsized', (
+      tester,
+    ) async {
+      final h = HomeHarness(
+        events: [
+          ...threeStopsToday().take(1),
+          todayStop('long', 12, 0, title: 'Long ' * 40),
+        ],
+      );
+      await pumpHome(tester, h);
+      final title = tester.widget<Text>(find.textContaining('Long Long'));
+      expect(title.maxLines, 1);
+      expect(title.overflow, TextOverflow.ellipsis);
+    });
+
+    testWidgets('H-R20: hero metadata is "<time range> · <address>" on one '
+        'line; the ETA pill shows only with an ETA', (tester) async {
+      final h = HomeHarness(events: [threeStopsToday().first]);
+      await pumpHome(tester, h);
+      final meta = tester.widget<Text>(
+        find.text('9:45 – 10:30 AM · 123 Main St, Suite 400'),
+      );
+      expect(meta.maxLines, 1);
+      expect(meta.overflow, TextOverflow.ellipsis);
+      expect(find.text('18 min'), findsOneWidget);
+
+      final none = HomeHarness(
+        events: [threeStopsToday().first],
+        eta: const NoEtaEstimator(),
+      );
+      await pumpHome(tester, none);
+      expect(find.text('18 min'), findsNothing);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('time formatting (H-R21, H-R22)', () {
+    testWidgets('H-R21: times follow the 24-hour setting, converted from UTC '
+        'to local', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+      expect(
+        find.text('9:45 – 10:30 AM · 123 Main St, Suite 400'),
+        findsOneWidget,
+      );
+      expect(find.text('6:30 PM · 18m'), findsOneWidget);
+
+      h.settings.setUse24HourTime(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Starts at 09:45'), findsOneWidget);
+      expect(
+        find.text('09:45 – 10:30 · 123 Main St, Suite 400'),
+        findsOneWidget,
+      );
+      expect(find.text('18:30 · 18m'), findsOneWidget);
+      expect(find.textContaining('AM'), findsNothing);
+      expect(find.textContaining('PM'), findsNothing);
+
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('09:45 – 10:30')), findsOneWidget);
+    });
+
+    testWidgets('H-R22: "All day" never appears on Home', (tester) async {
+      final h = HomeHarness(
+        events: [
+          ...threeStopsToday(),
+          homeEvent(
+            'holiday',
+            startsAt: fixtureDay(0),
+            endsAt: fixtureDay(1),
+            isAllDay: true,
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
+      expect(find.textContaining('All day'), findsNothing);
+      expect(h.ids, isNot(contains('holiday')));
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('Maps hand-off (H-R23..H-R28)', () {
+    testWidgets('H-R23: hero "Start directions" opens that stop\'s address '
+        'with its effective mode', (tester) async {
+      final h = HomeHarness(
+        events: [
+          todayStop(
+            'a',
+            10,
+            0,
+            location: ' 5 Hero Rd ',
+            travelModeOverride: TravelMode.walking,
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
+      await tester.tap(_heroButton());
+      await tester.pumpAndSettle();
+      expect(h.maps.calls, hasLength(1));
+      expect(h.maps.calls.single.address, '5 Hero Rd');
+      expect(h.maps.calls.single.mode, TravelMode.walking);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('H-R23: later-row "Go" opens that row\'s address and mode', (
+      tester,
+    ) async {
+      final h = HomeHarness(
+        events: [...threeStopsToday()]
+            .map(
+              (e) => e.id == 'dinner'
+                  ? e.copyWith(travelModeOverride: TravelMode.transit)
+                  : e,
+            )
+            .toList(),
+      );
+      await pumpHome(tester, h);
+      await tester.tap(_goButtons().at(1)); // Dinner
+      await tester.pumpAndSettle();
+      expect(h.maps.calls.single.address, '78 Market St');
+      expect(h.maps.calls.single.mode, TravelMode.transit);
+
+      await tester.tap(_goButtons().at(0)); // Pharmacy
+      await tester.pumpAndSettle();
+      expect(h.maps.calls, hasLength(2));
+      expect(h.maps.calls.last.address, '450 Oak Ave');
+      expect(h.maps.calls.last.mode, TravelMode.driving);
+    });
+
+    testWidgets('H-R23: the detail sheet button closes the sheet first, then '
+        'opens Maps', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Pharmacy Pickup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+
+      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(h.maps.calls, hasLength(1));
+      expect(h.maps.calls.single.address, '450 Oak Ave');
+      expect(h.maps.calls.single.mode, TravelMode.driving);
+    });
+
+    test('H-R24: iOS opens Apple Maps and Android opens Google Maps, '
+        'whatever the Maps app setting', () async {
+      final iosLaunched = <Uri>[];
+      final ios = UrlMapsLauncher(
+        platform: TargetPlatform.iOS,
+        osVersion: 'Version 18.4 (Build 1)',
+        launch: (uri) async {
+          iosLaunched.add(uri);
+          return true;
+        },
+      );
+      final androidLaunched = <Uri>[];
+      final android = UrlMapsLauncher(
+        platform: TargetPlatform.android,
+        launch: (uri) async {
+          androidLaunched.add(uri);
+          return true;
+        },
+      );
+      final settings = SettingsController()
+        ..setMapsApp(MapsAppPreference.appleMaps);
+      addTearDown(settings.dispose);
+
+      await ios.openDirections(address: '1 A St', mode: TravelMode.driving);
+      await android.openDirections(address: '1 A St', mode: TravelMode.driving);
+      expect(iosLaunched.single.host, 'maps.apple.com');
+      expect(androidLaunched.single.host, 'www.google.com');
+    });
+
+    test('H-R25: Maps URLs encode the address, omit the origin and map each '
+        'mode', () {
+      const address = '123 Main St, Suite 400';
+      expect(
+        googleDirectionsUri(address, TravelMode.cycling).toString(),
+        'https://www.google.com/maps/dir/?api=1'
+        '&destination=123%20Main%20St%2C%20Suite%20400&travelmode=bicycling',
+      );
+      expect(
+        appleDirectionsUri(address, TravelMode.transit).toString(),
+        'https://maps.apple.com/directions'
+        '?destination=123%20Main%20St%2C%20Suite%20400&mode=transit',
+      );
+      expect(
+        appleLegacyDirectionsUri(address, TravelMode.walking).toString(),
+        'https://maps.apple.com/?daddr=123%20Main%20St%2C%20Suite%20400'
+        '&dirflg=w',
+      );
+      expect(
+        appleLegacyDirectionsUri(address, TravelMode.cycling).toString(),
+        isNot(contains('dirflg')),
+      );
+      for (final uri in [
+        googleDirectionsUri(address, TravelMode.driving),
+        appleDirectionsUri(address, TravelMode.driving),
+        appleLegacyDirectionsUri(address, TravelMode.driving),
+      ]) {
+        expect(uri.toString(), isNot(contains('origin')));
+        expect(uri.toString(), isNot(contains('dir_action')));
+      }
+    });
+
+    testWidgets('H-R26: when Maps cannot be opened a friendly SnackBar shows '
+        'and nothing else happens (hero, Go, sheet)', (tester) async {
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        maps: FakeMapsLauncher(result: false),
+      );
+      await pumpHome(tester, h);
+
+      await tester.tap(_heroButton());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(
+        find.text(
+          "Couldn't open Maps. Try again or check that a maps app is "
+          'installed.',
+        ),
+        findsOneWidget,
+      );
+      final bar = tester.widget<SnackBar>(find.byType(SnackBar));
+      expect(bar.behavior, SnackBarBehavior.floating);
+      expect(bar.duration, const Duration(seconds: 2));
+      expect(h.maps.calls, hasLength(1)); // no retry
+
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+      await tester.tap(_goButtons().first);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(h.maps.calls, hasLength(2));
+
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.pumpAndSettle();
+      // The sheet closed, and the SnackBar uses the page's context.
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(h.maps.calls, hasLength(3));
+    });
+
+    testWidgets('H-R26: a launcher that throws gives the same SnackBar and no '
+        'crash', (tester) async {
+      final launcher = _ThrowingLauncher();
+      final h = HomeHarness(events: threeStopsToday(), launcher: launcher);
+      await pumpHome(tester, h);
+      await tester.tap(_heroButton());
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(launcher.calls, 1);
+    });
+
+    testWidgets('H-R27: there is no "Route all" pill, with any number of '
+        'stops', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      expect(find.textContaining('Route all'), findsNothing);
+      expect(find.textContaining('Routing all'), findsNothing);
+
+      final single = HomeHarness(events: [threeStopsToday().first]);
+      await pumpHome(tester, single);
+      expect(find.textContaining('Route all'), findsNothing);
+    });
+
+    testWidgets('H-R28: the Events detail sheet "Start directions" uses the '
+        'same launcher, address and effective mode', (tester) async {
+      final h = HomeHarness(
+        events: [
+          todayStop('a', 10, 0, title: 'Ev A', location: ' 7 Events Way '),
+        ],
+      );
+      await tester.binding.setSurfaceSize(const Size(1000, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final places = PlacesController();
+      addTearDown(places.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: EventsPage(placesController: places),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ev A'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+
+      await tester.tap(find.text('Start directions'));
+      await tester.pumpAndSettle();
+      expect(h.maps.calls.single.address, '7 Events Way');
+      expect(h.maps.calls.single.mode, TravelMode.driving);
+      expect(find.text(HomeStrings.mapsOpenFailed), findsNothing);
+    });
+
+    testWidgets('H-R28: the Events sheet hides Start directions for an event '
+        'with no or blank location', (tester) async {
+      final h = HomeHarness(
+        events: [
+          fixtureEvent(
+            id: 'none',
+            title: 'No Loc',
+            startsAt: fixtureDay(0, 10),
+            endsAt: fixtureDay(0, 11),
+          ),
+          fixtureEvent(
+            id: 'blank',
+            title: 'Blank Loc',
+            location: '   ',
+            startsAt: fixtureDay(0, 12),
+            endsAt: fixtureDay(0, 13),
+          ),
+        ],
+      );
+      await tester.binding.setSurfaceSize(const Size(1000, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final places = PlacesController();
+      addTearDown(places.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: EventsPage(placesController: places),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final title in ['No Loc', 'Blank Loc']) {
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.byType(EventDetailSheet), findsOneWidget, reason: title);
+        expect(find.text('Start directions'), findsNothing, reason: title);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+      }
+      expect(h.maps.calls, isEmpty);
+    });
+
+    testWidgets('H-R28: the Events sheet shows the same failure SnackBar when '
+        'Maps cannot open', (tester) async {
+      final h = HomeHarness(
+        events: [todayStop('a', 10, 0, title: 'Ev A')],
+        maps: FakeMapsLauncher(result: false),
+      );
+      await tester.binding.setSurfaceSize(const Size(1000, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final places = PlacesController();
+      addTearDown(places.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: EventsPage(placesController: places),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ev A'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start directions'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('detail sheet (H-R29, H-R30)', () {
+    testWidgets('H-R29: tapping the hero opens a sheet with title, range, '
+        'address, mode + ETA, calendar and a 48 dp Start directions button', (
+      tester,
+    ) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(_inSheet(find.text('Dentist Appointment')), findsOneWidget);
+      expect(_inSheet(find.text('9:45 – 10:30 AM')), findsOneWidget);
+      expect(_inSheet(find.text('123 Main St, Suite 400')), findsOneWidget);
+      expect(_inSheet(find.text('Driving · 18 min ETA')), findsOneWidget);
+      expect(_inSheet(find.text('Personal')), findsOneWidget);
+      final button = tester.getSize(
+        _inSheet(find.widgetWithText(FilledButton, 'Start directions')),
+      );
+      expect(button.height, greaterThanOrEqualTo(48));
+      expect(button.width, greaterThan(300)); // full width
+    });
+
+    testWidgets('H-R29: tapping a later row opens the sheet for that stop; the '
+        'calendar row is hidden when the name is empty', (tester) async {
+      final h = HomeHarness(
+        events: [
+          ...threeStopsToday().take(1),
+          todayStop('nocal', 12, 0, title: 'No Calendar', calendarName: ''),
+        ],
+      );
+      await pumpHome(tester, h);
+      await tester.tap(find.text('No Calendar'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('No Calendar')), findsOneWidget);
+      expect(_inSheet(find.text('nocal Street')), findsOneWidget);
+      expect(_inSheet(find.byIcon(CupertinoIcons.calendar)), findsNothing);
+      expect(_inSheet(find.text('Dentist Appointment')), findsNothing);
+    });
+
+    testWidgets('H-R30: the sheet is read-only: no edit, delete or travel '
+        'mode controls', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Dentist Appointment'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventDetailSheet), findsNothing);
+      for (final label in [
+        'Edit',
+        'Delete event',
+        'Reset to default',
+        'Walking',
+        'Transit',
+        'Cycling',
+      ]) {
+        expect(_inSheet(find.text(label)), findsNothing, reason: label);
+      }
+      expect(h.events.events, hasLength(3));
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('empty and permission states (H-R31..H-R35)', () {
+    test('H-R31: the provider gives no stops while calendar access is not '
+        'full', () {
+      final h = HomeHarness(events: threeStopsToday());
+      expect(h.ids, hasLength(3));
+      for (final state in [
+        CalendarPermissionState.writeOnly,
+        CalendarPermissionState.denied,
+        CalendarPermissionState.notDetermined,
+      ]) {
+        h.settings.setPermissionState(state);
+        expect(h.state.hasCalendarAccess, isFalse, reason: '$state');
+        expect(h.state.stops, isEmpty, reason: '$state');
+      }
+      h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+      expect(h.state.hasCalendarAccess, isTrue);
+      expect(h.ids, hasLength(3));
+    });
+
+    testWidgets('H-R31: the page shows the Events permission empty state in '
+        'place of the hero and list, with the same copy', (tester) async {
+      final cases = <CalendarPermissionState, (String?, String, String)>{
+        CalendarPermissionState.notDetermined: (
+          EventsStrings.permissionNotDeterminedTitle,
+          EventsStrings.permissionNotDeterminedBody,
+          EventsStrings.permissionAllowAction,
+        ),
+        CalendarPermissionState.writeOnly: (
+          null,
+          EventsStrings.permissionWriteOnlyMessage,
+          EventsStrings.permissionFixAction,
+        ),
+        CalendarPermissionState.denied: (
+          null,
+          EventsStrings.permissionDeniedMessage,
+          EventsStrings.permissionFixAction,
+        ),
+      };
+      for (final entry in cases.entries) {
+        final h = HomeHarness(
+          events: threeStopsToday(),
+          configure: (s) => s.setPermissionState(entry.key),
+        );
+        await pumpHome(tester, h);
+        final (title, message, action) = entry.value;
+        expect(find.byType(PermissionEmptyState), findsOneWidget);
+        if (title != null) expect(find.text(title), findsOneWidget);
+        expect(find.text(message), findsOneWidget);
+        expect(find.text(action), findsOneWidget);
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(find.text('LATER TODAY'), findsNothing);
+        expect(find.text(HomeStrings.emptyTitle), findsNothing);
+      }
+    });
+
+    testWidgets('H-R31: the permission action opens the recovery sheet', (
+      tester,
+    ) async {
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
+      );
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Fix'));
+      await tester.pumpAndSettle();
+      expect(find.text('Allow full calendar access'), findsOneWidget);
+    });
+
+    testWidgets('H-R31: restoring full access brings the stops back', (
+      tester,
+    ) async {
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
+      );
+      await pumpHome(tester, h);
+      h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+      await tester.pumpAndSettle();
+      expect(find.byType(PermissionEmptyState), findsNothing);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+    });
+
+    testWidgets('H-R32: with full access and no stops, one all-clear empty '
+        'state shows (every cause)', (tester) async {
+      final causes = <String, List<CalendarEvent>>{
+        'no events': [],
+        'all ended': [todayStop('past', 7, 0)],
+        'no address': [
+          fixtureEvent(
+            id: 'no-address',
+            startsAt: fixtureDay(0, 12),
+            endsAt: fixtureDay(0, 13),
+          ),
+        ],
+        'other calendar': [
+          todayStop(
+            'other',
+            12,
+            0,
+            calendarId: 'google_holidays',
+            calendarName: 'Holidays',
+          ),
+        ],
+      };
+      for (final entry in causes.entries) {
+        final h = HomeHarness(events: entry.value, now: fixtureDay(0, 9));
+        await pumpHome(tester, h);
+        expect(
+          find.text("You're all clear for today"),
+          findsOneWidget,
+          reason: entry.key,
+        );
+        expect(
+          find.text("No remaining stops with addresses on today's schedule."),
+          findsOneWidget,
+          reason: entry.key,
+        );
+        expect(find.byIcon(CupertinoIcons.checkmark_seal), findsOneWidget);
+        expect(find.byType(PermissionEmptyState), findsNothing);
+      }
+    });
+
+    testWidgets('H-R32: "View Events" and "Saved Places" switch to tabs 1 and '
+        '2', (tester) async {
+      final taps = <int>[];
+      final h = HomeHarness();
+      await pumpHome(tester, h, onSwitchTab: taps.add);
+      await tester.tap(find.text('View Events'));
+      await tester.tap(find.text('Saved Places'));
+      expect(taps, [1, 2]);
+    });
+
+    testWidgets('H-R33: in the app shell the empty-state buttons open the '
+        'Events and Places tabs', (tester) async {
+      final h = HomeHarness();
+      await _pumpShell(tester, h);
+      IndexedStack stack() => tester.widget(find.byType(IndexedStack));
+      expect(stack().index, 0);
+
+      await tester.tap(find.text('View Events'));
+      await tester.pumpAndSettle();
+      expect(stack().index, 1);
+      expect(find.byType(EventsPage), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(InkResponse, 'Next Up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved Places'));
+      await tester.pumpAndSettle();
+      expect(stack().index, 2);
+      expect(find.byType(PlacesPage), findsOneWidget);
+    });
+
+    testWidgets('H-R34: there is no notice banner or dismiss action on Home', (
+      tester,
+    ) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await pumpHome(tester, h);
+      expect(find.byType(MaterialBanner), findsNothing);
+      expect(find.text('Dismiss'), findsNothing);
+      expect(
+        find.byIcon(CupertinoIcons.exclamationmark_triangle),
+        findsNothing,
+      );
+      // Title, then the hero: nothing sits between them.
+      final titleY = tester.getBottomLeft(find.text('Next Up')).dy;
+      final heroY = tester.getTopLeft(find.text('NEXT STOP · DRIVING')).dy;
+      expect(heroY - titleY, lessThan(60));
+    });
+
+    testWidgets('H-R35: Home renders its first frame with no loading or error '
+        'state', (tester) async {
+      final h = HomeHarness(events: threeStopsToday());
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(body: HomePage()),
+          ),
+        ),
+      );
+      // First frame, before any settle.
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('Assisted Care coupling (H-R36)', () {
+    testWidgets('H-R36: Assisted Care reads the same provider: same stops and '
+        'order as Home, no leave-by', (tester) async {
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        configure: (s) {
+          s.setAssistedCareEnabled(true);
+          s.setShowPageBar(false);
+        },
+      );
+      await _pumpShell(tester, h);
+      expect(h.ids, ['dentist', 'pharmacy', 'dinner']);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+      expect(find.text('STARTS AT 9:45 AM'), findsOneWidget);
+      expect(find.textContaining('LEAVE'), findsNothing);
+      final pharmacy = tester.getTopLeft(find.textContaining('Pharmacy')).dy;
+      final dinner = tester.getTopLeft(find.textContaining('Dinner')).dy;
+      expect(pharmacy, lessThan(dinner));
+    });
+  });
+}

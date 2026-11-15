@@ -16,6 +16,9 @@ import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -25,7 +28,8 @@ import 'package:navigatemyday/features/events/providers/settings_controller_prov
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
@@ -86,13 +90,15 @@ class _Harness {
     Clock? clock,
     EtaEstimator? eta,
     bool useDefaultEta = false,
-  }) {
+    FakeMapsLauncher? maps,
+  }) : maps = maps ?? FakeMapsLauncher() {
     settings = SettingsController();
     places = PlacesController();
     final clock0 = clock ?? FixedClock(now ?? eventsFixtureNow);
     container = ProviderContainer(
       overrides: [
         settingsControllerProvider.overrideWithValue(settings),
+        mapsLauncherProvider.overrideWithValue(this.maps),
         clockProvider.overrideWithValue(clock0),
         if (!useDefaultEta)
           etaEstimatorProvider.overrideWithValue(
@@ -115,6 +121,7 @@ class _Harness {
     });
   }
 
+  final FakeMapsLauncher maps;
   late final SettingsController settings;
   late final PlacesController places;
   late final ProviderContainer container;
@@ -150,7 +157,8 @@ Future<void> _pumpPage(
       child: MaterialApp(
         key: UniqueKey(),
         theme: AppTheme.light,
-        home: EventsPage(placesController: h.places),
+        // The shell mounts NowRefresher (R28); mount it here as well.
+        home: NowRefresher(child: EventsPage(placesController: h.places)),
       ),
     ),
   );
@@ -528,7 +536,11 @@ void main() {
         await _pumpPage(tester, h);
 
         await _tapText(tester, 'Dentist Appointment');
-        expect(find.text('Sun, Nov 15, 2026 · 2:00 – 2:45 PM'), findsOneWidget);
+        // Sample dentist is seeded 45 minutes after now (09:00).
+        expect(
+          find.text('Sun, Nov 15, 2026 · 9:45 – 10:30 AM'),
+          findsOneWidget,
+        );
         await _tapText(tester, 'Close');
 
         await _tapText(tester, 'Trip');
@@ -582,7 +594,7 @@ void main() {
         );
         await _pumpPage(tester, h);
         final withLocation = find.text(
-          '2:00 – 2:45 PM · 123 Main St, Suite 400',
+          '9:45 – 10:30 AM · 123 Main St, Suite 400',
         );
         expect(withLocation, findsOneWidget);
         final text = tester.widget<Text>(withLocation);
@@ -974,7 +986,7 @@ void main() {
     );
 
     testWidgets(
-      'R25: Start directions shows a SnackBar and nothing else happens',
+      'R25: Start directions opens Maps via the shared launcher and nothing else happens',
       (tester) async {
         final h = _Harness(initial: [storyboardSampleEvents().first]);
         await _pumpPage(tester, h);
@@ -984,12 +996,46 @@ void main() {
         await tester.tap(find.text('Start directions'));
         await tester.pump();
 
-        expect(
-          find.text('Starting directions to Dentist Appointment...'),
-          findsOneWidget,
-        );
+        expect(h.maps.calls, hasLength(1));
+        expect(h.maps.calls.single.address, '123 Main St, Suite 400');
+        expect(h.maps.calls.single.mode, TravelMode.driving);
+        expect(find.text(HomeStrings.mapsOpenFailed), findsNothing);
         expect(find.byType(EventDetailSheet), findsOneWidget);
         expect(h.events.events, before);
+      },
+    );
+
+    testWidgets(
+      'R25: Start directions shows a failure SnackBar when Maps cannot open (H-R28)',
+      (tester) async {
+        final h = _Harness(
+          initial: [storyboardSampleEvents().first],
+          maps: FakeMapsLauncher(result: false),
+        );
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+
+        await tester.tap(find.text('Start directions'));
+        await tester.pump();
+
+        expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+        expect(find.byType(EventDetailSheet), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'R25: Start directions uses the travel-mode override as the Maps mode (H-R28)',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+        await tester.tap(find.text('Walking'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Start directions'));
+        await tester.pump();
+
+        expect(h.maps.calls.single.mode, TravelMode.walking);
       },
     );
   });
