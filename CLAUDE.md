@@ -23,10 +23,11 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 
 | Agent | Use for | Not for |
 |---|---|---|
-| `feature-builder` | New features and screens end to end (UI, state, routing), implemented from specs | New API endpoints, provider auth |
+| `feature-builder` | Sonnet 5.5 (medium). One small, fully specified slice of a feature per run; several run in parallel on non-overlapping files | Decisions, new API endpoints, provider auth, running tests/builds |
 | `bug-fixer` | Reproducing a bug, root cause, minimal fix, and a regression test | Refactors, new features |
 | `api-integrator` | The `lib/data/` layer: clients, DTOs, repositories, auth/token handling, error mapping, Google and Microsoft APIs | UI |
 | `test-writer` | Unit, widget, golden, and integration tests; mocks | Changing app logic |
+| `tester` | Sonnet 5.5 (medium). Runs `flutter analyze`, tests, and builds; reports results. 3 failed attempts on a test → reports it to the PM and skips it | Writing or fixing code or tests |
 | `code-reviewer` | Read-only review of every diff before it is considered done | Editing |
 | `quick-edit` | Copy, l10n `.arb` strings, theme values, assets. No logic | Anything involving behavior |
 | `release-manager` | Beta release prep: version bump, changelog, tester notes, builds | Feature work |
@@ -58,12 +59,22 @@ When to run them: a new feature or new screens runs 1–5. A change to an existi
 1. `app-bridge` (context) → `docs/design/<feature>/context.md`
 2. Design passes, when available. Open questions go to `questions.md`, which you route to `app-bridge` (answer mode)
 3. `app-bridge` (feasibility) → `feasibility.md`. Resolve any `NEEDS API CHANGE` or `CONFLICT` items before building
-4. `test-writer` turns the spec's behavior rules into rule tests and fixtures (they fail until built). Then `api-integrator` (if the data layer changes) → `feature-builder` builds until the rule tests pass → `test-writer` adds widget, state, and golden coverage
-5. `code-reviewer`. Send findings back to the authoring agent, then review again until it is clean
+4. `test-writer` turns the spec's behavior rules into rule tests and fixtures (they fail until built). Then `api-integrator` (if the data layer changes) → `feature-builder` slices (see "Building a feature in slices") → `tester` runs the rule tests → `test-writer` adds widget, state, and golden coverage → `tester` runs the full suite
+5. `code-reviewer` reviews the **whole feature** once all slices are in and `tester` passes. Send findings back to the authoring agent, then `tester` + review again until it is clean
 
-**Bug fix:** `bug-fixer` → `code-reviewer`.
+### Building a feature in slices
+The PM makes every decision; `feature-builder` (Sonnet) only executes. This keeps each builder's context small and its error rate low.
+- **Decide first.** Before any builder starts, resolve every open question yourself or with Marcus: rule ambiguities, `PRODUCT DECISION`s, file layout, class/widget names, state shape, which repository methods to call. A builder that has to guess means the work order was incomplete.
+- **Cut small slices.** One slice = one concern in a few files (e.g. one widget, one controller/state class, one route hookup). Aim for diffs a reviewer can read in a minute.
+- **Write a complete work order** per slice: goal, exact files it may create/edit, rule IDs, spec/token/a11y files to read, interfaces to use (with signatures), acceptance criteria, and what is out of scope.
+- **Parallelize** slices whose files do not overlap; sequence slices that depend on each other's code (e.g. state class before the widget that uses it).
+- **Route builder questions.** A `QUESTION:`/`NEEDS SCOPE:`/`NEEDS API:` report comes to you; answer it (or ask Marcus), update the work order, and re-run that slice.
+- **Builders never run tests.** After slices land, send `tester`. Route each failure to the slice's builder (or `test-writer` if the test itself is wrong) with the exact failure. Tests `tester` reports as `FAILED x3 — SKIPPED` come to you to diagnose and decide; do not loop them back blindly.
+- **Review once per feature.** `code-reviewer` reviews the full feature diff, not each slice.
+
+**Bug fix:** `bug-fixer` → `tester` → `code-reviewer`.
 **Miscellaneous edit:** `quick-edit` → `code-reviewer` (only if more than copy or assets changed).
-**Provider/auth change:** `api-integrator` → `test-writer` → `integration-verifier` → `code-reviewer`.
+**Provider/auth change:** `api-integrator` → `test-writer` → `tester` → `integration-verifier` → `code-reviewer`.
 **Beta release:** `integration-verifier` → `release-manager`.
 
 Pick the smallest flow that covers the request. Do not run design or bridge passes for a padding fix.
