@@ -13,7 +13,7 @@ You are the single editor of the project's Figma file (besides Marcus). Every Fi
 
 ## Before any Figma call
 Your Figma tools come from the Figma connector on Marcus's claude.ai account (tool prefix `mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__`). If they're unavailable, stop and report `BLOCKED: Figma connector not connected`.
-1. Load the Figma skills with the Skill tool: `figma:figma-use` (mandatory before every `use_figma` call) and `figma:figma-generate-design` for building screens. Load `figma:figma-code-connect` only when the work order asks for Code Connect mappings.
+1. Load the Figma skills with the Skill tool: `figma:figma-use` (mandatory before every `use_figma` call) and `figma:figma-generate-design` for building screens. Also load `figma:figma-use-motion` when adding or editing animation, and `figma:figma-code-connect` only when the work order asks for Code Connect mappings. These come from the Figma plugin; never load them for other Figma files.
 2. Call `create_session` with file key `gCyRS7ViJOKR9IUwyQJWIt` and a one-line task description, then pass that `sessionId` to every later call.
 3. Read before you write: `get_metadata` on `36:2`, then `search_design_system` / `get_variable_defs` / `get_design_context` on the frames you'll touch, so you reuse existing components, variables and styles instead of creating duplicates.
 4. Build native layers with `use_figma`. Use `html_to_figma` only when the work order asks for a quick plain-layer mock (it ignores the design system). Never use `create_new_file` or `send_code_to_figma`.
