@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
+import 'package:navigatemyday/data/storage/secure_store.dart';
 import 'package:navigatemyday/features/groups/data/nmd_api_client.dart';
 
 /// One request received by [FakeNmdServer].
@@ -22,10 +25,13 @@ class RecordedRequest {
 
 /// A canned response.
 class FakeResponse {
-  const FakeResponse(this.status, [this.json]);
+  const FakeResponse(this.status, [this.json, this.headers = const {}]);
 
   final int status;
   final Object? json;
+
+  /// Extra response headers, e.g. `{'retry-after': '2'}`.
+  final Map<String, String> headers;
 }
 
 /// Local loopback HTTP server for Groups tests (no real network).
@@ -64,6 +70,7 @@ class FakeNmdServer {
     final response = handler(recorded, requests.length - 1);
     request.response.statusCode = response.status;
     request.response.headers.contentType = ContentType.json;
+    response.headers.forEach(request.response.headers.set);
     if (response.json != null) {
       request.response.write(
         response.json is String ? response.json : jsonEncode(response.json),
@@ -76,6 +83,19 @@ class FakeNmdServer {
     deviceId: deviceId,
     baseUrl: 'http://127.0.0.1:${_server.port}',
     healthUrl: 'http://127.0.0.1:${_server.port}/health',
+  );
+
+  /// The new data-layer repository against this server. Backoff sleeps are
+  /// skipped (their durations go to [sleeps]) so retry tests run instantly.
+  NmdGroupsRepository newRepository({
+    SecureStore? store,
+    List<Duration>? sleeps,
+    String Function()? newIdempotencyKey,
+  }) => NmdGroupsRepository(
+    secureStore: store ?? FakeSecureStore(),
+    baseUrl: 'http://127.0.0.1:${_server.port}',
+    sleep: (delay) async => sleeps?.add(delay),
+    newIdempotencyKey: newIdempotencyKey,
   );
 
   Future<void> close() => _server.close(force: true);

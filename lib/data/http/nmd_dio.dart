@@ -110,8 +110,8 @@ class RetryPolicy {
 ///    [kGroupIdExtra];
 /// 3. idempotency: a UUID `Idempotency-Key` on POST/PATCH/PUT/DELETE, kept on
 ///    every retry;
-/// 4. recovery: on 401, one [restore] (concurrent 401s share one) and one
-///    retry with the refreshed token; transient failures retried per [policy].
+/// 4. recovery: on 401, one [restore] (callers share one in-flight restore) and
+///    one retry if that gave the group a new token; transient failures retried per [policy].
 ///
 /// Responses are plain text (JSON is parsed by the repository), so a body
 /// that is not JSON is a repository decision, not a dio crash.
@@ -293,8 +293,10 @@ class _RecoveryInterceptor extends Interceptor {
         final current = await tokenFor(groupId);
         if (current == null || current == used) {
           await restore();
-          if (await tokenFor(groupId) == null) {
-            // The group is not in the restore answer: nothing to retry with.
+          final refreshed = await tokenFor(groupId);
+          if (refreshed == null || refreshed == used) {
+            // The group is not in the restore answer (its token is unchanged):
+            // retrying would send the same rejected token.
             throw error;
           }
         }

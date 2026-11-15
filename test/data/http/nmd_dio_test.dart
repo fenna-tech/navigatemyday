@@ -157,6 +157,7 @@ void main() {
     test('is reused on the retry after a 401 restore', () async {
       final dio = build(
         script: (r, i) => i == 0 ? const Reply(401) : const Reply(200, '{}'),
+        restore: () async => tokens['g1'] = 'fresh',
       );
       await dio.post<dynamic>(
         '/groups/g1/places',
@@ -297,7 +298,13 @@ void main() {
     });
 
     test('a second 401 after the restore is not retried again', () async {
-      final dio = build(script: (r, i) => const Reply(401));
+      final dio = build(
+        script: (r, i) => const Reply(401),
+        restore: () async {
+          restoreCalls++;
+          tokens['g1'] = 'fresh';
+        },
+      );
       await expectLater(
         dio.get<dynamic>('/groups/g1/members', options: forGroup('g1')),
         throwsA(isA<DioException>()),
@@ -354,6 +361,16 @@ void main() {
       expect(res.statusCode, 200);
       expect(restoreCalls, 0);
       expect(adapter.requests, hasLength(2));
+    });
+
+    test('an unchanged token after the restore is not retried', () async {
+      final dio = build(script: (r, i) => const Reply(401));
+      await expectLater(
+        dio.get<dynamic>('/groups/g1/members', options: forGroup('g1')),
+        throwsA(isA<DioException>()),
+      );
+      expect(restoreCalls, 1);
+      expect(adapter.requests, hasLength(1));
     });
 
     test(
