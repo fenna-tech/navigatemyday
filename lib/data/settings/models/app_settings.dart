@@ -1,0 +1,78 @@
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
+import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+
+export 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
+export 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+export 'package:navigatemyday/data/maps/maps_app_preference.dart';
+export 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
+
+part 'app_settings.freezed.dart';
+
+/// Everything the user can set that survives a restart (Settings spec
+/// section 4), plus whether onboarding has been completed.
+///
+/// Persisted by a `SettingsRepository`. Not here: the calendar catalog (comes
+/// from a `CalendarCatalog`) and OS permission status (comes from the
+/// `PermissionService`). The preferences Settings Q2 removed
+/// (`autoStartNavigation`, `speakDestination`, `siriIntegrationEnabled`,
+/// contrast, density, `emphasizePlaces`, app icon) are deliberately absent.
+///
+/// `makeCollectionsUnmodifiable: false` because freezed's wrapper emits a
+/// `final` constructor parameter that the Dart 3.13 analyzer rejects. Treat
+/// [choicesBySource] as read-only; equality is still by content.
+@Freezed(makeCollectionsUnmodifiable: false)
+abstract class AppSettings with _$AppSettings {
+  const AppSettings._();
+
+  const factory AppSettings({
+    // Navigation
+    @Default(TravelMode.driving) TravelMode defaultTravelMode,
+    required MapsAppPreference mapsApp,
+    @Default(true) bool leaveByReminders,
+
+    // Calendars
+    required CalendarSource activeSource,
+
+    /// One choice per source; a source with no entry has no choice yet.
+    @Default(<CalendarSource, CalendarChoice>{})
+    Map<CalendarSource, CalendarChoice> choicesBySource,
+
+    // Assisted care
+    @Default(false) bool assistedCareEnabled,
+    @Default(true) bool simpleDisplay,
+    @Default(true) bool showLaterToday,
+    String? assistedGroupId,
+
+    // Appearance
+    @Default(AppThemePreference.system) AppThemePreference themePreference,
+    required bool use24HourTime,
+    @Default(false) bool showPageBar,
+
+    // Onboarding: false until onboarding is completed (S-R2).
+    @Default(false) bool hasOnboarded,
+  }) = _AppSettings;
+
+  /// The settings of a fresh install on [platform] (S-R2, S-R31, Q7, Q15).
+  ///
+  /// [use24HourTime] is the OS clock format at first launch, and is stored
+  /// from then on. Maps and the calendar source follow the platform; no
+  /// calendar choices exist and onboarding has not been completed.
+  factory AppSettings.initial({
+    required TargetPlatform platform,
+    required bool use24HourTime,
+  }) => AppSettings(
+    mapsApp: MapsAppPreference.platformDefault(platform),
+    activeSource: CalendarSource.platformDefault(platform),
+    use24HourTime: use24HourTime,
+  );
+
+  /// The choice for [activeSource], or an empty one when none is stored.
+  CalendarChoice get activeChoice =>
+      choicesBySource[activeSource] ?? const CalendarChoice(primaryId: '');
+}

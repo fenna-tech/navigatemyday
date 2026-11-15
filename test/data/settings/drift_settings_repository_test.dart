@@ -1,0 +1,288 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/db/app_database.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/settings/drift_settings_repository.dart';
+import 'package:navigatemyday/data/settings/models/app_settings.dart';
+import 'package:navigatemyday/data/settings/settings_repository.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+
+import '../../fixtures/settings_fixtures.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late AppDatabase db;
+  var systemUses24Hour = false;
+
+  DriftSettingsRepository repo({
+    TargetPlatform platform = TargetPlatform.iOS,
+    AppDatabase? database,
+  }) => DriftSettingsRepository(
+    database ?? db,
+    platform: platform,
+    systemUses24HourTime: () => systemUses24Hour,
+  );
+
+  Future<void> exec(String sql) => db.customStatement(sql);
+
+  setUp(() {
+    db = AppDatabase.inMemory();
+    systemUses24Hour = false;
+  });
+  tearDown(() => db.close());
+
+  group('load: nothing stored (empty)', () {
+    test('S-R2: onboarding has not been completed', () async {
+      final result = await repo().load();
+      expect(result.valueOrNull!.hasOnboarded, isFalse);
+    });
+
+    test('returns the fresh-install defaults for the platform', () async {
+      final ios = await repo().load();
+      expect(ios.valueOrNull, fxFreshSettings());
+      expect(ios.valueOrNull!.mapsApp, MapsAppPreference.appleMaps);
+      expect(ios.valueOrNull!.activeSource, CalendarSource.apple);
+      expect(ios.valueOrNull!.choicesBySource, isEmpty);
+      expect(ios.valueOrNull!.defaultTravelMode, TravelMode.driving);
+
+      final android = await repo(
+        platform: TargetPlatform.android,
+        database: AppDatabase.inMemory(),
+      ).load();
+      expect(android.valueOrNull!.mapsApp, MapsAppPreference.googleMaps);
+      expect(android.valueOrNull!.activeSource, CalendarSource.google);
+    });
+
+    test('Q15: 24-hour time defaults from the OS clock format', () async {
+      systemUses24Hour = true;
+      expect((await repo().load()).valueOrNull!.use24HourTime, isTrue);
+    });
+
+    test(
+      'Q15: the OS default is stored, so a later OS change is ignored',
+      () async {
+        systemUses24Hour = true;
+        await repo().load();
+        systemUses24Hour = false;
+        expect((await repo().load()).valueOrNull!.use24HourTime, isTrue);
+      },
+    );
+
+    test('the defaults getter reads the OS clock format each time', () {
+      systemUses24Hour = false;
+      final r = repo();
+      expect(r.defaults.use24HourTime, isFalse);
+      systemUses24Hour = true;
+      expect(r.defaults.use24HourTime, isTrue);
+    });
+  });
+
+  group('save and load (success)', () {
+    test('S-R42: every persisted field round-trips', () async {
+      final r = repo();
+      await r.load();
+      final custom = fxCustomSettings();
+      expect((await r.save(custom)).isOk, isTrue);
+      expect((await repo().load()).valueOrNull, custom);
+    });
+
+    test('a second save replaces the first (one row)', () async {
+      final r = repo();
+      await r.save(fxFreshSettings());
+      await r.save(fxFreshSettings().copyWith(hasOnboarded: true));
+      expect(await db.select(db.storedSettings).get(), hasLength(1));
+      expect((await r.load()).valueOrNull!.hasOnboarded, isTrue);
+    });
+
+    test(
+      'S-R2: completing onboarding persists across a new repository',
+      () async {
+        final r = repo();
+        final initial = (await r.load()).valueOrNull!;
+        await r.save(initial.copyWith(hasOnboarded: true));
+        expect((await repo().load()).valueOrNull!.hasOnboarded, isTrue);
+      },
+    );
+
+    test('a null assistedGroupId stays null', () async {
+      final r = repo();
+      await r.save(fxCustomSettings());
+      await r.save(fxCustomSettings().copyWith(assistedGroupId: null));
+      expect((await r.load()).valueOrNull!.assistedGroupId, isNull);
+    });
+
+    test('calendar choices keep each source and the extras', () async {
+      final r = repo();
+      final settings = fxFreshSettings().copyWith(
+        choicesBySource: fxDemoChoices(),
+      );
+      await r.save(settings);
+      final loaded = (await r.load()).valueOrNull!;
+      expect(loaded.choicesBySource, fxDemoChoices());
+      expect(loaded.choicesBySource[CalendarSource.google]!.extraIds, {
+        'google_family',
+      });
+    });
+
+    test('S-R42: calendars and permissions are not stored', () async {
+      final columns = await db
+          .customSelect('PRAGMA table_info(app_settings)')
+          .get();
+      final names = columns.map((c) => c.read<String>('name')).toSet();
+      expect(names, isNot(contains('calendars')));
+      expect(names.where((n) => n.contains('permission')), isEmpty);
+      expect(names, isNot(contains('auto_start_navigation')));
+      expect(names, isNot(contains('speak_destination')));
+      expect(names, isNot(contains('siri_integration_enabled')));
+      expect(names, isNot(contains('contrast_preference')));
+      expect(names, isNot(contains('density_preference')));
+      expect(names, isNot(contains('emphasize_places')));
+      expect(names, isNot(contains('app_icon')));
+    });
+  });
+
+  group('load: malformed stored values', () {
+    Future<void> insertRaw({
+      String mapsApp = 'googleMaps',
+      String activeSource = 'google',
+      String travel = 'driving',
+      String theme = 'system',
+      String choices = '{}',
+    }) => db.customStatement(
+      'INSERT INTO app_settings (maps_app, active_source, '
+      'default_travel_mode, theme_preference, calendar_choices, '
+      'use24_hour_time) VALUES (?, ?, ?, ?, ?, 0)',
+      [mapsApp, activeSource, travel, theme, choices],
+    );
+
+    test('unknown enum names read as the default for that field', () async {
+      await insertRaw(
+        mapsApp: 'bingMaps',
+        activeSource: 'yahoo',
+        travel: 'teleport',
+        theme: 'neon',
+      );
+      final loaded = (await repo().load()).valueOrNull!;
+      expect(loaded.mapsApp, MapsAppPreference.appleMaps);
+      expect(loaded.activeSource, CalendarSource.apple);
+      expect(loaded.defaultTravelMode, TravelMode.driving);
+      expect(loaded.themePreference, AppThemePreference.system);
+    });
+
+    test(
+      'S-R31: an impossible stored Maps app reads as the platform default',
+      () async {
+        await insertRaw(mapsApp: 'appleMaps');
+        final loaded = (await repo(
+          platform: TargetPlatform.android,
+        ).load()).valueOrNull!;
+        expect(loaded.mapsApp, MapsAppPreference.googleMaps);
+      },
+    );
+
+    test('S-R31: a possible stored Maps app is kept on iOS', () async {
+      await insertRaw(mapsApp: 'googleMaps');
+      expect(
+        (await repo().load()).valueOrNull!.mapsApp,
+        MapsAppPreference.googleMaps,
+      );
+    });
+
+    test('Q7: a stored Apple source on Android reads as Google', () async {
+      await insertRaw(activeSource: 'apple');
+      final loaded = (await repo(
+        platform: TargetPlatform.android,
+      ).load()).valueOrNull!;
+      expect(loaded.activeSource, CalendarSource.google);
+    });
+
+    test('S-R43: malformed choices JSON reads as no choices', () async {
+      await insertRaw(choices: '{not json');
+      expect((await repo().load()).valueOrNull!.choicesBySource, isEmpty);
+    });
+
+    test('S-R43: choices of the wrong shape read as no choices', () async {
+      await insertRaw(choices: '[1, 2]');
+      expect((await repo().load()).valueOrNull!.choicesBySource, isEmpty);
+    });
+
+    test(
+      'S-R43: an unknown source or a bad entry is skipped, the rest kept',
+      () async {
+        await insertRaw(
+          choices:
+              '{"yahoo": {"primaryId": "x", "extraIds": []},'
+              ' "google": {"primaryId": 7},'
+              ' "microsoft": {"primaryId": "ms_calendar", "extraIds": ["a"]}}',
+        );
+        final loaded = (await repo().load()).valueOrNull!;
+        expect(loaded.choicesBySource.keys, [CalendarSource.microsoft]);
+        expect(loaded.choicesBySource[CalendarSource.microsoft]!.extraIds, {
+          'a',
+        });
+      },
+    );
+  });
+
+  group('failures (auth and throttling do not apply: local storage only)', () {
+    AppDatabase broken([String message = 'no disk']) {
+      final database = AppDatabase(
+        NativeDatabase.memory(setup: (_) => throw StateError(message)),
+      );
+      addTearDown(database.close);
+      return database;
+    }
+
+    test(
+      'S-R44: a failed write returns an AppFailure.storage, no throw',
+      () async {
+        final result = await repo(database: broken()).save(fxCustomSettings());
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull, isA<StorageFailure>());
+      },
+    );
+
+    test('S-R6: a failed read returns an AppFailure.storage', () async {
+      final result = await repo(database: broken()).load();
+      expect(result.errorOrNull, isA<StorageFailure>());
+    });
+
+    test(
+      'S-R6: loadOrDefaults falls back to the defaults on a read failure',
+      () async {
+        final settings = await repo(database: broken()).loadOrDefaults();
+        expect(settings, fxFreshSettings());
+        expect(settings.hasOnboarded, isFalse);
+      },
+    );
+
+    test(
+      'the failure keeps the exception type only, never the message',
+      () async {
+        final failure = (await repo(
+          database: broken('secret group group_family_care'),
+        ).save(fxCustomSettings())).errorOrNull!;
+        expect(failure.debugMessage, isNot(contains('group_family_care')));
+        expect(failure.toString(), 'StorageFailure');
+      },
+    );
+
+    test('mapSettingsStorageError passes an AppFailure through', () {
+      const failure = AppFailure.offline();
+      expect(mapSettingsStorageError(failure), same(failure));
+    });
+
+    test('a failed first write does not fail the load', () async {
+      await exec(
+        'CREATE TRIGGER block_insert BEFORE INSERT ON app_settings '
+        "BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+      );
+      final result = await repo().load();
+      expect(result.valueOrNull, fxFreshSettings());
+      expect(await db.select(db.storedSettings).get(), isEmpty);
+    });
+  });
+}

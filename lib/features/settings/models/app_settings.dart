@@ -1,38 +1,61 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_info.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
+import 'package:navigatemyday/data/permissions/calendar_permission_state.dart';
+import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
-/// Navigation map application options.
-enum MapsAppPreference {
-  appleMaps('Apple Maps'),
-  googleMaps('Google Maps');
+// These types moved to `lib/data/` in M7 (the data layer must not import a
+// feature). Re-exported so existing imports of this file keep compiling.
+export 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
+export 'package:navigatemyday/data/calendars/models/calendar_info.dart';
+export 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+export 'package:navigatemyday/data/maps/maps_app_preference.dart';
+export 'package:navigatemyday/data/permissions/calendar_permission_state.dart';
+export 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
 
-  const MapsAppPreference(this.label);
-
-  final String label;
+/// Temporary English labels for the enums that moved to the data layer
+/// (M7). The feature rewrite replaces them with localized lookups and deletes
+/// these extensions (`docs/design/settings/spec.md` section 7.2).
+extension MapsAppPreferenceLabel on MapsAppPreference {
+  String get label => switch (this) {
+    MapsAppPreference.appleMaps => 'Apple Maps',
+    MapsAppPreference.googleMaps => 'Google Maps',
+  };
 }
 
-/// Calendar provider integrations.
-enum CalendarSource {
-  apple('Apple Calendar', 'Apple'),
-  google('Google Calendar', 'Google'),
-  microsoft('Microsoft Outlook', 'Microsoft');
+extension CalendarSourceLabel on CalendarSource {
+  String get label => switch (this) {
+    CalendarSource.apple => 'Apple Calendar',
+    CalendarSource.google => 'Google Calendar',
+    CalendarSource.microsoft => 'Microsoft Outlook',
+  };
 
-  const CalendarSource(this.label, this.shortLabel);
-
-  final String label;
-  final String shortLabel;
+  String get shortLabel => switch (this) {
+    CalendarSource.apple => 'Apple',
+    CalendarSource.google => 'Google',
+    CalendarSource.microsoft => 'Microsoft',
+  };
 }
 
-/// Theme appearance selection.
-enum AppThemePreference {
-  system('System'),
-  light('Light'),
-  dark('Dark');
+extension AppThemePreferenceLabel on AppThemePreference {
+  String get label => switch (this) {
+    AppThemePreference.system => 'System',
+    AppThemePreference.light => 'Light',
+    AppThemePreference.dark => 'Dark',
+  };
+}
 
-  const AppThemePreference(this.label);
-
-  final String label;
+extension CalendarPermissionStateLabel on CalendarPermissionState {
+  String get label => switch (this) {
+    CalendarPermissionState.fullAccess => 'Full Access',
+    CalendarPermissionState.writeOnly => 'Write Only',
+    CalendarPermissionState.denied => 'Denied',
+    CalendarPermissionState.notDetermined => 'Not Determined',
+  };
 }
 
 /// Display contrast modes.
@@ -64,97 +87,6 @@ enum AppIconOption {
   const AppIconOption(this.label);
 
   final String label;
-}
-
-/// System authorization states for calendar access.
-enum CalendarPermissionState {
-  fullAccess('Full Access'),
-  writeOnly('Write Only'),
-  denied('Denied'),
-  notDetermined('Not Determined');
-
-  const CalendarPermissionState(this.label);
-
-  final String label;
-}
-
-/// Metadata describing a single calendar from an active provider.
-@immutable
-class CalendarInfo {
-  const CalendarInfo({
-    required this.id,
-    required this.name,
-    required this.accountLabel,
-    required this.colorValue,
-    this.isWritable = true,
-  });
-
-  final String id;
-  final String name;
-  final String accountLabel;
-  final int colorValue;
-  final bool isWritable;
-
-  CalendarInfo copyWith({
-    String? id,
-    String? name,
-    String? accountLabel,
-    int? colorValue,
-    bool? isWritable,
-  }) {
-    return CalendarInfo(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      accountLabel: accountLabel ?? this.accountLabel,
-      colorValue: colorValue ?? this.colorValue,
-      isWritable: isWritable ?? this.isWritable,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CalendarInfo &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          name == other.name &&
-          accountLabel == other.accountLabel &&
-          colorValue == other.colorValue &&
-          isWritable == other.isWritable;
-
-  @override
-  int get hashCode =>
-      Object.hash(id, name, accountLabel, colorValue, isWritable);
-}
-
-/// User's calendar selection within a provider (primary and additional calendars).
-@immutable
-class CalendarChoice {
-  const CalendarChoice({
-    required this.primaryId,
-    this.extraIds = const <String>{},
-  });
-
-  final String primaryId;
-  final Set<String> extraIds;
-
-  CalendarChoice copyWith({String? primaryId, Set<String>? extraIds}) {
-    return CalendarChoice(
-      primaryId: primaryId ?? this.primaryId,
-      extraIds: extraIds ?? this.extraIds,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CalendarChoice &&
-          runtimeType == other.runtimeType &&
-          primaryId == other.primaryId &&
-          setEquals(extraIds, other.extraIds);
-
-  @override
-  int get hashCode => Object.hash(primaryId, Object.hashAll(extraIds));
 }
 
 /// Central state controller managing application settings and user preferences.

@@ -2,11 +2,14 @@
 
 No account, API key, OAuth scope, or backend call: the app opens a directions URL in the device's maps app through `url_launcher`. No scopes are requested.
 
-Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `mapsLauncherProvider`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28.
+Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, `mapsLauncherProvider`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28; `docs/design/settings/spec.md` S-R30, S-R31, section 3 (M7).
 
 ## Behavior
 - Destination is the address text only (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location. No auto-start navigation.
-- iOS: Apple Maps. Everything else: Google Maps (https link; opens the Maps app if installed, else the browser, which counts as success).
+- `openDirections(..., app: MapsAppPreference?)` takes the user's Maps preference (Settings, M7). `null` keeps the platform default.
+- iOS: Apple Maps by default; with `googleMaps` the Google Maps https link (opens the Maps app if installed, else Safari, which counts as success; no `comgooglemaps://` scheme, so no `LSApplicationQueriesSchemes`). Everything else: Google Maps (https link; opens the Maps app if installed, else the browser, which counts as success).
+- Android (and any non-iOS platform) always opens Google Maps: there is no Apple Maps app, so an `appleMaps` preference there (for example a restored database) is treated as the platform default (Settings Q1). `MapsAppPreference.availableOn(platform)` tells the UI which options to offer: both on iOS, Google Maps only elsewhere.
+- Fresh-install default: `MapsAppPreference.platformDefault` (iOS Apple Maps, Android Google Maps).
 - Launch uses `launchUrl(..., mode: LaunchMode.externalApplication)`. Failures (false or exception) are returned as `false`; the UI shows a SnackBar (H-R26).
 
 ## URL formats

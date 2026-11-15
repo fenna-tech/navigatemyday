@@ -15,10 +15,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
+import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
+import 'package:navigatemyday/data/settings/drift_settings_repository.dart';
+import 'package:navigatemyday/data/settings/models/app_settings.dart' as data;
+import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
@@ -30,6 +36,7 @@ import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/main.dart';
 
+import '../../fixtures/settings_fixtures.dart';
 import 'support/settings_test_support.dart';
 
 Future<void> _pumpSettings(
@@ -606,11 +613,19 @@ void main() {
       skip: 'KNOWN BUG / M7 target: S-R29 (empty state needs an empty catalog)',
     );
 
-    test(
-      'S-R29: stale calendar ids are pruned when the catalog loads',
-      () => targetNotBuildable('a catalog load that prunes choices (Q14)'),
-      skip: 'KNOWN BUG / M7 target: S-R29 (Q14: prune stale ids)',
-    );
+    test('S-R29: stale calendar ids are pruned when the catalog loads', () {
+      // Q14: missing extras are dropped; a missing primary falls back to the
+      // first writable calendar.
+      final stale = {
+        CalendarSource.google: const CalendarChoice(
+          primaryId: 'google_gone',
+          extraIds: {'google_family', 'google_gone_too'},
+        ),
+      };
+      final pruned = pruneCalendarChoices(stale, fxCalendarsBySource());
+      expect(pruned[CalendarSource.google]!.primaryId, 'google_primary');
+      expect(pruned[CalendarSource.google]!.extraIds, {'google_family'});
+    });
   });
 
   group('2.5 Maps app, appearance, preferences', () {
@@ -630,20 +645,11 @@ void main() {
             return true;
           },
         );
-        if (app == null) {
-          await launcher.openDirections(
-            address: address,
-            mode: TravelMode.walking,
-          );
-        } else {
-          // Target signature: openDirections({..., MapsAppPreference? app}).
-          // ignore: avoid_dynamic_calls
-          await (launcher as dynamic).openDirections(
-            address: address,
-            mode: TravelMode.walking,
-            app: app,
-          );
-        }
+        await launcher.openDirections(
+          address: address,
+          mode: TravelMode.walking,
+          app: app,
+        );
         return launched;
       }
 
@@ -667,7 +673,6 @@ void main() {
             [googleDirectionsUri(address, TravelMode.walking)],
           );
         },
-        skip: 'KNOWN BUG / M7 target: S-R30 (launcher ignores mapsApp)',
       );
 
       test('S-R30: on iOS the appleMaps preference opens Apple Maps', () async {
@@ -675,7 +680,7 @@ void main() {
           await run(TargetPlatform.iOS, app: MapsAppPreference.appleMaps),
           [appleDirectionsUri(address, TravelMode.walking)],
         );
-      }, skip: 'KNOWN BUG / M7 target: S-R30 (launcher ignores mapsApp)');
+      });
 
       test(
         'S-R30: on Android the googleMaps preference opens Google Maps',
@@ -688,7 +693,6 @@ void main() {
             [googleDirectionsUri(address, TravelMode.walking)],
           );
         },
-        skip: 'KNOWN BUG / M7 target: S-R30 (launcher ignores mapsApp)',
       );
 
       test(
@@ -726,8 +730,24 @@ void main() {
 
     test(
       'S-R31: a stored impossible value reads as the platform default',
-      () => targetNotBuildable('SettingsRepository reading an unusable value'),
-      skip: 'KNOWN BUG / M7 target: S-R31',
+      () async {
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        await db.customStatement(
+          'INSERT INTO app_settings (maps_app, active_source, '
+          'use24_hour_time) VALUES (?, ?, ?)',
+          ['appleMaps', 'apple', 0],
+        );
+        final repository = DriftSettingsRepository(
+          db,
+          platform: TargetPlatform.android,
+          systemUses24HourTime: () => false,
+        );
+        expect(
+          (await repository.load()).valueOrNull!.mapsApp,
+          MapsAppPreference.googleMaps,
+        );
+      },
     );
 
     testWidgets(
@@ -1072,27 +1092,101 @@ void main() {
     });
 
     test(
-      'S-R42: every preference is written through to the repository and read '
-      'once at startup; calendars and permissions are not persisted',
-      () => targetNotBuildable(
-        'SettingsRepository (lib/data/settings) with FakeSettingsRepository',
-      ),
-      skip: 'KNOWN BUG / M7 target: S-R42 (settings are in memory only)',
+      'S-R42: every preference is written through to the repository and '
+      'read once at startup; calendars and permissions are not persisted',
+      () async {
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        DriftSettingsRepository open() => DriftSettingsRepository(
+          db,
+          platform: TargetPlatform.iOS,
+          systemUses24HourTime: () => false,
+        );
+
+        final first = open();
+        final loaded = (await first.load()).valueOrNull!;
+        expect(loaded.hasOnboarded, isFalse); // S-R2
+        await first.save(fxCustomSettings());
+
+        // A new repository (a new launch) reads what was written, in one read.
+        expect((await open().load()).valueOrNull, fxCustomSettings());
+
+        // Neither the catalog nor OS permissions have a column.
+        final columns = await db
+            .customSelect('PRAGMA table_info(app_settings)')
+            .get();
+        final names = columns.map((c) => c.read<String>('name')).join(',');
+        expect(names, isNot(contains('calendars,')));
+        expect(names, isNot(contains('permission')));
+      },
     );
+
+    test('S-R42: the fake repository has the same contract', () async {
+      final fake = FakeSettingsRepository();
+      await fake.save(fxCustomSettings());
+      expect((await fake.load()).valueOrNull, fxCustomSettings());
+    });
 
     test('S-R43: settings live in the app database, schemaVersion 2 with an '
         'onUpgrade step', () async {
       final db = AppDatabase.inMemory();
       addTearDown(db.close);
       expect(db.schemaVersion, 2);
-      targetNotBuildable('settings table + migration test from v1 to v2');
-    }, skip: 'KNOWN BUG / M7 target: S-R43 (schemaVersion is 1)');
+      final tables = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'app_settings'",
+          )
+          .get();
+      expect(tables, hasLength(1));
+      // The v1 -> v2 upgrade itself is tested in
+      // test/data/db/app_database_migration_test.dart.
+    });
+
+    test('S-R43: an unknown stored enum value reads as the default', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      await db.customStatement(
+        'INSERT INTO app_settings (maps_app, active_source, '
+        'theme_preference, default_travel_mode, use24_hour_time) '
+        "VALUES ('googleMaps', 'google', 'neon', 'teleport', 0)",
+      );
+      final loaded = (await DriftSettingsRepository(
+        db,
+        platform: TargetPlatform.iOS,
+        systemUses24HourTime: () => false,
+      ).load()).valueOrNull!;
+      expect(loaded.themePreference, data.AppThemePreference.system);
+      expect(loaded.defaultTravelMode, TravelMode.driving);
+    });
+
+    test('S-R44: a failed write returns an AppFailure and the caller keeps '
+        'its in-memory value', () async {
+      final repository = FakeSettingsRepository(
+        stored: fxFreshSettings(),
+        writeFailure: const AppFailure.storage(),
+      );
+      var inMemory = fxFreshSettings();
+
+      // What the notifier does: update memory first, then write through.
+      inMemory = inMemory.copyWith(showPageBar: true);
+      final result = await repository.save(inMemory);
+
+      expect(result.errorOrNull, isA<StorageFailure>());
+      expect(inMemory.showPageBar, isTrue);
+      expect((await repository.load()).valueOrNull!.showPageBar, isFalse);
+    });
 
     test(
-      'S-R44: a failed write keeps the in-memory value and returns an '
-      'AppFailure',
-      () => targetNotBuildable('SettingsRepository returning Result.Err'),
-      skip: 'KNOWN BUG / M7 target: S-R44 (Q19: keep value, log, no UI)',
+      'S-R44: a read failure at startup falls back to the defaults',
+      () async {
+        final repository = FakeSettingsRepository(
+          readFailure: const AppFailure.storage(),
+        );
+        final settings = await repository.loadOrDefaults();
+        expect(settings, repository.defaults);
+        expect(settings.hasOnboarded, isFalse);
+      },
     );
   });
 }

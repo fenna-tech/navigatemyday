@@ -38,6 +38,7 @@ class _ThrowingLauncher implements MapsLauncher {
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
+    MapsAppPreference? app,
   }) async {
     calls++;
     throw StateError('no handler');

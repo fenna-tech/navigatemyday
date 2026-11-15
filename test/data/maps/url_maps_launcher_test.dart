@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
@@ -189,6 +190,87 @@ void main() {
       );
       expect(launched, isEmpty);
     });
+
+    group('Settings S-R30 and S-R31: the Maps preference', () {
+      Future<bool> open(UrlMapsLauncher l, MapsAppPreference? app) => l
+          .openDirections(address: address, mode: TravelMode.walking, app: app);
+
+      test('iOS with appleMaps opens Apple Maps', () async {
+        final l = make(TargetPlatform.iOS, (_) async => true);
+        expect(await open(l, MapsAppPreference.appleMaps), isTrue);
+        expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test('iOS with googleMaps opens the Google Maps link only', () async {
+        final l = make(TargetPlatform.iOS, (_) async => true);
+        expect(await open(l, MapsAppPreference.googleMaps), isTrue);
+        expect(launched, [googleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test('iOS with googleMaps has no geo fallback when it fails', () async {
+        final l = make(TargetPlatform.iOS, (_) async => false);
+        expect(await open(l, MapsAppPreference.googleMaps), isFalse);
+        expect(launched, [googleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test('iOS with no preference keeps Apple Maps', () async {
+        final l = make(TargetPlatform.iOS, (_) async => true);
+        expect(await open(l, null), isTrue);
+        expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test('iOS googleMaps honors the iOS 18.4 split for Apple only', () async {
+        final l = make(
+          TargetPlatform.iOS,
+          (_) async => true,
+          osVersion: 'Version 17.0',
+        );
+        await open(l, MapsAppPreference.appleMaps);
+        await open(l, MapsAppPreference.googleMaps);
+        expect(launched, [
+          appleLegacyDirectionsUri(address, TravelMode.walking),
+          googleDirectionsUri(address, TravelMode.walking),
+        ]);
+      });
+
+      test('Android with googleMaps opens Google Maps', () async {
+        final l = make(TargetPlatform.android, (_) async => true);
+        expect(await open(l, MapsAppPreference.googleMaps), isTrue);
+        expect(launched, [googleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test(
+        'Q1: Android with an impossible appleMaps opens Google Maps',
+        () async {
+          final l = make(TargetPlatform.android, (_) async => true);
+          expect(await open(l, MapsAppPreference.appleMaps), isTrue);
+          expect(launched, [googleDirectionsUri(address, TravelMode.walking)]);
+        },
+      );
+
+      test('Android with appleMaps still falls back to geo', () async {
+        final l = make(
+          TargetPlatform.android,
+          (uri) async => uri.scheme == 'geo',
+        );
+        expect(await open(l, MapsAppPreference.appleMaps), isTrue);
+        expect(launched.last, geoUri(address));
+      });
+
+      test('other platforms ignore appleMaps', () async {
+        final l = make(TargetPlatform.macOS, (_) async => true);
+        expect(await open(l, MapsAppPreference.appleMaps), isTrue);
+        expect(launched, [googleDirectionsUri(address, TravelMode.walking)]);
+      });
+
+      test(
+        'a throwing launcher with a preference still yields false',
+        () async {
+          final l = make(TargetPlatform.iOS, (_) async => throw Exception('x'));
+          expect(await open(l, MapsAppPreference.googleMaps), isFalse);
+        },
+      );
+    });
   });
 
   group('FakeMapsLauncher', () {
@@ -208,5 +290,19 @@ void main() {
         ('B', TravelMode.transit),
       ]);
     });
+
+    test(
+      'S-R30: records the Maps app argument, null when none is given',
+      () async {
+        final fake = FakeMapsLauncher();
+        await fake.openDirections(address: 'A', mode: TravelMode.walking);
+        await fake.openDirections(
+          address: 'B',
+          mode: TravelMode.walking,
+          app: MapsAppPreference.googleMaps,
+        );
+        expect(fake.apps, [null, MapsAppPreference.googleMaps]);
+      },
+    );
   });
 }

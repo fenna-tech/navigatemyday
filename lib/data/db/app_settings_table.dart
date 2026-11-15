@@ -1,0 +1,65 @@
+import 'package:drift/drift.dart';
+
+/// The only `id` the [StoredSettings] table accepts.
+const int kStoredSettingsRowId = 1;
+
+/// The user's settings (Settings spec S-R43): exactly one row, `id = 1`.
+///
+/// Enums are stored by `name` as plain text; the repository reads an unknown
+/// name as that field's default, so a removed or renamed value never breaks
+/// startup. Calendar choices are one JSON object (source name to
+/// `{primaryId, extraIds}`). Calendars and OS permissions are not stored.
+///
+/// The row class is `StoredSettingsRow`; the domain model is `AppSettings`.
+@DataClassName('StoredSettingsRow')
+class StoredSettings extends Table {
+  @override
+  String get tableName => 'app_settings';
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (id = 1)'];
+
+  /// Always [kStoredSettingsRowId]. No SQL default: SQLite ignores a DEFAULT
+  /// on an `INTEGER PRIMARY KEY` and assigns the next rowid instead, which the
+  /// CHECK would reject, so the repository always writes it.
+  IntColumn get id => integer()();
+
+  TextColumn get defaultTravelMode =>
+      text().withDefault(const Constant('driving'))();
+
+  /// Platform dependent, so the repository always writes it.
+  TextColumn get mapsApp => text()();
+
+  BoolColumn get leaveByReminders =>
+      boolean().withDefault(const Constant(true))();
+
+  /// Platform dependent, so the repository always writes it.
+  TextColumn get activeSource => text()();
+
+  /// JSON, see the class comment.
+  TextColumn get calendarChoices => text().withDefault(const Constant('{}'))();
+
+  BoolColumn get assistedCareEnabled =>
+      boolean().withDefault(const Constant(false))();
+
+  BoolColumn get simpleDisplay => boolean().withDefault(const Constant(true))();
+
+  BoolColumn get showLaterToday =>
+      boolean().withDefault(const Constant(true))();
+
+  TextColumn get assistedGroupId => text().nullable()();
+
+  TextColumn get themePreference =>
+      text().withDefault(const Constant('system'))();
+
+  /// Taken from the OS clock format on first launch, so the repository always
+  /// writes it.
+  BoolColumn get use24HourTime => boolean()();
+
+  BoolColumn get showPageBar => boolean().withDefault(const Constant(false))();
+
+  BoolColumn get hasOnboarded => boolean().withDefault(const Constant(false))();
+}
