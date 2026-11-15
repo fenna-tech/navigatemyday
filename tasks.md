@@ -16,7 +16,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 |---|---|---|---|---|
 | M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
-| M3 | Groups data layer | `feature/groups-data-layer` | M1 | IN PROGRESS |
+| M3 | Groups data layer | `feature/groups-data-layer` | M1 | PR OPEN |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
@@ -130,3 +130,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M2 | Ready for review (code-reviewer APPROVE on every diff; 210 tests, 0 skips); Events MIGRATED | |
 | 2026-11-15 | M2 | Merged (PR #9); set DONE | https://github.com/mfan88/nmd/pull/9 |
 | 2026-11-15 | M3 | Started; HTTP/Errors/Repositories/Persistence decided | |
+| 2026-11-15 | M3 | Ready for review (code-reviewer APPROVE on both diffs + re-reviews, integration-verifier READY; 636 tests, 19 a11y skips); Groups MIGRATED | |
