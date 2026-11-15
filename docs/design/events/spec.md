@@ -171,7 +171,7 @@ Cross-cutting date handling
 | What | Where | Goes to |
 |---|---|---|
 | 4 sample events (dentist 14:00-14:45 ETA 18, care team 16:00-16:30 group ETA 12, all-day US Holidays tomorrow read-only 00:00-23:59:59, physical therapy +2 days ETA 20), built relative to `now` | `calendar_event.dart:201-257`; used when `initialEvents == null` (`:177-179`) | `test/fixtures/events_fixtures.dart` (builder taking a clock/`now`), exposed through `FakeEventsRepository` in `lib/data/fakes/fake_events_repository.dart`, wired only via the demo flavor and tests. Production default is an empty list until a real repository exists |
-| Fixed ETA table (driving 18, walking 38, transit 24, cycling 22) | `calendar_event.dart:314-324` | `EtaEstimator` interface in `lib/data/` (`Future<int?> estimate(origin, destination, TravelMode)`), `FakeEtaEstimator` in `lib/data/fakes/` returning the table; real implementation owned by `api-integrator` (out of scope for M2) |
+| Fixed ETA table (driving 18, walking 38, transit 24, cycling 22) | `calendar_event.dart:314-324` | `EtaEstimator` interface in `lib/data/` (`int? estimateMinutes({origin, destination, mode})`, synchronous for now; see the note below), `FixedEtaEstimator` in `lib/data/fakes/` returning the table; real implementation owned by `api-integrator` (out of scope for M2) |
 | Duplicate ETA table | `event_editor_sheet.dart:113-125` | Deleted; the editor calls the same `EtaEstimator` via the controller (rule R19/R35 stay) |
 | Stale `now` captured at construction | `calendar_event.dart:174-176,184,187`; read at `event_editor_sheet.dart:43` | Clock abstraction (`Clock`/`now` provider in `lib/data/`), `FixedClock` in fakes/tests; the controller derives window and labels from it (fixes R28) |
 | Hard-coded "Family Care" group destination, id `group_family_care` | `calendar_event.dart:404-408` | Fixture/fake group list (see Groups M3) |
@@ -180,6 +180,8 @@ Cross-cutting date handling
 | "Start directions" SnackBar stub | `event_detail_sheet.dart:414-423` | Stays a stub (D4); not migrated in M2 |
 | Dead API `setEvents`, `restoreSampleEvents` | `calendar_event.dart:364-373` | Delete when Marcus approves (no callers); `restoreSampleEvents` becomes fixture reset in fakes |
 | Hand-rolled formatters and English arrays (3 copies) | `calendar_event.dart:413-479`; `event_detail_sheet.dart:22-42`; `event_editor_sheet.dart:275-299` | `intl` `DateFormat` (locale + 24-hour setting) in one formatter; strings to l10n |
+
+**Data interfaces are synchronous for now.** `EventsRepository`, `EtaEstimator` and `Clock` (`lib/data/`) return plain values, not `Future`s: their only sources today are in memory (the empty in-memory repository, the demo `FakeEventsRepository`, `FixedEtaEstimator`, `SystemClock`/`FixedClock`), so the Events state stays synchronous. Real providers (Google/Microsoft calendars, a network ETA engine) will make these interfaces async, and the events notifier with them; that change is owned by `api-integrator` and is out of scope for M2.
 
 Existing test `test/features/events/events_page_test.dart` depends on `EventsController._buildSampleEvents` and `EventsController(now:)` (`:18-24`); it must be re-pointed at the fixtures.
 
@@ -204,5 +206,5 @@ Constraint: `CalendarEvent` and `TravelMode` imports. `calendar_event.dart:3` im
 ## 6. Fixtures and fakes needed
 
 - `test/fixtures/events_fixtures.dart`: the four sample events (builder with injected `now`), plus edge fixtures for the rules above: event starting at today 00:00, at today+30 23:59:59.999, at today+31 00:00; multi-day event started yesterday ending tomorrow; all-day event with Google-style exclusive end; all-day and timed event with the same start; two events with full ties; overnight event (22:00-01:00); event with blank location; read-only event with a location; group event with a location.
-- `lib/data/fakes/`: `FakeEventsRepository` (seeded from fixtures), `FakeEtaEstimator` (the 18/38/24/22 table), `FixedClock`.
+- `lib/data/fakes/`: `FakeEventsRepository` (seeded from fixtures), `FixedEtaEstimator` (the 18/38/24/22 table), `FixedClock`.
 - Demo flavor wires the fakes; production has no events source until a provider-backed repository exists (out of scope for M2: "a real ETA engine and real calendar providers").
