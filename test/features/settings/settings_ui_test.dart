@@ -257,6 +257,19 @@ void main() {
       expect(controller.appIcon, equals(AppIconOption.founders));
     });
 
+    testWidgets('app icon options render localized labels', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        createTestApp(AppearancePage(controller: controller)),
+      );
+
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.text('Monochrome'), findsOneWidget);
+      expect(find.text("Founder's"), findsOneWidget);
+    });
+
     testWidgets('renders under dark theme with uppercased localized headers', (
       tester,
     ) async {
