@@ -1062,6 +1062,36 @@ void main() {
       },
     );
 
+    test('a 410 with a null cursor is Gone without a reset', () async {
+      server.handler = (r, i) => const FakeResponse(410, {'code': 'gone'});
+      final failure = failureOf(await repo.syncAll());
+      expect(failure, isA<GoneFailure>());
+      expect(server.requests, hasLength(1));
+    });
+
+    test(
+      'later pages do not send tokens of groups removed earlier in the run',
+      () async {
+        store = FakeSecureStore({'nmd.token.g1': 'a', 'nmd.token.g2': 'b'});
+        repo = server.newRepository(store: store);
+        server.handler = (r, i) => i == 0
+            ? FakeResponse(
+                200,
+                page(
+                  cursor: 'c1',
+                  hasMore: true,
+                  extra: {
+                    'revokedGroupIds': ['g1'],
+                  },
+                ),
+              )
+            : FakeResponse(200, page(cursor: 'c2'));
+        await repo.syncAll();
+        expect(server.requests[0].body!['tokens'], {'g1': 'a', 'g2': 'b'});
+        expect(server.requests[1].body!['tokens'], {'g2': 'b'});
+      },
+    );
+
     test('G-R45: 401 restores once, re-reads tokens, retries and returns restored groups', () async {
       server.handler = (r, i) => switch (i) {
         0 => const FakeResponse(401, {'error': 'bad', 'code': 'unauthorized'}),

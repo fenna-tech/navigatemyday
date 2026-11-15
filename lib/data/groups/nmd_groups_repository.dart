@@ -210,6 +210,8 @@ class NmdGroupsRepository implements GroupsRepository {
     return SyncResponse.fromJson(_asMap(body));
   }
 
+  /// Single-flight: a call made while another runs gets that run's result and
+  /// its own [cursor] is ignored.
   @override
   Future<Result<SyncOutcome, AppFailure>> syncAll({String? cursor}) =>
       _syncFlight.run(() => _syncAll(cursor));
@@ -242,7 +244,7 @@ class NmdGroupsRepository implements GroupsRepository {
         page = await _syncPage(cursor, tokens);
       } catch (e) {
         final f = mapGroupsError(e);
-        if (f is GoneFailure && !resetUsed) {
+        if (f is GoneFailure && !resetUsed && cursor != null) {
           resetUsed = true;
           cursorWasReset = true;
           cursor = null;
@@ -265,7 +267,10 @@ class NmdGroupsRepository implements GroupsRepository {
       pages.add(page);
       if (page.cursor != null) cursor = page.cursor;
       try {
-        await _forgetRemovedGroups(page);
+        final removed = await _forgetRemovedGroups(page);
+        if (removed.isNotEmpty) {
+          tokens = {...tokens}..removeWhere((id, _) => removed.contains(id));
+        }
       } catch (e) {
         failure = mapGroupsError(e);
         break;
@@ -302,11 +307,16 @@ class NmdGroupsRepository implements GroupsRepository {
 
   /// Deletes the tokens of groups a page removed (G-R53), unless the same
   /// page upserts the group again (G-R47).
-  Future<void> _forgetRemovedGroups(SyncResponse page) async {
+  /// Returns the ids whose tokens were removed.
+  Future<Set<String>> _forgetRemovedGroups(SyncResponse page) async {
     final kept = {for (final g in page.groups) g.id};
+    final removed = <String>{};
     for (final id in [...page.deletedGroupIds, ...page.revokedGroupIds]) {
-      if (!kept.contains(id)) await _tokens.delete(id);
+      if (kept.contains(id)) continue;
+      await _tokens.delete(id);
+      removed.add(id);
     }
+    return removed;
   }
 
   // -------------------------------------------------------------------------

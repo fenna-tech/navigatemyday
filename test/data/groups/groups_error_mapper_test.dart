@@ -105,6 +105,27 @@ void main() {
     expect(failure.toString(), 'ServerFailure(500)');
   });
 
+  test('a token in a malformed body never reaches debugMessage', () {
+    const secret = 'tok-SECRET-123';
+    Object? caught;
+    try {
+      // FormatException with a source snippet, like jsonDecode produces.
+      throw const FormatException('Unexpected character', secret, 3);
+    } catch (e) {
+      caught = e;
+    }
+    for (final error in [
+      caught,
+      dio(DioExceptionType.unknown, error: caught),
+      const SecureStoreException('read', 'cause with $secret'),
+      HandshakeException('tls $secret'),
+    ]) {
+      final failure = mapGroupsError(error);
+      expect(failure.debugMessage ?? '', isNot(contains(secret)));
+      expect(failure.toString(), isNot(contains(secret)));
+    }
+  });
+
   group('Result', () {
     test('Ok and Err expose value, error and fold', () {
       const Result<int, String> ok = Ok(1);

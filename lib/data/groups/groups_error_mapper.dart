@@ -14,17 +14,22 @@ AppFailure mapGroupsError(Object error) {
     case AppFailure():
       return error;
     case SecureStoreException():
-      return AppFailure.storage(debugMessage: error.toString());
+      // Operation name only: the wrapped cause is never copied.
+      return AppFailure.storage(debugMessage: error.operation);
     case MissingTokenException():
       return const AppFailure.unauthorized(debugMessage: 'no stored token');
-    case FormatException() || TypeError():
-      return AppFailure.invalidResponse(debugMessage: error.toString());
+    case FormatException():
+      // `message` only: toString() appends a snippet of the body (may hold a
+      // token).
+      return AppFailure.invalidResponse(debugMessage: error.message);
+    case TypeError():
+      return AppFailure.invalidResponse(debugMessage: 'TypeError');
     case DioException():
       return _mapDio(error);
     case SocketException():
       return AppFailure.offline(debugMessage: error.message);
     case HandshakeException() || TlsException():
-      return AppFailure.unknown(debugMessage: error.toString());
+      return AppFailure.unknown(debugMessage: error.runtimeType.toString());
     default:
       return AppFailure.unknown(debugMessage: error.runtimeType.toString());
   }

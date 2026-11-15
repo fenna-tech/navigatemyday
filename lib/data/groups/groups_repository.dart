@@ -73,7 +73,8 @@ abstract interface class GroupsRepository {
   /// the previous cursor kept when a page has none, `hasMore` without a
   /// cursor is [InvalidResponseFailure]. Tokens of removed groups are
   /// deleted. Concurrent calls share one run (the later caller gets the first
-  /// caller's result).
+  /// caller's result; the later caller's `cursor` is ignored). A 410 with a null
+  /// cursor is not reset: it fails as [GoneFailure].
   ///
   /// `Err` only when nothing was gained; otherwise `Ok` with
   /// [SyncOutcome.failure] set if it stopped early. With no stored token it
