@@ -37,6 +37,7 @@ class GooglePlacesAddressSearch implements AddressSearch {
   GooglePlacesAddressSearch({
     required String apiKey,
     Map<String, String> appHeaders = const {},
+    this._loadAppHeaders,
     String baseUrl = kGooglePlacesBaseUrl,
     HttpClientAdapter? httpClientAdapter,
     Duration timeout = const Duration(seconds: 10),
@@ -62,6 +63,22 @@ class GooglePlacesAddressSearch implements AddressSearch {
 
   final Dio _dio;
   final String Function() _newToken;
+  final Future<Map<String, String>> Function()? _loadAppHeaders;
+  Future<Map<String, String>>? _loadedHeaders;
+
+  /// The headers [loadAppHeaders] gives (for example the Android certificate,
+  /// which is read asynchronously), loaded once before the first request.
+  Future<Map<String, String>> _lateHeaders() {
+    final load = _loadAppHeaders;
+    if (load == null) return Future.value(const {});
+    return _loadedHeaders ??= () async {
+      try {
+        return await load();
+      } on Object {
+        return const <String, String>{};
+      }
+    }();
+  }
 
   /// Releases the HTTP client.
   void close() => _dio.close(force: true);
@@ -89,7 +106,12 @@ class GooglePlacesAddressSearch implements AddressSearch {
           'sessionToken': sessionToken,
           'languageCode': ?language,
         }),
-        options: Options(headers: {'X-Goog-FieldMask': kAutocompleteFieldMask}),
+        options: Options(
+          headers: {
+            ...await _lateHeaders(),
+            'X-Goog-FieldMask': kAutocompleteFieldMask,
+          },
+        ),
         cancelToken: cancelToken,
       );
       final dto = PlacesAutocompleteResponseDto.fromJson(_object(response));
@@ -118,7 +140,12 @@ class GooglePlacesAddressSearch implements AddressSearch {
           'sessionToken': sessionToken,
           'languageCode': ?language,
         },
-        options: Options(headers: {'X-Goog-FieldMask': kDetailsFieldMask}),
+        options: Options(
+          headers: {
+            ...await _lateHeaders(),
+            'X-Goog-FieldMask': kDetailsFieldMask,
+          },
+        ),
         cancelToken: cancelToken,
       );
       final dto = PlacesDetailsResponseDto.fromJson(_object(response));

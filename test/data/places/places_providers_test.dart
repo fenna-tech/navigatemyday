@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
@@ -8,10 +9,15 @@ import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/google_address_search.dart';
+import 'package:navigatemyday/data/places/google_app_identity.dart';
+import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:riverpod/riverpod.dart';
 
 void main() {
+  // Several tests create an in-memory database each.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
   final clock = FixedClock(DateTime.utc(2026, 11, 15, 8));
 
   group('placesRepositoryForFlavor', () {
@@ -46,52 +52,134 @@ void main() {
   });
 
   group('addressSearchForFlavor', () {
-    test('demo: the fake, whatever the key', () {
-      expect(
-        addressSearchForFlavor(AppFlavor.demo, apiKey: 'k'),
-        isA<FakeAddressSearch>(),
-      );
-      expect(
-        addressSearchForFlavor(AppFlavor.demo, apiKey: ''),
-        isA<FakeAddressSearch>(),
-      );
-    });
+    const keys = (ios: 'ios-key', android: 'android-key');
+    const noKeys = (ios: '', android: '');
 
-    test('no key (empty or blank): NoAddressSearch, never a crash', () async {
-      for (final key in ['', '   ']) {
-        final search = addressSearchForFlavor(AppFlavor.prod, apiKey: key);
-        expect(search, isA<NoAddressSearch>(), reason: '"$key"');
-        final result = await search.suggest(
-          '742 ever',
-          sessionToken: search.newSessionToken(),
+    test('demo: the fake, whatever the keys or platform', () {
+      for (final platform in PlacesPlatform.values) {
+        expect(
+          addressSearchForFlavor(
+            AppFlavor.demo,
+            platform: platform,
+            keys: keys,
+          ),
+          isA<FakeAddressSearch>(),
         );
-        expect(result.valueOrNull, isEmpty);
+        expect(
+          addressSearchForFlavor(
+            AppFlavor.demo,
+            platform: platform,
+            keys: noKeys,
+          ),
+          isA<FakeAddressSearch>(),
+        );
       }
     });
 
+    test('picks the key of the running platform', () {
+      expect(placesApiKeyFor(PlacesPlatform.ios, keys), 'ios-key');
+      expect(placesApiKeyFor(PlacesPlatform.android, keys), 'android-key');
+      expect(placesApiKeyFor(PlacesPlatform.other, keys), '');
+      expect(
+        placesApiKeyFor(PlacesPlatform.ios, (ios: ' k ', android: '')),
+        'k',
+      );
+    });
+
+    test(
+      'an empty or blank key for the running platform: NoAddressSearch',
+      () async {
+        const onlyIos = (ios: 'ios-key', android: '  ');
+        const onlyAndroid = (ios: '', android: 'android-key');
+        final cases = [
+          (PlacesPlatform.android, onlyIos),
+          (PlacesPlatform.ios, onlyAndroid),
+          (PlacesPlatform.ios, noKeys),
+          (PlacesPlatform.android, noKeys),
+          (PlacesPlatform.other, keys),
+        ];
+        for (final (platform, k) in cases) {
+          final search = addressSearchForFlavor(
+            AppFlavor.prod,
+            platform: platform,
+            keys: k,
+          );
+          expect(search, isA<NoAddressSearch>(), reason: '$platform $k');
+          final result = await search.suggest(
+            '742 ever',
+            sessionToken: search.newSessionToken(),
+          );
+          expect(result.valueOrNull, isEmpty);
+        }
+      },
+    );
+
     test('with a key: the Google client', () {
-      for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
-        final search = addressSearchForFlavor(flavor, apiKey: ' k ');
+      for (final platform in [PlacesPlatform.ios, PlacesPlatform.android]) {
+        final search = addressSearchForFlavor(
+          AppFlavor.prod,
+          platform: platform,
+          keys: keys,
+        );
         expect(search, isA<GooglePlacesAddressSearch>());
         (search as GooglePlacesAddressSearch).close();
       }
     });
   });
 
-  test('the providers resolve under the default (dev) flavor', () async {
-    final db = AppDatabase.inMemory();
-    final container = ProviderContainer(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
-    );
-    addTearDown(container.dispose);
+  group('providers', () {
+    test('resolve under the default (dev) flavor', () async {
+      final db = AppDatabase.inMemory();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          placesApiKeysProvider.overrideWithValue((ios: '', android: '')),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    // The tests run without --dart-define, so the flavor is dev and no key is
-    // set: a drift repository over the overridden database, and no suggestions.
-    expect(AppEnv.flavor, AppFlavor.dev);
-    expect(
-      container.read(placesRepositoryProvider),
-      isA<DriftPlacesRepository>(),
-    );
-    expect(container.read(addressSearchProvider), isA<NoAddressSearch>());
+      // Tests run without --dart-define, so the flavor is dev.
+      expect(AppEnv.flavor, AppFlavor.dev);
+      expect(
+        container.read(placesRepositoryProvider),
+        isA<DriftPlacesRepository>(),
+      );
+      expect(container.read(addressSearchProvider), isA<NoAddressSearch>());
+      expect(
+        container.read(placeCoordinateRefresherProvider),
+        isA<PlaceCoordinateRefresher>(),
+      );
+    });
+
+    test('the platform and keys are injectable', () {
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
+          placesPlatformProvider.overrideWithValue(PlacesPlatform.android),
+          placesApiKeysProvider.overrideWithValue((
+            ios: 'ios-key',
+            android: 'android-key',
+          )),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(
+        container.read(addressSearchProvider),
+        isA<GooglePlacesAddressSearch>(),
+      );
+
+      final onIos = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
+          placesPlatformProvider.overrideWithValue(PlacesPlatform.ios),
+          placesApiKeysProvider.overrideWithValue((
+            ios: '',
+            android: 'android-key',
+          )),
+        ],
+      );
+      addTearDown(onIos.dispose);
+      expect(onIos.read(addressSearchProvider), isA<NoAddressSearch>());
+    });
   });
 }

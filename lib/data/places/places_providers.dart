@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod/riverpod.dart';
 
@@ -15,7 +13,11 @@ import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/google_address_search.dart';
 import 'package:navigatemyday/data/places/google_app_identity.dart';
+import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
 import 'package:navigatemyday/data/places/places_repository.dart';
+
+/// The Places API key per platform (see `placesApiKeysProvider`).
+typedef PlacesApiKeys = ({String ios, String android});
 
 // Hand-written (not `@riverpod`) on purpose: the database provider imports
 // `drift_flutter`, which pulls in Flutter libraries that crash
@@ -36,19 +38,36 @@ PlacesRepository placesRepositoryForFlavor(
   return DriftPlacesRepository(database(), clock: clock);
 }
 
+/// The Places API key for [platform] from [keys], trimmed; empty when that
+/// platform has none (or is neither iOS nor Android).
+@visibleForTesting
+String placesApiKeyFor(PlacesPlatform platform, PlacesApiKeys keys) =>
+    switch (platform) {
+      PlacesPlatform.ios => keys.ios.trim(),
+      PlacesPlatform.android => keys.android.trim(),
+      PlacesPlatform.other => '',
+    };
+
 /// Picks the address search for [flavor]: the fake in the demo flavor only;
-/// otherwise Google Places with [apiKey], or [NoAddressSearch] when the key is
-/// empty. [appHeaders] are the key's application-restriction headers.
+/// otherwise Google Places with the key for [platform], or [NoAddressSearch]
+/// when that key is empty. The request carries the platform's
+/// application-restriction headers; on Android the signing-certificate SHA-1
+/// comes from [androidCert] (when null, only the package header is sent).
 @visibleForTesting
 AddressSearch addressSearchForFlavor(
   AppFlavor flavor, {
-  required String apiKey,
-  Map<String, String> appHeaders = const {},
+  required PlacesPlatform platform,
+  required PlacesApiKeys keys,
+  AndroidCertLookup? androidCert,
 }) {
   if (flavor == AppFlavor.demo) return FakeAddressSearch();
-  final key = apiKey.trim();
+  final key = placesApiKeyFor(platform, keys);
   if (key.isEmpty) return const NoAddressSearch();
-  return GooglePlacesAddressSearch(apiKey: key, appHeaders: appHeaders);
+  return GooglePlacesAddressSearch(
+    apiKey: key,
+    loadAppHeaders: () =>
+        loadGoogleAppRestrictionHeaders(platform, androidCert: androidCert),
+  );
 }
 
 /// The private saved places for the current flavor. Kept alive for the
@@ -64,17 +83,44 @@ final placesRepositoryProvider = Provider<PlacesRepository>((ref) {
   );
 });
 
-/// Address autocomplete for the current flavor. Tests override it with
-/// `FakeAddressSearch`.
+/// The platform used to pick the Places key and the restriction headers.
+/// Tests override it.
+final placesPlatformProvider = Provider<PlacesPlatform>(
+  (ref) => PlacesPlatform.current,
+);
+
+/// The two Places keys from the build environment. Tests override it.
+final placesApiKeysProvider = Provider<PlacesApiKeys>(
+  (ref) => (
+    ios: AppEnv.googlePlacesApiKeyIos,
+    android: AppEnv.googlePlacesApiKeyAndroid,
+  ),
+);
+
+/// Reads the Android signing-certificate SHA-1 for `X-Android-Cert`. Null
+/// until a lookup is wired (`package_info_plus` returns a SHA-256, which
+/// Google does not accept; see `docs/integrations/google-places.md`).
+final androidCertLookupProvider = Provider<AndroidCertLookup?>((ref) => null);
+
+/// Address autocomplete for the current flavor and platform. Tests override it
+/// with `FakeAddressSearch`.
 final addressSearchProvider = Provider<AddressSearch>((ref) {
   final search = addressSearchForFlavor(
     AppEnv.flavor,
-    apiKey: AppEnv.googlePlacesApiKey,
-    appHeaders: googleAppRestrictionHeaders(
-      isIos: Platform.isIOS,
-      isAndroid: Platform.isAndroid,
-    ),
+    platform: ref.watch(placesPlatformProvider),
+    keys: ref.watch(placesApiKeysProvider),
+    androidCert: ref.watch(androidCertLookupProvider),
   );
   if (search is GooglePlacesAddressSearch) ref.onDispose(search.close);
   return search;
 });
+
+/// Renews or clears expired Google coordinates (30-day policy). The UI calls
+/// `refreshExpired()` once Places has loaded.
+final placeCoordinateRefresherProvider = Provider<PlaceCoordinateRefresher>(
+  (ref) => PlaceCoordinateRefresher(
+    repository: ref.watch(placesRepositoryProvider),
+    search: ref.watch(addressSearchProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);

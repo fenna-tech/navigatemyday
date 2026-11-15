@@ -469,27 +469,54 @@ void main() {
   });
 
   group('googleAppRestrictionHeaders', () {
+    const sha1 = '00112233445566778899AABBCCDDEEFF00112233';
+    const colonSha1 =
+        '00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33';
+
     test('iOS sends the bundle id only', () {
       expect(googleAppRestrictionHeaders(isIos: true, isAndroid: false), {
         'X-Ios-Bundle-Identifier': 'tech.fenna.NavigateMyDay',
       });
+      // A cert is irrelevant on iOS.
+      expect(
+        googleAppRestrictionHeaders(
+          isIos: true,
+          isAndroid: false,
+          androidCertSha1: sha1,
+        ).keys,
+        ['X-Ios-Bundle-Identifier'],
+      );
     });
 
-    test('Android sends the package, and the cert once it is known', () {
+    test('Android sends the package, and the cert when it is a SHA-1', () {
       expect(googleAppRestrictionHeaders(isIos: false, isAndroid: true), {
         'X-Android-Package': 'tech.fenna.navigatemyday',
       });
-      expect(
-        googleAppRestrictionHeaders(
+      for (final cert in [sha1, colonSha1, sha1.toLowerCase(), ' $sha1 ']) {
+        expect(
+          googleAppRestrictionHeaders(
+            isIos: false,
+            isAndroid: true,
+            androidCertSha1: cert,
+          ),
+          {
+            'X-Android-Package': 'tech.fenna.navigatemyday',
+            'X-Android-Cert': sha1,
+          },
+          reason: cert,
+        );
+      }
+    });
+
+    test('a value that is not a SHA-1 is never sent (for example SHA-256)', () {
+      for (final bad in ['', 'abc', '${sha1}00', 'A' * 64, 'Z' * 40]) {
+        final headers = googleAppRestrictionHeaders(
           isIos: false,
           isAndroid: true,
-          androidCertSha1: 'aa:bb:cc',
-        ),
-        {
-          'X-Android-Package': 'tech.fenna.navigatemyday',
-          'X-Android-Cert': 'AABBCC',
-        },
-      );
+          androidCertSha1: bad,
+        );
+        expect(headers.keys, ['X-Android-Package'], reason: bad);
+      }
     });
 
     test('other platforms send nothing', () {
@@ -497,6 +524,106 @@ void main() {
         googleAppRestrictionHeaders(isIos: false, isAndroid: false),
         isEmpty,
       );
+    });
+
+    test('normalizeAndroidCert', () {
+      expect(normalizeAndroidCert(colonSha1), sha1);
+      expect(normalizeAndroidCert(null), isNull);
+      expect(normalizeAndroidCert('1234'), isNull);
+    });
+  });
+
+  group('loadGoogleAppRestrictionHeaders (injectable cert lookup)', () {
+    const sha1 = 'AABBCCDDEEFF00112233445566778899AABBCCDD';
+
+    test('Android: package plus the looked-up cert', () async {
+      final headers = await loadGoogleAppRestrictionHeaders(
+        PlacesPlatform.android,
+        androidCert: () async => sha1,
+      );
+      expect(headers, {
+        'X-Android-Package': 'tech.fenna.navigatemyday',
+        'X-Android-Cert': sha1,
+      });
+    });
+
+    test('Android: no lookup, a null result or a throwing lookup send the package only', () async {
+      const package = {'X-Android-Package': 'tech.fenna.navigatemyday'};
+      expect(
+        await loadGoogleAppRestrictionHeaders(PlacesPlatform.android),
+        package,
+      );
+      expect(
+        await loadGoogleAppRestrictionHeaders(
+          PlacesPlatform.android,
+          androidCert: () async => null,
+        ),
+        package,
+      );
+      expect(
+        await loadGoogleAppRestrictionHeaders(
+          PlacesPlatform.android,
+          androidCert: () async => throw StateError('no plugin'),
+        ),
+        package,
+      );
+    });
+
+    test('iOS never calls the lookup', () async {
+      var called = false;
+      final headers = await loadGoogleAppRestrictionHeaders(
+        PlacesPlatform.ios,
+        androidCert: () async {
+          called = true;
+          return sha1;
+        },
+      );
+      expect(called, isFalse);
+      expect(headers.keys, ['X-Ios-Bundle-Identifier']);
+      expect(
+        await loadGoogleAppRestrictionHeaders(PlacesPlatform.other),
+        isEmpty,
+      );
+    });
+
+    test(
+      'the client sends the loaded headers on both calls, loading once',
+      () async {
+        var loads = 0;
+        final adapter = ScriptedAdapter(
+          (request, _) => request.method == 'POST'
+              ? const Reply(200, '{}')
+              : const Reply(200, _detailsBody),
+        );
+        final client = GooglePlacesAddressSearch(
+          apiKey: _key,
+          httpClientAdapter: adapter,
+          loadAppHeaders: () async {
+            loads++;
+            return {'X-Android-Package': 'p', 'X-Android-Cert': sha1};
+          },
+        );
+        await client.suggest('abc', sessionToken: _token);
+        await client.details('x', sessionToken: _token);
+        expect(loads, 1);
+        for (final request in adapter.requests) {
+          expect(request.header('X-Android-Cert'), sha1);
+          expect(request.header('X-Android-Package'), 'p');
+          expect(request.header('X-Goog-Api-Key'), _key);
+        }
+      },
+    );
+
+    test('a throwing header loader does not fail the call', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      final client = GooglePlacesAddressSearch(
+        apiKey: _key,
+        httpClientAdapter: adapter,
+        loadAppHeaders: () async => throw StateError('boom'),
+      );
+      final result = await client.suggest('abc', sessionToken: _token);
+      expect(result.isOk, isTrue);
+      expect(adapter.requests.single.header('X-Android-Cert'), isNull);
     });
   });
 }
