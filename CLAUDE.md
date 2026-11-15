@@ -63,7 +63,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | 1 | `ui-researcher` | Reference patterns | Mobbin MCP | `research.md` |
 | 2 | `canvas-designer` | Storyboard and screens in the dedicated Figma project file | Figma MCP (`figma-use`, `figma-generate-design`) | Figma frames, plus `flow.md` with frame links |
 | 3 | `ui-layout-engineer` | Hierarchy, spacing, responsive layout, behavior rules | `better-ui`, `better-layout` | `spec.md` |
-| 4 | `color-designer` | Palette and semantic roles | `color-expert` | `tokens.md` |
+| 4 | `color-designer` | Palette and semantic roles | `color-expert`, `better-colors` | `tokens.md` |
 | 5 | `a11y-designer` | Final audit, with veto | `better-accessibility` | `a11y.md` |
 
 Skills named above are **project skills**: sources in `.agents/skills/<name>/` (pinned in `skills-lock.json`), exposed to Claude through symlinks in `.claude/skills/<name>`. `google-apis` and `microsoft-graph` live directly in `.claude/skills/`. When you create a design agent file, preload its skills with a `skills:` frontmatter line (as `api-integrator` does), and in briefs refer to the skill by name so the agent uses the project copy, not a plugin or user-level skill of the same name. Figma skills (`figma-use`, `figma-generate-design`) come from the Figma plugin, not the project.
