@@ -9,7 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';

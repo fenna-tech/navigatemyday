@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';

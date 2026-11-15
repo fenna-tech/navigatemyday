@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 
 /// Shown by the Events page in place of the event list (and of the old
 /// warning banner) when calendar access is not full access (R26, D5).
