@@ -25,6 +25,7 @@ class GroupDetailPage extends ConsumerStatefulWidget {
 class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   int _selectedTab = 0;
   bool _closing = false;
+  bool _leaving = false;
 
   /// Name of the group while it existed, for the removal notice.
   String? _lastKnownName;
@@ -35,6 +36,45 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
 
   void _showInviteMembersSheet(SharedGroup group) {
     GroupInviteMembersSheet.show(context, group: group);
+  }
+
+  /// Non-owner leave flow: confirm, then leave. On success the group leaves
+  /// the state and the removal listener pops this page and shows the notice,
+  /// so nothing is popped or announced here.
+  Future<void> _confirmLeave(SharedGroup group) async {
+    if (_leaving) return;
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Leave group'),
+        content: Text('Are you sure you want to leave ${group.name}?'),
+        actions: <Widget>[
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Leave'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _leaving = true;
+    final failure = await ref
+        .read(groupsNotifierProvider.notifier)
+        .leaveGroup(widget.groupId);
+    _leaving = false;
+    if (failure != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(GroupStrings.failure(failure)),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   /// Pops this page and shows the removal notice (G-R16, G-R50).
@@ -207,6 +247,32 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                )
+              else
+                Semantics(
+                  label: 'Leave group',
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: () => _confirmLeave(group),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    child: CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 48),
+                      onPressed: () => _confirmLeave(group),
+                      child: Text(
+                        'Leave',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: palette.error,
+                        ),
+                      ),
                     ),
                   ),
                 ),
