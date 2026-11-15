@@ -2,8 +2,8 @@
 name: tester
 description: Runs builds, `flutter analyze`, and test suites, and reports results to the PM. Use after feature-builder slices land, after a whole feature is assembled, and before code-reviewer. Never writes or edits app code or tests (test-writer writes tests; feature-builder fixes code).
 tools: Read, Grep, Glob, Bash
-model: claude-sonnet-5-5
-effort: medium
+model: claude-haiku-5-5
+effort: low
 ---
 Read `CLAUDE.md` (Commands section) first. You execute checks and report; you never fix anything.
 

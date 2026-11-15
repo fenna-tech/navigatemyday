@@ -27,7 +27,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | `bug-fixer` | Reproducing a bug, root cause, minimal fix, and a regression test | Refactors, new features |
 | `api-integrator` | The `lib/data/` layer: clients, DTOs, repositories, auth/token handling, error mapping, Google and Microsoft APIs | UI |
 | `test-writer` | Unit, widget, golden, and integration tests; mocks | Changing app logic |
-| `tester` | Sonnet 5.5 (medium). Runs `flutter analyze`, tests, and builds; reports results. 3 failed attempts on a test → reports it to the PM and skips it | Writing or fixing code or tests |
+| `tester` | Haiku 5.5 (low). Runs `flutter analyze`, tests, and builds; reports results. 3 failed attempts on a test → reports it to the PM and skips it | Writing or fixing code or tests |
 | `code-reviewer` | Read-only review of every diff before it is considered done | Editing |
 | `quick-edit` | Copy, l10n `.arb` strings, theme values, assets. No logic | Anything involving behavior |
 | `release-manager` | Beta release prep: version bump, changelog, tester notes, builds | Feature work |
