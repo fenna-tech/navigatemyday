@@ -198,18 +198,18 @@ Never call the merge endpoint.
 Filled from the code as of the baseline import (2026-11-14). "Today" describes what the legacy code does; the "Current vs target" table lists every place it differs from the rules elsewhere in this file.
 
 - **Flutter / Dart:** Flutter 3.47.9 stable, Dart 3.13.7; `environment: sdk: ^3.13.7` (`pubspec.yaml`). Package name `navigatemyday`. Lints: `flutter_lints` (`analysis_options.yaml`)
-- **Dependencies:** only `flutter`, `cupertino_icons`; dev: `flutter_test`, `flutter_lints` (`pubspec.yaml`). No third-party packages yet
-- **State management:** hand-rolled `ChangeNotifier` controllers (`SettingsController` in `lib/features/settings/models/app_settings.dart`, `HomeController`, `PlacesController`, `EventsController`, `GroupsController`), created in `lib/main.dart` and `lib/app/app_shell.dart`, passed down by constructor, and listened to with `ListenableBuilder`. No DI, no persistence (state is in memory only)
+- **Dependencies:** `flutter`, `cupertino_icons`, `flutter_riverpod`, `riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl` (added in M2); dev: `flutter_test`, `flutter_lints`, `riverpod_generator`, `freezed`, `json_serializable`, `build_runner` (`pubspec.yaml`)
+- **State management:** hand-rolled `ChangeNotifier` controllers (`SettingsController` in `lib/features/settings/models/app_settings.dart`, `HomeController`, `PlacesController`, `EventsController`, `GroupsController`), created in `lib/main.dart` and `lib/app/app_shell.dart`, passed down by constructor, and listened to with `ListenableBuilder`. No DI, no persistence (state is in memory only). Events (M2) uses the decided target; see Current vs target.
 - **Routing:** no router. `MaterialApp(home:)` switches between `OnboardingFlow` and `AppShell` (`lib/main.dart`); `AppShell` uses an `IndexedStack` with a custom bottom bar for tabs (`lib/app/app_shell.dart`); sub-pages and sheets use imperative `Navigator.of(context).push` / `showModalBottomSheet` (e.g. `lib/features/settings/settings_page.dart`)
-- **Architecture:** feature-first, flat: `lib/features/<feature>/{<page>.dart, models/, widgets/, controllers/, data/}`; shared code in `lib/app/` (shell) and `lib/core/{config,theme}/`. There is no `lib/data/` layer yet; the only API client lives in `lib/features/groups/data/`
-- **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
+- **Architecture:** feature-first, flat: `lib/features/<feature>/{<page>.dart, models/, widgets/, controllers/, data/}`; shared code in `lib/app/` (shell) and `lib/core/{config,theme}/`. There is no `lib/data/` layer yet; the only API client lives in `lib/features/groups/data/`. Events (M2) uses the decided target; see Current vs target.
+- **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`). Events (M2) uses the decided target; see Current vs target.
 - **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
 - **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
 - **Flavors:** `dev`, `beta`, `prod`, `demo`. Android: `productFlavors` (dimension `env`) in `android/app/build.gradle.kts`; iOS: per-flavor build configurations (`Debug-<flavor>`, `Release-<flavor>`, `Profile-<flavor>`) with `ios/Flutter/<Config>-<flavor>.xcconfig` setting the bundle ID, and shared schemes named after each flavor. IDs: `prod` keeps `tech.fenna.NavigateMyDay` / `tech.fenna.navigatemyday`; the others append `.dev` / `.beta` / `.demo`. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`APP_FLAVOR` plus the keys in `.env.example`), supplied by `--dart-define-from-file=env/<flavor>.json` (copy `env/<flavor>.example.json` to `env/<flavor>.json`; real files are gitignored). Android release signing reads untracked `android/key.properties` (template: `android/key.properties.example`) and falls back to debug signing when it is absent
 - **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release signs with `android/key.properties` when present, else the debug config
 - **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
 - **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
-- **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
+- **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`. Events (M2) uses the decided target; see Current vs target.
 - **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, plus `test/widget_test.dart`; fake HTTP in `test/features/groups/nmd_api_client_test.dart`. No fixtures dir, fakes, goldens, or `integration_test/`
 
 ### Current vs target
@@ -236,6 +236,9 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 
 ```bash
 flutter pub get
+# Codegen (freezed, json, riverpod). Generators are scoped in build.yaml; provider files must not
+# import Flutter widgets/material, or the build hangs (see the comment in build.yaml).
+dart run build_runner build --delete-conflicting-outputs
 dart format .
 flutter analyze
 flutter test
@@ -249,7 +252,7 @@ flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
 # beta/demo/dev builds: same commands with --flavor <flavor> and env/<flavor>.json
 ```
 
-Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
+Not available yet: no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
 
 A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
 
