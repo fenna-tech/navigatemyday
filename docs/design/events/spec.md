@@ -35,9 +35,9 @@ Window, grouping, sorting (`groupedEvents`)
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
 | R1 | An event is listed only if `startsAt` is in [today 00:00, today+30 days 23:59:59.999] (inclusive both ends), where "today" is the controller's `now` (`calendar_event.dart:260-268`) | Event starting earlier today but already finished is still listed (no "past" filtering). Event starting at today+31 00:00 is excluded. Local `DateTime`, no UTC (violates the Dates hard rule; see R42) | DECIDED |
-| R2 | Events that start before today 00:00 are dropped even if they end today or later (`calendar_event.dart:267`) | Multi-day trip / in-progress event is invisible. Intent unclear | PRODUCT DECISION (D2) |
+| R2 | An event is listed if it overlaps the window [today 00:00, today+30 days 23:59:59.999]: an all-day or multi-day event that started before today and ends today or later is listed on each window day it spans; a timed event that crosses midnight is listed once, under max(start date, today) (`calendar_event.dart:267`) | CURRENT CODE DIFFERS: events that start before today 00:00 are dropped even if they end today or later, so in-progress and multi-day events are invisible (D2) | DECIDED (D2) |
 | R3 | Listed events are sorted by `startsAt` ascending, then all-day before timed, then `endsAt` ascending (`:270-275`) | Full ties (same start, all-day flag and end) have no defined order: Dart `List.sort` is not stable. "All-day first" only matters when all-day and timed events share the same `startsAt`; a timed 00:00 event and an all-day 00:00 event are ordered by the flag, an all-day event with a non-midnight `startsAt` sorts by time | DECIDED |
-| R4 | Events are grouped by the local calendar date of `startsAt`; group key is `yyyy-MM-dd`; groups appear in chronological order; days with no events have no group (`:277-292,429-434`) | A multi-day event appears only on its first day (see D2). Key is built from the local date, so a different device timezone changes the grouping | DECIDED |
+| R4 | Events are grouped by the local calendar date; group key is `yyyy-MM-dd`; groups appear in chronological order; days with no events have no group. An all-day or multi-day event is listed under every window day it spans; a timed event that crosses midnight is listed once, under max(start date, today) (`:277-292,429-434`) | CURRENT CODE DIFFERS: only the start date counts, so a multi-day event appears only on its first day (D2) | DECIDED (D2) |
 | R5 | Group header label: `Today · EEE, MMM d` when the date is today, `Tomorrow · EEE, MMM d` for today+1, otherwise `EEE, MMM d`; English abbreviations, no year (`:442-456,413-427`) | Hand-rolled English arrays, not `intl`/l10n (target: `intl` + l10n). "Today" is relative to the frozen `now` (R28). Dates beyond the current year have no year | DECIDED |
 | R6 | When no group remains, the page shows the empty state: calendar icon, "No events scheduled", "Your upcoming appointments for the next 30 days will appear here." (`events_page.dart:198-237`) | Same empty state shown when permission is denied or write-only (the banner is shown above it, R24) | DECIDED |
 | R7 | `groupedEvents` and `events` return unmodifiable lists; the controller notifies on every mutation and on any `SettingsController` change (`:188,190-192,294`) | Settings changes unrelated to events also rebuild the page | DECIDED |
@@ -47,7 +47,7 @@ Calendar source and selection
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
 | R8 | The Events screen header shows the active source's short label as a badge (`settingsController.activeSource.shortLabel`, `events_page.dart:96`) | Label only; no data effect | DECIDED |
-| R9 | The list does not filter by the active calendar source or by the primary/extra calendar choice; changing either only re-notifies (`calendar_event.dart:190-192,260-275`; `app_settings.dart:222-226`) | Sample events carry `google_*` calendar IDs and show even when the Apple source is active. Group-calendar events (`group_family_care`) are not in any source's calendar list | PRODUCT DECISION (D1) |
+| R9 | The list shows only events from the active source's primary and extra calendars, plus all group events (events with a `groupName`); changing the source or the primary/extra choice re-filters the list (`calendar_event.dart:190-192,260-275`; `app_settings.dart:222-226`) | CURRENT CODE DIFFERS: the list ignores the active source and the primary/extra choice; changing either only re-notifies, and sample events with `google_*` IDs show under the Apple source (D1) | DECIDED (D1) |
 
 Time formatting
 
@@ -64,8 +64,8 @@ All-day
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
-| R16 | All-day is a boolean on the event; no mapping from provider semantics. Sample all-day event spans 00:00 to 23:59:59 of one day (`:231-242`) | Google's end date is exclusive (hard rule): a one-day Google all-day event has end = next day 00:00. Today's data model/sort/grouping would show a multi-day all-day event only on its first day, and the 23:59:59 convention conflicts with exclusive ends | PRODUCT DECISION (D3) |
-| R17 | The editor cannot create or toggle an all-day event; editing an existing all-day event keeps `isAllDay` and shows its start/end as date+time pickers (`event_editor_sheet.dart:133-161`) | Editing an all-day event can leave `isAllDay: true` with arbitrary times | PRODUCT DECISION (D3) |
+| R16 | All-day events are stored as local calendar dates: a start date and an exclusive end date (Google convention), with no timezone conversion. They show the "All day" label and sort first within their day (R3). A one-day event has end = next day (`:231-242`) | CURRENT CODE DIFFERS: all-day is a boolean flag on an instant pair, with the sample end at 23:59:59 on the same day; there is no exclusive end date (D3) | DECIDED (D3) |
+| R17 | The editor has no All-day toggle for M2. An existing all-day event keeps `isAllDay` and its start/end are edited with date+time pickers (`event_editor_sheet.dart:133-161`) | Editing an all-day event can leave `isAllDay: true` with arbitrary times. D3 does not decide the picker for existing all-day events; open question for Marcus (D3) | DECIDED (D3) |
 
 Travel mode and ETA
 
@@ -78,13 +78,13 @@ Travel mode and ETA
 | R22 | Row trailing badge, in priority order: not writable → lock + "Read-only"; else has `groupName` → "Group" pill; else `etaMinutes != null` → mode icon + `<n>m`; else nothing (`event_row_card.dart:35-103`) | A group event never shows its ETA on the row, even though the detail sheet does (R23). A read-only event with a location shows no ETA on the row | DECIDED |
 | R23 | Detail sheet: location text or "No location" (muted); when `etaMinutes != null` shows `<n> min <mode label lowercased>` (e.g. `18 min driving`) using the effective mode (`event_detail_sheet.dart:246-282`) | English literals. Hidden when ETA is null (blank location) | DECIDED |
 | R24 | Detail sheet mode picker: all four modes; a chip is selected if it equals the override, or (no override and it equals the effective default); tapping a chip sets that override even if it equals the default; "Reset to default" appears only when an override exists and clears it (`event_detail_sheet.dart:308-400`) | Explicitly choosing the default mode creates an override, so the override survives a later change of the default setting | DECIDED |
-| R25 | "Start directions" shows a SnackBar `Starting directions to <title>...` and does nothing else (`event_detail_sheet.dart:414-423`) | Stub; no navigation hand-off | PRODUCT DECISION (D4) |
+| R25 | "Start directions" shows a SnackBar `Starting directions to <title>...` and does nothing else. It stays a stub in M2; the real maps hand-off is deferred to M4 (`event_detail_sheet.dart:414-423`) | Stub; no navigation hand-off (D4) | DECIDED (D4) |
 
 Permissions and banner
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
-| R26 | When `permissionState != fullAccess` the page shows a warning banner with a "Fix" button that opens `PermissionRecoverySheet`; text is "Write-only calendar access. Cannot read upcoming events." for `writeOnly`, otherwise "Calendar access denied. Tap Fix to enable access." (`events_page.dart:59-61,126-192`) | `notDetermined` shows the "denied" text. Events are still listed in every state (sample data), contradicting "Cannot read" | PRODUCT DECISION (D5) |
+| R26 | When `permissionState != fullAccess` the page shows a permission empty state instead of the event list, with a "Fix" button that opens `PermissionRecoverySheet`. Copy: `writeOnly` and `denied` use today's banner texts ("Write-only calendar access. Cannot read upcoming events." / "Calendar access denied. Tap Fix to enable access."); `notDetermined` (not asked yet) gets its own copy (suggested: "Allow calendar access") (`events_page.dart:59-61,126-192`) | CURRENT CODE DIFFERS: a warning banner sits above the list, events are still listed in every state, and `notDetermined` shows the "denied" text (D5) | DECIDED (D5) |
 
 Create, edit, delete (editor and detail)
 
@@ -95,15 +95,15 @@ Create, edit, delete (editor and detail)
 | R29 | Save requires a non-blank title (`trim()`); otherwise a "Event title is required" error is shown, the border turns red, and nothing is saved; the error clears on the next keystroke (`event_editor_sheet.dart:79-84,401-405,425-436`) | Title and location are stored trimmed | DECIDED |
 | R30 | Location is stored as `null` when blank after trim (`:94-96`) | | DECIDED |
 | R31 | On save, if end is before start, end becomes start + 45 min. Start and end may be equal (`:127-130`) | Equal start/end allowed (zero duration) | DECIDED |
-| R32 | Picker coupling: changing start so that end < start moves end to start + previous duration (45 min if the previous duration was negative); changing end so that end < start moves start to end − 45 min (`:207-226`) | Picker applies changes live on scroll (`onDateTimeChanged`); "Cancel" does not revert them | PRODUCT DECISION (D6) |
-| R33 | Destination list (`writableDestinations`) = writable calendars of the active source (all of them, not only primary/extra) in order, followed by one group destination named "Family Care" with id `settingsController.assistedGroupId ?? 'group_family_care'` (`:391-411`) | Group name hard-coded; `assistedGroupId` has no UI to set it. Ties to D1 | PRODUCT DECISION (D1) |
+| R32 | Picker coupling: changing start so that end < start moves end to start + previous duration (45 min if the previous duration was negative); changing end so that end < start moves start to end − 45 min. Picker changes apply on save only, and Cancel reverts them (`:207-226`) | CURRENT CODE DIFFERS: the picker applies changes live on scroll and Cancel does not revert them (D6) | DECIDED (D6) |
+| R33 | Destination list (`writableDestinations`) = the writable calendars of the active source's primary and extra calendars, in order, followed by one group destination named "Family Care" with id `settingsController.assistedGroupId ?? 'group_family_care'` (`:391-411`) | CURRENT CODE DIFFERS: lists all writable calendars of the active source, not only primary/extra (D1). Group name is hard-coded and `assistedGroupId` has no UI to set it; the group destination stays a local tag until M3 (D8) | DECIDED (D1, D8) |
 | R34 | Initial destination: for an existing event, its `calendarId` if still in the list, else the first destination; for a new event, the first destination; fallback id `google_primary` if the list is empty (`event_editor_sheet.dart:57-69`) | Empty list cannot happen while the group destination is always appended | DECIDED |
 | R35 | New event: `id = 'event-<DateTime.now().microsecondsSinceEpoch>'`, `isWritable: true`, `groupName` = destination name only if the destination is the group, color = group teal `0xFF0D9488` for group, else the destination calendar's color, else blue `0xFF2563EB`; ETA from the stub table for `override ?? default` when location is set; `travelModeOverride` as chosen (`:132-146,98-125`) | ID from wall clock (not injectable). Hard-coded colors are a token/data question | DECIDED |
 | R36 | Editing: `copyWith` of the existing event; changes title, location, start, end, calendar, name, color, group name, ETA and override; keeps `id`, `isAllDay`, `isWritable`; `updateEvent` matches by `id` and silently does nothing for an unknown id (`:148-162`; `calendar_event.dart:340-346`) | ETA is recomputed from the stub table on every edit (R19). Moving an event to a non-group calendar clears `groupName` | DECIDED |
 | R37 | The Edit button is shown only for writable events; read-only events show a "Read-only" label instead (`event_detail_sheet.dart:122-150`) | | DECIDED |
-| R38 | `deleteEvent(id)` returns false and changes nothing for an unknown id or a non-writable event; otherwise removes it, notifies and returns true (`calendar_event.dart:349-361`) | The detail sheet's Delete button (writable only) deletes and pops immediately with no confirmation (`event_detail_sheet.dart:446-468`) | PRODUCT DECISION (D7) |
+| R38 | `deleteEvent(id)` returns false and changes nothing for an unknown id or a non-writable event; otherwise removes it, notifies and returns true. The detail sheet's Delete button (writable only) asks the user to confirm before deleting (`calendar_event.dart:349-361`) | CURRENT CODE DIFFERS: Delete removes the event and pops the sheet immediately, with no confirmation (D7) | DECIDED (D7) |
 | R39 | If the event shown in the detail sheet no longer exists in the controller (deleted), the sheet renders nothing (`event_detail_sheet.dart:77-80`) | Sheet is popped by Delete anyway | DECIDED |
-| R40 | Group-destination events are a local-only tag (`groupName`); nothing is sent to `GroupsController` or the backend (`event_editor_sheet.dart:143`) | Per inventory #39. Sharing flow is out of scope for M2 | PRODUCT DECISION (D8) |
+| R40 | In M2, group-destination events are a local-only tag (`groupName`); nothing is sent to `GroupsController` or the backend (`event_editor_sheet.dart:143`) | Per inventory #39. Sharing flow is out of scope for M2; real sync is M3 (D8) | DECIDED (D8) |
 | R41 | Saved places tab fills the location field with the place address; the chip is "selected" when the trimmed field equals the place address; the search tab shows `suggestAddresses` (min 2 chars) (`event_editor_sheet.dart:312,696-760`) | Stub autocomplete owned by Places (M-other) | DECIDED |
 
 Cross-cutting date handling
@@ -120,11 +120,15 @@ Cross-cutting date handling
 - C. Keep today: show everything, ignore the selection (not recommended; the picker would do nothing).
 - Recommended: **A**. Then R33 should offer only the primary plus extras that are writable (plus the group destination), so you cannot create an event into a calendar you then do not see.
 
+**Decision (Marcus, 2026-11-15):** Option A. Show only the active source's primary and extra calendars; group events are always shown. Editor destinations (R33) offer only calendars that will be visible.
+
 **D2 (R2, R4): multi-day or in-progress events that started before today**
 - A. Include any event that overlaps the window, listed once under max(start date, today).
 - B. Same inclusion, but repeated on every day the event spans.
 - C. Keep today: only `startsAt` counts; in-progress and multi-day events vanish.
 - Recommended: **B** for all-day/multi-day events, **A** for timed events that cross midnight. If simpler: **A** for all. Also confirm that events finished earlier today stay visible (R1; recommended: yes, keep).
+
+**Decision (Marcus, 2026-11-15):** Mixed. All-day and multi-day events that overlap the window repeat on every day they span. A timed event crossing midnight is listed once, under max(start date, today). Events already finished today stay visible (R1 unchanged).
 
 **D3 (R16, R17): all-day events**
 - Display: keep the "All day" label and sort first within the day (recommended). Multi-day all-day shows "All day" on each day (with B above).
@@ -132,7 +136,11 @@ Cross-cutting date handling
 - All-day events are anchored to calendar dates, not instants: (A, recommended) store as local dates with no timezone conversion so a Nov 16 holiday stays Nov 16 when travelling; (B) store UTC midnight of the device zone at creation.
 - Editor: add an All-day toggle (hides times, date-only pickers), or (recommended for M2) keep it out of scope and make existing all-day events read-only-time in the editor. Needs Marcus's call because it changes UI.
 
+**Decision (Marcus, 2026-11-15):** Exclusive end date (as Google does), stored as local calendar dates with no timezone conversion. Keep the "All day" label, sorted first within a day. No All-day toggle in the editor for M2.
+
 **D4 (R25): "Start directions"**: (A) keep stub until a maps hand-off exists (recommended for M2, tracked out of scope); (B) open the user's chosen maps app (`mapsApp` setting) with the address; (C) hide the button when there is no location. Recommended: A now, C as a cheap interim.
+
+**Decision (Marcus, 2026-11-15):** Keep the "Start directions" stub for M2 (real handoff belongs to M4).
 
 **D5 (R26): behavior when calendar permission is not full access**
 - A. Keep banner and still list whatever events exist (today).
@@ -140,11 +148,19 @@ Cross-cutting date handling
 - C. Banner only for denied/writeOnly; `notDetermined` triggers the system permission prompt.
 - Recommended: **B**, with `notDetermined` getting its own copy ("Allow calendar access") rather than the "denied" text.
 
+**Decision (Marcus, 2026-11-15):** When permission is not full access, show a permission empty state instead of the list, with separate copy for `notDetermined` (not asked yet). The Fix / recovery entry stays available.
+
 **D6 (R32): editor picker coupling and Cancel**: (A) keep live coupling but make Cancel revert the picker change (recommended); (B) apply only on Done; (C) keep as is.
+
+**Decision (Marcus, 2026-11-15):** Cancel in the editor reverts start/end picker changes. Changes apply on save only.
 
 **D7 (R38): delete confirmation**: (A) immediate delete (today); (B) confirmation sheet (recommended for a care audience); (C) immediate delete with an Undo snackbar.
 
+**Decision (Marcus, 2026-11-15):** Ask for confirmation before deleting an event.
+
 **D8 (R40): group destination semantics**: (A) local tag only for M2 (today, recommended; real sync belongs to the Groups data-layer migration M3); (B) call `GroupsController.createEvent` on save; (C) remove the group destination until M3.
+
+**Decision (Marcus, 2026-11-15):** Keep the group destination as a local tag until M3.
 
 ## 4. Scaffolding to extract
 
