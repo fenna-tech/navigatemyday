@@ -16,7 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Shared groups no longer show a built-in sample group outside the demo build.
 - Group errors show short, friendly messages instead of raw error text.
-- Viewers see group Day sheets read-only.
+- The group Day sheet is removed.
+- Only group owners see the Invite and Members sheet and the member count; editors and viewers can leave a group from its page.
+- Groups buttons and fields are at least 48 dp, with screen-reader labels.
 - Group event times show in your local time, grouped by day.
 - Events tab no longer shows built-in sample events outside the demo build.
 - Events now shows only your primary and extra calendars.

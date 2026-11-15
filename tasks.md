@@ -131,3 +131,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M2 | Merged (PR #9); set DONE | https://github.com/mfan88/nmd/pull/9 |
 | 2026-11-15 | M3 | Started; HTTP/Errors/Repositories/Persistence decided | |
 | 2026-11-15 | M3 | Ready for review (code-reviewer APPROVE on both diffs + re-reviews, integration-verifier READY; 636 tests, 19 a11y skips); Groups MIGRATED | |
+| 2026-11-15 | M3 | PR review: Day sheet removed, 48 dp targets, server contract fixed (api-structure), owner-only members; code-reviewer APPROVE; 676 tests, 6 a11y skips | https://github.com/mfan88/nmd/pull/11 |
