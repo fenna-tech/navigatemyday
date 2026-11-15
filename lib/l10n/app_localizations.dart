@@ -256,6 +256,12 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get commonDelete;
 
+  /// Confirm button when moving a place to a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get commonMove;
+
   /// Shared button label: close a read-only sheet.
   ///
   /// In en, this message translates to:
@@ -441,6 +447,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t move this place. Try again.'**
   String get placesMoveFailed;
+
+  /// Shown when a place was moved to a group but its private copy could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the group, but the private copy is still on this device.'**
+  String get placesMovedCopyRemains;
 
   /// Error shown when pinning or unpinning a place failed.
   ///

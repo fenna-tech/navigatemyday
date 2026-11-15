@@ -108,6 +108,10 @@
   "@commonDelete": {
     "description": "Shared button label: confirm a deletion."
   },
+  "commonMove": "Move",
+  "@commonMove": {
+    "description": "Confirm button when moving a place to a group."
+  },
   "commonClose": "Close",
   "@commonClose": {
     "description": "Shared button label: close a read-only sheet."
@@ -256,6 +260,10 @@
   "placesMoveFailed": "Couldn't move this place. Try again.",
   "@placesMoveFailed": {
     "description": "Error shown when moving a place to a group failed."
+  },
+  "placesMovedCopyRemains": "Moved to the group, but the private copy is still on this device.",
+  "@placesMovedCopyRemains": {
+    "description": "Shown when a place was moved to a group but its private copy could not be deleted."
   },
   "placesPinFailed": "Couldn't update the pin. Try again.",
   "@placesPinFailed": {

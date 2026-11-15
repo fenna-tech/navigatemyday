@@ -94,6 +94,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDelete => 'Delete';
 
   @override
+  String get commonMove => 'Move';
+
+  @override
   String get commonClose => 'Close';
 
   @override
@@ -198,6 +201,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesMoveFailed => 'Couldn\'t move this place. Try again.';
+
+  @override
+  String get placesMovedCopyRemains =>
+      'Moved to the group, but the private copy is still on this device.';
 
   @override
   String get placesPinFailed => 'Couldn\'t update the pin. Try again.';

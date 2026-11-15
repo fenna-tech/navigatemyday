@@ -14,6 +14,17 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 /// (P-R38: a failed delete would show the place twice).
 const int _deleteAttempts = 3;
 
+/// What a successful [PlacesActions.moveToGroup] left behind (P-R38).
+enum PlaceMoveOutcome {
+  /// Uploaded to the group and the private copy deleted.
+  moved,
+
+  /// Uploaded to the group, but the private copy could not be deleted after
+  /// three tries. The place is listed once, as the shared one
+  /// (P-R49); the UI says the private copy remains.
+  privateCopyRemains,
+}
+
 /// The Places mutations (P-R14, P-R24, P-R25, P-R36..P-R38, P-R44).
 ///
 /// Every method returns a [Result] and never throws; the UI maps the
@@ -84,16 +95,56 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     }
   }
 
+  /// Saves the edited name and address of a shared place (P-R37): only when
+  /// the user's role can edit (P-R36, else [AppFailure.forbidden]) and the
+  /// fields are valid ([AppFailure.badRequest] with a `kPlace*Invalid`
+  /// `serverCode`). The server re-geocodes.
+  Future<Result<void, AppFailure>> updateShared(
+    PlaceEntry entry, {
+    required String name,
+    required String address,
+  }) async {
+    if (entry is! SharedPlaceEntry) {
+      return const Err<void, AppFailure>(
+        AppFailure.badRequest(debugMessage: 'not a shared place'),
+      );
+    }
+    if (!entry.role.canEdit) {
+      return const Err<void, AppFailure>(
+        AppFailure.forbidden(debugMessage: 'role cannot edit places'),
+      );
+    }
+    final fields = validatePlaceFields(name: name, address: address);
+    if (fields case Err<ValidPlaceFields, AppFailure>(:final error)) {
+      return Err<void, AppFailure>(error);
+    }
+    final valid = (fields as Ok<ValidPlaceFields, AppFailure>).value;
+
+    final failure = await ref
+        .read(groupsNotifierProvider.notifier)
+        .updatePlace(
+          entry.place.groupId,
+          entry.place.id,
+          name: valid.name,
+          address: valid.address,
+        );
+    return failure == null
+        ? const Ok<void, AppFailure>(null)
+        : Err<void, AppFailure>(failure);
+  }
+
   /// Moves a private place into a group (P-R38, P-R40).
   ///
   /// Uploads [name] and [address] (the form's current values) through Groups
-  /// `createPlace`; only on success is the private copy deleted (pin, phrase
-  /// and category are dropped, P-R39). On an upload failure the private copy
-  /// stays. Returns `Err` when the group is unknown, the role cannot edit
-  /// ([AppFailure.forbidden]), a field is invalid ([AppFailure.badRequest]),
-  /// the upload fails, or the private copy could not be deleted after the
-  /// upload (the place then shows twice until the next delete).
-  Future<Result<void, AppFailure>> moveToGroup({
+  /// `createPlace` with the place's own id as the client id, so a retry after
+  /// an interrupted move is idempotent (P-R49); only on success is the private
+  /// copy deleted (pin, phrase and category are dropped, P-R39). On an upload
+  /// failure the private copy stays. Returns `Err` when the group is unknown,
+  /// the role cannot edit ([AppFailure.forbidden]), a field is invalid
+  /// ([AppFailure.badRequest]) or the upload fails. When the upload worked but
+  /// the private copy could not be deleted it returns
+  /// `Ok(PlaceMoveOutcome.privateCopyRemains)`.
+  Future<Result<PlaceMoveOutcome, AppFailure>> moveToGroup({
     required SavedPlace place,
     required String groupId,
     required String name,
@@ -107,34 +158,41 @@ class PlacesActions extends AutoDisposeNotifier<void> {
         .where((g) => g.id == groupId)
         .firstOrNull;
     if (group == null) {
-      return const Err<void, AppFailure>(
+      return const Err<PlaceMoveOutcome, AppFailure>(
         AppFailure.notFound(debugMessage: 'group not found'),
       );
     }
     if (!group.role.canEdit) {
-      return const Err<void, AppFailure>(
+      return const Err<PlaceMoveOutcome, AppFailure>(
         AppFailure.forbidden(debugMessage: 'role cannot add places'),
       );
     }
 
     final fields = validatePlaceFields(name: name, address: address);
     if (fields case Err<ValidPlaceFields, AppFailure>(:final error)) {
-      return Err<void, AppFailure>(error);
+      return Err<PlaceMoveOutcome, AppFailure>(error);
     }
     final valid = (fields as Ok<ValidPlaceFields, AppFailure>).value;
 
     final uploadFailure = await groups.createPlace(
       groupId,
+      id: place.id,
       name: valid.name,
       address: valid.address,
     );
-    if (uploadFailure != null) return Err<void, AppFailure>(uploadFailure);
+    if (uploadFailure != null) {
+      return Err<PlaceMoveOutcome, AppFailure>(uploadFailure);
+    }
 
     Result<void, AppFailure> deleted = await repository.delete(place.id);
     for (var i = 1; i < _deleteAttempts && deleted.isErr; i++) {
       deleted = await repository.delete(place.id);
     }
-    return deleted;
+    return Ok<PlaceMoveOutcome, AppFailure>(
+      deleted.isOk
+          ? PlaceMoveOutcome.moved
+          : PlaceMoveOutcome.privateCopyRemains,
+    );
   }
 
   /// Opens directions to the place's address with the default travel mode
