@@ -105,6 +105,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 ### M6: Places migration
 - **Goal:** migrate `lib/features/places/`: sample places in `place.dart` and the Go SnackBar stub. Adopt the M5 tokens and strings.
 - **Decided (Marcus, 2026-11-15):**
+  - Spec questions Q1–Q20 (`docs/design/settings/spec.md` §9) all decided as recommended.
   - "Go" opens Apple Maps (iOS) / Google Maps (Android) with the place address and the default travel mode, reusing M4's Maps launcher.
   - Saved places persist on the device with `drift` (SQLite + codegen; new deps `drift`, `drift_flutter` or `sqlite3_flutter_libs`, dev `drift_dev`, approved). Sample places only in the demo profile.
   - Place groups use the real Groups from the M3 repository (shared places = `GroupPlace`); hidden when the user has no groups. Hard-coded group strings removed.
@@ -123,6 +124,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
   - Remove or gate the preview controls (Q4)?
 - **Decided (Marcus, 2026-11-15):**
+  - Spec questions Q1–Q20 (`docs/design/settings/spec.md` §9) all decided as recommended.
   - Onboarding shows on first launch (`hasOnboarded` defaults `false`, persisted once completed).
   - Debug/preview controls ("Permission recovery preview", "Preview .writeOnly recovery", "Grant Full Access (Preview)") shown only when `APP_FLAVOR` is dev or demo.
   - Maps picker is wired up: the M4/M6 Maps launcher honors `SettingsController.mapsApp` (instead of always using the platform Maps app).
