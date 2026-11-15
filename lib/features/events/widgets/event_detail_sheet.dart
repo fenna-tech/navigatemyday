@@ -67,6 +67,7 @@ class EventDetailSheet extends ConsumerWidget {
               child: const Text(EventsStrings.deleteConfirmCancel),
             ),
             CupertinoDialogAction(
+              isDestructiveAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(true),
               textStyle: TextStyle(color: palette.error),
               child: const Text(EventsStrings.deleteConfirmDelete),
