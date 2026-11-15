@@ -1,0 +1,317 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'saved_place.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$SavedPlace {
+
+/// UUID v4.
+ String get id;/// Trimmed, 1..120 characters.
+ String get name;/// Trimmed, 1..400 characters.
+ String get address;/// WGS84 degrees from Place Details; null for typed text.
+ double? get lat; double? get lng;/// Places API (New) place id; null for typed text.
+ String? get googlePlaceId; PlaceCategory get category; bool get isPinned;/// A stored, searchable label (no Siri integration); trimmed, never empty.
+ String? get siriPhrase;/// UTC.
+ DateTime get createdAt;/// UTC.
+ DateTime get updatedAt;
+/// Create a copy of SavedPlace
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SavedPlaceCopyWith<SavedPlace> get copyWith => _$SavedPlaceCopyWithImpl<SavedPlace>(this as SavedPlace, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.category, category) || other.category == category)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,category,isPinned,siriPhrase,createdAt,updatedAt);
+
+@override
+String toString() {
+  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, category: $category, isPinned: $isPinned, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SavedPlaceCopyWith<$Res>  {
+  factory $SavedPlaceCopyWith(SavedPlace value, $Res Function(SavedPlace) _then) = _$SavedPlaceCopyWithImpl;
+@useResult
+$Res call({
+ String id, String name, String address, double? lat, double? lng, String? googlePlaceId, PlaceCategory category, bool isPinned, String? siriPhrase, DateTime createdAt, DateTime updatedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$SavedPlaceCopyWithImpl<$Res>
+    implements $SavedPlaceCopyWith<$Res> {
+  _$SavedPlaceCopyWithImpl(this._self, this._then);
+
+  final SavedPlace _self;
+  final $Res Function(SavedPlace) _then;
+
+/// Create a copy of SavedPlace
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? category = null,Object? isPinned = null,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,googlePlaceId: freezed == googlePlaceId ? _self.googlePlaceId : googlePlaceId // ignore: cast_nullable_to_non_nullable
+as String?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as PlaceCategory,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SavedPlace].
+extension SavedPlacePatterns on SavedPlace {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SavedPlace value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SavedPlace() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SavedPlace value)  $default,){
+final _that = this;
+switch (_that) {
+case _SavedPlace():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SavedPlace value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SavedPlace() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SavedPlace() when $default != null:
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
+switch (_that) {
+case _SavedPlace():
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _SavedPlace() when $default != null:
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _SavedPlace implements SavedPlace {
+  const _SavedPlace({required this.id, required this.name, required this.address, this.lat, this.lng, this.googlePlaceId, this.category = PlaceCategory.other, this.isPinned = false, this.siriPhrase, required this.createdAt, required this.updatedAt});
+  
+
+/// UUID v4.
+@override final  String id;
+/// Trimmed, 1..120 characters.
+@override final  String name;
+/// Trimmed, 1..400 characters.
+@override final  String address;
+/// WGS84 degrees from Place Details; null for typed text.
+@override final  double? lat;
+@override final  double? lng;
+/// Places API (New) place id; null for typed text.
+@override final  String? googlePlaceId;
+@override@JsonKey() final  PlaceCategory category;
+@override@JsonKey() final  bool isPinned;
+/// A stored, searchable label (no Siri integration); trimmed, never empty.
+@override final  String? siriPhrase;
+/// UTC.
+@override final  DateTime createdAt;
+/// UTC.
+@override final  DateTime updatedAt;
+
+/// Create a copy of SavedPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SavedPlaceCopyWith<_SavedPlace> get copyWith => __$SavedPlaceCopyWithImpl<_SavedPlace>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.category, category) || other.category == category)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,category,isPinned,siriPhrase,createdAt,updatedAt);
+
+@override
+String toString() {
+  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, category: $category, isPinned: $isPinned, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SavedPlaceCopyWith<$Res> implements $SavedPlaceCopyWith<$Res> {
+  factory _$SavedPlaceCopyWith(_SavedPlace value, $Res Function(_SavedPlace) _then) = __$SavedPlaceCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, String address, double? lat, double? lng, String? googlePlaceId, PlaceCategory category, bool isPinned, String? siriPhrase, DateTime createdAt, DateTime updatedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$SavedPlaceCopyWithImpl<$Res>
+    implements _$SavedPlaceCopyWith<$Res> {
+  __$SavedPlaceCopyWithImpl(this._self, this._then);
+
+  final _SavedPlace _self;
+  final $Res Function(_SavedPlace) _then;
+
+/// Create a copy of SavedPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? category = null,Object? isPinned = null,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+  return _then(_SavedPlace(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,googlePlaceId: freezed == googlePlaceId ? _self.googlePlaceId : googlePlaceId // ignore: cast_nullable_to_non_nullable
+as String?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as PlaceCategory,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
+
+// dart format on
