@@ -221,14 +221,14 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
-| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | TARGET? ask Marcus |
+| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15): flavors `dev`, `beta`, `prod`, `demo`; config via `--dart-define-from-file=env/<flavor>.json`; IDs get `.dev`/`.beta`/`.demo` suffixes, prod keeps the current IDs (M1) |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
-| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | TARGET? ask Marcus |
+| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |
 
 ## Commands
 
