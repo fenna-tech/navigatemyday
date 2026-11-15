@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
 /// Card item representing a subsequent destination scheduled for later in the day.
+///
+/// [subtitle] is the start time, plus the ETA when known (H-R19); the page
+/// formats it.
 class LaterTodayStopCard extends StatelessWidget {
   const LaterTodayStopCard({
     super.key,
     required this.stop,
+    required this.subtitle,
     required this.onGo,
     required this.onTap,
   });
 
   final HomeStop stop;
+  final String subtitle;
   final VoidCallback onGo;
   final VoidCallback onTap;
 
@@ -33,7 +39,7 @@ class LaterTodayStopCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: <Widget>[
-              // Left column: Title and departure timing details
+              // Left column: Title and start time / ETA
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,7 +57,7 @@ class LaterTodayStopCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${stop.startTimeLabel} · Leave ${stop.leaveByLabel} (${stop.etaMinutes}m)',
+                      subtitle,
                       style: AppTextStyles.tabular(
                         TextStyle(
                           fontSize: 13,
@@ -69,7 +75,7 @@ class LaterTodayStopCard extends StatelessWidget {
               // Right: Quick navigation action pill
               SizedBox(
                 width: 48,
-                height: 44,
+                height: 48,
                 child: FilledButton(
                   onPressed: onGo,
                   style: FilledButton.styleFrom(
@@ -78,11 +84,11 @@ class LaterTodayStopCard extends StatelessWidget {
                     elevation: 0,
                     padding: EdgeInsets.zero,
                     shape: const StadiumBorder(),
-                    minimumSize: const Size(48, 44),
+                    minimumSize: const Size(48, 48),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    'Go',
+                    HomeStrings.go,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

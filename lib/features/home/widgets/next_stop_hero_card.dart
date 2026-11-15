@@ -1,24 +1,34 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
-/// Hero card highlighting the user's next upcoming stop and recommended departure time.
+/// Hero card highlighting the user's next upcoming stop.
+///
+/// [headline] ("Starts at <time>", H-R17) and [timeRange] (H-R20) are
+/// formatted by the page with the 24-hour setting (H-R21). The ETA pill only
+/// shows when the stop has an ETA (H-R15); no leave-by is shown (H-R16).
 class NextStopHeroCard extends StatelessWidget {
   const NextStopHeroCard({
     super.key,
     required this.stop,
+    required this.headline,
+    required this.timeRange,
     required this.onStartDirections,
     required this.onTap,
   });
 
   final HomeStop stop;
+  final String headline;
+  final String timeRange;
   final VoidCallback onStartDirections;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final etaMinutes = stop.etaMinutes;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final buttonBackground = isLight ? Colors.white : palette.surface;
     final buttonTextColor = isLight
@@ -63,7 +73,7 @@ class NextStopHeroCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
                     Text(
-                      'NEXT STOP · ${stop.travelMode.label.toUpperCase()}',
+                      HomeStrings.nextStopOverline(stop.travelMode),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -73,32 +83,33 @@ class NextStopHeroCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${stop.etaMinutes} min',
-                        style: AppTextStyles.tabular(
-                          TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: palette.primaryForeground,
+                    if (etaMinutes != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          HomeStrings.etaPill(etaMinutes),
+                          style: AppTextStyles.tabular(
+                            TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: palette.primaryForeground,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                // Bold headline: Leave by time
+                // Bold headline: start time
                 Text(
-                  'Leave by ${stop.leaveByLabel}',
+                  headline,
                   style: AppTextStyles.tabular(
                     TextStyle(
                       fontSize: 22,
@@ -132,7 +143,7 @@ class NextStopHeroCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        '${stop.timeRangeLabel} · ${stop.location}',
+                        '$timeRange · ${stop.address}',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
@@ -150,7 +161,7 @@ class NextStopHeroCard extends StatelessWidget {
                 // Full-width light button
                 SizedBox(
                   width: double.infinity,
-                  height: 46,
+                  height: 48,
                   child: ElevatedButton.icon(
                     onPressed: onStartDirections,
                     icon: Icon(
@@ -159,7 +170,7 @@ class NextStopHeroCard extends StatelessWidget {
                       color: buttonTextColor,
                     ),
                     label: Text(
-                      'Start directions',
+                      HomeStrings.startDirections,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -173,7 +184,7 @@ class NextStopHeroCard extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      minimumSize: const Size.fromHeight(46),
+                      minimumSize: const Size.fromHeight(48),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                   ),

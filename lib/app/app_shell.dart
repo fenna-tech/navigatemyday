@@ -7,7 +7,8 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -28,7 +29,6 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  late final HomeController _homeController;
   late final PlacesController _placesController;
   late final SettingsController _settingsController;
   int _currentIndex = 0;
@@ -36,7 +36,6 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    _homeController = HomeController();
     _placesController = PlacesController();
     final scoped = ref.read(settingsControllerProvider);
     assert(
@@ -54,7 +53,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   void dispose() {
-    _homeController.dispose();
     _placesController.dispose();
     super.dispose();
   }
@@ -67,41 +65,45 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _settingsController,
-      builder: (context, _) {
-        if (_settingsController.assistedCareEnabled &&
-            !_settingsController.showPageBar) {
-          return Scaffold(
-            body: AssistedCareHomePage(
-              settingsController: _settingsController,
-              homeController: _homeController,
-              placesController: _placesController,
-            ),
-          );
-        }
+    // Refreshers are mounted once here so "now" stays current (resume,
+    // midnight, and when a stop starts or ends, H-R12, H-R13) on every tab.
+    return NowRefresher(
+      child: HomeRefresher(
+        child: ListenableBuilder(
+          listenable: _settingsController,
+          builder: (context, _) {
+            if (_settingsController.assistedCareEnabled &&
+                !_settingsController.showPageBar) {
+              return Scaffold(
+                body: AssistedCareHomePage(
+                  settingsController: _settingsController,
+                  placesController: _placesController,
+                ),
+              );
+            }
 
-        final Widget tab0 = _settingsController.assistedCareEnabled
-            ? AssistedCareHomePage(
-                settingsController: _settingsController,
-                homeController: _homeController,
-                placesController: _placesController,
-              )
-            : HomePage(controller: _homeController, onSwitchTab: _onSwitchTab);
+            final Widget tab0 = _settingsController.assistedCareEnabled
+                ? AssistedCareHomePage(
+                    settingsController: _settingsController,
+                    placesController: _placesController,
+                  )
+                : HomePage(onSwitchTab: _onSwitchTab);
 
-        return Scaffold(
-          body: IndexedStack(
-            index: _currentIndex,
-            children: <Widget>[
-              tab0,
-              EventsPage(placesController: _placesController),
-              PlacesPage(controller: _placesController),
-              SettingsPage(settingsController: _settingsController),
-            ],
-          ),
-          bottomNavigationBar: _buildBottomBar(context),
-        );
-      },
+            return Scaffold(
+              body: IndexedStack(
+                index: _currentIndex,
+                children: <Widget>[
+                  tab0,
+                  EventsPage(placesController: _placesController),
+                  PlacesPage(controller: _placesController),
+                  SettingsPage(settingsController: _settingsController),
+                ],
+              ),
+              bottomNavigationBar: _buildBottomBar(context),
+            );
+          },
+        ),
+      ),
     );
   }
 
