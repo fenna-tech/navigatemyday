@@ -95,7 +95,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 children: <Widget>[
                   tab0,
                   EventsPage(placesController: _placesController),
-                  PlacesPage(controller: _placesController),
+                  const PlacesPage(),
                   SettingsPage(settingsController: _settingsController),
                 ],
               ),

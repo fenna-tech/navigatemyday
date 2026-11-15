@@ -95,5 +95,260 @@
   "appearanceIconFounders": "Founder's",
   "@appearanceIconFounders": {
     "description": "App icon option: founders icon."
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Shared button label: dismiss without changes."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Shared button label: save changes."
+  },
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "Shared button label: confirm a deletion."
+  },
+  "commonClose": "Close",
+  "@commonClose": {
+    "description": "Shared button label: close a read-only sheet."
+  },
+  "mapsOpenFailed": "Couldn't open Maps. Try again or check that a maps app is installed.",
+  "@mapsOpenFailed": {
+    "description": "SnackBar shown when no maps app could be opened."
+  },
+  "placesTitle": "Places",
+  "@placesTitle": {
+    "description": "Title of the Places page."
+  },
+  "placesAddTooltip": "Add place",
+  "@placesAddTooltip": {
+    "description": "Semantic label of the add-place button on the Places page."
+  },
+  "placesSearchHint": "Search saved places",
+  "@placesSearchHint": {
+    "description": "Hint of the Places search field."
+  },
+  "placesSearchClear": "Clear search",
+  "@placesSearchClear": {
+    "description": "Semantic label of the clear button in the Places search field."
+  },
+  "placesFilterAll": "All",
+  "@placesFilterAll": {
+    "description": "Places filter chip: every place."
+  },
+  "placesFilterPinned": "Pinned",
+  "@placesFilterPinned": {
+    "description": "Places filter chip: pinned places only."
+  },
+  "placesFilterPrivate": "Private",
+  "@placesFilterPrivate": {
+    "description": "Places filter chip: private (not shared) places."
+  },
+  "placesFilterGroups": "Groups",
+  "@placesFilterGroups": {
+    "description": "Places filter chip: places shared with groups."
+  },
+  "placesSectionPinned": "Pinned",
+  "@placesSectionPinned": {
+    "description": "Places section header; shown uppercased."
+  },
+  "placesSectionMine": "My places",
+  "@placesSectionMine": {
+    "description": "Places section header; shown uppercased."
+  },
+  "placesSectionShared": "Shared · {group}",
+  "@placesSectionShared": {
+    "description": "Places section header for a group; the whole text is shown uppercased.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "placesEmptyTitle": "No places found",
+  "@placesEmptyTitle": {
+    "description": "Title of the empty state when search or filter hides every place."
+  },
+  "placesEmptyBody": "Try a different filter or add a new place.",
+  "@placesEmptyBody": {
+    "description": "Body of the empty state when search or filter hides every place."
+  },
+  "placesNoneTitle": "No saved places yet",
+  "@placesNoneTitle": {
+    "description": "Title of the empty state when the user has no places at all."
+  },
+  "placesNoneBody": "Add the places you go to often, then tap Go for directions.",
+  "@placesNoneBody": {
+    "description": "Body of the empty state when the user has no places at all."
+  },
+  "placesLoadFailed": "Couldn't load your places.",
+  "@placesLoadFailed": {
+    "description": "Message of the inline error card when the places could not be read."
+  },
+  "placesRetry": "Retry",
+  "@placesRetry": {
+    "description": "Button that retries loading the places."
+  },
+  "placesGo": "Go",
+  "@placesGo": {
+    "description": "Label of the pill that opens directions to a place."
+  },
+  "placesGoSemantics": "Directions to {name}",
+  "@placesGoSemantics": {
+    "description": "Semantic label of the Go pill.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesPhraseBadge": "\"{phrase}\"",
+  "@placesPhraseBadge": {
+    "description": "Voice phrase badge on a place row; the quotes are part of the text.",
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "placesPinnedSemantics": "Pinned",
+  "@placesPinnedSemantics": {
+    "description": "Semantic label for a pinned place row."
+  },
+  "placesSharedSemantics": "Shared in {group}",
+  "@placesSharedSemantics": {
+    "description": "Semantic label for a shared place row.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "placesMoreActions": "More actions for {name}",
+  "@placesMoreActions": {
+    "description": "Semantic label of the overflow menu on a place row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesPinAction": "Pin to top",
+  "@placesPinAction": {
+    "description": "Row menu item: pin a place."
+  },
+  "placesUnpinAction": "Unpin",
+  "@placesUnpinAction": {
+    "description": "Row menu item: unpin a place."
+  },
+  "placesForbidden": "You don't have permission to change this place.",
+  "@placesForbidden": {
+    "description": "Error shown when the user may not change a shared place."
+  },
+  "placesSaveFailed": "Couldn't save this place. Try again.",
+  "@placesSaveFailed": {
+    "description": "Error shown when saving a place failed."
+  },
+  "placesDeleteFailed": "Couldn't delete this place. Try again.",
+  "@placesDeleteFailed": {
+    "description": "Error shown when deleting a place failed."
+  },
+  "placesMoveFailed": "Couldn't move this place. Try again.",
+  "@placesMoveFailed": {
+    "description": "Error shown when moving a place to a group failed."
+  },
+  "placesPinFailed": "Couldn't update the pin. Try again.",
+  "@placesPinFailed": {
+    "description": "Error shown when pinning or unpinning a place failed."
+  },
+  "placeEditorTitleAdd": "Add place",
+  "@placeEditorTitleAdd": {
+    "description": "Title of the place editor when adding."
+  },
+  "placeEditorTitleEdit": "Edit place",
+  "@placeEditorTitleEdit": {
+    "description": "Title of the place editor when editing."
+  },
+  "placeEditorReadOnlyTitle": "Place details",
+  "@placeEditorReadOnlyTitle": {
+    "description": "Title of the place editor for a viewer (read-only)."
+  },
+  "placeEditorNameLabel": "Place name",
+  "@placeEditorNameLabel": {
+    "description": "Label of the name field in the place editor."
+  },
+  "placeEditorNameHint": "Required",
+  "@placeEditorNameHint": {
+    "description": "Hint of the name field in the place editor."
+  },
+  "placeEditorNameRequired": "Place name is required",
+  "@placeEditorNameRequired": {
+    "description": "Error under the name field when it is empty."
+  },
+  "placeEditorAddressLabel": "Address",
+  "@placeEditorAddressLabel": {
+    "description": "Label of the address field in the place editor."
+  },
+  "placeEditorAddressHint": "Address or landmark",
+  "@placeEditorAddressHint": {
+    "description": "Hint of the address field in the place editor."
+  },
+  "placeEditorAddressRequired": "Address is required",
+  "@placeEditorAddressRequired": {
+    "description": "Error under the address field when it is empty."
+  },
+  "placeEditorSuggestionsFailed": "Couldn't load address suggestions. You can still type an address.",
+  "@placeEditorSuggestionsFailed": {
+    "description": "Inline line under the address field when autocomplete failed."
+  },
+  "placeEditorGoogleAttribution": "Powered by Google",
+  "@placeEditorGoogleAttribution": {
+    "description": "Attribution shown with Google address suggestions."
+  },
+  "placeEditorPinTitle": "Pin to top",
+  "@placeEditorPinTitle": {
+    "description": "Title of the pin switch in the place editor."
+  },
+  "placeEditorPhraseHint": "Take me to ...",
+  "@placeEditorPhraseHint": {
+    "description": "Hint of the voice phrase field in the place editor."
+  },
+  "placeEditorMoveAction": "Move to shared group",
+  "@placeEditorMoveAction": {
+    "description": "Button that moves a private place into a group."
+  },
+  "placeEditorMoveTitle": "Move to shared group",
+  "@placeEditorMoveTitle": {
+    "description": "Title of the group chooser sheet."
+  },
+  "placeEditorMoveConfirmBody": "Move to {group}? Everyone in {group} will see this place. Pin and voice phrase aren't shared.",
+  "@placeEditorMoveConfirmBody": {
+    "description": "Body of the confirmation dialog when moving a place to a group.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "placeEditorDeleteAction": "Delete place",
+  "@placeEditorDeleteAction": {
+    "description": "Button that deletes a place."
+  },
+  "placeEditorDeleteTitle": "Delete this place?",
+  "@placeEditorDeleteTitle": {
+    "description": "Title of the delete confirmation dialog."
+  },
+  "placeEditorDeleteBody": "This place will be removed from your saved places. This can't be undone.",
+  "@placeEditorDeleteBody": {
+    "description": "Body of the delete confirmation dialog for a private place."
+  },
+  "placeEditorDeleteSharedBody": "This removes it for everyone in {group}. This can't be undone.",
+  "@placeEditorDeleteSharedBody": {
+    "description": "Body of the delete confirmation dialog for a shared place.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
   }
 }
