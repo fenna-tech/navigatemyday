@@ -71,6 +71,7 @@ Pick the smallest flow that covers the request. Do not run design or bridge pass
 ## Handoff files
 
 ```
+tasks.md                      # migration queue (M1, M2, …), worked with /next
 docs/
   app-map.md                  # maintained by app-bridge
   design/<feature>/
@@ -137,6 +138,8 @@ Status is one of `LEGACY`, `MIGRATING`, or `MIGRATED`. Live code is never moved 
 3. **Pull out the scaffolding.** Sample data moves to `test/fixtures/` and `lib/data/fakes/`, wired in only through the dev/demo flavor. Stubbed services (fixed ETAs) become an interface plus a fake, with the real implementation owned by `api-integrator`.
 4. **Refactor in place** (`feature-builder`, or `api-integrator` for the data layer). Bring the code to the project conventions (state management, freezed, `intl`, l10n, tokens, repositories) behind the same public surface, so callers keep working. Use small diffs, each passing `code-reviewer` with the rule tests green.
 5. **Mark it** `MIGRATED` in the inventory once its rules are all `DECIDED`, tested, and implemented, and no scaffolding remains in production paths.
+
+**Migration queue:** `tasks.md` (repo root) lists the migrations as M1, M2, … with branch, dependencies, decisions and flow. Run `/next` (or `/next M3`) to pick up the next eligible one; it does one task per run and ends with an open PR.
 
 Do not migrate everything at once unless Marcus asks. A bug fix in legacy code stays a minimal fix (`bug-fixer`). It does not turn into a migration.
 

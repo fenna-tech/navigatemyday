@@ -1,0 +1,121 @@
+# Migration tasks
+
+The queue of legacy migrations, worked one at a time with `/next` (see `.claude/commands/next.md`). Each task follows CLAUDE.md → "Migrating legacy code, one feature at a time". Evidence and line references live in `docs/legacy-inventory.md`, so they are not repeated here.
+
+**Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
+**Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
+**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR.
+
+## G0: Conventions gate (before any migration)
+
+Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task may not start until the rows it lists under **Decides** have a decision recorded in that table.
+
+## Queue
+
+| ID | Task | Branch | Depends on | Status |
+|---|---|---|---|---|
+| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | TODO |
+| M2 | Events migration | `feature/events-migration` | M1 | TODO |
+| M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
+| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
+| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
+| M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
+| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
+| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
+
+M2 and M3 touch different files and can run in parallel sessions once M1 is merged. The same holds for M5 alongside M1–M3.
+
+---
+
+### M1: Flavors and env config
+- **Goal:** add `dev`, `beta`, `prod` and `demo` flavors on iOS and Android, with config from `--dart-define-from-file=env/<flavor>.json` (`env/*.example.json` tracked; real files ignored). The demo flavor is how sample data and fakes get wired in from M2 onward.
+- **Scope:** `android/app/build.gradle.kts`, iOS schemes/xcconfigs, `env/*.example.json`, `lib/core/config/app_env.dart` (or its target location), and the CLAUDE.md "Flavors" and "Commands" sections.
+- **Decides:** the "Flavors / env" row and the "Android release signing" row.
+- **Needs Marcus first:** flavor names, per-flavor bundle ID / applicationId suffixes, and the release signing setup. CLAUDE.md requires approval for bundle IDs and signing.
+- **Flow:** `api-integrator` (env/config) → `integration-verifier` → `code-reviewer` (focus: config correctness, security).
+- **Done when:** `flutter run --flavor dev --dart-define-from-file=env/dev.json` builds on both platforms; `flutter analyze` is clean and tests pass; `integration-verifier` returns `READY`; there is no change to app behavior.
+- **Out of scope:** moving sample data (that's M2 onward) and adding Google/Microsoft sign-in.
+
+### M2: Events migration
+- **Goal:** migrate `lib/features/events/` per the five legacy steps. The key file is `lib/features/events/models/calendar_event.dart`, which mixes models, a controller, sample events and fixed ETAs.
+- **Inventory hotspots:**
+  - sample events;
+  - the fixed ETA table, duplicated in `event_editor_sheet.dart`;
+  - stale "now";
+  - the 30-day filter drops multi-day events;
+  - no all-day mapping;
+  - hand-rolled 12/24h formatting;
+  - local `DateTime` with no UTC;
+  - the source/primary/extra calendar selection is ignored.
+- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows.
+- **PRODUCT DECISIONs:**
+  - Should Events honor the selected calendar source and primary/extra calendars (inventory Q2)?
+  - Multi-day and all-day behavior.
+- **Flow:**
+  1. `app-bridge` (extract) → `docs/design/events/spec.md`.
+  2. Marcus answers the PRODUCT DECISIONs.
+  3. `test-writer` pins the current behavior.
+  4. `feature-builder` moves the scaffolding into `test/fixtures/` and `lib/data/fakes/`, and puts the ETA interface plus a fake in place.
+  5. `feature-builder` refactors in small diffs.
+  6. `code-reviewer`, scoped per diff.
+- **Done when:** every Events rule is `DECIDED` and tested; no sample data is left in production paths; the inventory rows are `MIGRATED`.
+- **Out of scope:** a real ETA engine and real calendar providers.
+
+### M3: Groups data layer
+- **Goal:** move `NmdApiClient` into `lib/data/` behind a repository and a Result type; wire it into `GroupsController`, which today is built with no client; take the fake `token_$id` tokens and the seeded sample group out of production paths.
+- **Inventory hotspots:**
+  - the 401 → restore path is untested;
+  - `syncAll` retries on 410 with no cap and swallows its errors;
+  - `loadMembers` has no caller;
+  - `GroupRole.canEdit` is unused;
+  - `toIso8601String()` on local times sends no offset;
+  - nothing is persisted.
+- **Decides:** the "HTTP", "Errors", "Repositories" and "Persistence" rows. Token storage needs secure storage, which means adding a dependency: ask Marcus first.
+- **PRODUCT DECISIONs:**
+  - Do viewers get a read-only UI (Q5)?
+  - Where does the backend contract doc live (Q6)?
+- **Flow:**
+  1. `app-bridge` (extract) → `docs/design/groups/spec.md`.
+  2. `test-writer` pins the current behavior, including the 401 and 410 paths.
+  3. `api-integrator` builds the data layer.
+  4. `feature-builder` rewires the controller and UI.
+  5. `code-reviewer`, scoped per diff (`integration-verifier` too, if token storage changes).
+- **Done when:** the UI never sees transport exceptions; the 401 and 410 paths are tested and capped; no fake tokens are left in production paths.
+
+### M4: Home (Next Up) migration
+- **Goal:** migrate `lib/features/home/`: sample Next Up stops and ETAs (`home_stop.dart`), literal leave-by strings, and "Route all" / "Start directions" stubs. Derive stops from the migrated Events data; today the two datasets disagree.
+- **Decides:** nothing new (uses M2's decisions).
+- **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in `docs/technical-architecture.md`).
+- **Flow:** same five legacy steps as M2.
+- **Done when:** Home reads from the events repository or fake; no sample stops are left in production paths.
+
+### M5: Theme tokens and l10n foundation
+- **Goal:** add spacing, radius and type tokens; set up `flutter_localizations` + `intl` + `.arb`. Do not sweep every widget: feature migrations adopt the tokens and strings as they go. Optionally convert one small screen (e.g. `appearance_page.dart`) as the reference.
+- **Decides:** the "Theme tokens location", "Hard-coded colors/spacing" and "l10n" rows. Adding `intl`/`flutter_localizations` is a dependency change: ask Marcus.
+- **Flow:**
+  1. `color-designer` / `ui-layout-engineer`, if their agent files exist; otherwise ask Marcus.
+  2. `feature-builder` (tokens, l10n setup).
+  3. `quick-edit` (`.arb` strings for the reference screen).
+  4. `code-reviewer`.
+- **Done when:** the tokens and l10n setup exist; the conventions in CLAUDE.md are updated; `flutter analyze` is clean.
+
+### M6: Places migration
+- **Goal:** migrate `lib/features/places/`: sample places in `place.dart` and the Go SnackBar stub. Adopt the M5 tokens and strings.
+- **Flow:** same five legacy steps as M2.
+
+### M7: Settings and onboarding migration
+- **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **PRODUCT DECISIONs:**
+  - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
+  - Remove or gate the preview controls (Q4)?
+- **Flow:** same five legacy steps as M2.
+
+### M8: Assisted Care migration
+- **Goal:** migrate `lib/features/assisted_care/` on top of the migrated Home, Places and Groups.
+- **PRODUCT DECISIONs:** where the Quick Places and Later Today data come from (Q3).
+- **Flow:** same five legacy steps as M2.
+
+## Log
+
+| Date | Task | Event | PR |
+|---|---|---|---|
