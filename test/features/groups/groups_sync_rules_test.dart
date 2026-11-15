@@ -194,8 +194,13 @@ void main() {
     );
 
     test('G-R20: createEvent with a UTC DateTime sends a trailing Z', () async {
-      server.handler = (r, i) =>
-          FakeResponse(200, {'event': <String, dynamic>{}});
+      server.handler = (r, i) => FakeResponse(200, {
+        'event': {
+          'id': 'e1',
+          'startsAt': '2026-11-15T10:00:00Z',
+          'endsAt': '2026-11-15T11:00:00Z',
+        },
+      });
       await client.createEvent(
         'g1',
         'tok',
@@ -234,21 +239,27 @@ void main() {
       expect(e.startsAt, DateTime.utc(2026, 11, 15, 10));
     });
 
-    test('G-R19: offset-less event time parses as device-local', () {
+    test('G-R19: offset-less event time is read as a UTC instant', () {
       final e = GroupEvent.fromJson({
         'startsAt': '2026-11-15T10:00:00',
         'endsAt': '2026-11-15T11:00:00',
       });
-      expect(e.startsAt.isUtc, isFalse);
-      expect(e.startsAt, DateTime(2026, 11, 15, 10));
+      expect(e.startsAt.isUtc, isTrue);
+      expect(e.startsAt, DateTime.utc(2026, 11, 15, 10));
+    });
+
+    test('G-R19: an event time with an offset is converted to UTC', () {
+      final e = GroupEvent.fromJson({
+        'startsAt': '2026-11-15T10:00:00+02:00',
+        'endsAt': '2026-11-15T11:00:00+02:00',
+      });
+      expect(e.startsAt, DateTime.utc(2026, 11, 15, 8));
     });
 
     test(
-      'G-R19: missing startsAt/endsAt default to the epoch without error',
+      'G-R19: missing startsAt/endsAt throw FormatException, never the epoch',
       () {
-        final e = GroupEvent.fromJson({'id': 'e'});
-        expect(e.startsAt, DateTime.fromMillisecondsSinceEpoch(0));
-        expect(e.endsAt, DateTime.fromMillisecondsSinceEpoch(0));
+        expect(() => GroupEvent.fromJson({'id': 'e'}), throwsFormatException);
       },
     );
 
@@ -258,11 +269,6 @@ void main() {
         throwsFormatException,
       );
     });
-
-    test('G-R19: missing event time is never defaulted to 1970', () {
-      final e = GroupEvent.fromJson({'id': 'e'});
-      expect(e.startsAt.year, isNot(1970));
-    }, skip: 'KNOWN BUG: G-R19 epoch default (fixed in M3)');
 
     test('G-R42: models accept snake_case keys', () {
       final g = SharedGroup.fromJson({
