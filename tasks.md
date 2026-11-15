@@ -98,6 +98,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   2. `feature-builder` (tokens, l10n setup).
   3. `quick-edit` (`.arb` strings for the reference screen).
   4. `code-reviewer`.
+- **Carried from M2:** call `initializeDateFormatting` at startup when adding locales (`lib/features/events/event_time_format.dart` throws for non-en_US locales without it).
 - **Done when:** the tokens and l10n setup exist; the conventions in CLAUDE.md are updated; `flutter analyze` is clean.
 
 ### M6: Places migration
@@ -107,7 +108,6 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 ### M7: Settings and onboarding migration
 - **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
 - **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
-- **Carried from M2:** call `initializeDateFormatting` at startup once M5 adds locales (`lib/features/events/event_time_format.dart` throws for non-en_US locales without it).
 - **PRODUCT DECISIONs:**
   - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
   - Remove or gate the preview controls (Q4)?
