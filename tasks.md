@@ -14,7 +14,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | IN PROGRESS |
+| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | PR OPEN |
 | M2 | Events migration | `feature/events-migration` | M1 | TODO |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
@@ -120,3 +120,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | Date | Task | Event | PR |
 |---|---|---|---|
 | 2026-11-15 | M1 | Started; decisions recorded | |
+| 2026-11-15 | M1 | Ready for review (code-reviewer APPROVE, integration-verifier READY; static only) | |
