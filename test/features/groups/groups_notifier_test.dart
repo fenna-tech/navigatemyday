@@ -621,11 +621,10 @@ void main() {
     });
 
     test(
-      'BUG: revoking on a group created through the fake must not throw',
+      'revoking on a group created through the fake does not throw',
       () async {
         expect(await c.groups.revokeMember(id, 'member_you'), isNull);
       },
-      skip: 'BUG: FakeGroupsRepository.createGroup stores a const member list, so revokeMember throws UnsupportedError',
     );
 
     test('G-R33: a failed revoke changes nothing', () async {

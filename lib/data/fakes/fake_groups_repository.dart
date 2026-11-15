@@ -103,7 +103,7 @@ class FakeGroupsRepository implements GroupsRepository {
     } else {
       _groups.add(group);
     }
-    _members[group.id] = members;
+    _members[group.id] = List.of(members);
     _places.remove(group.id);
     _events.remove(group.id);
     _sheets.remove(group.id);
