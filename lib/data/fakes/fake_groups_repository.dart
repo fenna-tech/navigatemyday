@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/http/uuid_v4.dart';
 import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -18,8 +19,7 @@ class FakeGroupsRepository implements GroupsRepository {
     Clock clock = const SystemClock(),
     bool seeded = true,
     Random? random,
-  }) : _clock = clock,
-       _random = random ?? Random() {
+  }) : _random = random ?? Random() {
     if (seeded) {
       final data = buildSampleGroups(clock.now());
       _groups.addAll(data.groups);
@@ -42,7 +42,6 @@ class FakeGroupsRepository implements GroupsRepository {
   FakeGroupsRepository.empty({Clock clock = const SystemClock()})
     : this(clock: clock, seeded: false);
 
-  final Clock _clock;
   final Random _random;
 
   final List<SharedGroup> _groups = [];
@@ -51,7 +50,6 @@ class FakeGroupsRepository implements GroupsRepository {
   final Map<String, List<GroupEvent>> _events = {};
   final Map<String, Map<String, GroupDaySheet>> _sheets = {};
 
-  int _counter = 0;
   int _syncs = 0;
   AppFailure? _nextFailure;
 
@@ -77,11 +75,13 @@ class FakeGroupsRepository implements GroupsRepository {
       return Ok(action());
     } on _Missing {
       return const Err(AppFailure.notFound(statusCode: 404));
+    } on _Forbidden {
+      return const Err(AppFailure.forbidden(statusCode: 403));
     }
   }
 
-  String _newId(String prefix) =>
-      '${prefix}_${_clock.now().millisecondsSinceEpoch}_${_counter++}';
+  /// A UUID v4, like the ids the server and the repository create.
+  String _newId(String prefix) => uuidV4(_random);
 
   static const _codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -125,7 +125,6 @@ class FakeGroupsRepository implements GroupsRepository {
           name: name,
           joinCode: _newCode(),
           role: GroupRole.owner,
-          memberCount: 1,
           changeSeq: 1,
         );
         _add(group, const [
@@ -148,9 +147,9 @@ class FakeGroupsRepository implements GroupsRepository {
     final group = SharedGroup(
       id: _newId('group'),
       name: 'Shared Group ($code)',
-      joinCode: code.toUpperCase(),
+      // The server sends the join code to the owner only.
+      joinCode: '',
       role: role,
-      memberCount: 2,
       changeSeq: 1,
     );
     _add(group, [
@@ -228,7 +227,9 @@ class FakeGroupsRepository implements GroupsRepository {
   @override
   Future<Result<List<GroupMember>, AppFailure>> listMembers(String groupId) =>
       _run(() {
-        _indexOf(groupId);
+        final group = _groups[_indexOf(groupId)];
+        // Like the server: the members list is owner-only.
+        if (!group.role.isOwner) throw const _Forbidden();
         return List.of(_members[groupId] ?? const <GroupMember>[]);
       });
 
@@ -262,10 +263,7 @@ class FakeGroupsRepository implements GroupsRepository {
     members.removeWhere((m) => m.id == memberId);
     if (members.length == before) throw const _Missing();
     final group = _groups[index];
-    _groups[index] = group.copyWith(
-      memberCount: max(1, group.memberCount - 1),
-      changeSeq: group.changeSeq + 1,
-    );
+    _groups[index] = group.copyWith(changeSeq: group.changeSeq + 1);
   });
 
   @override
@@ -398,4 +396,8 @@ class FakeGroupsRepository implements GroupsRepository {
 
 class _Missing implements Exception {
   const _Missing();
+}
+
+class _Forbidden implements Exception {
+  const _Forbidden();
 }

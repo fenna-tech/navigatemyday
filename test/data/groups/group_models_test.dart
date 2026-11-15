@@ -31,7 +31,7 @@ void main() {
       final g = SharedGroup.fromJson({'role': 'admin'});
       expect(
         (g.id, g.name, g.joinCode, g.role, g.memberCount, g.changeSeq),
-        ('', '', '', GroupRole.viewer, 1, 0),
+        ('', '', '', GroupRole.viewer, null, 0),
       );
       expect(SharedGroup.fromJson({}).role, GroupRole.viewer);
     });

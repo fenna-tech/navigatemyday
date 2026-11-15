@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -10,6 +11,7 @@ import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/http/nmd_dio.dart';
 import 'package:navigatemyday/data/http/single_flight.dart';
+import 'package:navigatemyday/data/http/uuid_v4.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/storage/device_id_store.dart';
 import 'package:navigatemyday/data/storage/secure_store.dart';
@@ -28,6 +30,30 @@ String healthUrlFor(String baseUrl) {
   ).toString();
 }
 
+/// Name sent as `deviceName` on create and join when the app gives none.
+String defaultDeviceName() => Platform.isIOS ? 'iPhone' : 'Android device';
+
+const int kMaxNameLength = 120;
+const int kMaxAddressLength = 400;
+const int kMinCodeLength = 4;
+const int kMaxCodeLength = 20;
+const int kMaxDeviceNameLength = 60;
+
+final RegExp _uuidPattern = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
+
+/// Rejects a value outside the server limits before any request is sent.
+String _limited(String field, String? value, int max, {int min = 1}) {
+  final trimmed = value?.trim() ?? '';
+  if (trimmed.length < min || trimmed.length > max) {
+    throw AppFailure.badRequest(
+      debugMessage: '$field must be $min-$max characters',
+    );
+  }
+  return trimmed;
+}
+
 /// [GroupsRepository] over the NMD backend with dio.
 class NmdGroupsRepository implements GroupsRepository {
   NmdGroupsRepository({
@@ -39,7 +65,10 @@ class NmdGroupsRepository implements GroupsRepository {
     Random? random,
     Future<void> Function(Duration delay)? sleep,
     String Function()? newIdempotencyKey,
+    String Function()? deviceName,
   }) : _tokens = GroupTokenStore(secureStore),
+       _random = random,
+       _deviceName = deviceName ?? defaultDeviceName,
        _healthUrl = healthUrl ?? healthUrlFor(baseUrl) {
     final deviceIds = DeviceIdStore(secureStore, random: random);
     _dio = createNmdDio(
@@ -56,6 +85,8 @@ class NmdGroupsRepository implements GroupsRepository {
   }
 
   final GroupTokenStore _tokens;
+  final Random? _random;
+  final String Function() _deviceName;
   final String _healthUrl;
   late final Dio _dio;
 
@@ -74,13 +105,26 @@ class NmdGroupsRepository implements GroupsRepository {
   // Create, join, restore
   // -------------------------------------------------------------------------
 
+  /// The identity the server requires on create and join: this device's name,
+  /// trimmed to 60 characters.
+  String _identityName() {
+    final raw = _deviceName().trim();
+    final name = raw.isEmpty ? defaultDeviceName() : raw;
+    return name.length > kMaxDeviceNameLength
+        ? name.substring(0, kMaxDeviceNameLength).trim()
+        : name;
+  }
+
   @override
   Future<Result<SharedGroup, AppFailure>> createGroup({required String name}) =>
       _guard(() async {
         final body = await _request(
           'POST',
           '/groups',
-          data: {'name': name},
+          data: {
+            'name': _limited('name', name, kMaxNameLength),
+            'deviceName': _identityName(),
+          },
           noRestore: true,
         );
         return _storeNewGroup(body);
@@ -94,7 +138,11 @@ class NmdGroupsRepository implements GroupsRepository {
     final body = await _request(
       'POST',
       '/groups/join',
-      data: {'code': code, 'asViewer': asViewer},
+      data: {
+        'code': _limited('code', code, kMaxCodeLength, min: kMinCodeLength),
+        'asViewer': asViewer,
+        'deviceName': _identityName(),
+      },
       noRestore: true,
     );
     return _storeNewGroup(body);
@@ -154,7 +202,11 @@ class NmdGroupsRepository implements GroupsRepository {
     final Object? list = switch (body) {
       null => const <Object?>[],
       List() => body,
-      Map() => body['groups'] ?? body['items'] ?? const <Object?>[],
+      Map() =>
+        body['memberships'] ??
+            body['groups'] ??
+            body['items'] ??
+            const <Object?>[],
       _ => throw const FormatException('restore answer is not a list'),
     };
     if (list is! List) {
@@ -333,7 +385,10 @@ class NmdGroupsRepository implements GroupsRepository {
       'PATCH',
       _group(groupId),
       groupId: groupId,
-      data: {'name': ?name, if (rotateCode) 'rotateCode': true},
+      data: {
+        if (name != null) 'name': _limited('name', name, kMaxNameLength),
+        if (rotateCode) 'rotateCode': true,
+      },
     );
     return _groupFrom(_asMap(body));
   });
@@ -439,7 +494,11 @@ class NmdGroupsRepository implements GroupsRepository {
       'POST',
       '${_group(groupId)}/places',
       groupId: groupId,
-      data: {'name': name, 'address': address, 'id': ?id},
+      data: {
+        'id': _clientId(id),
+        'name': _limited('name', name, kMaxNameLength),
+        'address': _limited('address', address, kMaxAddressLength),
+      },
     );
     return GroupPlace.fromJson(_unwrap(body, 'place'));
   });
@@ -455,7 +514,11 @@ class NmdGroupsRepository implements GroupsRepository {
       'PATCH',
       '${_group(groupId)}/places/${_seg(placeId)}',
       groupId: groupId,
-      data: {'name': ?name, 'address': ?address},
+      data: {
+        if (name != null) 'name': _limited('name', name, kMaxNameLength),
+        if (address != null)
+          'address': _limited('address', address, kMaxAddressLength),
+      },
     );
     return GroupPlace.fromJson(_unwrap(body, 'place'));
   });
@@ -486,16 +549,17 @@ class NmdGroupsRepository implements GroupsRepository {
     required DateTime startsAt,
     required DateTime endsAt,
   }) => _guard(() async {
+    _checkSpan(startsAt, endsAt);
     final body = await _request(
       'POST',
       '${_group(groupId)}/events',
       groupId: groupId,
       data: {
-        'title': title,
-        'address': address,
+        'id': _clientId(id),
+        'title': _limited('title', title, kMaxNameLength),
+        'address': _limited('address', address, kMaxAddressLength),
         'startsAt': formatUtcInstant(startsAt),
         'endsAt': formatUtcInstant(endsAt),
-        'id': ?id,
       },
     );
     return GroupEvent.fromJson(_unwrap(body, 'event'));
@@ -510,13 +574,15 @@ class NmdGroupsRepository implements GroupsRepository {
     DateTime? startsAt,
     DateTime? endsAt,
   }) => _guard(() async {
+    if (startsAt != null && endsAt != null) _checkSpan(startsAt, endsAt);
     final body = await _request(
       'PATCH',
       '${_group(groupId)}/events/${_seg(eventId)}',
       groupId: groupId,
       data: {
-        'title': ?title,
-        'address': ?address,
+        if (title != null) 'title': _limited('title', title, kMaxNameLength),
+        if (address != null)
+          'address': _limited('address', address, kMaxAddressLength),
         if (startsAt != null) 'startsAt': formatUtcInstant(startsAt),
         if (endsAt != null) 'endsAt': formatUtcInstant(endsAt),
       },
@@ -622,6 +688,22 @@ class NmdGroupsRepository implements GroupsRepository {
     return jsonDecode(text);
   }
 
+  /// A client id for a create: the given one (must be a UUID) or a new UUID v4,
+  /// so a retried create after a timeout cannot make a duplicate.
+  String _clientId(String? id) {
+    if (id == null) return uuidV4(_random);
+    if (!_uuidPattern.hasMatch(id)) {
+      throw const AppFailure.badRequest(debugMessage: 'id must be a UUID');
+    }
+    return id;
+  }
+
+  static void _checkSpan(DateTime startsAt, DateTime endsAt) {
+    if (endsAt.isBefore(startsAt)) {
+      throw const AppFailure.badRequest(debugMessage: 'endsAt before startsAt');
+    }
+  }
+
   static String _seg(String value) => Uri.encodeComponent(value);
 
   static String _group(String groupId) => '/groups/${_seg(groupId)}';
@@ -650,6 +732,9 @@ class NmdGroupsRepository implements GroupsRepository {
   static SharedGroup _groupFrom(Map<String, dynamic> map) {
     final group = SharedGroup.fromJson(_unwrap(map, 'group'));
     final seq = readCamelOrSnake(map, 'changeSeq');
-    return seq is num ? group.copyWith(changeSeq: seq.toInt()) : group;
+    final parsed = seq is num
+        ? seq.toInt()
+        : (seq is String ? int.tryParse(seq) : null);
+    return parsed == null ? group : group.copyWith(changeSeq: parsed);
   }
 }

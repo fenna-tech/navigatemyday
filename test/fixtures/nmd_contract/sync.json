@@ -1,0 +1,57 @@
+{
+  "cursor": "MTU4",
+  "groups": [
+    {
+      "id": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+      "name": "Family Trip",
+      "role": "owner",
+      "joinCode": "K7M4P9",
+      "updatedAt": "2026-11-15T09:00:00.000Z"
+    }
+  ],
+  "places": [
+    {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "groupId": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+      "name": "Union Station",
+      "address": "50 Massachusetts Ave NE, Washington, DC 20002",
+      "lat": 38.897096,
+      "lng": -77.006332,
+      "updatedAt": "2026-11-15T09:01:12.000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+      "groupId": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+      "title": "Morning Train",
+      "address": "50 Massachusetts Ave NE, Washington, DC 20002",
+      "lat": 38.897096,
+      "lng": -77.006332,
+      "startsAt": "2026-11-16T13:30:00.000Z",
+      "endsAt": "2026-11-16T15:00:00.000Z",
+      "updatedAt": "2026-11-15T09:02:00.000Z"
+    }
+  ],
+  "daySheets": [
+    {
+      "groupId": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+      "date": "2026-11-16",
+      "eventIds": [
+        "66666666-7777-4888-8999-aaaaaaaaaaaa"
+      ],
+      "updatedAt": "2026-11-15T09:03:00.000Z"
+    }
+  ],
+  "deleted": {
+    "groups": [],
+    "places": [
+      "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"
+    ],
+    "events": []
+  },
+  "revoked": [
+    "f9e8d7c6-b5a4-4321-9876-fedcba987654"
+  ],
+  "hasMore": false
+}

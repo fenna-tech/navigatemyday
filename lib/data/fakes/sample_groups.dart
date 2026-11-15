@@ -46,7 +46,6 @@ SampleGroupsData buildSampleGroups(DateTime now) {
     name: 'Family Care',
     joinCode: sampleGroupJoinCode,
     role: GroupRole.owner,
-    memberCount: 3,
     changeSeq: 1,
   );
   final cardiology = GroupEvent(
@@ -81,6 +80,8 @@ SampleGroupsData buildSampleGroups(DateTime now) {
           displayName: 'Mom (Viewer)',
           role: GroupRole.viewer,
           isMe: false,
+          provider: 'google',
+          email: 'mom@example.com',
         ),
         GroupMember(
           id: 'member_alex',

@@ -1,0 +1,12 @@
+{
+  "place": {
+    "id": "11111111-2222-4333-8444-555555555555",
+    "groupId": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+    "name": "Union Station",
+    "address": "50 Massachusetts Ave NE, Washington, DC 20002",
+    "lat": 38.897096,
+    "lng": -77.006332,
+    "updatedAt": "2026-11-15T09:01:12.000Z"
+  },
+  "changeSeq": "102"
+}

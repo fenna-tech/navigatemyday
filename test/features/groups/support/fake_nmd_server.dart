@@ -84,11 +84,13 @@ class FakeNmdServer {
     SecureStore? store,
     List<Duration>? sleeps,
     String Function()? newIdempotencyKey,
+    String Function()? deviceName,
   }) => NmdGroupsRepository(
     secureStore: store ?? FakeSecureStore(),
     baseUrl: 'http://127.0.0.1:${_server.port}',
     sleep: (delay) async => sleeps?.add(delay),
     newIdempotencyKey: newIdempotencyKey,
+    deviceName: deviceName,
   );
 
   Future<void> close() => _server.close(force: true);

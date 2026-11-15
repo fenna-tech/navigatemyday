@@ -1,0 +1,11 @@
+{
+  "daySheet": {
+    "groupId": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+    "date": "2026-11-16",
+    "eventIds": [
+      "66666666-7777-4888-8999-aaaaaaaaaaaa"
+    ],
+    "updatedAt": "2026-11-15T09:03:00.000Z"
+  },
+  "changeSeq": "104"
+}

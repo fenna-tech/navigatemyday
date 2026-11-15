@@ -32,7 +32,7 @@ void main() {
           (g.id, g.name, g.joinCode, g.role),
           (sampleGroupId, 'Family Care', 'XK92P4', GroupRole.owner),
         );
-        expect(g.memberCount, 3);
+        expect(g.memberCount, isNull); // the server sends no count
         expect(page.places.single.name, 'Oak Clinic');
         expect(page.events.map((e) => e.title), [
           'Cardiology Checkup',
@@ -69,7 +69,7 @@ void main() {
       'createGroup appends an owned group with a 6-char code and one member',
       () async {
         final g = ok(await repo.createGroup(name: 'New'));
-        expect((g.name, g.role, g.memberCount), ('New', GroupRole.owner, 1));
+        expect((g.name, g.role, g.memberCount), ('New', GroupRole.owner, null));
         expect(g.joinCode, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
         expect(repo.groups.map((x) => x.id), [sampleGroupId, g.id]);
         expect(
@@ -85,7 +85,11 @@ void main() {
         final viewer = ok(await repo.joinGroup(code: 'abcd', asViewer: true));
         expect(
           (viewer.name, viewer.joinCode, viewer.role),
-          ('Shared Group (abcd)', 'ABCD', GroupRole.viewer),
+          (
+            'Shared Group (abcd)',
+            '',
+            GroupRole.viewer,
+          ), // no join code for non-owners
         );
         final editor = ok(await repo.joinGroup(code: 'WXYZ'));
         expect(editor.role, GroupRole.editor);
@@ -116,23 +120,20 @@ void main() {
       expect(repo.groups, isEmpty);
     });
 
-    test(
-      'revokeMember removes the member and decrements memberCount (min 1)',
-      () async {
-        ok(await repo.revokeMember(sampleGroupId, 'member_mom'));
-        expect(repo.groups.single.memberCount, 2);
-        expect(
-          ok(await repo.listMembers(sampleGroupId)).map((m) => m.id),
-          isNot(contains('member_mom')),
-        );
-        expect(
-          err(await repo.revokeMember(sampleGroupId, 'nobody')),
-          isA<NotFoundFailure>(),
-        );
-        final g = ok(await repo.createGroup(name: 'Solo'));
-        expect(g.memberCount, 1);
-      },
-    );
+    test('revokeMember removes the member', () async {
+      ok(await repo.revokeMember(sampleGroupId, 'member_mom'));
+      expect(
+        ok(await repo.listMembers(sampleGroupId)).map((m) => m.id),
+        isNot(contains('member_mom')),
+      );
+      expect(
+        err(await repo.revokeMember(sampleGroupId, 'nobody')),
+        isA<NotFoundFailure>(),
+      );
+      final joined = ok(await repo.joinGroup(code: 'ABCD'));
+      // Like the server, only the owner may list members.
+      expect(err(await repo.listMembers(joined.id)), isA<ForbiddenFailure>());
+    });
 
     test('updateMyMember changes only my member', () async {
       final me = ok(

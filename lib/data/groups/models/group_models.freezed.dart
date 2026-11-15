@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SharedGroup {
 
-@JsonKey(defaultValue: '') String get id;@JsonKey(defaultValue: '') String get name;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get joinCode;@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole get role;@JsonKey(readValue: readCamelOrSnake, defaultValue: 1) int get memberCount;@JsonKey(readValue: readCamelOrSnake, defaultValue: 0) int get changeSeq;
+@JsonKey(defaultValue: '') String get id;@JsonKey(defaultValue: '') String get name;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get joinCode;@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole get role;/// The server sends no member count; null unless a caller sets it.
+@JsonKey(readValue: readCamelOrSnake) int? get memberCount;@JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson) int get changeSeq;
 /// Create a copy of SharedGroup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +49,7 @@ abstract mixin class $SharedGroupCopyWith<$Res>  {
   factory $SharedGroupCopyWith(SharedGroup value, $Res Function(SharedGroup) _then) = _$SharedGroupCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(defaultValue: '') String name,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String joinCode,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake, defaultValue: 1) int memberCount,@JsonKey(readValue: readCamelOrSnake, defaultValue: 0) int changeSeq
+@JsonKey(defaultValue: '') String id,@JsonKey(defaultValue: '') String name,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String joinCode,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake) int? memberCount,@JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson) int changeSeq
 });
 
 
@@ -65,14 +66,14 @@ class _$SharedGroupCopyWithImpl<$Res>
 
 /// Create a copy of SharedGroup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? joinCode = null,Object? role = null,Object? memberCount = null,Object? changeSeq = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? joinCode = null,Object? role = null,Object? memberCount = freezed,Object? changeSeq = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,joinCode: null == joinCode ? _self.joinCode : joinCode // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as GroupRole,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
-as int,changeSeq: null == changeSeq ? _self.changeSeq : changeSeq // ignore: cast_nullable_to_non_nullable
+as GroupRole,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,changeSeq: null == changeSeq ? _self.changeSeq : changeSeq // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -158,7 +159,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: 1)  int memberCount, @JsonKey(readValue: readCamelOrSnake, defaultValue: 0)  int changeSeq)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake)  int? memberCount, @JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson)  int changeSeq)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedGroup() when $default != null:
 return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,_that.changeSeq);case _:
@@ -179,7 +180,7 @@ return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: 1)  int memberCount, @JsonKey(readValue: readCamelOrSnake, defaultValue: 0)  int changeSeq)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake)  int? memberCount, @JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson)  int changeSeq)  $default,) {final _that = this;
 switch (_that) {
 case _SharedGroup():
 return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,_that.changeSeq);case _:
@@ -199,7 +200,7 @@ return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: 1)  int memberCount, @JsonKey(readValue: readCamelOrSnake, defaultValue: 0)  int changeSeq)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(defaultValue: '')  String name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake)  int? memberCount, @JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson)  int changeSeq)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedGroup() when $default != null:
 return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,_that.changeSeq);case _:
@@ -214,15 +215,16 @@ return $default(_that.id,_that.name,_that.joinCode,_that.role,_that.memberCount,
 @JsonSerializable()
 
 class _SharedGroup implements SharedGroup {
-  const _SharedGroup({@JsonKey(defaultValue: '') required this.id, @JsonKey(defaultValue: '') required this.name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) required this.role, @JsonKey(readValue: readCamelOrSnake, defaultValue: 1) required this.memberCount, @JsonKey(readValue: readCamelOrSnake, defaultValue: 0) required this.changeSeq});
+  const _SharedGroup({@JsonKey(defaultValue: '') required this.id, @JsonKey(defaultValue: '') required this.name, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.joinCode, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) required this.role, @JsonKey(readValue: readCamelOrSnake) this.memberCount, @JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson) required this.changeSeq});
   factory _SharedGroup.fromJson(Map<String, dynamic> json) => _$SharedGroupFromJson(json);
 
 @override@JsonKey(defaultValue: '') final  String id;
 @override@JsonKey(defaultValue: '') final  String name;
 @override@JsonKey(readValue: readCamelOrSnake, defaultValue: '') final  String joinCode;
 @override@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) final  GroupRole role;
-@override@JsonKey(readValue: readCamelOrSnake, defaultValue: 1) final  int memberCount;
-@override@JsonKey(readValue: readCamelOrSnake, defaultValue: 0) final  int changeSeq;
+/// The server sends no member count; null unless a caller sets it.
+@override@JsonKey(readValue: readCamelOrSnake) final  int? memberCount;
+@override@JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson) final  int changeSeq;
 
 /// Create a copy of SharedGroup
 /// with the given fields replaced by the non-null parameter values.
@@ -257,7 +259,7 @@ abstract mixin class _$SharedGroupCopyWith<$Res> implements $SharedGroupCopyWith
   factory _$SharedGroupCopyWith(_SharedGroup value, $Res Function(_SharedGroup) _then) = __$SharedGroupCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(defaultValue: '') String name,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String joinCode,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake, defaultValue: 1) int memberCount,@JsonKey(readValue: readCamelOrSnake, defaultValue: 0) int changeSeq
+@JsonKey(defaultValue: '') String id,@JsonKey(defaultValue: '') String name,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String joinCode,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake) int? memberCount,@JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson) int changeSeq
 });
 
 
@@ -274,14 +276,14 @@ class __$SharedGroupCopyWithImpl<$Res>
 
 /// Create a copy of SharedGroup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? joinCode = null,Object? role = null,Object? memberCount = null,Object? changeSeq = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? joinCode = null,Object? role = null,Object? memberCount = freezed,Object? changeSeq = null,}) {
   return _then(_SharedGroup(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,joinCode: null == joinCode ? _self.joinCode : joinCode // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as GroupRole,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
-as int,changeSeq: null == changeSeq ? _self.changeSeq : changeSeq // ignore: cast_nullable_to_non_nullable
+as GroupRole,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,changeSeq: null == changeSeq ? _self.changeSeq : changeSeq // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -293,7 +295,8 @@ as int,
 /// @nodoc
 mixin _$GroupMember {
 
-@JsonKey(defaultValue: '') String get id;@JsonKey(readValue: _readDisplayName, defaultValue: '') String get displayName;@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole get role;@JsonKey(readValue: readCamelOrSnake, defaultValue: false) bool get isMe; String? get provider;
+@JsonKey(readValue: _readMemberId, defaultValue: '') String get id;@JsonKey(readValue: _readDisplayName, defaultValue: '') String get displayName;@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole get role;@JsonKey(readValue: _readIsMe, defaultValue: false) bool get isMe;@JsonKey(readValue: _readProvider) String? get provider;/// Verified account email (owner-only data).
+@JsonKey(readValue: _readEmail) String? get email;@JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant) DateTime? get joinedAt;
 /// Create a copy of GroupMember
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,16 +309,16 @@ $GroupMemberCopyWith<GroupMember> get copyWith => _$GroupMemberCopyWithImpl<Grou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.email, email) || other.email == email)&&(identical(other.joinedAt, joinedAt) || other.joinedAt == joinedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider);
+int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider,email,joinedAt);
 
 @override
 String toString() {
-  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider)';
+  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider, email: $email, joinedAt: $joinedAt)';
 }
 
 
@@ -326,7 +329,7 @@ abstract mixin class $GroupMemberCopyWith<$Res>  {
   factory $GroupMemberCopyWith(GroupMember value, $Res Function(GroupMember) _then) = _$GroupMemberCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: _readDisplayName, defaultValue: '') String displayName,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake, defaultValue: false) bool isMe, String? provider
+@JsonKey(readValue: _readMemberId, defaultValue: '') String id,@JsonKey(readValue: _readDisplayName, defaultValue: '') String displayName,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: _readIsMe, defaultValue: false) bool isMe,@JsonKey(readValue: _readProvider) String? provider,@JsonKey(readValue: _readEmail) String? email,@JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant) DateTime? joinedAt
 });
 
 
@@ -343,14 +346,16 @@ class _$GroupMemberCopyWithImpl<$Res>
 
 /// Create a copy of GroupMember
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? isMe = null,Object? provider = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? isMe = null,Object? provider = freezed,Object? email = freezed,Object? joinedAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as GroupRole,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
 as bool,provider: freezed == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,joinedAt: freezed == joinedAt ? _self.joinedAt : joinedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -435,10 +440,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: false)  bool isMe,  String? provider)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readMemberId, defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: _readIsMe, defaultValue: false)  bool isMe, @JsonKey(readValue: _readProvider)  String? provider, @JsonKey(readValue: _readEmail)  String? email, @JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant)  DateTime? joinedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupMember() when $default != null:
-return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider);case _:
+return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider,_that.email,_that.joinedAt);case _:
   return orElse();
 
 }
@@ -456,10 +461,10 @@ return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider)
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: false)  bool isMe,  String? provider)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readMemberId, defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: _readIsMe, defaultValue: false)  bool isMe, @JsonKey(readValue: _readProvider)  String? provider, @JsonKey(readValue: _readEmail)  String? email, @JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant)  DateTime? joinedAt)  $default,) {final _that = this;
 switch (_that) {
 case _GroupMember():
-return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider);case _:
+return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider,_that.email,_that.joinedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -476,10 +481,10 @@ return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider)
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: readCamelOrSnake, defaultValue: false)  bool isMe,  String? provider)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(readValue: _readMemberId, defaultValue: '')  String id, @JsonKey(readValue: _readDisplayName, defaultValue: '')  String displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)  GroupRole role, @JsonKey(readValue: _readIsMe, defaultValue: false)  bool isMe, @JsonKey(readValue: _readProvider)  String? provider, @JsonKey(readValue: _readEmail)  String? email, @JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant)  DateTime? joinedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupMember() when $default != null:
-return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider);case _:
+return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider,_that.email,_that.joinedAt);case _:
   return null;
 
 }
@@ -491,14 +496,17 @@ return $default(_that.id,_that.displayName,_that.role,_that.isMe,_that.provider)
 @JsonSerializable()
 
 class _GroupMember implements GroupMember {
-  const _GroupMember({@JsonKey(defaultValue: '') required this.id, @JsonKey(readValue: _readDisplayName, defaultValue: '') required this.displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) required this.role, @JsonKey(readValue: readCamelOrSnake, defaultValue: false) required this.isMe, this.provider});
+  const _GroupMember({@JsonKey(readValue: _readMemberId, defaultValue: '') required this.id, @JsonKey(readValue: _readDisplayName, defaultValue: '') required this.displayName, @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) required this.role, @JsonKey(readValue: _readIsMe, defaultValue: false) required this.isMe, @JsonKey(readValue: _readProvider) this.provider, @JsonKey(readValue: _readEmail) this.email, @JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant) this.joinedAt});
   factory _GroupMember.fromJson(Map<String, dynamic> json) => _$GroupMemberFromJson(json);
 
-@override@JsonKey(defaultValue: '') final  String id;
+@override@JsonKey(readValue: _readMemberId, defaultValue: '') final  String id;
 @override@JsonKey(readValue: _readDisplayName, defaultValue: '') final  String displayName;
 @override@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) final  GroupRole role;
-@override@JsonKey(readValue: readCamelOrSnake, defaultValue: false) final  bool isMe;
-@override final  String? provider;
+@override@JsonKey(readValue: _readIsMe, defaultValue: false) final  bool isMe;
+@override@JsonKey(readValue: _readProvider) final  String? provider;
+/// Verified account email (owner-only data).
+@override@JsonKey(readValue: _readEmail) final  String? email;
+@override@JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant) final  DateTime? joinedAt;
 
 /// Create a copy of GroupMember
 /// with the given fields replaced by the non-null parameter values.
@@ -513,16 +521,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.email, email) || other.email == email)&&(identical(other.joinedAt, joinedAt) || other.joinedAt == joinedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider);
+int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider,email,joinedAt);
 
 @override
 String toString() {
-  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider)';
+  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider, email: $email, joinedAt: $joinedAt)';
 }
 
 
@@ -533,7 +541,7 @@ abstract mixin class _$GroupMemberCopyWith<$Res> implements $GroupMemberCopyWith
   factory _$GroupMemberCopyWith(_GroupMember value, $Res Function(_GroupMember) _then) = __$GroupMemberCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: _readDisplayName, defaultValue: '') String displayName,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: readCamelOrSnake, defaultValue: false) bool isMe, String? provider
+@JsonKey(readValue: _readMemberId, defaultValue: '') String id,@JsonKey(readValue: _readDisplayName, defaultValue: '') String displayName,@JsonKey(fromJson: _roleFromJson, toJson: _roleToJson) GroupRole role,@JsonKey(readValue: _readIsMe, defaultValue: false) bool isMe,@JsonKey(readValue: _readProvider) String? provider,@JsonKey(readValue: _readEmail) String? email,@JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant) DateTime? joinedAt
 });
 
 
@@ -550,14 +558,16 @@ class __$GroupMemberCopyWithImpl<$Res>
 
 /// Create a copy of GroupMember
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? isMe = null,Object? provider = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? isMe = null,Object? provider = freezed,Object? email = freezed,Object? joinedAt = freezed,}) {
   return _then(_GroupMember(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as GroupRole,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
 as bool,provider: freezed == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,joinedAt: freezed == joinedAt ? _self.joinedAt : joinedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -568,7 +578,8 @@ as String?,
 /// @nodoc
 mixin _$GroupPlace {
 
-@JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get name;@JsonKey(defaultValue: '') String get address;
+@JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get name;@JsonKey(defaultValue: '') String get address;/// Server-geocoded; null when geocoding was unavailable.
+@JsonKey(fromJson: _doubleFromJson) double? get lat;@JsonKey(fromJson: _doubleFromJson) double? get lng;
 /// Create a copy of GroupPlace
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -581,16 +592,16 @@ $GroupPlaceCopyWith<GroupPlace> get copyWith => _$GroupPlaceCopyWithImpl<GroupPl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,name,address);
+int get hashCode => Object.hash(runtimeType,id,groupId,name,address,lat,lng);
 
 @override
 String toString() {
-  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address)';
+  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address, lat: $lat, lng: $lng)';
 }
 
 
@@ -601,7 +612,7 @@ abstract mixin class $GroupPlaceCopyWith<$Res>  {
   factory $GroupPlaceCopyWith(GroupPlace value, $Res Function(GroupPlace) _then) = _$GroupPlaceCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address,@JsonKey(fromJson: _doubleFromJson) double? lat,@JsonKey(fromJson: _doubleFromJson) double? lng
 });
 
 
@@ -618,13 +629,15 @@ class _$GroupPlaceCopyWithImpl<$Res>
 
 /// Create a copy of GroupPlace
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
-as String,
+as String,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -709,10 +722,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupPlace() when $default != null:
-return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
+return $default(_that.id,_that.groupId,_that.name,_that.address,_that.lat,_that.lng);case _:
   return orElse();
 
 }
@@ -730,10 +743,10 @@ return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)  $default,) {final _that = this;
 switch (_that) {
 case _GroupPlace():
-return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
+return $default(_that.id,_that.groupId,_that.name,_that.address,_that.lat,_that.lng);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -750,10 +763,10 @@ return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String name, @JsonKey(defaultValue: '')  String address, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupPlace() when $default != null:
-return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
+return $default(_that.id,_that.groupId,_that.name,_that.address,_that.lat,_that.lng);case _:
   return null;
 
 }
@@ -765,13 +778,16 @@ return $default(_that.id,_that.groupId,_that.name,_that.address);case _:
 @JsonSerializable()
 
 class _GroupPlace extends GroupPlace {
-  const _GroupPlace({@JsonKey(defaultValue: '') required this.id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.groupId, @JsonKey(defaultValue: '') required this.name, @JsonKey(defaultValue: '') required this.address}): super._();
+  const _GroupPlace({@JsonKey(defaultValue: '') required this.id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.groupId, @JsonKey(defaultValue: '') required this.name, @JsonKey(defaultValue: '') required this.address, @JsonKey(fromJson: _doubleFromJson) this.lat, @JsonKey(fromJson: _doubleFromJson) this.lng}): super._();
   factory _GroupPlace.fromJson(Map<String, dynamic> json) => _$GroupPlaceFromJson(json);
 
 @override@JsonKey(defaultValue: '') final  String id;
 @override@JsonKey(readValue: readCamelOrSnake, defaultValue: '') final  String groupId;
 @override@JsonKey(defaultValue: '') final  String name;
 @override@JsonKey(defaultValue: '') final  String address;
+/// Server-geocoded; null when geocoding was unavailable.
+@override@JsonKey(fromJson: _doubleFromJson) final  double? lat;
+@override@JsonKey(fromJson: _doubleFromJson) final  double? lng;
 
 /// Create a copy of GroupPlace
 /// with the given fields replaced by the non-null parameter values.
@@ -786,16 +802,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,name,address);
+int get hashCode => Object.hash(runtimeType,id,groupId,name,address,lat,lng);
 
 @override
 String toString() {
-  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address)';
+  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address, lat: $lat, lng: $lng)';
 }
 
 
@@ -806,7 +822,7 @@ abstract mixin class _$GroupPlaceCopyWith<$Res> implements $GroupPlaceCopyWith<$
   factory _$GroupPlaceCopyWith(_GroupPlace value, $Res Function(_GroupPlace) _then) = __$GroupPlaceCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address,@JsonKey(fromJson: _doubleFromJson) double? lat,@JsonKey(fromJson: _doubleFromJson) double? lng
 });
 
 
@@ -823,13 +839,15 @@ class __$GroupPlaceCopyWithImpl<$Res>
 
 /// Create a copy of GroupPlace
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(_GroupPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
-as String,
+as String,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -840,7 +858,8 @@ as String,
 /// @nodoc
 mixin _$GroupEvent {
 
-@JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get title;@JsonKey(defaultValue: '') String get address;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get startsAt;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get endsAt;
+@JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get title;@JsonKey(defaultValue: '') String get address;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get startsAt;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get endsAt;/// Server-geocoded; null when geocoding was unavailable.
+@JsonKey(fromJson: _doubleFromJson) double? get lat;@JsonKey(fromJson: _doubleFromJson) double? get lng;
 /// Create a copy of GroupEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -853,16 +872,16 @@ $GroupEventCopyWith<GroupEvent> get copyWith => _$GroupEventCopyWithImpl<GroupEv
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt);
+int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt,lat,lng);
 
 @override
 String toString() {
-  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt)';
+  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, lat: $lat, lng: $lng)';
 }
 
 
@@ -873,7 +892,7 @@ abstract mixin class $GroupEventCopyWith<$Res>  {
   factory $GroupEventCopyWith(GroupEvent value, $Res Function(GroupEvent) _then) = _$GroupEventCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt,@JsonKey(fromJson: _doubleFromJson) double? lat,@JsonKey(fromJson: _doubleFromJson) double? lng
 });
 
 
@@ -890,7 +909,7 @@ class _$GroupEventCopyWithImpl<$Res>
 
 /// Create a copy of GroupEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
@@ -898,7 +917,9 @@ as String,title: null == title ? _self.title : title // ignore: cast_nullable_to
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -983,10 +1004,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupEvent() when $default != null:
-return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt);case _:
+return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.lat,_that.lng);case _:
   return orElse();
 
 }
@@ -1004,10 +1025,10 @@ return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)  $default,) {final _that = this;
 switch (_that) {
 case _GroupEvent():
-return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt);case _:
+return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.lat,_that.lng);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1024,10 +1045,10 @@ return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(defaultValue: '')  String id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '')  String groupId, @JsonKey(defaultValue: '')  String title, @JsonKey(defaultValue: '')  String address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant)  DateTime endsAt, @JsonKey(fromJson: _doubleFromJson)  double? lat, @JsonKey(fromJson: _doubleFromJson)  double? lng)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupEvent() when $default != null:
-return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt);case _:
+return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.lat,_that.lng);case _:
   return null;
 
 }
@@ -1039,7 +1060,7 @@ return $default(_that.id,_that.groupId,_that.title,_that.address,_that.startsAt,
 @JsonSerializable()
 
 class _GroupEvent extends GroupEvent {
-  const _GroupEvent({@JsonKey(defaultValue: '') required this.id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.groupId, @JsonKey(defaultValue: '') required this.title, @JsonKey(defaultValue: '') required this.address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) required this.startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) required this.endsAt}): super._();
+  const _GroupEvent({@JsonKey(defaultValue: '') required this.id, @JsonKey(readValue: readCamelOrSnake, defaultValue: '') required this.groupId, @JsonKey(defaultValue: '') required this.title, @JsonKey(defaultValue: '') required this.address, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) required this.startsAt, @JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) required this.endsAt, @JsonKey(fromJson: _doubleFromJson) this.lat, @JsonKey(fromJson: _doubleFromJson) this.lng}): super._();
   factory _GroupEvent.fromJson(Map<String, dynamic> json) => _$GroupEventFromJson(json);
 
 @override@JsonKey(defaultValue: '') final  String id;
@@ -1048,6 +1069,9 @@ class _GroupEvent extends GroupEvent {
 @override@JsonKey(defaultValue: '') final  String address;
 @override@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) final  DateTime startsAt;
 @override@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) final  DateTime endsAt;
+/// Server-geocoded; null when geocoding was unavailable.
+@override@JsonKey(fromJson: _doubleFromJson) final  double? lat;
+@override@JsonKey(fromJson: _doubleFromJson) final  double? lng;
 
 /// Create a copy of GroupEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -1062,16 +1086,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt);
+int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt,lat,lng);
 
 @override
 String toString() {
-  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt)';
+  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, lat: $lat, lng: $lng)';
 }
 
 
@@ -1082,7 +1106,7 @@ abstract mixin class _$GroupEventCopyWith<$Res> implements $GroupEventCopyWith<$
   factory _$GroupEventCopyWith(_GroupEvent value, $Res Function(_GroupEvent) _then) = __$GroupEventCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt,@JsonKey(fromJson: _doubleFromJson) double? lat,@JsonKey(fromJson: _doubleFromJson) double? lng
 });
 
 
@@ -1099,7 +1123,7 @@ class __$GroupEventCopyWithImpl<$Res>
 
 /// Create a copy of GroupEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(_GroupEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
@@ -1107,7 +1131,9 @@ as String,title: null == title ? _self.title : title // ignore: cast_nullable_to
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -1387,7 +1413,7 @@ as List<String>,
 /// @nodoc
 mixin _$SyncResponse {
 
- String? get cursor;@JsonKey(fromJson: _groupRows) List<SharedGroup> get groups;@JsonKey(fromJson: _placeRows) List<GroupPlace> get places;@JsonKey(fromJson: _eventRows) List<GroupEvent> get events;@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> get daySheets;@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> get deletedGroupIds;@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> get deletedPlaceIds;@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> get deletedEventIds;@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> get revokedGroupIds;@JsonKey(readValue: readCamelOrSnake) bool get hasMore;
+ String? get cursor;@JsonKey(fromJson: _groupRows) List<SharedGroup> get groups;@JsonKey(fromJson: _placeRows) List<GroupPlace> get places;@JsonKey(fromJson: _eventRows) List<GroupEvent> get events;@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> get daySheets;@JsonKey(readValue: _readDeletedGroups, fromJson: _stringList) List<String> get deletedGroupIds;@JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList) List<String> get deletedPlaceIds;@JsonKey(readValue: _readDeletedEvents, fromJson: _stringList) List<String> get deletedEventIds;@JsonKey(readValue: _readRevoked, fromJson: _stringList) List<String> get revokedGroupIds;@JsonKey(readValue: readCamelOrSnake) bool get hasMore;
 /// Create a copy of SyncResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1420,7 +1446,7 @@ abstract mixin class $SyncResponseCopyWith<$Res>  {
   factory $SyncResponseCopyWith(SyncResponse value, $Res Function(SyncResponse) _then) = _$SyncResponseCopyWithImpl;
 @useResult
 $Res call({
- String? cursor,@JsonKey(fromJson: _groupRows) List<SharedGroup> groups,@JsonKey(fromJson: _placeRows) List<GroupPlace> places,@JsonKey(fromJson: _eventRows) List<GroupEvent> events,@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> daySheets,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedGroupIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedPlaceIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedEventIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> revokedGroupIds,@JsonKey(readValue: readCamelOrSnake) bool hasMore
+ String? cursor,@JsonKey(fromJson: _groupRows) List<SharedGroup> groups,@JsonKey(fromJson: _placeRows) List<GroupPlace> places,@JsonKey(fromJson: _eventRows) List<GroupEvent> events,@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> daySheets,@JsonKey(readValue: _readDeletedGroups, fromJson: _stringList) List<String> deletedGroupIds,@JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList) List<String> deletedPlaceIds,@JsonKey(readValue: _readDeletedEvents, fromJson: _stringList) List<String> deletedEventIds,@JsonKey(readValue: _readRevoked, fromJson: _stringList) List<String> revokedGroupIds,@JsonKey(readValue: readCamelOrSnake) bool hasMore
 });
 
 
@@ -1534,7 +1560,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: _readDeletedGroups, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: _readDeletedEvents, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: _readRevoked, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SyncResponse() when $default != null:
 return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.daySheets,_that.deletedGroupIds,_that.deletedPlaceIds,_that.deletedEventIds,_that.revokedGroupIds,_that.hasMore);case _:
@@ -1555,7 +1581,7 @@ return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.dayShe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: _readDeletedGroups, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: _readDeletedEvents, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: _readRevoked, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)  $default,) {final _that = this;
 switch (_that) {
 case _SyncResponse():
 return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.daySheets,_that.deletedGroupIds,_that.deletedPlaceIds,_that.deletedEventIds,_that.revokedGroupIds,_that.hasMore);case _:
@@ -1575,7 +1601,7 @@ return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.dayShe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? cursor, @JsonKey(fromJson: _groupRows)  List<SharedGroup> groups, @JsonKey(fromJson: _placeRows)  List<GroupPlace> places, @JsonKey(fromJson: _eventRows)  List<GroupEvent> events, @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)  List<GroupDaySheet> daySheets, @JsonKey(readValue: _readDeletedGroups, fromJson: _stringList)  List<String> deletedGroupIds, @JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList)  List<String> deletedPlaceIds, @JsonKey(readValue: _readDeletedEvents, fromJson: _stringList)  List<String> deletedEventIds, @JsonKey(readValue: _readRevoked, fromJson: _stringList)  List<String> revokedGroupIds, @JsonKey(readValue: readCamelOrSnake)  bool hasMore)?  $default,) {final _that = this;
 switch (_that) {
 case _SyncResponse() when $default != null:
 return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.daySheets,_that.deletedGroupIds,_that.deletedPlaceIds,_that.deletedEventIds,_that.revokedGroupIds,_that.hasMore);case _:
@@ -1590,7 +1616,7 @@ return $default(_that.cursor,_that.groups,_that.places,_that.events,_that.dayShe
 
 @JsonSerializable(explicitToJson: true)
 class _SyncResponse implements SyncResponse {
-  const _SyncResponse({this.cursor, @JsonKey(fromJson: _groupRows) this.groups = const <SharedGroup>[], @JsonKey(fromJson: _placeRows) this.places = const <GroupPlace>[], @JsonKey(fromJson: _eventRows) this.events = const <GroupEvent>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) this.daySheets = const <GroupDaySheet>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) this.deletedGroupIds = const <String>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) this.deletedPlaceIds = const <String>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) this.deletedEventIds = const <String>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) this.revokedGroupIds = const <String>[], @JsonKey(readValue: readCamelOrSnake) this.hasMore = false});
+  const _SyncResponse({this.cursor, @JsonKey(fromJson: _groupRows) this.groups = const <SharedGroup>[], @JsonKey(fromJson: _placeRows) this.places = const <GroupPlace>[], @JsonKey(fromJson: _eventRows) this.events = const <GroupEvent>[], @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) this.daySheets = const <GroupDaySheet>[], @JsonKey(readValue: _readDeletedGroups, fromJson: _stringList) this.deletedGroupIds = const <String>[], @JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList) this.deletedPlaceIds = const <String>[], @JsonKey(readValue: _readDeletedEvents, fromJson: _stringList) this.deletedEventIds = const <String>[], @JsonKey(readValue: _readRevoked, fromJson: _stringList) this.revokedGroupIds = const <String>[], @JsonKey(readValue: readCamelOrSnake) this.hasMore = false});
   factory _SyncResponse.fromJson(Map<String, dynamic> json) => _$SyncResponseFromJson(json);
 
 @override final  String? cursor;
@@ -1598,10 +1624,10 @@ class _SyncResponse implements SyncResponse {
 @override@JsonKey(fromJson: _placeRows) final  List<GroupPlace> places;
 @override@JsonKey(fromJson: _eventRows) final  List<GroupEvent> events;
 @override@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) final  List<GroupDaySheet> daySheets;
-@override@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) final  List<String> deletedGroupIds;
-@override@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) final  List<String> deletedPlaceIds;
-@override@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) final  List<String> deletedEventIds;
-@override@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) final  List<String> revokedGroupIds;
+@override@JsonKey(readValue: _readDeletedGroups, fromJson: _stringList) final  List<String> deletedGroupIds;
+@override@JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList) final  List<String> deletedPlaceIds;
+@override@JsonKey(readValue: _readDeletedEvents, fromJson: _stringList) final  List<String> deletedEventIds;
+@override@JsonKey(readValue: _readRevoked, fromJson: _stringList) final  List<String> revokedGroupIds;
 @override@JsonKey(readValue: readCamelOrSnake) final  bool hasMore;
 
 /// Create a copy of SyncResponse
@@ -1637,7 +1663,7 @@ abstract mixin class _$SyncResponseCopyWith<$Res> implements $SyncResponseCopyWi
   factory _$SyncResponseCopyWith(_SyncResponse value, $Res Function(_SyncResponse) _then) = __$SyncResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String? cursor,@JsonKey(fromJson: _groupRows) List<SharedGroup> groups,@JsonKey(fromJson: _placeRows) List<GroupPlace> places,@JsonKey(fromJson: _eventRows) List<GroupEvent> events,@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> daySheets,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedGroupIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedPlaceIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> deletedEventIds,@JsonKey(readValue: readCamelOrSnake, fromJson: _stringList) List<String> revokedGroupIds,@JsonKey(readValue: readCamelOrSnake) bool hasMore
+ String? cursor,@JsonKey(fromJson: _groupRows) List<SharedGroup> groups,@JsonKey(fromJson: _placeRows) List<GroupPlace> places,@JsonKey(fromJson: _eventRows) List<GroupEvent> events,@JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows) List<GroupDaySheet> daySheets,@JsonKey(readValue: _readDeletedGroups, fromJson: _stringList) List<String> deletedGroupIds,@JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList) List<String> deletedPlaceIds,@JsonKey(readValue: _readDeletedEvents, fromJson: _stringList) List<String> deletedEventIds,@JsonKey(readValue: _readRevoked, fromJson: _stringList) List<String> revokedGroupIds,@JsonKey(readValue: readCamelOrSnake) bool hasMore
 });
 
 

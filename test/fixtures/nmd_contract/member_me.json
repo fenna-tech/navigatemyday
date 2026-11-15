@@ -1,0 +1,13 @@
+{
+  "member": {
+    "memberId": "99999999-aaaa-4bbb-8ccc-dddddddddddd",
+    "role": "editor",
+    "name": "Sam's iPhone 16",
+    "account": {
+      "provider": "microsoft",
+      "email": "sam@example.com"
+    },
+    "joinedAt": "2026-11-15T09:05:00.000Z",
+    "isYou": true
+  }
+}

@@ -11,8 +11,8 @@ _SharedGroup _$SharedGroupFromJson(Map<String, dynamic> json) => _SharedGroup(
   name: json['name'] as String? ?? '',
   joinCode: readCamelOrSnake(json, 'joinCode') as String? ?? '',
   role: _roleFromJson(json['role']),
-  memberCount: (readCamelOrSnake(json, 'memberCount') as num?)?.toInt() ?? 1,
-  changeSeq: (readCamelOrSnake(json, 'changeSeq') as num?)?.toInt() ?? 0,
+  memberCount: (readCamelOrSnake(json, 'memberCount') as num?)?.toInt(),
+  changeSeq: _seqFromJson(readCamelOrSnake(json, 'changeSeq')),
 );
 
 Map<String, dynamic> _$SharedGroupToJson(_SharedGroup instance) =>
@@ -26,11 +26,13 @@ Map<String, dynamic> _$SharedGroupToJson(_SharedGroup instance) =>
     };
 
 _GroupMember _$GroupMemberFromJson(Map<String, dynamic> json) => _GroupMember(
-  id: json['id'] as String? ?? '',
+  id: _readMemberId(json, 'id') as String? ?? '',
   displayName: _readDisplayName(json, 'displayName') as String? ?? '',
   role: _roleFromJson(json['role']),
-  isMe: readCamelOrSnake(json, 'isMe') as bool? ?? false,
-  provider: json['provider'] as String?,
+  isMe: _readIsMe(json, 'isMe') as bool? ?? false,
+  provider: _readProvider(json, 'provider') as String?,
+  email: _readEmail(json, 'email') as String?,
+  joinedAt: _optionalInstant(readCamelOrSnake(json, 'joinedAt')),
 );
 
 Map<String, dynamic> _$GroupMemberToJson(_GroupMember instance) =>
@@ -40,6 +42,8 @@ Map<String, dynamic> _$GroupMemberToJson(_GroupMember instance) =>
       'role': _roleToJson(instance.role),
       'isMe': instance.isMe,
       'provider': instance.provider,
+      'email': instance.email,
+      'joinedAt': instance.joinedAt?.toIso8601String(),
     };
 
 _GroupPlace _$GroupPlaceFromJson(Map<String, dynamic> json) => _GroupPlace(
@@ -47,6 +51,8 @@ _GroupPlace _$GroupPlaceFromJson(Map<String, dynamic> json) => _GroupPlace(
   groupId: readCamelOrSnake(json, 'groupId') as String? ?? '',
   name: json['name'] as String? ?? '',
   address: json['address'] as String? ?? '',
+  lat: _doubleFromJson(json['lat']),
+  lng: _doubleFromJson(json['lng']),
 );
 
 Map<String, dynamic> _$GroupPlaceToJson(_GroupPlace instance) =>
@@ -55,6 +61,8 @@ Map<String, dynamic> _$GroupPlaceToJson(_GroupPlace instance) =>
       'groupId': instance.groupId,
       'name': instance.name,
       'address': instance.address,
+      'lat': instance.lat,
+      'lng': instance.lng,
     };
 
 _GroupEvent _$GroupEventFromJson(Map<String, dynamic> json) => _GroupEvent(
@@ -64,6 +72,8 @@ _GroupEvent _$GroupEventFromJson(Map<String, dynamic> json) => _GroupEvent(
   address: json['address'] as String? ?? '',
   startsAt: parseUtcInstant(readCamelOrSnake(json, 'startsAt')),
   endsAt: parseUtcInstant(readCamelOrSnake(json, 'endsAt')),
+  lat: _doubleFromJson(json['lat']),
+  lng: _doubleFromJson(json['lng']),
 );
 
 Map<String, dynamic> _$GroupEventToJson(_GroupEvent instance) =>
@@ -74,6 +84,8 @@ Map<String, dynamic> _$GroupEventToJson(_GroupEvent instance) =>
       'address': instance.address,
       'startsAt': formatUtcInstant(instance.startsAt),
       'endsAt': formatUtcInstant(instance.endsAt),
+      'lat': instance.lat,
+      'lng': instance.lng,
     };
 
 _GroupDaySheet _$GroupDaySheetFromJson(Map<String, dynamic> json) =>
@@ -105,18 +117,18 @@ _SyncResponse _$SyncResponseFromJson(Map<String, dynamic> json) =>
       daySheets: readCamelOrSnake(json, 'daySheets') == null
           ? const <GroupDaySheet>[]
           : _daySheetRows(readCamelOrSnake(json, 'daySheets')),
-      deletedGroupIds: readCamelOrSnake(json, 'deletedGroupIds') == null
+      deletedGroupIds: _readDeletedGroups(json, 'deletedGroupIds') == null
           ? const <String>[]
-          : _stringList(readCamelOrSnake(json, 'deletedGroupIds')),
-      deletedPlaceIds: readCamelOrSnake(json, 'deletedPlaceIds') == null
+          : _stringList(_readDeletedGroups(json, 'deletedGroupIds')),
+      deletedPlaceIds: _readDeletedPlaces(json, 'deletedPlaceIds') == null
           ? const <String>[]
-          : _stringList(readCamelOrSnake(json, 'deletedPlaceIds')),
-      deletedEventIds: readCamelOrSnake(json, 'deletedEventIds') == null
+          : _stringList(_readDeletedPlaces(json, 'deletedPlaceIds')),
+      deletedEventIds: _readDeletedEvents(json, 'deletedEventIds') == null
           ? const <String>[]
-          : _stringList(readCamelOrSnake(json, 'deletedEventIds')),
-      revokedGroupIds: readCamelOrSnake(json, 'revokedGroupIds') == null
+          : _stringList(_readDeletedEvents(json, 'deletedEventIds')),
+      revokedGroupIds: _readRevoked(json, 'revokedGroupIds') == null
           ? const <String>[]
-          : _stringList(readCamelOrSnake(json, 'revokedGroupIds')),
+          : _stringList(_readRevoked(json, 'revokedGroupIds')),
       hasMore: readCamelOrSnake(json, 'hasMore') as bool? ?? false,
     );
 

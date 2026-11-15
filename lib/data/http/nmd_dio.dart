@@ -158,6 +158,7 @@ Dio createNmdDio({
       retryClient: retryClient,
       tokenFor: tokenFor,
       restore: restore,
+      newIdempotencyKey: newIdempotencyKey ?? uuidV4,
       policy: policy,
       random: random ?? Random(),
       sleep: sleep ?? (delay) => Future<void>.delayed(delay),
@@ -247,6 +248,7 @@ class _RecoveryInterceptor extends Interceptor {
     required this.retryClient,
     required this.tokenFor,
     required this.restore,
+    required this.newIdempotencyKey,
     required this.policy,
     required this.random,
     required this.sleep,
@@ -255,6 +257,7 @@ class _RecoveryInterceptor extends Interceptor {
   final Dio retryClient;
   final Future<String?> Function(String groupId) tokenFor;
   final Future<void> Function() restore;
+  final String Function() newIdempotencyKey;
   final RetryPolicy policy;
   final Random random;
   final Future<void> Function(Duration delay) sleep;
@@ -299,6 +302,12 @@ class _RecoveryInterceptor extends Interceptor {
             // retrying would send the same rejected token.
             throw error;
           }
+        }
+        // The 401 request was not executed, and the server may have stored
+        // that 401 under the key (it replays stored non-5xx answers), so the
+        // post-restore retry uses a fresh key.
+        if (options.headers.containsKey(kIdempotencyKeyHeader)) {
+          options.headers[kIdempotencyKeyHeader] = newIdempotencyKey();
         }
       } else if (retries < policy.maxRetries && policy.isRetryable(error)) {
         final delay = policy.delayFor(retries, error, random);

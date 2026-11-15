@@ -154,7 +154,7 @@ void main() {
       expect(adapter.requests[1].header('Idempotency-Key'), first);
     });
 
-    test('is reused on the retry after a 401 restore', () async {
+    test('is fresh on the retry after a 401 restore', () async {
       final dio = build(
         script: (r, i) => i == 0 ? const Reply(401) : const Reply(200, '{}'),
         restore: () async => tokens['g1'] = 'fresh',
@@ -165,9 +165,10 @@ void main() {
         options: forGroup('g1'),
       );
       expect(adapter.requests, hasLength(2));
+      expect(adapter.requests[0].header('Idempotency-Key'), isNotNull);
       expect(
         adapter.requests[1].header('Idempotency-Key'),
-        adapter.requests[0].header('Idempotency-Key'),
+        isNot(adapter.requests[0].header('Idempotency-Key')),
       );
     });
   });

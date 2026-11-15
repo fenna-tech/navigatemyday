@@ -54,8 +54,65 @@ String _snakeCase(String key) =>
 Object? readCamelOrSnake(Map<dynamic, dynamic> json, String key) =>
     json[key] ?? json[_snakeCase(key)];
 
+// Server member shape: {memberId, role, name, account: {provider, email}|null,
+// joinedAt, isYou}. The older field names stay accepted.
+Object? _readMemberId(Map<dynamic, dynamic> json, String key) =>
+    json['memberId'] ?? json['member_id'] ?? json['id'];
+
 Object? _readDisplayName(Map<dynamic, dynamic> json, String key) =>
-    json['displayName'] ?? json['display_name'] ?? json['name'];
+    json['name'] ?? json['displayName'] ?? json['display_name'];
+
+Object? _readIsMe(Map<dynamic, dynamic> json, String key) =>
+    json['isYou'] ?? json['is_you'] ?? json['isMe'] ?? json['is_me'];
+
+Object? _account(Map<dynamic, dynamic> json, String field) {
+  final account = json['account'];
+  return account is Map ? account[field] : null;
+}
+
+Object? _readProvider(Map<dynamic, dynamic> json, String key) =>
+    _account(json, 'provider') ?? json['provider'];
+
+Object? _readEmail(Map<dynamic, dynamic> json, String key) =>
+    _account(json, 'email') ?? json['email'];
+
+// Sync tombstones: {deleted: {groups, places, events}, revoked: [groupId]}.
+Object? _readDeleted(Map<dynamic, dynamic> json, String kind, String legacy) {
+  final deleted = json['deleted'];
+  if (deleted is Map && deleted[kind] != null) return deleted[kind];
+  return readCamelOrSnake(json, legacy);
+}
+
+Object? _readDeletedGroups(Map<dynamic, dynamic> json, String key) =>
+    _readDeleted(json, 'groups', 'deletedGroupIds');
+
+Object? _readDeletedPlaces(Map<dynamic, dynamic> json, String key) =>
+    _readDeleted(json, 'places', 'deletedPlaceIds');
+
+Object? _readDeletedEvents(Map<dynamic, dynamic> json, String key) =>
+    _readDeleted(json, 'events', 'deletedEventIds');
+
+Object? _readRevoked(Map<dynamic, dynamic> json, String key) =>
+    json['revoked'] ?? readCamelOrSnake(json, 'revokedGroupIds');
+
+/// `changeSeq` is a string on the server (`"101"`); numbers are accepted too.
+int _seqFromJson(Object? value) => switch (value) {
+  num() => value.toInt(),
+  String() => int.tryParse(value) ?? 0,
+  _ => 0,
+};
+
+double? _doubleFromJson(Object? value) =>
+    value is num ? value.toDouble() : null;
+
+DateTime? _optionalInstant(Object? value) {
+  if (value is! String) return null;
+  try {
+    return parseUtcInstant(value);
+  } on FormatException {
+    return null;
+  }
+}
 
 GroupRole _roleFromJson(Object? value) =>
     GroupRole.fromString(value is String ? value : 'viewer');
@@ -129,9 +186,10 @@ abstract class SharedGroup with _$SharedGroup {
     required String joinCode,
     @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)
     required GroupRole role,
-    @JsonKey(readValue: readCamelOrSnake, defaultValue: 1)
-    required int memberCount,
-    @JsonKey(readValue: readCamelOrSnake, defaultValue: 0)
+
+    /// The server sends no member count; null unless a caller sets it.
+    @JsonKey(readValue: readCamelOrSnake) int? memberCount,
+    @JsonKey(readValue: readCamelOrSnake, fromJson: _seqFromJson)
     required int changeSeq,
   }) = _SharedGroup;
 
@@ -142,14 +200,18 @@ abstract class SharedGroup with _$SharedGroup {
 @freezed
 abstract class GroupMember with _$GroupMember {
   const factory GroupMember({
-    @JsonKey(defaultValue: '') required String id,
+    @JsonKey(readValue: _readMemberId, defaultValue: '') required String id,
     @JsonKey(readValue: _readDisplayName, defaultValue: '')
     required String displayName,
     @JsonKey(fromJson: _roleFromJson, toJson: _roleToJson)
     required GroupRole role,
-    @JsonKey(readValue: readCamelOrSnake, defaultValue: false)
-    required bool isMe,
-    String? provider,
+    @JsonKey(readValue: _readIsMe, defaultValue: false) required bool isMe,
+    @JsonKey(readValue: _readProvider) String? provider,
+
+    /// Verified account email (owner-only data).
+    @JsonKey(readValue: _readEmail) String? email,
+    @JsonKey(readValue: readCamelOrSnake, fromJson: _optionalInstant)
+    DateTime? joinedAt,
   }) = _GroupMember;
 
   factory GroupMember.fromJson(Map<String, dynamic> json) =>
@@ -166,6 +228,10 @@ abstract class GroupPlace with _$GroupPlace {
     required String groupId,
     @JsonKey(defaultValue: '') required String name,
     @JsonKey(defaultValue: '') required String address,
+
+    /// Server-geocoded; null when geocoding was unavailable.
+    @JsonKey(fromJson: _doubleFromJson) double? lat,
+    @JsonKey(fromJson: _doubleFromJson) double? lng,
   }) = _GroupPlace;
 
   factory GroupPlace.fromJson(Map<String, dynamic> json) =>
@@ -195,6 +261,10 @@ abstract class GroupEvent with _$GroupEvent {
       toJson: formatUtcInstant,
     )
     required DateTime endsAt,
+
+    /// Server-geocoded; null when geocoding was unavailable.
+    @JsonKey(fromJson: _doubleFromJson) double? lat,
+    @JsonKey(fromJson: _doubleFromJson) double? lng,
   }) = _GroupEvent;
 
   factory GroupEvent.fromJson(Map<String, dynamic> json) =>
@@ -234,16 +304,16 @@ abstract class SyncResponse with _$SyncResponse {
     @JsonKey(readValue: readCamelOrSnake, fromJson: _daySheetRows)
     @Default(<GroupDaySheet>[])
     List<GroupDaySheet> daySheets,
-    @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)
+    @JsonKey(readValue: _readDeletedGroups, fromJson: _stringList)
     @Default(<String>[])
     List<String> deletedGroupIds,
-    @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)
+    @JsonKey(readValue: _readDeletedPlaces, fromJson: _stringList)
     @Default(<String>[])
     List<String> deletedPlaceIds,
-    @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)
+    @JsonKey(readValue: _readDeletedEvents, fromJson: _stringList)
     @Default(<String>[])
     List<String> deletedEventIds,
-    @JsonKey(readValue: readCamelOrSnake, fromJson: _stringList)
+    @JsonKey(readValue: _readRevoked, fromJson: _stringList)
     @Default(<String>[])
     List<String> revokedGroupIds,
     @JsonKey(readValue: readCamelOrSnake) @Default(false) bool hasMore,

@@ -59,6 +59,8 @@ final _event = {
   'endsAt': '2026-11-15T11:00:00Z',
 };
 
+const _cid = '11111111-2222-4333-8444-555555555555';
+
 final _place = {'id': 'p1', 'groupId': 'g1', 'name': 'P', 'address': 'A'};
 
 final endpoints = <Endpoint>[
@@ -446,7 +448,7 @@ void main() {
       }
     });
 
-    test('a 401 retry after restore reuses the Idempotency-Key', () async {
+    test('a 401 retry after restore uses a fresh Idempotency-Key', () async {
       server.handler = (r, i) {
         if (r.path == '/groups/restore') {
           return FakeResponse(200, [
@@ -464,7 +466,7 @@ void main() {
       expect(posts.last.header('Authorization'), 'Bearer fresh');
       expect(
         posts.last.header('Idempotency-Key'),
-        posts.first.header('Idempotency-Key'),
+        isNot(posts.first.header('Idempotency-Key')),
       );
     });
   });
@@ -577,7 +579,8 @@ void main() {
         'token': 'tok9',
       });
       final result = await repo.createGroup(name: 'Fam');
-      expect(server.requests.single.body, {'name': 'Fam'});
+      expect(server.requests.single.body!['name'], 'Fam');
+      expect(server.requests.single.body!.keys, ['name', 'deviceName']);
       expect(result.valueOrNull!.id, 'g9');
       expect(store.values['nmd.token.g9'], 'tok9');
     });
@@ -588,7 +591,9 @@ void main() {
         'token': 'tok2',
       });
       final result = await repo.joinGroup(code: 'ABCD', asViewer: true);
-      expect(server.requests.single.body, {'code': 'ABCD', 'asViewer': true});
+      expect(server.requests.single.body!['code'], 'ABCD');
+      expect(server.requests.single.body!['asViewer'], isTrue);
+      expect(server.requests.single.body!['deviceName'], isNotEmpty);
       expect(result.valueOrNull!.role, GroupRole.viewer);
       expect(store.values['nmd.token.g2'], 'tok2');
     });
@@ -597,7 +602,7 @@ void main() {
       server.handler = (r, i) =>
           FakeResponse(200, {'group': groupJson('g2'), 'token': 't'});
       await repo.joinGroup(code: 'ABCD');
-      expect(server.requests.single.body, {'code': 'ABCD', 'asViewer': false});
+      expect(server.requests.single.body!['asViewer'], isFalse);
     });
 
     test(
@@ -842,13 +847,13 @@ void main() {
         'place': _place,
         'member': {'id': 'm'},
       });
-      await repo.createPlace('g1', id: 'cid', name: 'P', address: 'A');
+      await repo.createPlace('g1', id: _cid, name: 'P', address: 'A');
       await repo.updatePlace('g1', 'p1', address: 'B');
       await repo.updateMyMember('g1', provider: 'google', idToken: 'x');
       expect(server.requests[0].body, {
         'name': 'P',
         'address': 'A',
-        'id': 'cid',
+        'id': _cid,
       });
       expect(server.requests[1].body, {'address': 'B'});
       expect(server.requests[2].body, {'provider': 'google', 'idToken': 'x'});
@@ -931,7 +936,7 @@ void main() {
       final local = DateTime(2026, 11, 15, 10);
       await repo.createEvent(
         'g1',
-        id: 'cid',
+        id: _cid,
         title: 'T',
         address: 'A',
         startsAt: local,
@@ -941,7 +946,7 @@ void main() {
       expect(body['startsAt'], endsWith('Z'));
       expect(body['endsAt'], endsWith('Z'));
       expect(body['startsAt'], local.toUtc().toIso8601String());
-      expect(body['id'], 'cid');
+      expect(body['id'], _cid);
     });
 
     test('updateEvent sends only the given fields, times as UTC', () async {
