@@ -1,0 +1,140 @@
+# =============================================================================
+# NavigateMyDay: Flutter app (iOS + Android)
+# ios/.gitignore and android/.gitignore (Flutter template) still apply on top.
+#
+# Deliberately COMMITTED (do not add ignore rules for these):
+#   pubspec.lock                   app, not a package: pin resolved versions
+#   **/*.g.dart, **/*.freezed.dart generated code is committed (CLAUDE.md:
+#   **/*.mocks.dart                "regenerate, don't edit")
+#   .env.example, env/*.example.json   secret-free templates
+# =============================================================================
+
+# --- OS / editors -------------------------------------------------------------
+.DS_Store
+Icon?
+*.swp
+*~
+.history
+.atom/
+
+# --- Logs / misc --------------------------------------------------------------
+*.log
+*.class
+*.pyc
+.buildlog/
+.build/
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# --- Flutter / Dart -----------------------------------------------------------
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+/build/
+/coverage/
+**/doc/api/
+.widget_preview/
+.fvm/flutter_sdk
+# Symbolication / obfuscation output from release builds
+app.*.symbols
+app.*.map.json
+*.symbols/
+/debug-info/
+
+# --- iOS ----------------------------------------------------------------------
+ios/Pods/
+ios/.symlinks/
+**/xcuserdata/
+**/DerivedData/
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/.last_build_id
+ios/Flutter/App.framework
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/flutter_assets/
+ios/build/
+*.ipa
+*.dSYM.zip
+*.xcarchive/
+
+# --- Android ------------------------------------------------------------------
+android/.gradle/
+**/.gradle/
+android/local.properties
+android/captures/
+android/app/.cxx/
+**/.cxx/
+android/app/debug/
+android/app/profile/
+android/app/release/
+*.apk
+*.aab
+
+# --- Signing material (never commit) -----------------------------------------
+key.properties
+**/key.properties
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.certSigningRequest
+
+# --- Env / secrets ------------------------------------------------------------
+# Values come in via --dart-define-from-file=env/<flavor>.json (see CLAUDE.md).
+.env
+.env.*
+!.env.example
+env/*.json
+!env/*.example.json
+dart_defines*.json
+!dart_defines*.example.json
+*.secret
+*.secrets
+secrets/
+
+# Firebase / Google platform config. PENDING MARCUS'S DECISION: none exist yet.
+# Ignored by default. Delete these lines to commit them (see step-2 tradeoff).
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+
+# MSAL config (if added as a file instead of via dart-define)
+**/msal_config*.json
+!**/msal_config*.example.json
+**/auth_config*.json
+!**/auth_config*.example.json
+
+# --- IDEs ---------------------------------------------------------------------
+# IntelliJ / Android Studio: ignore everything except shared run configs
+*.iml
+*.ipr
+*.iws
+.idea/*
+!.idea/runConfigurations/
+
+# VS Code: share only workspace settings, recommended extensions, launch configs
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# --- AI tooling ---------------------------------------------------------------
+# Claude: personal/local files only (CLAUDE.md, .claude/agents, .claude/skills,
+# .claude/settings.json stay tracked)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# Former Gemini / Antigravity tool folders
+.gemini/
+.antigravity/

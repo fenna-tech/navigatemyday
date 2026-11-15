@@ -1,0 +1,992 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/places/models/place.dart';
+
+/// Modal sheet for creating a new calendar event or editing an existing one (S5).
+class EventEditorSheet extends StatefulWidget {
+  const EventEditorSheet({
+    super.key,
+    required this.controller,
+    required this.placesController,
+    this.existingEvent,
+  });
+
+  final EventsController controller;
+  final PlacesController placesController;
+  final CalendarEvent? existingEvent;
+
+  @override
+  State<EventEditorSheet> createState() => _EventEditorSheetState();
+}
+
+class _EventEditorSheetState extends State<EventEditorSheet> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _locationController;
+
+  late DateTime _startsAt;
+  late DateTime _endsAt;
+  late String _selectedDestinationId;
+  TravelMode? _travelModeOverride;
+  int _locationTabIndex = 0; // 0: Search, 1: Saved places
+  bool _hasValidationError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final event = widget.existingEvent;
+    _titleController = TextEditingController(text: event?.title ?? '');
+    _locationController = TextEditingController(text: event?.location ?? '');
+
+    final baseTime = widget.controller.now;
+    final defaultStart = DateTime(
+      baseTime.year,
+      baseTime.month,
+      baseTime.day,
+      baseTime.hour + 1,
+      0,
+    );
+    final defaultEnd = defaultStart.add(const Duration(minutes: 45));
+
+    _startsAt = event?.startsAt ?? defaultStart;
+    _endsAt = event?.endsAt ?? defaultEnd;
+    _travelModeOverride = event?.travelModeOverride;
+
+    final destinations = widget.controller.writableDestinations;
+    if (event != null) {
+      final matching = destinations.where((d) => d.id == event.calendarId);
+      if (matching.isNotEmpty) {
+        _selectedDestinationId = matching.first.id;
+      } else {
+        _selectedDestinationId =
+            destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+      }
+    } else {
+      _selectedDestinationId =
+          destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  void _onSave() {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _hasValidationError = true);
+      return;
+    }
+
+    final destinations = widget.controller.writableDestinations;
+    final destination = destinations.firstWhere(
+      (d) => d.id == _selectedDestinationId,
+      orElse: () => destinations.isNotEmpty
+          ? destinations.first
+          : (id: 'primary', name: 'Primary calendar', isGroup: false),
+    );
+
+    final location = _locationController.text.trim().isEmpty
+        ? null
+        : _locationController.text.trim();
+
+    // Determine color
+    int colorValue = 0xFF2563EB;
+    if (destination.isGroup) {
+      colorValue = 0xFF0D9488;
+    } else {
+      final active = widget.controller.settingsController.activeCalendars;
+      final match = active.where((c) => c.id == destination.id);
+      if (match.isNotEmpty) {
+        colorValue = match.first.colorValue;
+      }
+    }
+
+    final effectiveMode = _travelModeOverride ??
+        widget.controller.settingsController.defaultTravelMode;
+
+    int? etaMinutes;
+    if (location != null && location.isNotEmpty) {
+      switch (effectiveMode) {
+        case TravelMode.driving:
+          etaMinutes = 18;
+        case TravelMode.walking:
+          etaMinutes = 38;
+        case TravelMode.transit:
+          etaMinutes = 24;
+        case TravelMode.cycling:
+          etaMinutes = 22;
+      }
+    }
+
+    var endsAt = _endsAt;
+    if (endsAt.isBefore(_startsAt)) {
+      endsAt = _startsAt.add(const Duration(minutes: 45));
+    }
+
+    if (widget.existingEvent == null) {
+      final newEvent = CalendarEvent(
+        id: 'event-${DateTime.now().microsecondsSinceEpoch}',
+        title: title,
+        location: location,
+        startsAt: _startsAt,
+        endsAt: endsAt,
+        calendarId: destination.id,
+        calendarName: destination.name,
+        colorValue: colorValue,
+        isWritable: true,
+        groupName: destination.isGroup ? destination.name : null,
+        etaMinutes: etaMinutes,
+        travelModeOverride: _travelModeOverride,
+      );
+      widget.controller.addEvent(newEvent);
+    } else {
+      final updated = widget.existingEvent!.copyWith(
+        title: title,
+        location: location,
+        startsAt: _startsAt,
+        endsAt: endsAt,
+        calendarId: destination.id,
+        calendarName: destination.name,
+        colorValue: colorValue,
+        groupName: destination.isGroup ? destination.name : null,
+        etaMinutes: etaMinutes,
+        travelModeOverride: _travelModeOverride,
+      );
+      widget.controller.updateEvent(updated);
+    }
+
+    Navigator.of(context).pop();
+  }
+
+  void _pickDateTime({required bool isStart}) {
+    final initial = isStart ? _startsAt : _endsAt;
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) {
+        return Container(
+          height: 280,
+          color: CupertinoColors.systemBackground.resolveFrom(ctx),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    CupertinoButton(
+                      minimumSize: const Size(44, 44),
+                      child: const Text('Cancel'),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                    Text(
+                      isStart ? 'Select Start Time' : 'Select End Time',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                    CupertinoButton(
+                      minimumSize: const Size(44, 44),
+                      child: const Text('Done'),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.dateAndTime,
+                    initialDateTime: initial,
+                    use24hFormat:
+                        widget.controller.settingsController.use24HourTime,
+                    onDateTimeChanged: (DateTime newDate) {
+                      setState(() {
+                        if (isStart) {
+                          final diff = _endsAt.difference(_startsAt);
+                          _startsAt = newDate;
+                          if (_endsAt.isBefore(_startsAt)) {
+                            _endsAt = _startsAt.add(
+                              diff.isNegative
+                                  ? const Duration(minutes: 45)
+                                  : diff,
+                            );
+                          }
+                        } else {
+                          _endsAt = newDate;
+                          if (_endsAt.isBefore(_startsAt)) {
+                            _startsAt =
+                                _endsAt.subtract(const Duration(minutes: 45));
+                          }
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _pickDestination() {
+    final destinations = widget.controller.writableDestinations;
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) {
+        return CupertinoActionSheet(
+          title: const Text('Select Destination'),
+          actions: destinations.map((dest) {
+            return CupertinoActionSheetAction(
+              onPressed: () {
+                setState(() {
+                  _selectedDestinationId = dest.id;
+                });
+                Navigator.of(ctx).pop();
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (dest.isGroup) ...[
+                    const Icon(CupertinoIcons.person_2_fill, size: 16),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(dest.name),
+                ],
+              ),
+            );
+          }).toList(),
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+        );
+      },
+    );
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _formatDateTimeLabel(DateTime dt) {
+    final mName = _months[dt.month - 1];
+    final is24 = widget.controller.settingsController.use24HourTime;
+    final h = is24
+        ? dt.hour.toString().padLeft(2, '0')
+        : (dt.hour % 12 == 0 ? 12 : dt.hour % 12).toString();
+    final m = dt.minute.toString().padLeft(2, '0');
+    final period = is24 ? '' : (dt.hour >= 12 ? ' PM' : ' AM');
+    return '$mName ${dt.day}, $h:$m$period';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final destinations = widget.controller.writableDestinations;
+    final currentDest = destinations.firstWhere(
+      (d) => d.id == _selectedDestinationId,
+      orElse: () => destinations.isNotEmpty
+          ? destinations.first
+          : (id: 'primary', name: 'Primary calendar', isGroup: false),
+    );
+
+    final suggestions =
+        widget.placesController.suggestAddresses(_locationController.text);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag handle
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: palette.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            // Top Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  CupertinoButton(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: palette.foreground,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    widget.existingEvent == null ? 'New event' : 'Edit event',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  CupertinoButton(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    onPressed: _onSave,
+                    child: Text(
+                      'Save',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: palette.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Title box
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _hasValidationError
+                              ? palette.error
+                              : palette.border,
+                          width: 1,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: TextField(
+                        controller: _titleController,
+                        onChanged: (_) {
+                          if (_hasValidationError) {
+                            setState(() => _hasValidationError = false);
+                          }
+                        },
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: palette.foreground,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Event title',
+                          hintStyle: TextStyle(
+                            fontSize: 16,
+                            color: palette.mutedForeground,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_hasValidationError)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, left: 4),
+                        child: Text(
+                          'Event title is required',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+
+                    // Date & Time Box
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.border, width: 1),
+                      ),
+                      child: Column(
+                        children: [
+                          InkWell(
+                            onTap: () => _pickDateTime(isStart: true),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'Starts',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: palette.foreground,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _formatDateTimeLabel(_startsAt),
+                                      textAlign: TextAlign.end,
+                                      style: AppTextStyles.tabular(
+                                        TextStyle(
+                                          fontSize: 14,
+                                          color: palette.primary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Divider(height: 1, color: palette.border),
+                          InkWell(
+                            onTap: () => _pickDateTime(isStart: false),
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'Ends',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: palette.foreground,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _formatDateTimeLabel(_endsAt),
+                                      textAlign: TextAlign.end,
+                                      style: AppTextStyles.tabular(
+                                        TextStyle(
+                                          fontSize: 14,
+                                          color: palette.primary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Location Grouped Box
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.border, width: 1),
+                      ),
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Location',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.foreground,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          CupertinoSlidingSegmentedControl<int>(
+                            groupValue: _locationTabIndex,
+                            children: const {
+                              0: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                child: Text('Search'),
+                              ),
+                              1: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                child: Text('Saved places'),
+                              ),
+                            },
+                            onValueChanged: (val) {
+                              if (val != null) {
+                                setState(() => _locationTabIndex = val);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          if (_locationTabIndex == 0) ...[
+                            // Search tab
+                            Container(
+                              decoration: BoxDecoration(
+                                color: palette.surface,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: palette.border,
+                                  width: 1,
+                                ),
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.search,
+                                    size: 16,
+                                    color: palette.mutedForeground,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _locationController,
+                                      onChanged: (_) => setState(() {}),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: palette.foreground,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: '123 Main St, Boston',
+                                        hintStyle: TextStyle(
+                                          fontSize: 14,
+                                          color: palette.mutedForeground,
+                                        ),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          vertical: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_locationController.text.isNotEmpty)
+                                    GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _locationController.clear();
+                                        });
+                                      },
+                                      child: Icon(
+                                        CupertinoIcons.clear_circled_solid,
+                                        size: 16,
+                                        color: palette.mutedForeground,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (suggestions.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: palette.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: palette.border,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: suggestions.map((s) {
+                                    return InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _locationController.text = s;
+                                        });
+                                      },
+                                      child: Container(
+                                        constraints: const BoxConstraints(
+                                          minHeight: 44,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        alignment: Alignment.centerLeft,
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              CupertinoIcons.placemark,
+                                              size: 16,
+                                              color: palette.primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                s,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  color: palette.foreground,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                            ],
+                          ] else ...[
+                            // Saved places tab
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children:
+                                  widget.placesController.places.map((place) {
+                                final isSelected =
+                                    _locationController.text.trim() ==
+                                        place.address.trim();
+                                return InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _locationController.text = place.address;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 44,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? palette.primarySoft
+                                          : palette.surface,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? palette.primary
+                                            : palette.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          place.category == PlaceCategory.home
+                                              ? CupertinoIcons.house_fill
+                                              : CupertinoIcons.map_pin_ellipse,
+                                          size: 16,
+                                          color: isSelected
+                                              ? palette.primary
+                                              : palette.mutedForeground,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          place.name,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? palette.primary
+                                                : palette.foreground,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            if (_locationController.text.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  'Address: ${_locationController.text}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: palette.mutedForeground,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Destination Calendar / Group Picker Box
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.border, width: 1),
+                      ),
+                      child: InkWell(
+                        onTap: _pickDestination,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                'Destination',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: palette.foreground,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    if (currentDest.isGroup) ...[
+                                      Container(
+                                        margin: const EdgeInsets.only(right: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: palette.primarySoft,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          'Group',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color:
+                                                palette.primarySoftForeground,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    Flexible(
+                                      child: Text(
+                                        currentDest.name,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: palette.primary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      CupertinoIcons.chevron_forward,
+                                      size: 14,
+                                      color: palette.mutedForeground,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Travel Mode Override Section
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.border, width: 1),
+                      ),
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Travel Mode Override',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: palette.foreground,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildModeChip(
+                                  label: 'Default',
+                                  icon: CupertinoIcons.sparkles,
+                                  isSelected: _travelModeOverride == null,
+                                  onTap: () => setState(
+                                      () => _travelModeOverride = null),
+                                ),
+                                const SizedBox(width: 6),
+                                _buildModeChip(
+                                  label: 'Driving',
+                                  icon: CupertinoIcons.car,
+                                  isSelected: _travelModeOverride ==
+                                      TravelMode.driving,
+                                  onTap: () => setState(() =>
+                                      _travelModeOverride =
+                                          TravelMode.driving),
+                                ),
+                                const SizedBox(width: 6),
+                                _buildModeChip(
+                                  label: 'Walking',
+                                  icon: CupertinoIcons.person,
+                                  isSelected: _travelModeOverride ==
+                                      TravelMode.walking,
+                                  onTap: () => setState(() =>
+                                      _travelModeOverride =
+                                          TravelMode.walking),
+                                ),
+                                const SizedBox(width: 6),
+                                _buildModeChip(
+                                  label: 'Transit',
+                                  icon: CupertinoIcons.tram_fill,
+                                  isSelected: _travelModeOverride ==
+                                      TravelMode.transit,
+                                  onTap: () => setState(() =>
+                                      _travelModeOverride =
+                                          TravelMode.transit),
+                                ),
+                                const SizedBox(width: 6),
+                                _buildModeChip(
+                                  label: 'Cycling',
+                                  icon: CupertinoIcons.arrow_right_circle,
+                                  isSelected: _travelModeOverride ==
+                                      TravelMode.cycling,
+                                  onTap: () => setState(() =>
+                                      _travelModeOverride =
+                                          TravelMode.cycling),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModeChip({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final palette = context.palette;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? palette.primary : palette.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? palette.primary : palette.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: isSelected
+                  ? palette.primaryForeground
+                  : palette.mutedForeground,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? palette.primaryForeground
+                    : palette.foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

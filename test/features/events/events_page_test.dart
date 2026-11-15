@@ -1,0 +1,154 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
+import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/features/places/models/place.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
+
+void main() {
+  group('EventsPage & Calendar Events Widget Tests', () {
+    late SettingsController settingsController;
+    late PlacesController placesController;
+    late EventsController eventsController;
+
+    setUp(() {
+      settingsController = SettingsController();
+      placesController = PlacesController();
+      eventsController = EventsController(
+        settingsController: settingsController,
+        now: DateTime(2026, 11, 15, 9, 0),
+      );
+    });
+
+    tearDown(() {
+      eventsController.dispose();
+      placesController.dispose();
+      settingsController.dispose();
+    });
+
+    Widget buildTestWidget() {
+      return MaterialApp(
+        theme: AppTheme.light,
+        home: EventsPage(
+          controller: eventsController,
+          placesController: placesController,
+          settingsController: settingsController,
+        ),
+      );
+    }
+
+    testWidgets(
+      'renders Events header, Today / Tomorrow day headers, Dentist Appointment, Care Team Check-in, and US Holidays (Read-only)',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        // Events header and active source
+        expect(find.text('Events'), findsOneWidget);
+        expect(find.text('Google'), findsOneWidget);
+
+        // Day headers
+        expect(find.textContaining('Today'), findsOneWidget);
+        expect(find.textContaining('Tomorrow'), findsOneWidget);
+
+        // Events
+        expect(find.text('Dentist Appointment'), findsOneWidget);
+        expect(find.text('Care Team Check-in'), findsOneWidget);
+        expect(find.text('US Holidays'), findsOneWidget);
+
+        // Read-only indicator on US Holidays
+        expect(find.text('Read-only'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping Dentist Appointment opens EventDetailSheet, changing travel mode override to Walking updates ETA text (38 min walking), and tapping Start directions shows SnackBar',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        // Tap Dentist Appointment
+        await tester.tap(find.text('Dentist Appointment'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EventDetailSheet), findsOneWidget);
+        expect(find.text('123 Main St, Suite 400'), findsOneWidget);
+        expect(find.text('18 min driving'), findsOneWidget);
+
+        // Change travel mode override to Walking
+        await tester.tap(find.text('Walking'));
+        await tester.pumpAndSettle();
+
+        // Verify ETA text updates to 38 min walking
+        expect(find.text('38 min walking'), findsOneWidget);
+        expect(find.text('Reset to default'), findsOneWidget);
+
+        // Tap Start directions
+        await tester.tap(find.text('Start directions'));
+        await tester.pump();
+
+        expect(
+          find.text('Starting directions to Dentist Appointment...'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'tapping + opens EventEditorSheet, switching location tab to Saved places, tapping Home, entering title "Family Dinner", and tapping Save adds the event to the list',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        // Tap + button
+        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EventEditorSheet), findsOneWidget);
+        expect(find.text('New event'), findsOneWidget);
+
+        // Switch location tab to Saved places
+        await tester.tap(find.text('Saved places'));
+        await tester.pumpAndSettle();
+
+        // Tap Home saved place
+        await tester.tap(find.text('Home'));
+        await tester.pumpAndSettle();
+
+        // Enter title "Family Dinner"
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Family Dinner',
+        );
+        await tester.pumpAndSettle();
+
+        // Tap Save
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        // Verify sheet is closed and event is in the list
+        expect(find.byType(EventEditorSheet), findsNothing);
+        expect(find.text('Family Dinner'), findsOneWidget);
+      },
+    );
+  });
+}
