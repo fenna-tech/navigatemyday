@@ -1,107 +1,150 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
-import 'package:navigatemyday/features/groups/models/group_models.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/group_time_format.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
 
 /// Screen S10: Detailed view of a shared group with Events, Places, and Day sheet tabs.
-class GroupDetailPage extends StatefulWidget {
-  const GroupDetailPage({
-    super.key,
-    required this.controller,
-    required this.groupId,
-  });
+///
+/// Reads [groupsNotifierProvider]. When the group disappears (left, deleted,
+/// revoked) the page pops itself and shows a one-time notice (G-R16, G-R50).
+class GroupDetailPage extends ConsumerStatefulWidget {
+  const GroupDetailPage({super.key, required this.groupId});
 
-  final GroupsController controller;
   final String groupId;
 
   @override
-  State<GroupDetailPage> createState() => _GroupDetailPageState();
+  ConsumerState<GroupDetailPage> createState() => _GroupDetailPageState();
 }
 
-class _GroupDetailPageState extends State<GroupDetailPage> {
+class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   int _selectedTab = 0;
-  Set<String>? _selectedDaySheetEventIds;
   bool _isSavingDaySheet = false;
+  bool _closing = false;
 
-  SharedGroup? _findGroup() {
-    try {
-      return widget.controller.groups.firstWhere((g) => g.id == widget.groupId);
-    } catch (_) {
-      return null;
+  /// The user's own Day sheet selection, once they have toggled a row. Until
+  /// then the selection follows the saved sheet or today's events (G-R24).
+  Set<String>? _editedIds;
+  String? _editedForDate;
+
+  /// Name of the group while it existed, for the removal notice.
+  String? _lastKnownName;
+
+  GroupTimeFormat _timeFormat() => GroupTimeFormat(
+    use24HourTime: ref.read(settingsControllerProvider).use24HourTime,
+  );
+
+  /// Ids currently selected on the Day sheet: the user's edits if any for
+  /// today, else the saved sheet, else today's events. Ids of events that no
+  /// longer exist are dropped (G-R24).
+  Set<String> _selectedIds(DateTime now) {
+    final notifier = ref.read(groupsNotifierProvider.notifier);
+    final events = notifier.eventsFor(widget.groupId);
+    final known = {for (final e in events) e.id};
+    final todayKey = GroupTimeFormat.dateKey(now);
+    if (_editedForDate != todayKey) {
+      _editedIds = null;
+      _editedForDate = null;
     }
+    final base =
+        _editedIds ??
+        (notifier.daySheetFor(widget.groupId, now)?.eventIds ??
+            notifier.todaysEventIds(widget.groupId, now));
+    return base.where(known.contains).toSet();
   }
 
-  void _initDaySheetSelection(String date) {
-    if (_selectedDaySheetEventIds == null) {
-      final existingSheet = widget.controller.getDaySheet(widget.groupId, date);
-      if (existingSheet != null) {
-        _selectedDaySheetEventIds = Set<String>.from(existingSheet.eventIds);
-      } else {
-        final events = widget.controller.eventsForGroup(widget.groupId);
-        _selectedDaySheetEventIds = events.map((e) => e.id).toSet();
-      }
-    }
+  void _toggleEvent(String eventId, DateTime now) {
+    final next = _selectedIds(now);
+    if (!next.remove(eventId)) next.add(eventId);
+    setState(() {
+      _editedIds = next;
+      _editedForDate = GroupTimeFormat.dateKey(now);
+    });
   }
 
-  String _formatTime(DateTime dt) {
-    final hour = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
-    final minute = dt.minute.toString().padLeft(2, '0');
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$hour:$minute $period';
-  }
-
-  String _formatTimeRange(DateTime start, DateTime end) {
-    return '${_formatTime(start)} – ${_formatTime(end)}';
-  }
-
-  Future<void> _saveDaySheet(String date) async {
-    final selectedIds = (_selectedDaySheetEventIds ?? <String>{}).toList();
+  Future<void> _saveDaySheet(DateTime now) async {
+    final notifier = ref.read(groupsNotifierProvider.notifier);
+    final selected = _selectedIds(now);
+    final ids = [
+      for (final e in notifier.eventsFor(widget.groupId))
+        if (selected.contains(e.id)) e.id,
+    ];
     setState(() => _isSavingDaySheet = true);
-
-    try {
-      await widget.controller.saveDaySheet(widget.groupId, date, selectedIds);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Day sheet saved'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save day sheet: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSavingDaySheet = false);
-      }
-    }
+    final failure = await notifier.saveDaySheet(widget.groupId, now, ids);
+    if (!mounted) return;
+    setState(() => _isSavingDaySheet = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      failure == null
+          ? const SnackBar(
+              content: Text('Day sheet saved'),
+              duration: Duration(seconds: 2),
+            )
+          : SnackBar(
+              content: Text(GroupStrings.failure(failure)),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+    );
   }
 
   void _showInviteMembersSheet(SharedGroup group) {
-    GroupInviteMembersSheet.show(
-      context,
-      controller: widget.controller,
-      group: group,
-    );
+    GroupInviteMembersSheet.show(context, group: group);
+  }
+
+  /// Pops this page and shows the removal notice (G-R16, G-R50).
+  void _closeForRemoval() {
+    if (_closing) return;
+    _closing = true;
+    final notifier = ref.read(groupsNotifierProvider.notifier);
+    final name = notifier.consumeRemovedNotice() ?? _lastKnownName;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      // A sheet may still be open above this page; remove only this route.
+      if (route.isCurrent) {
+        navigator.pop();
+      } else {
+        navigator.removeRoute(route);
+      }
+    }
+    if (name != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(GroupStrings.removedNotice(name)),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final settings = ref.watch(settingsControllerProvider);
+    // Rebuilds on every change of the group's data.
+    final groupsState = ref.watch(groupsNotifierProvider);
+    final group = groupsState.groups
+        .where((g) => g.id == widget.groupId)
+        .firstOrNull;
+    if (group != null) _lastKnownName = group.name;
+
+    ref.listen(
+      groupsNotifierProvider.select(
+        (s) => s.groups.any((g) => g.id == widget.groupId),
+      ),
+      (previous, exists) {
+        if (previous == true && !exists) _closeForRemoval();
+      },
+    );
 
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: settings,
       builder: (context, _) {
-        final group = _findGroup();
         if (group == null) {
           return Scaffold(
             backgroundColor: palette.background,
@@ -145,8 +188,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
           );
         }
 
-        final todayStr = GroupsController.formatSheetDate(DateTime.now());
-        _initDaySheetSelection(todayStr);
+        final now = DateTime.now();
 
         return Scaffold(
           backgroundColor: palette.background,
@@ -274,7 +316,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               ),
             ),
           ),
-          body: _buildCurrentTab(context, group, todayStr),
+          body: _buildCurrentTab(context, group, now),
         );
       },
     );
@@ -283,22 +325,25 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
   Widget _buildCurrentTab(
     BuildContext context,
     SharedGroup group,
-    String todayStr,
+    DateTime now,
   ) {
     switch (_selectedTab) {
       case 0:
-        return _buildEventsTab(context);
+        return _buildEventsTab(context, now);
       case 1:
         return _buildPlacesTab(context);
       case 2:
       default:
-        return _buildDaySheetTab(context, todayStr);
+        return _buildDaySheetTab(context, group, now);
     }
   }
 
-  Widget _buildEventsTab(BuildContext context) {
+  Widget _buildEventsTab(BuildContext context, DateTime now) {
     final palette = context.palette;
-    final events = widget.controller.eventsForGroup(widget.groupId);
+    final events = ref
+        .read(groupsNotifierProvider.notifier)
+        .eventsFor(widget.groupId);
+    final timeFormat = _timeFormat();
 
     if (events.isEmpty) {
       return Center(
@@ -339,7 +384,11 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final event = events[index];
-        final timeText = _formatTimeRange(event.startsAt, event.endsAt);
+        final timeText = timeFormat.eventRange(
+          event.startsAt,
+          event.endsAt,
+          now: now,
+        );
 
         return Container(
           padding: const EdgeInsets.all(16),
@@ -423,7 +472,9 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
 
   Widget _buildPlacesTab(BuildContext context) {
     final palette = context.palette;
-    final places = widget.controller.placesForGroup(widget.groupId);
+    final places =
+        ref.read(groupsNotifierProvider).places[widget.groupId] ??
+        const <GroupPlace>[];
 
     if (places.isEmpty) {
       return Center(
@@ -514,50 +565,6 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              // "Go" Pill button with min 44x44pt touch target
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    minimumSize: const Size(0, 44),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Starting directions to ${place.name}...',
-                          ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          CupertinoIcons.location_fill,
-                          size: 14,
-                          color: palette.primarySoftForeground,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Go',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: palette.primarySoftForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         );
@@ -565,10 +572,26 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
     );
   }
 
-  Widget _buildDaySheetTab(BuildContext context, String todayStr) {
+  Widget _buildDaySheetTab(
+    BuildContext context,
+    SharedGroup group,
+    DateTime now,
+  ) {
     final palette = context.palette;
-    final events = widget.controller.eventsForGroup(widget.groupId);
-    final selectedIds = _selectedDaySheetEventIds ?? <String>{};
+    final notifier = ref.read(groupsNotifierProvider.notifier);
+    final allEvents = notifier.eventsFor(widget.groupId);
+    final canEdit = group.role.canEdit;
+    final todayStr = GroupTimeFormat.dateKey(now);
+    final timeFormat = _timeFormat();
+    final selectedIds = _selectedIds(now);
+    // Viewers see the saved sheet read-only (G-R28).
+    final savedIds = {...?notifier.daySheetFor(widget.groupId, now)?.eventIds};
+    final events = canEdit
+        ? allEvents
+        : [
+            for (final e in allEvents)
+              if (savedIds.contains(e.id)) e,
+          ];
 
     return Column(
       children: <Widget>[
@@ -630,7 +653,9 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                   ),
                   child: Center(
                     child: Text(
-                      'No events to add to today\'s sheet.',
+                      canEdit
+                          ? 'No events to add to today\'s sheet.'
+                          : 'No events on today\'s sheet.',
                       style: TextStyle(
                         color: palette.mutedForeground,
                         fontSize: 14,
@@ -641,23 +666,16 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               else
                 ...events.map((event) {
                   final isSelected = selectedIds.contains(event.id);
-                  final timeText = _formatTimeRange(
+                  final timeText = timeFormat.eventRange(
                     event.startsAt,
                     event.endsAt,
+                    now: now,
                   );
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedDaySheetEventIds?.remove(event.id);
-                          } else {
-                            _selectedDaySheetEventIds?.add(event.id);
-                          }
-                        });
-                      },
+                      onTap: canEdit ? () => _toggleEvent(event.id, now) : null,
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
                         padding: const EdgeInsets.all(14),
@@ -680,10 +698,12 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                               ),
                               child: Center(
                                 child: Icon(
-                                  isSelected
+                                  !canEdit
+                                      ? CupertinoIcons.calendar
+                                      : isSelected
                                       ? CupertinoIcons.checkmark_circle_fill
                                       : CupertinoIcons.circle,
-                                  color: isSelected
+                                  color: isSelected || !canEdit
                                       ? palette.primary
                                       : palette.mutedForeground,
                                   size: 24,
@@ -736,42 +756,43 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
             ],
           ),
         ),
-        // Bottom Save button area
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            border: Border(top: BorderSide(color: palette.border)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: SizedBox(
-                width: double.infinity,
-                child: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  minimumSize: const Size(0, 48),
-                  color: palette.primary,
-                  borderRadius: BorderRadius.circular(14),
-                  onPressed: _isSavingDaySheet
-                      ? null
-                      : () => _saveDaySheet(todayStr),
-                  child: _isSavingDaySheet
-                      ? const CupertinoActivityIndicator(color: Colors.white)
-                      : const Text(
-                          'Save day sheet',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+        // Bottom Save button area (editors and owners only, G-R28)
+        if (canEdit)
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              border: Border(top: BorderSide(color: palette.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    minimumSize: const Size(0, 48),
+                    color: palette.primary,
+                    borderRadius: BorderRadius.circular(14),
+                    onPressed: _isSavingDaySheet
+                        ? null
+                        : () => _saveDaySheet(now),
+                    child: _isSavingDaySheet
+                        ? const CupertinoActivityIndicator(color: Colors.white)
+                        : const Text(
+                            'Save day sheet',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

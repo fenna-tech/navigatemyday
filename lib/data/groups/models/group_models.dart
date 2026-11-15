@@ -156,7 +156,7 @@ abstract class GroupMember with _$GroupMember {
       _$GroupMemberFromJson(json);
 }
 
-@Freezed(copyWith: false)
+@freezed
 abstract class GroupPlace with _$GroupPlace {
   const GroupPlace._();
 
@@ -170,24 +170,10 @@ abstract class GroupPlace with _$GroupPlace {
 
   factory GroupPlace.fromJson(Map<String, dynamic> json) =>
       _$GroupPlaceFromJson(json);
-
-  // Hand-written so the legacy GroupsController, which passes nullable
-  // arguments, keeps compiling until it is rewired. Remove with it.
-  GroupPlace copyWith({
-    String? id,
-    String? groupId,
-    String? name,
-    String? address,
-  }) => GroupPlace(
-    id: id ?? this.id,
-    groupId: groupId ?? this.groupId,
-    name: name ?? this.name,
-    address: address ?? this.address,
-  );
 }
 
 /// A group event. [startsAt] and [endsAt] are UTC instants.
-@Freezed(copyWith: false)
+@freezed
 abstract class GroupEvent with _$GroupEvent {
   const GroupEvent._();
 
@@ -213,24 +199,6 @@ abstract class GroupEvent with _$GroupEvent {
 
   factory GroupEvent.fromJson(Map<String, dynamic> json) =>
       _$GroupEventFromJson(json);
-
-  // Hand-written so the legacy GroupsController, which passes nullable
-  // arguments, keeps compiling until it is rewired. Remove with it.
-  GroupEvent copyWith({
-    String? id,
-    String? groupId,
-    String? title,
-    String? address,
-    DateTime? startsAt,
-    DateTime? endsAt,
-  }) => GroupEvent(
-    id: id ?? this.id,
-    groupId: groupId ?? this.groupId,
-    title: title ?? this.title,
-    address: address ?? this.address,
-    startsAt: startsAt ?? this.startsAt,
-    endsAt: endsAt ?? this.endsAt,
-  );
 }
 
 /// The events chosen for one day (`date` is `YYYY-MM-DD`).

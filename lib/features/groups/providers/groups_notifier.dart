@@ -14,7 +14,8 @@ part 'groups_notifier.g.dart';
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
-/// Every mutation returns the [AppFailure] or null on success; the UI maps
+/// Every mutation returns the [AppFailure] or null on success (create and
+/// join return a record with the new group); the UI maps
 /// failures with `GroupStrings.failure`. Overall sync status is in
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
 @Riverpod(keepAlive: true)
@@ -175,25 +176,42 @@ class GroupsNotifier extends _$GroupsNotifier {
   // -------------------------------------------------------------------------
 
   /// Creates a group, then syncs once. No members are fabricated (G-R13).
-  Future<AppFailure?> createGroup(String name) async {
+  /// On success `group` is set and `failure` is null, and the other way round.
+  Future<({SharedGroup? group, AppFailure? failure})> createGroup(
+    String name,
+  ) async {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return const AppFailure.badRequest();
-    final result = await _repo.createGroup(name: trimmed);
-    final failure = _upsertGroupResult(result);
-    if (failure != null) return failure;
-    await syncAll();
-    return null;
+    if (trimmed.isEmpty) {
+      return (group: null, failure: const AppFailure.badRequest());
+    }
+    return _afterJoinOrCreate(await _repo.createGroup(name: trimmed));
   }
 
   /// Joins by [code], then syncs once. No members are fabricated (G-R13).
-  Future<AppFailure?> joinGroup(String code, {bool asViewer = false}) async {
+  /// On success `group` is set and `failure` is null, and the other way round.
+  Future<({SharedGroup? group, AppFailure? failure})> joinGroup(
+    String code, {
+    bool asViewer = false,
+  }) async {
     final trimmed = code.trim();
-    if (trimmed.isEmpty) return const AppFailure.badRequest();
-    final result = await _repo.joinGroup(code: trimmed, asViewer: asViewer);
+    if (trimmed.isEmpty) {
+      return (group: null, failure: const AppFailure.badRequest());
+    }
+    return _afterJoinOrCreate(
+      await _repo.joinGroup(code: trimmed, asViewer: asViewer),
+    );
+  }
+
+  Future<({SharedGroup? group, AppFailure? failure})> _afterJoinOrCreate(
+    Result<SharedGroup, AppFailure> result,
+  ) async {
     final failure = _upsertGroupResult(result);
-    if (failure != null) return failure;
+    if (failure != null) return (group: null, failure: failure);
     await syncAll();
-    return null;
+    return (
+      group: (result as Ok<SharedGroup, AppFailure>).value,
+      failure: null,
+    );
   }
 
   /// Issues a new join code for [groupId].

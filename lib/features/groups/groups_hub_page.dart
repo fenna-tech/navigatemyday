@@ -1,24 +1,65 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
+import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 
 /// Screen S8 + S9: Hub for shared groups, listing active groups and providing join/create flows.
-class GroupsHubPage extends StatefulWidget {
-  const GroupsHubPage({super.key, required this.controller});
+///
+/// Reads [groupsNotifierProvider]. The first open of the app run restores
+/// tokens when none are stored and then syncs (G-R54); later opens just sync
+/// (G-R41).
+class GroupsHubPage extends ConsumerStatefulWidget {
+  const GroupsHubPage({super.key});
 
-  final GroupsController controller;
+  /// Forgets that the cold-start restore ran, so tests can start clean.
+  @visibleForTesting
+  static void resetColdStartForTest() =>
+      _GroupsHubPageState._restoreDone = false;
 
   @override
-  State<GroupsHubPage> createState() => _GroupsHubPageState();
+  ConsumerState<GroupsHubPage> createState() => _GroupsHubPageState();
 }
 
-class _GroupsHubPageState extends State<GroupsHubPage> {
+class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
+  /// True once the cold-start restore finished without a failure. App-wide so
+  /// it runs once per app run, not once per hub open.
+  static bool _restoreDone = false;
+
   final TextEditingController _codeController = TextEditingController();
   bool _asViewer = false;
   bool _isJoining = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Provider state may not change during build/initState.
+    Future<void>.microtask(() {
+      if (mounted) _sync();
+    });
+  }
+
+  /// Cold start restores then syncs; afterwards a plain sync.
+  Future<AppFailure?> _sync() async {
+    final notifier = ref.read(groupsNotifierProvider.notifier);
+    if (_restoreDone) return notifier.syncAll();
+    final failure = await notifier.restoreIfEmptyThenSync();
+    if (failure == null) _restoreDone = true;
+    return failure;
+  }
+
+  void _showFailure(AppFailure failure) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(GroupStrings.failure(failure)),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -63,34 +104,26 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
     );
 
     if (createdName != null && createdName.isNotEmpty && mounted) {
-      try {
-        final newGroup = await widget.controller.createGroup(name: createdName);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Created ${newGroup.name}'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
-          Navigator.of(context).push(
-            CupertinoPageRoute<void>(
-              builder: (ctx) => GroupDetailPage(
-                controller: widget.controller,
-                groupId: newGroup.id,
-              ),
-            ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to create group: $e'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
+      final result = await ref
+          .read(groupsNotifierProvider.notifier)
+          .createGroup(createdName);
+      if (!mounted) return;
+      final newGroup = result.group;
+      if (newGroup == null) {
+        _showFailure(result.failure ?? const AppFailure.unknown());
+        return;
       }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Created ${newGroup.name}'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      Navigator.of(context).push(
+        CupertinoPageRoute<void>(
+          builder: (ctx) => GroupDetailPage(groupId: newGroup.id),
+        ),
+      );
     }
   }
 
@@ -125,7 +158,7 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Point camera at the group invite QR code or use sample code.',
+                'Point camera at the group invite QR code.',
                 style: TextStyle(fontSize: 13),
               ),
             ],
@@ -135,16 +168,6 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
           CupertinoDialogAction(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              setState(() {
-                _codeController.text = 'XK92P4';
-              });
-            },
-            child: const Text('Use code XK92P4'),
           ),
         ],
       ),
@@ -157,42 +180,121 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
 
     setState(() => _isJoining = true);
 
-    try {
-      final joinedGroup = await widget.controller.joinGroup(
-        code: code,
-        asViewer: _asViewer,
-      );
-      if (mounted) {
-        _codeController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Joined ${joinedGroup.name}'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-        Navigator.of(context).push(
-          CupertinoPageRoute<void>(
-            builder: (ctx) => GroupDetailPage(
-              controller: widget.controller,
-              groupId: joinedGroup.id,
+    final result = await ref
+        .read(groupsNotifierProvider.notifier)
+        .joinGroup(code, asViewer: _asViewer);
+    if (!mounted) return;
+    setState(() => _isJoining = false);
+    final joinedGroup = result.group;
+    if (joinedGroup == null) {
+      _showFailure(result.failure ?? const AppFailure.unknown());
+      return;
+    }
+    _codeController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Joined ${joinedGroup.name}'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (ctx) => GroupDetailPage(groupId: joinedGroup.id),
+      ),
+    );
+  }
+
+  Widget _buildSyncBanner(BuildContext context, AppFailure failure) {
+    final palette = context.palette;
+    return Container(
+      key: const ValueKey<String>('groups-hub-sync-banner'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.error),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              GroupStrings.failure(failure),
+              style: TextStyle(fontSize: 14, color: palette.foreground),
             ),
           ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to join group: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 44),
+              onPressed: _sync,
+              child: Text(
+                'Retry',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: palette.primary,
+                ),
+              ),
+            ),
           ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isJoining = false);
-      }
-    }
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkeletonRow(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      label: 'Loading groups',
+      child: Container(
+        key: const ValueKey<String>('groups-hub-skeleton'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: palette.border,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    height: 14,
+                    width: 140,
+                    decoration: BoxDecoration(
+                      color: palette.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 12,
+                    width: 90,
+                    decoration: BoxDecoration(
+                      color: palette.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -258,362 +360,377 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: widget.controller,
-        builder: (context, _) {
-          final groups = widget.controller.groups;
+      body: Builder(
+        builder: (context) {
+          final state = ref.watch(groupsNotifierProvider);
+          final notifier = ref.read(groupsNotifierProvider.notifier);
+          final groups = state.groups;
+          final showSkeleton =
+              groups.isEmpty && state.isSyncing && !state.hasSyncedOnce;
+          final syncFailure = state.syncFailure;
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: <Widget>[
-              // Section Header: Active Groups
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(
-                  'YOUR GROUPS',
-                  style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: palette.mutedForeground,
+          return RefreshIndicator(
+            onRefresh: () async {
+              await notifier.syncAll();
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                if (syncFailure != null) _buildSyncBanner(context, syncFailure),
+
+                // Section Header: Active Groups
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text(
+                    'YOUR GROUPS',
+                    style: AppTextStyles.tabular(
+                      TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: palette.mutedForeground,
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              if (groups.isEmpty)
+                if (showSkeleton)
+                  _buildSkeletonRow(context)
+                else if (groups.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'No shared groups yet. Create one or join below.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: palette.mutedForeground,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                else
+                  ...groups.map((group) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: palette.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              CupertinoPageRoute<void>(
+                                builder: (ctx) =>
+                                    GroupDetailPage(groupId: group.id),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: palette.border),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: palette.primarySoft,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Center(
+                                    child: Icon(
+                                      CupertinoIcons.person_2_fill,
+                                      size: 20,
+                                      color: palette.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        group.name,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.2,
+                                          color: palette.foreground,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${group.role.label} · ${notifier.memberCount(group)} members',
+                                        style: AppTextStyles.tabular(
+                                          TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                            color: palette.mutedForeground,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  CupertinoIcons.chevron_right,
+                                  size: 18,
+                                  color: palette.mutedForeground,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+
+                const SizedBox(height: 24),
+
+                // Section Header: Join
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text(
+                    'JOIN A GROUP',
+                    style: AppTextStyles.tabular(
+                      TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: palette.mutedForeground,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Outlined "Join a group" card (border: Border.all(color: palette.primary))
                 Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: palette.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: palette.border),
+                    border: Border.all(color: palette.primary, width: 1.5),
                   ),
-                  child: Center(
-                    child: Text(
-                      'No shared groups yet. Create one or join below.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: palette.mutedForeground,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              else
-                ...groups.map((group) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Material(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            CupertinoPageRoute<void>(
-                              builder: (ctx) => GroupDetailPage(
-                                controller: widget.controller,
-                                groupId: group.id,
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      // QR viewfinder placeholder box
+                      Center(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
+                          width: 90,
+                          height: 90,
                           decoration: BoxDecoration(
+                            color: palette.primarySoft.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: palette.border),
+                            border: Border.all(
+                              color: palette.primary.withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
                           ),
-                          child: Row(
-                            children: <Widget>[
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: palette.primarySoft,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    CupertinoIcons.person_2_fill,
-                                    size: 20,
-                                    color: palette.primary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      group.name,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.2,
-                                        color: palette.foreground,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${group.role.label} · ${group.memberCount} members',
-                                      style: AppTextStyles.tabular(
-                                        TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: palette.mutedForeground,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                CupertinoIcons.chevron_right,
-                                size: 18,
-                                color: palette.mutedForeground,
-                              ),
-                            ],
+                          child: Center(
+                            child: Icon(
+                              CupertinoIcons.qrcode_viewfinder,
+                              size: 46,
+                              color: palette.primary,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                }),
-
-              const SizedBox(height: 24),
-
-              // Section Header: Join
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(
-                  'JOIN A GROUP',
-                  style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: palette.mutedForeground,
-                    ),
-                  ),
-                ),
-              ),
-
-              // Outlined "Join a group" card (border: Border.all(color: palette.primary))
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: palette.primary, width: 1.5),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    // QR viewfinder placeholder box
-                    Center(
-                      child: Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          color: palette.primarySoft.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: palette.primary.withValues(alpha: 0.3),
-                            width: 1.5,
+                      const SizedBox(height: 10),
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            CupertinoIcons.qrcode_viewfinder,
-                            size: 46,
-                            color: palette.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        child: CupertinoButton(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          minimumSize: const Size(0, 44),
-                          onPressed: _openQrScannerDialog,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                CupertinoIcons.camera,
-                                size: 17,
-                                color: palette.primary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Scan QR code',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                          child: CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 44),
+                            onPressed: _openQrScannerDialog,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  CupertinoIcons.camera,
+                                  size: 17,
                                   color: palette.primary,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Monospace join code text field
-                    Text(
-                      'Join code (4–12 characters)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: palette.foreground,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    CupertinoTextField(
-                      controller: _codeController,
-                      placeholder: 'e.g. XK92P4',
-                      textCapitalization: TextCapitalization.characters,
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'[a-zA-Z0-9]'),
-                        ),
-                        LengthLimitingTextInputFormatter(12),
-                      ],
-                      style: AppTextStyles.tabular(
-                        TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 18,
-                          letterSpacing: 2,
-                          fontWeight: FontWeight.w700,
-                          color: palette.foreground,
-                        ),
-                      ),
-                      placeholderStyle: AppTextStyles.tabular(
-                        TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 18,
-                          letterSpacing: 2,
-                          color: palette.mutedForeground.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.border),
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // "Join as viewer" CupertinoSwitch row
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
+                                const SizedBox(width: 6),
                                 Text(
-                                  'Join as viewer',
+                                  'Scan QR code',
                                   style: TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: palette.foreground,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Read-only access to group day sheets',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: palette.mutedForeground,
+                                    color: palette.primary,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 44,
-                              minHeight: 44,
-                            ),
-                            child: Center(
-                              child: CupertinoSwitch(
-                                value: _asViewer,
-                                activeTrackColor: palette.primary,
-                                onChanged: (val) {
-                                  setState(() => _asViewer = val);
-                                },
-                              ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Monospace join code text field
+                      Text(
+                        'Join code (4–12 characters)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: palette.foreground,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      CupertinoTextField(
+                        controller: _codeController,
+                        placeholder: 'e.g. XK92P4',
+                        textCapitalization: TextCapitalization.characters,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[a-zA-Z0-9]'),
+                          ),
+                          LengthLimitingTextInputFormatter(12),
+                        ],
+                        style: AppTextStyles.tabular(
+                          TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 18,
+                            letterSpacing: 2,
+                            fontWeight: FontWeight.w700,
+                            color: palette.foreground,
+                          ),
+                        ),
+                        placeholderStyle: AppTextStyles.tabular(
+                          TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 18,
+                            letterSpacing: 2,
+                            color: palette.mutedForeground.withValues(
+                              alpha: 0.6,
                             ),
                           ),
-                        ],
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.border),
+                        ),
+                        onChanged: (_) => setState(() {}),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
-                    // "Join group" primary button
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        minimumSize: const Size(0, 48),
-                        color: palette.primary,
-                        disabledColor: palette.primary.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(14),
-                        onPressed:
-                            (_codeController.text.trim().length >= 4 &&
-                                !_isJoining)
-                            ? _handleJoinGroup
-                            : null,
-                        child: _isJoining
-                            ? const CupertinoActivityIndicator(
-                                color: Colors.white,
-                              )
-                            : const Text(
-                                'Join group',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                      // "Join as viewer" CupertinoSwitch row
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.background,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Join as viewer',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.foreground,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Read-only access to group day sheets',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: palette.mutedForeground,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
+                              ),
+                              child: Center(
+                                child: CupertinoSwitch(
+                                  value: _asViewer,
+                                  activeTrackColor: palette.primary,
+                                  onChanged: (val) {
+                                    setState(() => _asViewer = val);
+                                  },
                                 ),
                               ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+
+                      // "Join group" primary button
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: CupertinoButton(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          minimumSize: const Size(0, 48),
+                          color: palette.primary,
+                          disabledColor: palette.primary.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(14),
+                          onPressed:
+                              (_codeController.text.trim().length >= 4 &&
+                                  !_isJoining)
+                              ? _handleJoinGroup
+                              : null,
+                          child: _isJoining
+                              ? const CupertinoActivityIndicator(
+                                  color: Colors.white,
+                                )
+                              : const Text(
+                                  'Join group',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-            ],
+                const SizedBox(height: 24),
+              ],
+            ),
           );
         },
       ),

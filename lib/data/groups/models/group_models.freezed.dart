@@ -569,6 +569,11 @@ as String?,
 mixin _$GroupPlace {
 
 @JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get name;@JsonKey(defaultValue: '') String get address;
+/// Create a copy of GroupPlace
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GroupPlaceCopyWith<GroupPlace> get copyWith => _$GroupPlaceCopyWithImpl<GroupPlace>(this as GroupPlace, _$identity);
 
   /// Serializes this GroupPlace to a JSON map.
   Map<String, dynamic> toJson();
@@ -591,7 +596,39 @@ String toString() {
 
 }
 
+/// @nodoc
+abstract mixin class $GroupPlaceCopyWith<$Res>  {
+  factory $GroupPlaceCopyWith(GroupPlace value, $Res Function(GroupPlace) _then) = _$GroupPlaceCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address
+});
 
+
+
+
+}
+/// @nodoc
+class _$GroupPlaceCopyWithImpl<$Res>
+    implements $GroupPlaceCopyWith<$Res> {
+  _$GroupPlaceCopyWithImpl(this._self, this._then);
+
+  final GroupPlace _self;
+  final $Res Function(GroupPlace) _then;
+
+/// Create a copy of GroupPlace
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
 
 
 /// Adds pattern-matching-related methods to [GroupPlace].
@@ -736,6 +773,11 @@ class _GroupPlace extends GroupPlace {
 @override@JsonKey(defaultValue: '') final  String name;
 @override@JsonKey(defaultValue: '') final  String address;
 
+/// Create a copy of GroupPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GroupPlaceCopyWith<_GroupPlace> get copyWith => __$GroupPlaceCopyWithImpl<_GroupPlace>(this, _$identity);
 
 @override
 Map<String, dynamic> toJson() {
@@ -759,14 +801,51 @@ String toString() {
 
 }
 
+/// @nodoc
+abstract mixin class _$GroupPlaceCopyWith<$Res> implements $GroupPlaceCopyWith<$Res> {
+  factory _$GroupPlaceCopyWith(_GroupPlace value, $Res Function(_GroupPlace) _then) = __$GroupPlaceCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String name,@JsonKey(defaultValue: '') String address
+});
 
 
+
+
+}
+/// @nodoc
+class __$GroupPlaceCopyWithImpl<$Res>
+    implements _$GroupPlaceCopyWith<$Res> {
+  __$GroupPlaceCopyWithImpl(this._self, this._then);
+
+  final _GroupPlace _self;
+  final $Res Function(_GroupPlace) _then;
+
+/// Create a copy of GroupPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,}) {
+  return _then(_GroupPlace(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
 
 
 /// @nodoc
 mixin _$GroupEvent {
 
 @JsonKey(defaultValue: '') String get id;@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String get groupId;@JsonKey(defaultValue: '') String get title;@JsonKey(defaultValue: '') String get address;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get startsAt;@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime get endsAt;
+/// Create a copy of GroupEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GroupEventCopyWith<GroupEvent> get copyWith => _$GroupEventCopyWithImpl<GroupEvent>(this as GroupEvent, _$identity);
 
   /// Serializes this GroupEvent to a JSON map.
   Map<String, dynamic> toJson();
@@ -789,7 +868,41 @@ String toString() {
 
 }
 
+/// @nodoc
+abstract mixin class $GroupEventCopyWith<$Res>  {
+  factory $GroupEventCopyWith(GroupEvent value, $Res Function(GroupEvent) _then) = _$GroupEventCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt
+});
 
+
+
+
+}
+/// @nodoc
+class _$GroupEventCopyWithImpl<$Res>
+    implements $GroupEventCopyWith<$Res> {
+  _$GroupEventCopyWithImpl(this._self, this._then);
+
+  final GroupEvent _self;
+  final $Res Function(GroupEvent) _then;
+
+/// Create a copy of GroupEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
+as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
 
 
 /// Adds pattern-matching-related methods to [GroupEvent].
@@ -936,6 +1049,11 @@ class _GroupEvent extends GroupEvent {
 @override@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) final  DateTime startsAt;
 @override@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) final  DateTime endsAt;
 
+/// Create a copy of GroupEvent
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GroupEventCopyWith<_GroupEvent> get copyWith => __$GroupEventCopyWithImpl<_GroupEvent>(this, _$identity);
 
 @override
 Map<String, dynamic> toJson() {
@@ -959,8 +1077,42 @@ String toString() {
 
 }
 
+/// @nodoc
+abstract mixin class _$GroupEventCopyWith<$Res> implements $GroupEventCopyWith<$Res> {
+  factory _$GroupEventCopyWith(_GroupEvent value, $Res Function(_GroupEvent) _then) = __$GroupEventCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(defaultValue: '') String id,@JsonKey(readValue: readCamelOrSnake, defaultValue: '') String groupId,@JsonKey(defaultValue: '') String title,@JsonKey(defaultValue: '') String address,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime startsAt,@JsonKey(readValue: readCamelOrSnake, fromJson: parseUtcInstant, toJson: formatUtcInstant) DateTime endsAt
+});
 
 
+
+
+}
+/// @nodoc
+class __$GroupEventCopyWithImpl<$Res>
+    implements _$GroupEventCopyWith<$Res> {
+  __$GroupEventCopyWithImpl(this._self, this._then);
+
+  final _GroupEvent _self;
+  final $Res Function(_GroupEvent) _then;
+
+/// Create a copy of GroupEvent
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,}) {
+  return _then(_GroupEvent(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
+as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
 
 
 /// @nodoc

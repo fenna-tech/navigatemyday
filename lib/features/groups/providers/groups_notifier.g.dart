@@ -6,11 +6,12 @@ part of 'groups_notifier.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$groupsNotifierHash() => r'a726dd1b684ee640ddd2f9f96c22dfa2a47373ce';
+String _$groupsNotifierHash() => r'9e265145edf03602fa9ee5fa7c7d624cccd99734';
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
-/// Every mutation returns the [AppFailure] or null on success; the UI maps
+/// Every mutation returns the [AppFailure] or null on success (create and
+/// join return a record with the new group); the UI maps
 /// failures with `GroupStrings.failure`. Overall sync status is in
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
 ///

@@ -1,78 +1,104 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
-import 'package:navigatemyday/features/groups/models/group_models.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 
 /// Modal bottom sheet for group invites, code rotation, and member roster management.
-class GroupInviteMembersSheet extends StatefulWidget {
-  const GroupInviteMembersSheet({
-    super.key,
-    required this.controller,
-    required this.group,
-  });
+///
+/// Reads [groupsNotifierProvider]; [group] is the fallback while the group is
+/// not in the state (for example just after it was removed).
+class GroupInviteMembersSheet extends ConsumerStatefulWidget {
+  const GroupInviteMembersSheet({super.key, required this.group});
 
-  final GroupsController controller;
   final SharedGroup group;
 
   /// Convenience helper to present this sheet with iOS-style rounded top corners.
-  static Future<void> show(
-    BuildContext context, {
-    required GroupsController controller,
-    required SharedGroup group,
-  }) {
+  static Future<void> show(BuildContext context, {required SharedGroup group}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) =>
-          GroupInviteMembersSheet(controller: controller, group: group),
+      builder: (ctx) => GroupInviteMembersSheet(group: group),
     );
   }
 
   @override
-  State<GroupInviteMembersSheet> createState() =>
+  ConsumerState<GroupInviteMembersSheet> createState() =>
       _GroupInviteMembersSheetState();
 }
 
-class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
+class _GroupInviteMembersSheetState
+    extends ConsumerState<GroupInviteMembersSheet> {
   int _selectedSegment = 0;
   bool _isActionInProgress = false;
 
+  /// True while the member list loads; [_membersFailure] is the last failure.
+  bool _loadingMembers = false;
+  AppFailure? _membersFailure;
+
+  GroupsNotifier get _notifier => ref.read(groupsNotifierProvider.notifier);
+
   SharedGroup get _currentGroup {
-    return widget.controller.groups.firstWhere(
-      (g) => g.id == widget.group.id,
-      orElse: () => widget.group,
+    return ref
+            .read(groupsNotifierProvider)
+            .groups
+            .where((g) => g.id == widget.group.id)
+            .firstOrNull ??
+        widget.group;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Provider state may not change during initState.
+    Future<void>.microtask(() {
+      if (mounted) _loadMembers();
+    });
+  }
+
+  /// Loads the member list when the sheet opens (G-R31).
+  Future<void> _loadMembers() async {
+    setState(() {
+      _loadingMembers = true;
+      _membersFailure = null;
+    });
+    final failure = await _notifier.loadMembers(widget.group.id);
+    if (!mounted) return;
+    setState(() {
+      _loadingMembers = false;
+      _membersFailure = failure;
+    });
+  }
+
+  void _showFailure(AppFailure failure) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(GroupStrings.failure(failure)),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
     );
   }
 
   Future<void> _rotateJoinCode() async {
     setState(() => _isActionInProgress = true);
-    try {
-      await widget.controller.rotateJoinCode(_currentGroup.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Join code rotated'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to rotate code: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isActionInProgress = false);
-      }
+    final failure = await _notifier.rotateCode(_currentGroup.id);
+    if (!mounted) return;
+    setState(() => _isActionInProgress = false);
+    if (failure != null) {
+      _showFailure(failure);
+      return;
     }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Join code rotated'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<void> _copyInviteLink() async {
@@ -125,30 +151,19 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
 
     if (confirmed == true && mounted) {
       setState(() => _isActionInProgress = true);
-      try {
-        await widget.controller.revokeMember(_currentGroup.id, member.id);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('${member.displayName} removed'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to revoke member: $e'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isActionInProgress = false);
-        }
+      final failure = await _notifier.revokeMember(_currentGroup.id, member.id);
+      if (!mounted) return;
+      setState(() => _isActionInProgress = false);
+      if (failure != null) {
+        _showFailure(failure);
+        return;
       }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${member.displayName} removed'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
     }
   }
 
@@ -174,25 +189,14 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
 
     if (confirmed == true && mounted) {
       setState(() => _isActionInProgress = true);
-      try {
-        await widget.controller.leaveGroup(_currentGroup.id);
-        if (mounted) {
-          Navigator.of(context).pop(); // dismiss sheet
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to leave group: $e'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isActionInProgress = false);
-        }
+      final failure = await _notifier.leaveGroup(_currentGroup.id);
+      if (!mounted) return;
+      setState(() => _isActionInProgress = false);
+      if (failure != null) {
+        _showFailure(failure);
+        return;
       }
+      Navigator.of(context).pop(); // dismiss sheet
     }
   }
 
@@ -220,25 +224,14 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
 
     if (confirmed == true && mounted) {
       setState(() => _isActionInProgress = true);
-      try {
-        await widget.controller.deleteGroup(_currentGroup.id);
-        if (mounted) {
-          Navigator.of(context).pop(); // dismiss sheet
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to delete group: $e'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isActionInProgress = false);
-        }
+      final failure = await _notifier.deleteGroup(_currentGroup.id);
+      if (!mounted) return;
+      setState(() => _isActionInProgress = false);
+      if (failure != null) {
+        _showFailure(failure);
+        return;
       }
+      Navigator.of(context).pop(); // dismiss sheet
     }
   }
 
@@ -246,10 +239,13 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final currentGroup = _currentGroup;
+    final state = ref.watch(groupsNotifierProvider);
+    final currentGroup =
+        state.groups.where((g) => g.id == widget.group.id).firstOrNull ??
+        widget.group;
+
+    return Builder(
+      builder: (context) {
         return Container(
           decoration: BoxDecoration(
             color: palette.surface,
@@ -559,7 +555,12 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
 
   Widget _buildMembersTab(BuildContext context, SharedGroup group) {
     final palette = context.palette;
-    final members = widget.controller.membersForGroup(group.id);
+    final members = ref.watch(
+      groupsNotifierProvider.select(
+        (s) => s.members[group.id] ?? const <GroupMember>[],
+      ),
+    );
+    final memberCount = _notifier.memberCount(group);
     final isOwner = group.role.isOwner;
 
     return Column(
@@ -568,7 +569,7 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            '${members.length} members',
+            '$memberCount members',
             style: AppTextStyles.tabular(
               TextStyle(
                 fontSize: 13,
@@ -578,6 +579,36 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
             ),
           ),
         ),
+        if (_membersFailure != null)
+          Padding(
+            key: const ValueKey<String>('groups-members-error'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    GroupStrings.failure(_membersFailure!),
+                    style: TextStyle(fontSize: 13, color: palette.error),
+                  ),
+                ),
+                CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(44, 44),
+                  onPressed: _loadMembers,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        if (_loadingMembers && members.isEmpty)
+          Padding(
+            key: const ValueKey<String>('groups-members-loading'),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Semantics(
+              label: 'Loading members',
+              child: const Center(child: CupertinoActivityIndicator()),
+            ),
+          ),
         Container(
           decoration: BoxDecoration(
             color: palette.surface,
