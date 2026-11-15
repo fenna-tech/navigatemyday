@@ -86,12 +86,16 @@ class PlacesActions extends AutoDisposeNotifier<void> {
             AppFailure.forbidden(debugMessage: 'role cannot delete places'),
           );
         }
-        final failure = await ref
-            .read(groupsNotifierProvider.notifier)
-            .deletePlace(place.groupId, place.id);
-        return failure == null
-            ? const Ok<void, AppFailure>(null)
-            : Err<void, AppFailure>(failure);
+        try {
+          final failure = await ref
+              .read(groupsNotifierProvider.notifier)
+              .deletePlace(place.groupId, place.id);
+          return failure == null
+              ? const Ok<void, AppFailure>(null)
+              : Err<void, AppFailure>(failure);
+        } catch (e) {
+          return Err<void, AppFailure>(AppFailure.unknown(debugMessage: '$e'));
+        }
     }
   }
 
@@ -120,17 +124,21 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     }
     final valid = (fields as Ok<ValidPlaceFields, AppFailure>).value;
 
-    final failure = await ref
-        .read(groupsNotifierProvider.notifier)
-        .updatePlace(
-          entry.place.groupId,
-          entry.place.id,
-          name: valid.name,
-          address: valid.address,
-        );
-    return failure == null
-        ? const Ok<void, AppFailure>(null)
-        : Err<void, AppFailure>(failure);
+    try {
+      final failure = await ref
+          .read(groupsNotifierProvider.notifier)
+          .updatePlace(
+            entry.place.groupId,
+            entry.place.id,
+            name: valid.name,
+            address: valid.address,
+          );
+      return failure == null
+          ? const Ok<void, AppFailure>(null)
+          : Err<void, AppFailure>(failure);
+    } catch (e) {
+      return Err<void, AppFailure>(AppFailure.unknown(debugMessage: '$e'));
+    }
   }
 
   /// Moves a private place into a group (P-R38, P-R40).
@@ -174,12 +182,19 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     }
     final valid = (fields as Ok<ValidPlaceFields, AppFailure>).value;
 
-    final uploadFailure = await groups.createPlace(
-      groupId,
-      id: place.id,
-      name: valid.name,
-      address: valid.address,
-    );
+    final AppFailure? uploadFailure;
+    try {
+      uploadFailure = await groups.createPlace(
+        groupId,
+        id: place.id,
+        name: valid.name,
+        address: valid.address,
+      );
+    } catch (e) {
+      return Err<PlaceMoveOutcome, AppFailure>(
+        AppFailure.unknown(debugMessage: '$e'),
+      );
+    }
     if (uploadFailure != null) {
       return Err<PlaceMoveOutcome, AppFailure>(uploadFailure);
     }

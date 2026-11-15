@@ -838,20 +838,21 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   }).toList(),
                                 ),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: Text(
-                                    AppLocalizations.of(context)
-                                        .placeEditorGoogleAttribution,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: palette.mutedForeground,
+                              if (suggestions.any(_remoteSuggestions.contains))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      AppLocalizations.of(context)
+                                          .placeEditorGoogleAttribution,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: palette.mutedForeground,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
                             ],
                           ] else ...[
                             // Saved places tab
