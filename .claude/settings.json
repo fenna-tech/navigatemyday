@@ -21,8 +21,6 @@
       "mcp__mobbin__search_screens",
       "mcp__mobbin__search_flows",
       "mcp__mobbin__search_sections",
-      "mcp__mobbin__list_collections",
-      "mcp__mobbin__get_collection_contents",
       "mcp__figma__get_design_context",
       "mcp__figma__get_screenshot",
       "mcp__figma__get_metadata",
