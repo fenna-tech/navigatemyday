@@ -32,6 +32,41 @@ class _ThrowingLauncher implements MapsLauncher {
   }) => throw StateError('no maps');
 }
 
+/// A Groups repository whose place writes throw instead of returning a Result.
+class _ThrowingGroups extends FakeGroupsRepository {
+  _ThrowingGroups() : super.empty();
+
+  bool throwing = false;
+
+  @override
+  Future<Result<GroupPlace, AppFailure>> createPlace(
+    String groupId, {
+    String? id,
+    required String name,
+    required String address,
+  }) => throwing
+      ? throw StateError('boom')
+      : super.createPlace(groupId, id: id, name: name, address: address);
+
+  @override
+  Future<Result<GroupPlace, AppFailure>> updatePlace(
+    String groupId,
+    String placeId, {
+    String? name,
+    String? address,
+  }) => throwing
+      ? throw StateError('boom')
+      : super.updatePlace(groupId, placeId, name: name, address: address);
+
+  @override
+  Future<Result<void, AppFailure>> deletePlace(
+    String groupId,
+    String placeId,
+  ) => throwing
+      ? throw StateError('boom')
+      : super.deletePlace(groupId, placeId);
+}
+
 class _Setup {
   _Setup({
     FakePlacesRepository? places,
@@ -747,5 +782,37 @@ void main() {
         expect(result.errorOrNull, isA<UnknownFailure>());
       },
     );
+  });
+
+  group('PlacesActions when Groups throws', () {
+    test('delete, updateShared and moveToGroup return Err(UnknownFailure)', () async {
+      final groups = _ThrowingGroups();
+      final s = _Setup(groups: groups);
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'gp1', name: 'Park', address: '1 Park St')],
+      );
+      final entry = s.sharedEntry(group.id, 'gp1');
+      groups.throwing = true;
+
+      final deleted = await s.actions.delete(entry);
+      expect(deleted.errorOrNull, isA<UnknownFailure>());
+
+      final updated = await s.actions.updateShared(
+        entry,
+        name: 'Park 2',
+        address: '2 Park St',
+      );
+      expect(updated.errorOrNull, isA<UnknownFailure>());
+
+      final moved = await s.actions.moveToGroup(
+        place: fxGym,
+        groupId: group.id,
+        name: 'Gym',
+        address: '5 Fit St',
+      );
+      expect(moved.errorOrNull, isA<UnknownFailure>());
+      expect(await s.stored(), contains(fxGym), reason: 'private copy kept');
+    });
   });
 }

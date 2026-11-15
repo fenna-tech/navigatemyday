@@ -1604,6 +1604,43 @@ void main() {
     );
   });
 
+  group('Events Search tab attribution', () {
+    Future<void> openSearch(WidgetTester tester, _Harness h, String q) async {
+      await _pumpPage(tester, h);
+      await _tapIcon(tester, CupertinoIcons.add);
+      await _tapText(tester, 'Search');
+      await tester.enterText(find.byType(TextField).at(1), q);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    testWidgets('saved-place matches only show no Google attribution', (
+      tester,
+    ) async {
+      final h = _Harness(
+        initial: const [],
+        search: FakeAddressSearch(addresses: const []),
+      );
+      await openSearch(tester, h, 'Evergreen');
+      expect(find.text('742 Evergreen Ter'), findsOneWidget);
+      expect(find.text('Powered by Google'), findsNothing);
+    });
+
+    testWidgets('no results show no Google attribution', (tester) async {
+      final h = _Harness(initial: const []);
+      await openSearch(tester, h, 'zzzzqq');
+      expect(find.text('Powered by Google'), findsNothing);
+    });
+
+    testWidgets('a Google result shows the attribution', (tester) async {
+      final h = _Harness(initial: const []);
+      await openSearch(tester, h, 'Oak');
+      expect(find.text('450 Oak Ave, Boston, MA'), findsOneWidget);
+      expect(find.text('Powered by Google'), findsOneWidget);
+    });
+  });
+
   group('Cross-cutting date handling', () {
     test('R42: timed startsAt/endsAt are stored as UTC', () {
       final h = _Harness(initial: null);
