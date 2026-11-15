@@ -464,7 +464,7 @@ class _ExtraCalendarRow extends StatelessWidget {
               height: 44,
               child: CupertinoSwitch(
                 value: isEnabled,
-                activeTrackColor: palette.primary,
+                activeTrackColor: palette.primaryFill,
                 onChanged: onChanged,
               ),
             ),

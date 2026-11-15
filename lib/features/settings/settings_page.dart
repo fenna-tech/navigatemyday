@@ -491,7 +491,7 @@ class _SettingsSwitchRow extends StatelessWidget {
               height: 44,
               child: CupertinoSwitch(
                 value: value,
-                activeTrackColor: palette.primary,
+                activeTrackColor: palette.primaryFill,
                 onChanged: onChanged,
               ),
             ),

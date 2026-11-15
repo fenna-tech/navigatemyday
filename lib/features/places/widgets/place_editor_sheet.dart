@@ -570,7 +570,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                           ),
                           CupertinoSwitch(
                             value: _isPinned,
-                            activeTrackColor: palette.primary,
+                            activeTrackColor: palette.primaryFill,
                             onChanged: isShared
                                 ? null
                                 : (value) => setState(() => _isPinned = value),

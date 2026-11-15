@@ -740,7 +740,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                     child: Center(
                                       child: CupertinoSwitch(
                                         value: _asViewer,
-                                        activeTrackColor: palette.primary,
+                                        activeTrackColor: palette.primaryFill,
                                         onChanged: (val) {
                                           setState(() => _asViewer = val);
                                         },
@@ -762,7 +762,9 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           minimumSize: const Size(0, 48),
                           color: palette.primaryFill,
-                          disabledColor: palette.primaryFill.withValues(alpha: 0.4),
+                          disabledColor: palette.primaryFill.withValues(
+                            alpha: 0.4,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                           onPressed:
                               (_codeController.text.trim().length >= 4 &&

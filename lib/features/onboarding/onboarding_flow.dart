@@ -486,7 +486,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                         height: 44,
                         child: CupertinoSwitch(
                           value: widget.controller.locationAlertsGranted,
-                          activeTrackColor: palette.primary,
+                          activeTrackColor: palette.primaryFill,
                           onChanged: widget.controller.setLocationAlertsGranted,
                         ),
                       ),
@@ -552,7 +552,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                         height: 44,
                         child: CupertinoSwitch(
                           value: widget.controller.notificationsGranted,
-                          activeTrackColor: palette.primary,
+                          activeTrackColor: palette.primaryFill,
                           onChanged: widget.controller.setNotificationsGranted,
                         ),
                       ),
@@ -797,7 +797,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                     height: 44,
                     child: CupertinoSwitch(
                       value: widget.controller.assistedCareEnabled,
-                      activeTrackColor: palette.primary,
+                      activeTrackColor: palette.primaryFill,
                       onChanged: widget.controller.setAssistedCareEnabled,
                     ),
                   ),
