@@ -102,7 +102,7 @@ Pick the smallest flow that covers the request. Do not run design or bridge pass
 
 ## Legacy code and docs (former Gemini output)
 
-An external agent previously wrote code directly into `lib/` and left notes in `docs/`. That code is likely **live**: it is imported by real features and runs in beta builds. It mixes product decisions with storyboard scaffolding (e.g. `lib/.../calendar_event.dart`, which holds models, a `ChangeNotifier` controller, hard-coded sample events, and fixed ETAs per travel mode).
+An external agent previously wrote code directly into `lib/` and left notes in `docs/`. That code is likely **live**: it is imported by real features and runs in TestFlight / Play internal-testing builds. It mixes product decisions with storyboard scaffolding (e.g. `lib/.../calendar_event.dart`, which holds models, a `ChangeNotifier` controller, hard-coded sample events, and fixed ETAs per travel mode).
 
 ### Step 0: Inventory (once, before any legacy migration)
 `app-bridge` writes `docs/legacy-inventory.md`, with one row per legacy file:
@@ -179,6 +179,6 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
-| Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
+| Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo profile | TARGET? ask Marcus |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
 | Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |

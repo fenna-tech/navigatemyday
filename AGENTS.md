@@ -9,7 +9,7 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 - Do not upgrade dependencies or the Flutter SDK unless that is the task.
 - Do not touch signing config, bundle IDs, or OAuth registrations without Marcus's approval.
 - Beta builds: every user-visible change gets a `CHANGELOG.md` entry under `## [Unreleased]`.
-- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo flavor or tests.
+- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo profile or tests.
 - Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
 - Do not treat `docs/legacy/` as current context. Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
 

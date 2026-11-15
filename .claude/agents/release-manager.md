@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: Prepares beta releases. Bumps the pubspec version, finalizes CHANGELOG.md, writes TestFlight and Play internal-testing notes, checks flavor/env config, and runs release builds. Run integration-verifier first. Never uploads or submits without explicit PM approval.
+description: Prepares beta releases. Bumps the pubspec version, finalizes CHANGELOG.md, writes TestFlight and Play internal-testing notes, checks env config, and runs release builds. Run integration-verifier first. Never uploads or submits without explicit PM approval.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 effort: low
