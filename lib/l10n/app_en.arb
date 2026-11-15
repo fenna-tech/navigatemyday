@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "NavigateMyDay",
+  "@appTitle": {
+    "description": "The application title shown in the OS app switcher."
+  }
+}
