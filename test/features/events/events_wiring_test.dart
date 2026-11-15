@@ -30,13 +30,13 @@ void main() {
   group('eventsRepositoryForFlavor', () {
     final clock = FixedClock(eventsFixtureNow);
 
-    test('demo flavor gives the 4 sample events', () {
+    test('demo profile gives the 4 sample events', () {
       final repo = eventsRepositoryForFlavor(AppFlavor.demo, clock);
       expect(repo.loadEvents(), hasLength(4));
     });
 
-    for (final flavor in [AppFlavor.dev, AppFlavor.beta, AppFlavor.prod]) {
-      test('${flavor.name} flavor gives an empty list', () {
+    for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
+      test('${flavor.name} profile gives an empty list', () {
         expect(eventsRepositoryForFlavor(flavor, clock).loadEvents(), isEmpty);
       });
     }

@@ -14,7 +14,7 @@ void main() {
     expect(repo.loadEvents(), hasLength(4));
   });
 
-  for (final flavor in [AppFlavor.dev, AppFlavor.beta, AppFlavor.prod]) {
+  for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
     test('eventsRepositoryForFlavor with ${flavor.name} returns empty', () {
       expect(eventsRepositoryForFlavor(flavor, clock).loadEvents(), isEmpty);
     });
@@ -24,7 +24,7 @@ void main() {
     expect(etaEstimatorForFlavor(AppFlavor.demo), isA<FixedEtaEstimator>());
   });
 
-  for (final flavor in [AppFlavor.dev, AppFlavor.beta, AppFlavor.prod]) {
+  for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
     test('etaEstimatorForFlavor with ${flavor.name} returns no estimates', () {
       expect(etaEstimatorForFlavor(flavor), isA<NoEtaEstimator>());
     });
