@@ -14,8 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GroupsState {
 
- List<SharedGroup> get groups; Map<String, List<GroupMember>> get members; Map<String, List<GroupPlace>> get places; Map<String, List<GroupEvent>> get events;/// Key: `groupId|yyyy-MM-dd` (device-local date, G-R23).
- Map<String, GroupDaySheet> get daySheets;/// The sync cursor; null means the next sync is a full sync.
+ List<SharedGroup> get groups; Map<String, List<GroupMember>> get members; Map<String, List<GroupPlace>> get places; Map<String, List<GroupEvent>> get events;/// The sync cursor; null means the next sync is a full sync.
  String? get cursor; bool get isSyncing;/// True once a sync finished without an overall failure.
  bool get hasSyncedOnce;/// Why the last sync failed or stopped early; null after a clean sync.
  AppFailure? get syncFailure;/// Group id to name of groups removed by sync, leave or delete, oldest
@@ -31,16 +30,16 @@ $GroupsStateCopyWith<GroupsState> get copyWith => _$GroupsStateCopyWithImpl<Grou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&const DeepCollectionEquality().equals(other.daySheets, daySheets)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),const DeepCollectionEquality().hash(daySheets),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
 
 @override
 String toString() {
-  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, daySheets: $daySheets, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
+  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
 }
 
 
@@ -51,7 +50,7 @@ abstract mixin class $GroupsStateCopyWith<$Res>  {
   factory $GroupsStateCopyWith(GroupsState value, $Res Function(GroupsState) _then) = _$GroupsStateCopyWithImpl;
 @useResult
 $Res call({
- List<SharedGroup> groups, Map<String, List<GroupMember>> members, Map<String, List<GroupPlace>> places, Map<String, List<GroupEvent>> events, Map<String, GroupDaySheet> daySheets, String? cursor, bool isSyncing, bool hasSyncedOnce, AppFailure? syncFailure, Map<String, String> removedGroupNotices
+ List<SharedGroup> groups, Map<String, List<GroupMember>> members, Map<String, List<GroupPlace>> places, Map<String, List<GroupEvent>> events, String? cursor, bool isSyncing, bool hasSyncedOnce, AppFailure? syncFailure, Map<String, String> removedGroupNotices
 });
 
 
@@ -68,14 +67,13 @@ class _$GroupsStateCopyWithImpl<$Res>
 
 /// Create a copy of GroupsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? groups = null,Object? members = null,Object? places = null,Object? events = null,Object? daySheets = null,Object? cursor = freezed,Object? isSyncing = null,Object? hasSyncedOnce = null,Object? syncFailure = freezed,Object? removedGroupNotices = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? groups = null,Object? members = null,Object? places = null,Object? events = null,Object? cursor = freezed,Object? isSyncing = null,Object? hasSyncedOnce = null,Object? syncFailure = freezed,Object? removedGroupNotices = null,}) {
   return _then(_self.copyWith(
 groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
 as List<SharedGroup>,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
 as Map<String, List<GroupMember>>,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
 as Map<String, List<GroupPlace>>,events: null == events ? _self.events : events // ignore: cast_nullable_to_non_nullable
-as Map<String, List<GroupEvent>>,daySheets: null == daySheets ? _self.daySheets : daySheets // ignore: cast_nullable_to_non_nullable
-as Map<String, GroupDaySheet>,cursor: freezed == cursor ? _self.cursor : cursor // ignore: cast_nullable_to_non_nullable
+as Map<String, List<GroupEvent>>,cursor: freezed == cursor ? _self.cursor : cursor // ignore: cast_nullable_to_non_nullable
 as String?,isSyncing: null == isSyncing ? _self.isSyncing : isSyncing // ignore: cast_nullable_to_non_nullable
 as bool,hasSyncedOnce: null == hasSyncedOnce ? _self.hasSyncedOnce : hasSyncedOnce // ignore: cast_nullable_to_non_nullable
 as bool,syncFailure: freezed == syncFailure ? _self.syncFailure : syncFailure // ignore: cast_nullable_to_non_nullable
@@ -165,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  Map<String, GroupDaySheet> daySheets,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupsState() when $default != null:
-return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySheets,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
+return $default(_that.groups,_that.members,_that.places,_that.events,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
   return orElse();
 
 }
@@ -186,10 +184,10 @@ return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySh
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  Map<String, GroupDaySheet> daySheets,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)  $default,) {final _that = this;
 switch (_that) {
 case _GroupsState():
-return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySheets,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
+return $default(_that.groups,_that.members,_that.places,_that.events,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +204,10 @@ return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySh
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  Map<String, GroupDaySheet> daySheets,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<SharedGroup> groups,  Map<String, List<GroupMember>> members,  Map<String, List<GroupPlace>> places,  Map<String, List<GroupEvent>> events,  String? cursor,  bool isSyncing,  bool hasSyncedOnce,  AppFailure? syncFailure,  Map<String, String> removedGroupNotices)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupsState() when $default != null:
-return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySheets,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
+return $default(_that.groups,_that.members,_that.places,_that.events,_that.cursor,_that.isSyncing,_that.hasSyncedOnce,_that.syncFailure,_that.removedGroupNotices);case _:
   return null;
 
 }
@@ -221,15 +219,13 @@ return $default(_that.groups,_that.members,_that.places,_that.events,_that.daySh
 
 
 class _GroupsState implements GroupsState {
-  const _GroupsState({this.groups = const <SharedGroup>[], this.members = const <String, List<GroupMember>>{}, this.places = const <String, List<GroupPlace>>{}, this.events = const <String, List<GroupEvent>>{}, this.daySheets = const <String, GroupDaySheet>{}, this.cursor, this.isSyncing = false, this.hasSyncedOnce = false, this.syncFailure, this.removedGroupNotices = const <String, String>{}});
+  const _GroupsState({this.groups = const <SharedGroup>[], this.members = const <String, List<GroupMember>>{}, this.places = const <String, List<GroupPlace>>{}, this.events = const <String, List<GroupEvent>>{}, this.cursor, this.isSyncing = false, this.hasSyncedOnce = false, this.syncFailure, this.removedGroupNotices = const <String, String>{}});
   
 
 @override@JsonKey() final  List<SharedGroup> groups;
 @override@JsonKey() final  Map<String, List<GroupMember>> members;
 @override@JsonKey() final  Map<String, List<GroupPlace>> places;
 @override@JsonKey() final  Map<String, List<GroupEvent>> events;
-/// Key: `groupId|yyyy-MM-dd` (device-local date, G-R23).
-@override@JsonKey() final  Map<String, GroupDaySheet> daySheets;
 /// The sync cursor; null means the next sync is a full sync.
 @override final  String? cursor;
 @override@JsonKey() final  bool isSyncing;
@@ -251,16 +247,16 @@ _$GroupsStateCopyWith<_GroupsState> get copyWith => __$GroupsStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&const DeepCollectionEquality().equals(other.daySheets, daySheets)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),const DeepCollectionEquality().hash(daySheets),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
 
 @override
 String toString() {
-  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, daySheets: $daySheets, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
+  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
 }
 
 
@@ -271,7 +267,7 @@ abstract mixin class _$GroupsStateCopyWith<$Res> implements $GroupsStateCopyWith
   factory _$GroupsStateCopyWith(_GroupsState value, $Res Function(_GroupsState) _then) = __$GroupsStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<SharedGroup> groups, Map<String, List<GroupMember>> members, Map<String, List<GroupPlace>> places, Map<String, List<GroupEvent>> events, Map<String, GroupDaySheet> daySheets, String? cursor, bool isSyncing, bool hasSyncedOnce, AppFailure? syncFailure, Map<String, String> removedGroupNotices
+ List<SharedGroup> groups, Map<String, List<GroupMember>> members, Map<String, List<GroupPlace>> places, Map<String, List<GroupEvent>> events, String? cursor, bool isSyncing, bool hasSyncedOnce, AppFailure? syncFailure, Map<String, String> removedGroupNotices
 });
 
 
@@ -288,14 +284,13 @@ class __$GroupsStateCopyWithImpl<$Res>
 
 /// Create a copy of GroupsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? groups = null,Object? members = null,Object? places = null,Object? events = null,Object? daySheets = null,Object? cursor = freezed,Object? isSyncing = null,Object? hasSyncedOnce = null,Object? syncFailure = freezed,Object? removedGroupNotices = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? groups = null,Object? members = null,Object? places = null,Object? events = null,Object? cursor = freezed,Object? isSyncing = null,Object? hasSyncedOnce = null,Object? syncFailure = freezed,Object? removedGroupNotices = null,}) {
   return _then(_GroupsState(
 groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
 as List<SharedGroup>,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
 as Map<String, List<GroupMember>>,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
 as Map<String, List<GroupPlace>>,events: null == events ? _self.events : events // ignore: cast_nullable_to_non_nullable
-as Map<String, List<GroupEvent>>,daySheets: null == daySheets ? _self.daySheets : daySheets // ignore: cast_nullable_to_non_nullable
-as Map<String, GroupDaySheet>,cursor: freezed == cursor ? _self.cursor : cursor // ignore: cast_nullable_to_non_nullable
+as Map<String, List<GroupEvent>>,cursor: freezed == cursor ? _self.cursor : cursor // ignore: cast_nullable_to_non_nullable
 as String?,isSyncing: null == isSyncing ? _self.isSyncing : isSyncing // ignore: cast_nullable_to_non_nullable
 as bool,hasSyncedOnce: null == hasSyncedOnce ? _self.hasSyncedOnce : hasSyncedOnce // ignore: cast_nullable_to_non_nullable
 as bool,syncFailure: freezed == syncFailure ? _self.syncFailure : syncFailure // ignore: cast_nullable_to_non_nullable

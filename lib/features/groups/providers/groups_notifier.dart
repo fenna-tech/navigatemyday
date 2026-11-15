@@ -7,7 +7,6 @@ import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/features/groups/group_time_format.dart';
 import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 part 'groups_notifier.g.dart';
@@ -44,24 +43,6 @@ class GroupsNotifier extends _$GroupsNotifier {
     });
     return list;
   }
-
-  /// Ids of events of [groupId] that touch the device-local day of [now]
-  /// (starts, ends or runs through it): the default Day sheet selection
-  /// (G-R24).
-  List<String> todaysEventIds(String groupId, DateTime now) {
-    final today = GroupTimeFormat.dateKey(now);
-    return [
-      for (final e in eventsFor(groupId))
-        if (GroupTimeFormat.dateKey(e.startsAt).compareTo(today) <= 0 &&
-            GroupTimeFormat.dateKey(e.endsAt).compareTo(today) >= 0)
-          e.id,
-    ];
-  }
-
-  /// The saved Day sheet of [groupId] for the device-local day of
-  /// [localDate], if any.
-  GroupDaySheet? daySheetFor(String groupId, DateTime localDate) =>
-      state.daySheets[daySheetKey(groupId, GroupTimeFormat.dateKey(localDate))];
 
   /// Member count: the loaded list's length, else the server count (Q9).
   int memberCount(SharedGroup group) =>
@@ -361,23 +342,6 @@ class GroupsNotifier extends _$GroupsNotifier {
   }
 
   // -------------------------------------------------------------------------
-  // Day sheet
-  // -------------------------------------------------------------------------
-
-  /// Saves the Day sheet for the device-local date of [localDate] (G-R23).
-  Future<AppFailure?> saveDaySheet(
-    String groupId,
-    DateTime localDate,
-    List<String> eventIds,
-  ) async {
-    final date = GroupTimeFormat.dateKey(localDate);
-    final result = await _repo.putDaySheet(groupId, date, eventIds);
-    return _apply(result, (draft, sheet) {
-      draft.sheets[daySheetKey(groupId, date)] = sheet;
-    });
-  }
-
-  // -------------------------------------------------------------------------
   // Helpers
   // -------------------------------------------------------------------------
 
@@ -415,7 +379,6 @@ class _Draft {
       members = Map.of(s.members),
       places = Map.of(s.places),
       events = Map.of(s.events),
-      sheets = Map.of(s.daySheets),
       notices = Map.of(s.removedGroupNotices);
 
   /// Empty group data (for a full resync); keeps the notices.
@@ -424,14 +387,12 @@ class _Draft {
       members = Map.of(s.members),
       places = {},
       events = {},
-      sheets = {},
       notices = Map.of(s.removedGroupNotices);
 
   final List<SharedGroup> groups;
   final Map<String, List<GroupMember>> members;
   final Map<String, List<GroupPlace>> places;
   final Map<String, List<GroupEvent>> events;
-  final Map<String, GroupDaySheet> sheets;
   final Map<String, String> notices;
 
   GroupsState applyTo(GroupsState s) => s.copyWith(
@@ -439,7 +400,6 @@ class _Draft {
     members: members,
     places: places,
     events: events,
-    daySheets: sheets,
     removedGroupNotices: notices,
   );
 
@@ -462,7 +422,6 @@ class _Draft {
     members.remove(id);
     places.remove(id);
     events.remove(id);
-    sheets.removeWhere((key, _) => key.startsWith('$id|'));
     return name;
   }
 
@@ -473,9 +432,6 @@ class _Draft {
     if (p != null) places[id] = p;
     final e = old.events[id];
     if (e != null) events[id] = e;
-    for (final entry in old.daySheets.entries) {
-      if (entry.key.startsWith('$id|')) sheets[entry.key] = entry.value;
-    }
   }
 
   void upsertPlace(GroupPlace place) {
@@ -523,8 +479,5 @@ class _Draft {
     page.groups.forEach(upsertGroup);
     page.places.forEach(upsertPlace);
     page.events.forEach(upsertEvent);
-    for (final sheet in page.daySheets) {
-      sheets[daySheetKey(sheet.groupId, sheet.date)] = sheet;
-    }
   }
 }

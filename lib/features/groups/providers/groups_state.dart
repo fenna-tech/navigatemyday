@@ -7,8 +7,7 @@ part 'groups_state.freezed.dart';
 
 /// Immutable Groups state held by `GroupsNotifier`.
 ///
-/// Group data lives in memory only (G-R54). Day sheets are keyed by
-/// [daySheetKey]. Collections are never mutated in place: every update
+/// Group data lives in memory only (G-R54). Collections are never mutated in place: every update
 /// replaces them.
 @Freezed(makeCollectionsUnmodifiable: false)
 abstract class GroupsState with _$GroupsState {
@@ -18,9 +17,6 @@ abstract class GroupsState with _$GroupsState {
     Map<String, List<GroupMember>> members,
     @Default(<String, List<GroupPlace>>{}) Map<String, List<GroupPlace>> places,
     @Default(<String, List<GroupEvent>>{}) Map<String, List<GroupEvent>> events,
-
-    /// Key: `groupId|yyyy-MM-dd` (device-local date, G-R23).
-    @Default(<String, GroupDaySheet>{}) Map<String, GroupDaySheet> daySheets,
 
     /// The sync cursor; null means the next sync is a full sync.
     String? cursor,
@@ -37,6 +33,3 @@ abstract class GroupsState with _$GroupsState {
     @Default(<String, String>{}) Map<String, String> removedGroupNotices,
   }) = _GroupsState;
 }
-
-/// The [GroupsState.daySheets] key for [groupId] and a `yyyy-MM-dd` [date].
-String daySheetKey(String groupId, String date) => '$groupId|$date';
