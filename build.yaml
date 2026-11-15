@@ -9,9 +9,11 @@
 # triggers it.
 #
 # So: provider files import `riverpod` / `riverpod_annotation` only (never
-# `flutter_riverpod` or Flutter widget libraries), use no dot shorthands
-# themselves, and are listed here. Add new provider or model paths when a
-# feature migrates.
+# `flutter_riverpod`, `package:flutter/widgets.dart` or
+# `package:flutter/material.dart`), use no dot shorthands themselves, and are
+# listed here. `package:flutter/foundation.dart` is fine (it has no dot
+# shorthands). Add new provider or model paths when a feature migrates: if a
+# provider's `.g.dart` is not generated, its path is not listed below.
 targets:
   $default:
     builders:

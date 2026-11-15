@@ -16,6 +16,10 @@ String _$eventsHash() => r'7e11a4c81cb2f7bdcf3b35147c18920495d5b9cf';
 /// (R28); the notifier rebuilds when it changes. ETAs are derived on
 /// read from [etaEstimatorProvider] ([etaMinutes]), never stored.
 ///
+/// The getters ([events], [groupedEvents], [etaMinutes], ...) read the
+/// snapshot taken by the last build or `_reload` (`state`), not the
+/// repository; every mutation reloads that snapshot before notifying.
+///
 /// Listeners are notified on every successful mutation and on every
 /// [SettingsController] notification (R7); the notifier listens to the
 /// controller itself so the notification is synchronous, as before.

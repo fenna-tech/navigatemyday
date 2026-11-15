@@ -13,8 +13,8 @@ void main() {
 /// Root widget hosting the `ProviderScope`, theme configuration, onboarding,
 /// and the app shell.
 ///
-/// The `ProviderScope` is the outermost widget so that it can expose this
-/// widget's [SettingsController] through `settingsControllerProvider`.
+/// The `ProviderScope` is the root of NavigateMyDayApp so that it can expose
+/// this widget's [SettingsController] through `settingsControllerProvider`.
 class NavigateMyDayApp extends StatefulWidget {
   const NavigateMyDayApp({super.key, this.settingsController});
 
