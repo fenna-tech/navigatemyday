@@ -9,8 +9,26 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 
-import 'support/fake_nmd_server.dart';
+import 'support/fake_nmd_server.dart' hide groupJson;
 import 'support/groups_test_support.dart';
+
+/// A group row; editor by default so a sync does not also load members (only
+/// owners do, Q24).
+Map<String, dynamic> groupJson(
+  String id, {
+  String name = 'Group',
+  String role = 'editor',
+  int changeSeq = 1,
+  String code = 'ABC123',
+  int? memberCount,
+}) => {
+  'id': id,
+  'name': name,
+  'joinCode': code,
+  'role': role,
+  'memberCount': ?memberCount,
+  'changeSeq': changeSeq,
+};
 
 void main() {
   late FakeNmdServer server;
@@ -52,29 +70,29 @@ void main() {
   };
 
   group('create / join', () {
-    test(
-      'G-R9: create sends only the name, stores the token and adds the group',
-      () async {
-        server.handler = (r, i) => i == 0
-            ? FakeResponse(200, {
-                'group': groupJson('g1', name: 'Fam'),
-                'token': 'tok1',
-              })
-            : FakeResponse(
-                200,
-                page(
-                  cursor: 'c',
-                  groups: [groupJson('g1', name: 'Fam')],
-                ),
-              );
-        final result = await c.groups.createGroup('Fam');
-        expect(result.failure, isNull);
-        expect(result.group!.id, 'g1');
-        expect(server.requests.first.body, {'name': 'Fam'});
-        expect(store.values['nmd.token.g1'], 'tok1');
-        expect(c.groupsState.groups.single.name, 'Fam');
-      },
-    );
+    test('G-R9: create sends the name and the device name, stores the token and adds the group', () async {
+      server.handler = (r, i) => i == 0
+          ? FakeResponse(200, {
+              'group': groupJson('g1', name: 'Fam'),
+              'token': 'tok1',
+            })
+          : FakeResponse(
+              200,
+              page(
+                cursor: 'c',
+                groups: [groupJson('g1', name: 'Fam')],
+              ),
+            );
+      final result = await c.groups.createGroup('Fam');
+      expect(result.failure, isNull);
+      expect(result.group!.id, 'g1');
+      expect(server.requests.first.body, {
+        'name': 'Fam',
+        'deviceName': isNotEmpty,
+      });
+      expect(store.values['nmd.token.g1'], 'tok1');
+      expect(c.groupsState.groups.single.name, 'Fam');
+    });
 
     test(
       'G-R9: a failed create stores nothing and returns the failure',
@@ -92,7 +110,7 @@ void main() {
       },
     );
 
-    test('G-R11: join sends only {code, asViewer}', () async {
+    test('G-R11: join sends {code, asViewer, deviceName}', () async {
       server.handler = (r, i) => i == 0
           ? FakeResponse(200, {
               'group': groupJson('g2', role: 'viewer'),
@@ -101,7 +119,11 @@ void main() {
           : FakeResponse(200, page(cursor: 'c'));
       final result = await c.groups.joinGroup('ABCD', asViewer: true);
       expect(server.requests.first.path, '/groups/join');
-      expect(server.requests.first.body, {'code': 'ABCD', 'asViewer': true});
+      expect(server.requests.first.body, {
+        'code': 'ABCD',
+        'asViewer': true,
+        'deviceName': isNotEmpty,
+      });
       expect(result.group!.role, GroupRole.viewer);
     });
 
@@ -144,7 +166,7 @@ void main() {
             : FakeResponse(200, page(cursor: 'c', groups: [groupJson('g1')]));
         await c.groups.createGroup('x');
         expect(c.groupsState.members, isEmpty);
-        expect(c.groups.memberCount(c.groupsState.groups.single), 1);
+        expect(c.groups.memberCount(c.groupsState.groups.single), isNull);
       },
     );
 
@@ -495,6 +517,40 @@ void main() {
       expect(c.groupsState.groups, isEmpty);
       expect(c.groups.consumeRemovedNotice('g1'), 'Fam');
       expect(c.groups.consumeRemovedNotice('g1'), isNull);
+    });
+
+    test('Q24: after a clean sync the members of owned groups are loaded and give the count', () async {
+      start({'nmd.token.own': 't1', 'nmd.token.other': 't2'});
+      server.handler = (r, i) => switch (r.path) {
+        '/sync' => FakeResponse(
+          200,
+          page(
+            cursor: 'c',
+            groups: [
+              groupJson('own', role: 'owner'),
+              groupJson('other', role: 'viewer'),
+            ],
+          ),
+        ),
+        '/groups/own/members' => FakeResponse(200, {
+          'members': [
+            {'memberId': 'm1', 'name': 'Me', 'role': 'owner', 'isYou': true},
+            {'memberId': 'm2', 'name': 'Zed', 'role': 'editor'},
+          ],
+        }),
+        _ => const FakeResponse(500),
+      };
+      await c.groups.syncAll();
+      for (var i = 0; i < 50 && c.groupsState.members.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final own = c.groupsState.groups.firstWhere((g) => g.id == 'own');
+      expect(c.groups.memberCount(own), 2);
+      expect(c.groupsState.members.keys, ['own']);
+      expect(
+        server.requests.map((r) => r.path),
+        isNot(contains('/groups/other/members')),
+      );
     });
 
     test('G-R51: concurrent syncAll calls send one request', () async {

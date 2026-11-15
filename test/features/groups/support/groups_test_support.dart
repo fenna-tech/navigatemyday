@@ -52,7 +52,7 @@ Future<ProviderContainer> pumpGroupsApp(
 /// A [FakeGroupsRepository] (empty) whose sync, restore and member calls can
 /// be scripted, and whose calls are counted.
 class ScriptedGroupsRepository extends FakeGroupsRepository {
-  ScriptedGroupsRepository() : super.empty();
+  ScriptedGroupsRepository({super.seeded = false});
 
   Future<Result<SyncOutcome, AppFailure>> Function(String? cursor)? onSyncAll;
   Future<Result<List<SharedGroup>, AppFailure>> Function()? onRestoreIfEmpty;
@@ -62,6 +62,8 @@ class ScriptedGroupsRepository extends FakeGroupsRepository {
   final List<String?> syncAllCursors = [];
   int restoreIfEmptyCalls = 0;
   final List<String> listMembersCalls = [];
+  Future<Result<void, AppFailure>> Function(String groupId)? onLeaveGroup;
+  final List<String> leaveCalls = [];
 
   @override
   Future<Result<SyncOutcome, AppFailure>> syncAll({String? cursor}) {
@@ -82,5 +84,12 @@ class ScriptedGroupsRepository extends FakeGroupsRepository {
     listMembersCalls.add(groupId);
     final script = onListMembers;
     return script != null ? script(groupId) : super.listMembers(groupId);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> leaveGroup(String groupId) {
+    leaveCalls.add(groupId);
+    final script = onLeaveGroup;
+    return script != null ? script(groupId) : super.leaveGroup(groupId);
   }
 }

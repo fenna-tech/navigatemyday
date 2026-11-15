@@ -116,21 +116,38 @@ void main() {
       expect(find.byType(GroupDetailPage), findsOneWidget);
     });
 
-    testWidgets('G-R4: the row count follows the loaded member list (Q9)', (
+    testWidgets(
+      'Q24: an owner row shows the role only until the members load, then "Owner · N members"',
+      (tester) async {
+        final gate = Completer<Result<List<GroupMember>, AppFailure>>();
+        final repo = ScriptedGroupsRepository()
+          ..onListMembers = (_) => gate.future;
+        await repo.createGroup(name: 'Fam');
+        await pumpHub(tester, repo);
+        expect(find.text('Owner'), findsOneWidget);
+        expect(find.textContaining('members'), findsNothing);
+        gate.complete(
+          Ok([
+            fxMember('a', role: GroupRole.owner, isMe: true),
+            fxMember('b'),
+            fxMember('c'),
+          ]),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Owner · 3 members'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Q24: editor and viewer rows show the role label only', (
       tester,
     ) async {
-      final repo = ScriptedGroupsRepository()
-        ..onListMembers = (_) async => Ok([
-          fxMember('a', role: GroupRole.owner, isMe: true),
-          fxMember('b'),
-          fxMember('c'),
-        ]);
-      final group = (await repo.createGroup(name: 'Fam')).valueOrNull!;
-      final container = await pumpHub(tester, repo);
-      expect(find.text('Owner · 1 members'), findsOneWidget);
-      await container.groups.loadMembers(group.id);
-      await tester.pump();
-      expect(find.text('Owner · 3 members'), findsOneWidget);
+      final repo = FakeGroupsRepository.empty();
+      await repo.joinGroup(code: 'AAAA');
+      await repo.joinGroup(code: 'BBBB', asViewer: true);
+      await pumpHub(tester, repo);
+      expect(find.text('Editor'), findsOneWidget);
+      expect(find.text('Viewer'), findsOneWidget);
+      expect(find.textContaining('members'), findsNothing);
     });
 
     testWidgets('G-R5: no groups shows the empty message', (tester) async {
@@ -386,7 +403,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Join group'));
         await pumpFrames(tester);
-        expect(repo.groups.last.joinCode, 'ABCD');
+        expect(repo.groups.last.name, 'Shared Group (ABCD)');
         expect(repo.groups.last.role, GroupRole.editor);
         expect(find.text('Joined Shared Group (ABCD)'), findsOneWidget);
         await tester.pumpAndSettle();
@@ -435,6 +452,34 @@ void main() {
         expect(find.byType(GroupDetailPage), findsNothing);
       },
     );
+
+    testWidgets('Q22: the group name field stops at 120 characters', (
+      tester,
+    ) async {
+      await pumpHub(tester, FakeGroupsRepository());
+      await tester.tap(find.byIcon(CupertinoIcons.add));
+      await tester.pumpAndSettle();
+      await tester.enterText(_createField, 'n' * 130);
+      await tester.pump();
+      final text = tester
+          .widget<CupertinoTextField>(_createField)
+          .controller!
+          .text;
+      expect(text, hasLength(120));
+    });
+
+    testWidgets('Q22: the join code field stops at 12 characters', (
+      tester,
+    ) async {
+      await pumpHub(tester, FakeGroupsRepository());
+      await tester.enterText(find.byType(CupertinoTextField).last, 'a' * 20);
+      await tester.pump();
+      final field = tester.widget<CupertinoTextField>(
+        find.byType(CupertinoTextField).last,
+      );
+      expect(field.controller!.text, hasLength(12));
+      expect(field.maxLength, 12);
+    });
 
     testWidgets(
       'G-R37: the QR dialog has only Cancel and the instruction; no code is autofilled',
@@ -526,16 +571,129 @@ void main() {
       },
     );
 
-    testWidgets('G-R15: the Members button is shown to a viewer too', (
-      tester,
-    ) async {
-      final repo = FakeGroupsRepository.empty();
-      final g = (await repo.joinGroup(
-        code: 'ABCD',
-        asViewer: true,
-      )).valueOrNull!;
-      await pumpDetail(tester, repo, g.id);
-      expect(find.text('Members'), findsOneWidget);
+    testWidgets(
+      'Q23: only the owner gets the Members button; editors and viewers get Leave',
+      (tester) async {
+        await pumpDetail(tester, FakeGroupsRepository(), sampleGroupId);
+        expect(find.text('Members'), findsOneWidget);
+        expect(find.text('Leave'), findsNothing);
+      },
+    );
+
+    for (final viewer in [false, true]) {
+      testWidgets(
+        'Q23: a ${viewer ? 'viewer' : 'editor'} sees Leave and no Members button',
+        (tester) async {
+          final repo = FakeGroupsRepository.empty();
+          final g = (await repo.joinGroup(
+            code: 'ABCD',
+            asViewer: viewer,
+          )).valueOrNull!;
+          await pumpDetail(tester, repo, g.id);
+          expect(find.text('Leave'), findsOneWidget);
+          expect(find.text('Members'), findsNothing);
+          expect(find.bySemanticsLabel('Leave group'), findsOneWidget);
+        },
+      );
+    }
+
+    group('non-owner leave flow (Q23)', () {
+      late ScriptedGroupsRepository repo;
+      late String id;
+
+      setUp(() async {
+        repo = ScriptedGroupsRepository();
+        id = (await repo.joinGroup(code: 'ABCD')).valueOrNull!.id;
+      });
+
+      Future<void> tapLeave(WidgetTester tester) async {
+        await tester.tap(find.text('Leave'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets(
+        'Leave opens a confirmation naming the group; Cancel leaves nothing',
+        (tester) async {
+          await pumpDetail(tester, repo, id);
+          await tapLeave(tester);
+          expect(find.text('Leave group'), findsOneWidget);
+          expect(
+            find.text('Are you sure you want to leave Shared Group (ABCD)?'),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.widgetWithText(CupertinoDialogAction, 'Cancel'),
+          );
+          await tester.pumpAndSettle();
+          expect(repo.leaveCalls, isEmpty);
+          expect(find.byType(GroupDetailPage), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'confirming leaves once, pops the page and shows exactly one removal notice',
+        (tester) async {
+          await pumpDetail(tester, repo, id);
+          await tapLeave(tester);
+          await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Leave'));
+          await pumpFrames(tester);
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          expect(repo.leaveCalls, [id]);
+          expect(find.byType(GroupDetailPage), findsNothing);
+          expect(
+            find.text(GroupStrings.removedNotice('Shared Group (ABCD)')),
+            findsOneWidget,
+          );
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+          expect(
+            find.text(GroupStrings.removedNotice('Shared Group (ABCD)')),
+            findsNothing,
+            reason: 'the notice is shown once, not queued again',
+          );
+        },
+      );
+
+      testWidgets(
+        'a second Leave tap while the request runs sends nothing more',
+        (tester) async {
+          final gate = Completer<Result<void, AppFailure>>();
+          repo.onLeaveGroup = (_) => gate.future;
+          await pumpDetail(tester, repo, id);
+          await tapLeave(tester);
+          await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Leave'));
+          await tester.pumpAndSettle();
+          expect(find.byType(CupertinoAlertDialog), findsNothing);
+          await tester.tap(find.widgetWithText(CupertinoButton, 'Leave'));
+          await tester.pumpAndSettle();
+          expect(find.byType(CupertinoAlertDialog), findsNothing);
+          expect(repo.leaveCalls, hasLength(1));
+          gate.complete(const Ok(null));
+          await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        },
+      );
+
+      testWidgets('a failed leave keeps the page and shows friendly copy', (
+        tester,
+      ) async {
+        await pumpDetail(tester, repo, id);
+        repo.failNextWith(const AppFailure.server(statusCode: 500));
+        await tapLeave(tester);
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Leave'));
+        await pumpFrames(tester);
+        expect(find.byType(GroupDetailPage), findsOneWidget);
+        expect(
+          find.text(GroupStrings.failure(const AppFailure.server())),
+          findsOneWidget,
+        );
+        expect(repo.groups, hasLength(1));
+        expect(
+          find.textContaining('no longer in'),
+          findsNothing,
+          reason: 'no removal notice on failure',
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      });
     });
 
     testWidgets(
@@ -965,12 +1123,17 @@ void main() {
     ) async {
       final repo = ScriptedGroupsRepository();
       final g = (await repo.createGroup(name: 'Fam')).valueOrNull!;
-      await openSheet(tester, repo, g.id);
+      await openSheet(
+        tester,
+        repo,
+        g.id,
+        beforeOpen: repo.listMembersCalls.clear,
+      );
       expect(repo.listMembersCalls, [g.id]);
     });
 
     testWidgets(
-      'G-R31: while members load a loading row shows and the header uses the server count',
+      'G-R31: while members load a loading row shows and no count; then the count appears',
       (tester) async {
         final gate = Completer<Result<List<GroupMember>, AppFailure>>();
         final repo = ScriptedGroupsRepository()
@@ -983,7 +1146,7 @@ void main() {
           find.byKey(const ValueKey('groups-members-loading')),
           findsOneWidget,
         );
-        expect(find.text('1 members'), findsOneWidget);
+        expect(find.textContaining('members'), findsNothing);
         gate.complete(
           Ok([
             fxMember('a', role: GroupRole.owner, isMe: true),

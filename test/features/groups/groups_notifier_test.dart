@@ -426,7 +426,7 @@ void main() {
       final r = await c.groups.joinGroup(' abcd ', asViewer: true);
       expect(r.failure, isNull);
       expect(r.group!.role, GroupRole.viewer);
-      expect(r.group!.joinCode, 'ABCD');
+      expect(r.group!.joinCode, isEmpty, reason: 'only owners get the code');
       expect(c.groupsState.members, isEmpty);
     });
 
@@ -530,12 +530,12 @@ void main() {
   group('members', () {
     late String id;
     setUp(() async {
-      id = (await c.groups.joinGroup('ABCD')).group!.id;
+      id = (await c.groups.createGroup('Fam')).group!.id;
     });
 
     test('G-R32: loadMembers stores the list', () async {
       expect(await c.groups.loadMembers(id), isNull);
-      expect(c.groupsState.members[id], hasLength(2));
+      expect(c.groupsState.members[id]!.single.isMe, isTrue);
     });
 
     test(
@@ -544,37 +544,132 @@ void main() {
         await c.groups.loadMembers(id);
         repo.failNextWith(const AppFailure.server(statusCode: 500));
         expect(await c.groups.loadMembers(id), isA<ServerFailure>());
-        expect(c.groupsState.members[id], hasLength(2));
+        expect(c.groupsState.members[id], hasLength(1));
       },
     );
 
-    test('memberCount: the server count until members load, then the list length (Q9)', () async {
-      final group = c.groupsState.groups.single;
-      expect(c.groups.memberCount(group), 2);
-      repo.onListMembers = (_) async => Ok([fxMember('m1')]);
-      await c.groups.loadMembers(id);
-      expect(c.groups.memberCount(group), 1);
+    test(
+      'Q24: loadMembers is Forbidden for a non-owner and stores nothing',
+      () async {
+        final joined = (await c.groups.joinGroup('ABCD')).group!;
+        expect(await c.groups.loadMembers(joined.id), isA<ForbiddenFailure>());
+        expect(c.groupsState.members.containsKey(joined.id), isFalse);
+      },
+    );
+
+    test(
+      'Q24: memberCount is null until the members load, then the list length',
+      () async {
+        final group = c.groupsState.groups.single;
+        expect(group.memberCount, isNull);
+        expect(c.groups.memberCount(group), isNull);
+        repo.onListMembers = (_) async => Ok([
+          fxMember('a', role: GroupRole.owner, isMe: true),
+          fxMember('b'),
+        ]);
+        await c.groups.loadMembers(id);
+        expect(c.groups.memberCount(group), 2);
+      },
+    );
+
+    test('Q24: the server count is used until the list is loaded', () async {
+      expect(c.groups.memberCount(fxGroup('x', memberCount: 4)), 4);
     });
 
-    test('G-R33: revokeMember removes the member and lowers memberCount, never below 1', () async {
-      await c.groups.loadMembers(id);
-      expect(await c.groups.revokeMember(id, 'member_owner'), isNull);
-      expect(c.groupsState.members[id]!.map((m) => m.id), ['member_you']);
-      expect(c.groupsState.groups.single.memberCount, 1);
-      expect(await c.groups.revokeMember(id, 'member_you'), isNull);
-      expect(c.groupsState.groups.single.memberCount, 1);
+    group('revoke on the demo group', () {
+      late ProviderContainer demo;
+      late ScriptedGroupsRepository demoRepo;
+      setUp(() {
+        demoRepo = ScriptedGroupsRepository(seeded: true);
+        demo = groupsContainer(demoRepo);
+      });
+
+      test(
+        'G-R33: revokeMember removes the member and lowers a known count',
+        () async {
+          demoRepo.onSyncAll = (_) async => outcome([
+            fxPage(groups: [fxGroup('group_family_care', memberCount: 3)]),
+          ]);
+          await demo.groups.syncAll();
+          await demo.groups.loadMembers('group_family_care');
+          expect(
+            await demo.groups.revokeMember('group_family_care', 'member_mom'),
+            isNull,
+          );
+          expect(
+            demo.groupsState.members['group_family_care']!.map((m) => m.id),
+            ['member_you', 'member_alex'],
+          );
+          expect(demo.groupsState.groups.single.memberCount, 2);
+        },
+      );
+
+      test('G-R33: a known count never drops below 1', () async {
+        demoRepo.onSyncAll = (_) async => outcome([
+          fxPage(groups: [fxGroup('group_family_care', memberCount: 1)]),
+        ]);
+        await demo.groups.syncAll();
+        await demo.groups.revokeMember('group_family_care', 'member_mom');
+        expect(demo.groupsState.groups.single.memberCount, 1);
+      });
+
+      test('G-R33: an unknown count stays unknown after a revoke', () async {
+        await demo.groups.syncAll();
+        await demo.groups.revokeMember('group_family_care', 'member_mom');
+        expect(demo.groupsState.groups.single.memberCount, isNull);
+      });
     });
+
+    test(
+      'BUG: revoking on a group created through the fake must not throw',
+      () async {
+        expect(await c.groups.revokeMember(id, 'member_you'), isNull);
+      },
+      skip: 'BUG: FakeGroupsRepository.createGroup stores a const member list, so revokeMember throws UnsupportedError',
+    );
 
     test('G-R33: a failed revoke changes nothing', () async {
       await c.groups.loadMembers(id);
       repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
       expect(
-        await c.groups.revokeMember(id, 'member_owner'),
+        await c.groups.revokeMember(id, 'member_you'),
         isA<ForbiddenFailure>(),
       );
-      expect(c.groupsState.members[id], hasLength(2));
-      expect(c.groupsState.groups.single.memberCount, 2);
+      expect(c.groupsState.members[id], hasLength(1));
     });
+  });
+
+  group('owned members load after sync (Q24)', () {
+    test('a clean sync loads the members of owned groups only', () async {
+      final owned = (await c.groups.createGroup('Mine')).group!;
+      final other = (await c.groups.joinGroup('ABCD')).group!;
+      repo.listMembersCalls.clear();
+      await c.groups.syncAll();
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.listMembersCalls, [owned.id]);
+      expect(c.groupsState.members.containsKey(owned.id), isTrue);
+      expect(c.groupsState.members.containsKey(other.id), isFalse);
+    });
+
+    test('a failed sync loads no members', () async {
+      await c.groups.createGroup('Mine');
+      repo.listMembersCalls.clear();
+      repo.onSyncAll = (_) async => const Err(AppFailure.offline());
+      await c.groups.syncAll();
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.listMembersCalls, isEmpty);
+    });
+
+    test(
+      'a failing member load is ignored and does not fail the sync',
+      () async {
+        await c.groups.createGroup('Mine');
+        repo.onListMembers = (_) async => const Err(AppFailure.offline());
+        expect(await c.groups.syncAll(), isNull);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.groupsState.syncFailure, isNull);
+      },
+    );
   });
 
   group('places and events (G-R22)', () {

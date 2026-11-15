@@ -163,8 +163,6 @@ void main() {
     // Accessibility defects still open in the Groups UI. Each is a lib bug;
     // the test is the repro. Remove the entry when it is fixed.
     const bugs = <String, String>{
-      'hub|48 dp tap target':
-          'BUG: the join code text field is 325x44 dp (needs 48)',
       'hub|text contrast': 'BUG: the disabled "Join group" label is 1.80:1 (white on primary at 40% alpha)',
       'hub|overflow': 'BUG: hub overflows by 61 px at a 2x text scale',
       'detail Events tab|overflow':
