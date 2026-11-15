@@ -418,29 +418,23 @@ void main() {
       expect(find.text('Google'), findsNothing);
     });
 
-    test(
-      'R9: lists only active source primary/extra calendars plus all group events',
-      () {
-        final h = _Harness(
-          initial: [
-            appleEvent,
-            googleHolidaysEvent,
-            googlePrimaryEvent,
-            groupLocatedEvent,
-          ],
-        );
-        expect(_ids(h.events), ['google-primary-event', 'group-located']);
-        h.settings.setCalendarSource(CalendarSource.apple);
-        expect(_ids(h.events), ['apple-event', 'group-located']);
-        h.settings.setCalendarSource(CalendarSource.google);
-        h.settings.toggleExtraCalendar('google_family', enabled: false);
-        h.settings.setPrimaryCalendar('google_family');
-        expect(_ids(h.events), ['group-located']);
-      },
-      skip:
-          'DECIDED CHANGE (D1): list must honor the active source and '
-          'primary/extra calendar choice (group events always shown)',
-    );
+    test('R9: lists only active source primary/extra calendars plus all group events', () {
+      final h = _Harness(
+        initial: [
+          appleEvent,
+          googleHolidaysEvent,
+          googlePrimaryEvent,
+          groupLocatedEvent,
+        ],
+      );
+      expect(_ids(h.events), ['google-primary-event', 'group-located']);
+      h.settings.setCalendarSource(CalendarSource.apple);
+      expect(_ids(h.events), ['apple-event', 'group-located']);
+      h.settings.setCalendarSource(CalendarSource.google);
+      h.settings.toggleExtraCalendar('google_family', enabled: false);
+      h.settings.setPrimaryCalendar('google_family');
+      expect(_ids(h.events), ['group-located']);
+    });
   });
 
   group('Time formatting', () {
@@ -913,24 +907,18 @@ void main() {
       skip: true,
     );
 
-    test(
-      'R33: destinations are the primary and extra writable calendars then the group',
-      () {
-        final h = _Harness(initial: const []);
-        h.settings.toggleExtraCalendar('google_family', enabled: false);
-        var d = h.events.writableDestinations;
-        expect(d.map((e) => e.id), ['google_primary', 'group_family_care']);
-        expect(d.last.isGroup, isTrue);
-        expect(d.last.name, 'Family Care');
+    test('R33: destinations are the primary and extra writable calendars then the group', () {
+      final h = _Harness(initial: const []);
+      h.settings.toggleExtraCalendar('google_family', enabled: false);
+      var d = h.events.writableDestinations;
+      expect(d.map((e) => e.id), ['google_primary', 'group_family_care']);
+      expect(d.last.isGroup, isTrue);
+      expect(d.last.name, 'Family Care');
 
-        h.settings.setAssistedGroupId('group-42');
-        d = h.events.writableDestinations;
-        expect(d.last.id, 'group-42');
-      },
-      skip:
-          'DECIDED CHANGE (D1): destinations must be limited to the active '
-          "source's primary and extra calendars",
-    );
+      h.settings.setAssistedGroupId('group-42');
+      d = h.events.writableDestinations;
+      expect(d.last.id, 'group-42');
+    });
 
     testWidgets(
       'R34: initial destination is the event calendar if listed, else the first',
@@ -954,6 +942,9 @@ void main() {
         final h = _Harness(
           initial: [groupLocatedEvent, familyEvent, unlistedEvent],
         );
+        // Show the read-only Holidays calendar (R9) so the unlisted event,
+        // whose calendar is not a destination, can be opened from the list.
+        h.settings.toggleExtraCalendar('google_holidays', enabled: true);
         await _pumpPage(tester, h);
 
         Future<void> expectDestination(String row, String name) async {
@@ -1059,6 +1050,8 @@ void main() {
       tester,
     ) async {
       final h = _Harness(initial: storyboardSampleEvents());
+      // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
+      h.settings.toggleExtraCalendar('google_holidays', enabled: true);
       await _pumpPage(tester, h);
 
       await _tapText(tester, 'Dentist Appointment');
@@ -1446,20 +1439,6 @@ void main() {
       expect(groups[1].events.map((e) => e.id), ['multi-day-future']);
     });
 
-    test('R9 legacy: list ignores the active source and primary/extra choice, group events included', () {
-      final h = _Harness(
-        initial: [
-          appleEvent,
-          googleHolidaysEvent,
-          googlePrimaryEvent,
-          groupLocatedEvent,
-        ],
-      );
-      expect(_ids(h.events), hasLength(4));
-      h.settings.setCalendarSource(CalendarSource.apple);
-      expect(_ids(h.events), hasLength(4));
-    });
-
     test('R16 legacy: sample all-day event ends 23:59:59 on the same day', () {
       final h = _Harness(initial: null);
       final holidays = _byId(h.events, 'sample-us-holidays');
@@ -1603,6 +1582,8 @@ void main() {
       tester,
     ) async {
       final h = _Harness(initial: storyboardSampleEvents());
+      // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
+      h.settings.toggleExtraCalendar('google_holidays', enabled: true);
       await _pumpPage(tester, h);
 
       await _tapText(tester, 'Dentist Appointment');
@@ -1741,33 +1722,6 @@ void main() {
         expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
       },
     );
-
-    test('R33 legacy: destinations list all writable calendars of the source then the group', () {
-      final h = _Harness(initial: const []);
-      var d = h.events.writableDestinations;
-      expect(d.map((e) => e.id), [
-        'google_primary',
-        'google_family',
-        'group_family_care',
-      ]);
-      expect(d.map((e) => e.isGroup), [false, false, true]);
-      expect(d.last.name, 'Family Care');
-      expect(() => d.add(d.first), throwsUnsupportedError);
-
-      h.settings.toggleExtraCalendar('google_family', enabled: false);
-      expect(h.events.writableDestinations.map((e) => e.id), [
-        'google_primary',
-        'google_family',
-        'group_family_care',
-      ]);
-
-      h.settings.setAssistedGroupId('group-42');
-      expect(h.events.writableDestinations.last.id, 'group-42');
-
-      h.settings.setCalendarSource(CalendarSource.apple);
-      d = h.events.writableDestinations;
-      expect(d.map((e) => e.id), ['apple_work', 'apple_personal', 'group-42']);
-    });
 
     testWidgets(
       'R38 legacy: Delete removes the event and pops the sheet without confirmation',

@@ -80,7 +80,8 @@ class Events extends _$Events {
     );
 
     final filteredEvents = state.where((event) {
-      return !event.startsAt.isBefore(rangeStart) &&
+      return _isVisible(event) &&
+          !event.startsAt.isBefore(rangeStart) &&
           !event.startsAt.isAfter(rangeEnd);
     }).toList();
     filteredEvents.sort((a, b) {
@@ -110,6 +111,29 @@ class Events extends _$Events {
     }
 
     return List<EventDayGroup>.unmodifiable(groups);
+  }
+
+  /// Whether [event] belongs in the list (R9, D1): every group event (one
+  /// with a `groupName`), plus events on the active source's primary or
+  /// extra calendars.
+  bool _isVisible(CalendarEvent event) {
+    if (event.groupName != null) return true;
+    final choice = _settings.activeChoice;
+    return event.calendarId == choice.primaryId ||
+        choice.extraIds.contains(event.calendarId);
+  }
+
+  /// The active source's primary calendar, then its extra calendars in the
+  /// source's calendar order: the calendars the list shows (R9, R33).
+  List<CalendarInfo> get _visibleCalendars {
+    final choice = _settings.activeChoice;
+    final calendars = _settings.activeCalendars;
+    return [
+      ...calendars.where((c) => c.id == choice.primaryId),
+      ...calendars.where(
+        (c) => c.id != choice.primaryId && choice.extraIds.contains(c.id),
+      ),
+    ];
   }
 
   /// Returns the active travel mode for the event, prioritizing event override.
@@ -189,11 +213,12 @@ class Events extends _$Events {
   EventTimeFormat get timeFormat =>
       EventTimeFormat(use24HourTime: _settings.use24HourTime);
 
-  /// Returns writable calendars for the active calendar source plus Family Care.
+  /// Editor destinations (R33, D1): the writable calendars among the ones
+  /// the list shows (primary first, then extras), followed by the group.
   List<({String id, String name, bool isGroup})> get writableDestinations {
     final destinations = <({String id, String name, bool isGroup})>[];
 
-    for (final calendar in _settings.activeCalendars) {
+    for (final calendar in _visibleCalendars) {
       if (calendar.isWritable) {
         destinations.add((
           id: calendar.id,

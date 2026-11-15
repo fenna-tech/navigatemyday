@@ -9,3 +9,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Events tab no longer shows built-in sample events outside the demo build.
+- Events now shows only your primary and extra calendars.

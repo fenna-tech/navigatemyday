@@ -59,6 +59,11 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
+        // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
+        settingsController.toggleExtraCalendar(
+          'google_holidays',
+          enabled: true,
+        );
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 
