@@ -184,8 +184,13 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     Navigator.of(context).pop();
   }
 
+  /// Opens the start or end picker on a draft (R32, D6): scrolling changes
+  /// only the picker's value, Done applies it to the editor (with R32
+  /// coupling), and Cancel or dismissing discards it. The event itself
+  /// changes only on Save.
   void _pickDateTime({required bool isStart}) {
     final initial = isStart ? _startsAt : _endsAt;
+    var picked = initial;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) {
@@ -214,7 +219,10 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                     CupertinoButton(
                       minimumSize: const Size(44, 44),
                       child: const Text('Done'),
-                      onPressed: () => Navigator.of(ctx).pop(),
+                      onPressed: () {
+                        setState(() => _applyPick(picked, isStart: isStart));
+                        Navigator.of(ctx).pop();
+                      },
                     ),
                   ],
                 ),
@@ -226,33 +234,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                         : CupertinoDatePickerMode.dateAndTime,
                     initialDateTime: initial,
                     use24hFormat: _settings.use24HourTime,
-                    onDateTimeChanged: (DateTime picked) {
-                      setState(() {
-                        if (_isAllDay) {
-                          _applyAllDayPick(picked, isStart: isStart);
-                          return;
-                        }
-                        final newDate = picked;
-                        if (isStart) {
-                          final diff = _endsAt.difference(_startsAt);
-                          _startsAt = newDate;
-                          if (_endsAt.isBefore(_startsAt)) {
-                            _endsAt = _startsAt.add(
-                              diff.isNegative
-                                  ? const Duration(minutes: 45)
-                                  : diff,
-                            );
-                          }
-                        } else {
-                          _endsAt = newDate;
-                          if (_endsAt.isBefore(_startsAt)) {
-                            _startsAt = _endsAt.subtract(
-                              const Duration(minutes: 45),
-                            );
-                          }
-                        }
-                      });
-                    },
+                    onDateTimeChanged: (DateTime value) => picked = value,
                   ),
                 ),
               ],
@@ -261,6 +243,31 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         );
       },
     );
+  }
+
+  /// Applies a picked start or end to the editor draft with R32 coupling:
+  /// a start moved past the end moves the end to start + the previous
+  /// duration (45 min if it was negative); an end moved before the start
+  /// moves the start to end - 45 min. All-day events work in whole days.
+  void _applyPick(DateTime picked, {required bool isStart}) {
+    if (_isAllDay) {
+      _applyAllDayPick(picked, isStart: isStart);
+      return;
+    }
+    if (isStart) {
+      final diff = _endsAt.difference(_startsAt);
+      _startsAt = picked;
+      if (_endsAt.isBefore(_startsAt)) {
+        _endsAt = _startsAt.add(
+          diff.isNegative ? const Duration(minutes: 45) : diff,
+        );
+      }
+    } else {
+      _endsAt = picked;
+      if (_endsAt.isBefore(_startsAt)) {
+        _startsAt = _endsAt.subtract(const Duration(minutes: 45));
+      }
+    }
   }
 
   /// R32 coupling for an all-day event, in whole days at local midnight: a

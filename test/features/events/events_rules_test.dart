@@ -1041,10 +1041,65 @@ void main() {
         expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
         expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
       },
-      // skip reason: DECIDED CHANGE (D6): picker Cancel must revert the
-      // change; changes apply on save only. (testWidgets only accepts a bool.)
-      skip: true,
     );
+
+    testWidgets(
+      'R32: Done applies the picked time to the editor with start/end coupling, and the event changes only on Save',
+      (tester) async {
+        final h = _Harness(initial: [locatedEvent]);
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Located Event');
+        expect(find.text('Nov 22, 10:00 AM'), findsOneWidget);
+        expect(find.text('Nov 22, 11:00 AM'), findsOneWidget);
+
+        // Start moved past the end: end keeps the previous 1 hour duration.
+        await _tapText(tester, 'Starts');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 22, 12, 0));
+        await tester.pump();
+        // Still a draft in the picker: the editor labels are unchanged.
+        expect(find.text('Nov 22, 10:00 AM'), findsOneWidget);
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 22, 12:00 PM'), findsOneWidget);
+        expect(find.text('Nov 22, 1:00 PM'), findsOneWidget);
+        // Not saved yet.
+        expect(_byId(h.events, 'located').startsAt, locatedEvent.startsAt);
+
+        // End moved before the start: start becomes end - 45 minutes.
+        await _tapText(tester, 'Ends');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 22, 11, 0));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        expect(find.text('Nov 22, 10:15 AM'), findsOneWidget);
+        expect(find.text('Nov 22, 11:00 AM'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'located');
+        expect(saved.startsAt, DateTime(2026, 11, 22, 10, 15).toUtc());
+        expect(saved.endsAt, DateTime(2026, 11, 22, 11, 0).toUtc());
+      },
+    );
+
+    testWidgets('R32: Cancel in the editor discards applied picker changes', (
+      tester,
+    ) async {
+      final h = _Harness(initial: [locatedEvent]);
+      await _pumpPage(tester, h, wide: true);
+      await _openEditorFor(tester, 'Located Event');
+      await _tapText(tester, 'Starts');
+      tester
+          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+          .onDateTimeChanged(DateTime(2026, 11, 22, 12, 0));
+      await tester.pump();
+      await _tapText(tester, 'Done');
+      await tester.tap(_inEditor(find.text('Cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventEditorSheet), findsNothing);
+      expect(_byId(h.events, 'located'), locatedEvent);
+    });
 
     test('R33: destinations are the primary and extra writable calendars then the group', () {
       final h = _Harness(initial: const []);
@@ -1580,36 +1635,6 @@ void main() {
       expect(_inDetail(find.text('Edit')), findsNothing);
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
-
-    testWidgets(
-      'R32 legacy: picker couples start and end live and Cancel does not revert',
-      (tester) async {
-        final h = _Harness(initial: const []);
-        await _pumpPage(tester, h, wide: true);
-        await _tapIcon(tester, CupertinoIcons.add);
-
-        await _tapText(tester, 'Starts');
-        tester
-            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
-            .onDateTimeChanged(DateTime(2026, 11, 15, 11, 0));
-        await tester.pump();
-        // Start moved past end: end keeps the previous 45 minute duration.
-        expect(find.text('Nov 15, 11:00 AM'), findsOneWidget);
-        expect(find.text('Nov 15, 11:45 AM'), findsOneWidget);
-        await tester.tap(find.text('Cancel').last);
-        await tester.pumpAndSettle();
-        expect(find.text('Nov 15, 11:00 AM'), findsOneWidget);
-
-        await _tapText(tester, 'Ends');
-        tester
-            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
-            .onDateTimeChanged(DateTime(2026, 11, 15, 10, 0));
-        await tester.pump();
-        // End moved before start: start becomes end - 45 minutes.
-        expect(find.text('Nov 15, 9:15 AM'), findsOneWidget);
-        expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
-      },
-    );
 
     testWidgets(
       'R38 legacy: Delete removes the event and pops the sheet without confirmation',
