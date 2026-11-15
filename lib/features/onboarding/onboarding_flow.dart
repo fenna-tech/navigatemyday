@@ -7,11 +7,7 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 
 /// 4-step onboarding introduction and initial setup wizard (S0).
 class OnboardingFlow extends StatefulWidget {
-  const OnboardingFlow({
-    super.key,
-    required this.controller,
-    this.onJoinGroup,
-  });
+  const OnboardingFlow({super.key, required this.controller, this.onJoinGroup});
 
   final SettingsController controller;
   final VoidCallback? onJoinGroup;
@@ -139,9 +135,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             decoration: BoxDecoration(
               color: palette.primarySoft,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: palette.primary.withValues(alpha: 0.2),
-              ),
+              border: Border.all(color: palette.primary.withValues(alpha: 0.2)),
             ),
             child: Center(
               child: Icon(
@@ -178,24 +172,21 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           badgeColor: const Color(0xFF2563EB),
           icon: CupertinoIcons.calendar_today,
           title: 'Apple, Google, or Outlook',
-          description:
-              'Seamlessly connects to your calendar provider with automatic event synchronization.',
+          description: 'Seamlessly connects to your calendar provider with automatic event synchronization.',
         ),
         const SizedBox(height: 12),
         _FeatureCard(
           badgeColor: const Color(0xFFF59E0B),
           icon: CupertinoIcons.bell_fill,
           title: 'Smart leave-by reminders',
-          description:
-              'Live travel times & proactive departure notifications so you never run late.',
+          description: 'Live travel times & proactive departure notifications so you never run late.',
         ),
         const SizedBox(height: 12),
         _FeatureCard(
           badgeColor: const Color(0xFF8B5CF6),
           icon: CupertinoIcons.person_3_fill,
           title: 'Shared groups & Assisted Care',
-          description:
-              'Coordinate itineraries with family, friends, or caregivers in real time.',
+          description: 'Coordinate itineraries with family, friends, or caregivers in real time.',
         ),
         const SizedBox(height: 24),
 
@@ -278,7 +269,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           icon: CupertinoIcons.calendar,
           badgeColor: const Color(0xFFEF4444),
           isSelected: activeSource == CalendarSource.apple,
-          onTap: () => widget.controller.setCalendarSource(CalendarSource.apple),
+          onTap: () =>
+              widget.controller.setCalendarSource(CalendarSource.apple),
         ),
         const SizedBox(height: 12),
         _CalendarOptionCard(
@@ -287,7 +279,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           icon: CupertinoIcons.calendar_badge_plus,
           badgeColor: const Color(0xFF2563EB),
           isSelected: activeSource == CalendarSource.google,
-          onTap: () => widget.controller.setCalendarSource(CalendarSource.google),
+          onTap: () =>
+              widget.controller.setCalendarSource(CalendarSource.google),
         ),
         const SizedBox(height: 12),
         _CalendarOptionCard(
@@ -392,9 +385,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           decoration: BoxDecoration(
             color: palette.primarySoft,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: palette.primary.withValues(alpha: 0.15),
-            ),
+            border: Border.all(color: palette.primary.withValues(alpha: 0.15)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,20 +646,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   child: Text(
                     'Apple Maps',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
                 MapsAppPreference.googleMaps: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   child: Text(
                     'Google Maps',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
               },
@@ -711,40 +696,28 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   child: Text(
                     'Driving',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TravelMode.transit: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   child: Text(
                     'Transit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TravelMode.walking: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   child: Text(
                     'Walking',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TravelMode.cycling: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   child: Text(
                     'Cycling',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
               },
@@ -896,13 +869,7 @@ class _FeatureCard extends StatelessWidget {
               color: badgeColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Center(
-              child: Icon(
-                icon,
-                size: 20,
-                color: badgeColor,
-              ),
-            ),
+            child: Center(child: Icon(icon, size: 20, color: badgeColor)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -982,13 +949,7 @@ class _CalendarOptionCard extends StatelessWidget {
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: Colors.white,
-                  ),
-                ),
+                child: Center(child: Icon(icon, size: 20, color: Colors.white)),
               ),
               const SizedBox(width: 14),
               Expanded(

@@ -8,10 +8,7 @@ import 'package:navigatemyday/features/places/widgets/place_row_card.dart';
 /// Places list screen (S6) displaying categorized, pinned, and shared places
 /// with real-time search, filter chips, and place management actions.
 class PlacesPage extends StatelessWidget {
-  const PlacesPage({
-    super.key,
-    required this.controller,
-  });
+  const PlacesPage({super.key, required this.controller});
 
   final PlacesController controller;
 
@@ -45,7 +42,8 @@ class PlacesPage extends StatelessWidget {
           final pinned = controller.pinnedPlaces;
           final myPlaces = controller.myPlaces;
           final grouped = controller.groupedPlaces;
-          final bool isEmpty = pinned.isEmpty &&
+          final bool isEmpty =
+              pinned.isEmpty &&
               myPlaces.isEmpty &&
               grouped.values.every((list) => list.isEmpty);
 
@@ -193,8 +191,9 @@ class _PlacesSearchBarState extends State<_PlacesSearchBar> {
   @override
   void initState() {
     super.initState();
-    _textController =
-        TextEditingController(text: widget.controller.searchQuery);
+    _textController = TextEditingController(
+      text: widget.controller.searchQuery,
+    );
   }
 
   @override
@@ -225,20 +224,13 @@ class _PlacesSearchBarState extends State<_PlacesSearchBar> {
       padding: const EdgeInsets.only(left: 12),
       child: Row(
         children: <Widget>[
-          Icon(
-            CupertinoIcons.search,
-            size: 18,
-            color: palette.mutedForeground,
-          ),
+          Icon(CupertinoIcons.search, size: 18, color: palette.mutedForeground),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _textController,
               onChanged: widget.controller.setSearchQuery,
-              style: TextStyle(
-                fontSize: 15,
-                color: palette.foreground,
-              ),
+              style: TextStyle(fontSize: 15, color: palette.foreground),
               decoration: InputDecoration(
                 hintText: 'Search saved places',
                 hintStyle: TextStyle(
@@ -272,10 +264,7 @@ class _PlacesSearchBarState extends State<_PlacesSearchBar> {
 }
 
 class _FilterChipsRow extends StatelessWidget {
-  const _FilterChipsRow({
-    required this.selectedFilter,
-    required this.onSelect,
-  });
+  const _FilterChipsRow({required this.selectedFilter, required this.onSelect});
 
   final PlaceFilter selectedFilter;
   final ValueChanged<PlaceFilter> onSelect;

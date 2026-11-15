@@ -138,10 +138,7 @@ class CalendarChoice {
   final String primaryId;
   final Set<String> extraIds;
 
-  CalendarChoice copyWith({
-    String? primaryId,
-    Set<String>? extraIds,
-  }) {
+  CalendarChoice copyWith({String? primaryId, Set<String>? extraIds}) {
     return CalendarChoice(
       primaryId: primaryId ?? this.primaryId,
       extraIds: extraIds ?? this.extraIds,
@@ -163,7 +160,7 @@ class CalendarChoice {
 /// Central state controller managing application settings and user preferences.
 class SettingsController extends ChangeNotifier {
   SettingsController({bool initialHasOnboarded = true})
-      : _hasOnboarded = initialHasOnboarded {
+    : _hasOnboarded = initialHasOnboarded {
     _initDefaultCalendars();
   }
 
@@ -289,8 +286,8 @@ class SettingsController extends ChangeNotifier {
 
   void setPrimaryCalendar(String calendarId, {CalendarSource? source}) {
     final targetSource = source ?? _activeSource;
-    final currentChoice = _choicesBySource[targetSource] ??
-        CalendarChoice(primaryId: calendarId);
+    final currentChoice =
+        _choicesBySource[targetSource] ?? CalendarChoice(primaryId: calendarId);
 
     final updatedExtras = Set<String>.from(currentChoice.extraIds)
       ..remove(calendarId);
@@ -308,8 +305,8 @@ class SettingsController extends ChangeNotifier {
     bool? enabled,
   }) {
     final targetSource = source ?? _activeSource;
-    final currentChoice = _choicesBySource[targetSource] ??
-        CalendarChoice(primaryId: calendarId);
+    final currentChoice =
+        _choicesBySource[targetSource] ?? CalendarChoice(primaryId: calendarId);
 
     if (currentChoice.primaryId == calendarId) {
       return;
@@ -324,8 +321,9 @@ class SettingsController extends ChangeNotifier {
       updatedExtras.remove(calendarId);
     }
 
-    _choicesBySource[targetSource] =
-        currentChoice.copyWith(extraIds: updatedExtras);
+    _choicesBySource[targetSource] = currentChoice.copyWith(
+      extraIds: updatedExtras,
+    );
     notifyListeners();
   }
 

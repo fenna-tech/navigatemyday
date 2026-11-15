@@ -1,13 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Categories for saved places.
-enum PlaceCategory {
-  home,
-  clinic,
-  fitness,
-  work,
-  other,
-}
+enum PlaceCategory { home, clinic, fitness, work, other }
 
 /// Filter options for the places screen.
 enum PlaceFilter {
@@ -90,15 +84,8 @@ class SavedPlace {
           category == other.category;
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        name,
-        address,
-        isPinned,
-        siriPhrase,
-        groupName,
-        category,
-      );
+  int get hashCode =>
+      Object.hash(id, name, address, isPinned, siriPhrase, groupName, category);
 
   @override
   String toString() =>
@@ -108,41 +95,41 @@ class SavedPlace {
 /// Controller managing saved places state, filtering, search, and mutations.
 class PlacesController extends ChangeNotifier {
   PlacesController({List<SavedPlace>? initialPlaces})
-      : _places = initialPlaces != null
-            ? List<SavedPlace>.from(initialPlaces)
-            : <SavedPlace>[
-                const SavedPlace(
-                  id: 'place-home',
-                  name: 'Home',
-                  address: '742 Evergreen Ter',
-                  isPinned: true,
-                  category: PlaceCategory.home,
-                ),
-                const SavedPlace(
-                  id: 'place-gym',
-                  name: 'Gym',
-                  address: '200 Fitness Way, Boston',
-                  isPinned: false,
-                  siriPhrase: 'Take me to Gym',
-                  category: PlaceCategory.fitness,
-                ),
-                const SavedPlace(
-                  id: 'place-clinic',
-                  name: 'Oak Clinic',
-                  address: '450 Oak Ave',
-                  isPinned: false,
-                  siriPhrase: 'Clinic',
-                  groupName: 'Family group',
-                  category: PlaceCategory.clinic,
-                ),
-                const SavedPlace(
-                  id: 'place-pharmacy',
-                  name: 'Downtown Pharmacy',
-                  address: '115 Tremont St, Boston',
-                  isPinned: false,
-                  category: PlaceCategory.other,
-                ),
-              ];
+    : _places = initialPlaces != null
+          ? List<SavedPlace>.from(initialPlaces)
+          : <SavedPlace>[
+              const SavedPlace(
+                id: 'place-home',
+                name: 'Home',
+                address: '742 Evergreen Ter',
+                isPinned: true,
+                category: PlaceCategory.home,
+              ),
+              const SavedPlace(
+                id: 'place-gym',
+                name: 'Gym',
+                address: '200 Fitness Way, Boston',
+                isPinned: false,
+                siriPhrase: 'Take me to Gym',
+                category: PlaceCategory.fitness,
+              ),
+              const SavedPlace(
+                id: 'place-clinic',
+                name: 'Oak Clinic',
+                address: '450 Oak Ave',
+                isPinned: false,
+                siriPhrase: 'Clinic',
+                groupName: 'Family group',
+                category: PlaceCategory.clinic,
+              ),
+              const SavedPlace(
+                id: 'place-pharmacy',
+                name: 'Downtown Pharmacy',
+                address: '115 Tremont St, Boston',
+                isPinned: false,
+                category: PlaceCategory.other,
+              ),
+            ];
 
   final List<SavedPlace> _places;
   String _searchQuery = '';
@@ -221,8 +208,13 @@ class PlacesController extends ChangeNotifier {
   /// Filtered and A–Z sorted pinned private places.
   List<SavedPlace> get pinnedPlaces {
     return _places
-        .where((p) =>
-            !p.isShared && p.isPinned && _matchesSearch(p) && _matchesFilter(p))
+        .where(
+          (p) =>
+              !p.isShared &&
+              p.isPinned &&
+              _matchesSearch(p) &&
+              _matchesFilter(p),
+        )
         .toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
@@ -230,22 +222,26 @@ class PlacesController extends ChangeNotifier {
   /// Filtered and A–Z sorted unpinned private places.
   List<SavedPlace> get myPlaces {
     return _places
-        .where((p) =>
-            !p.isShared &&
-            !p.isPinned &&
-            _matchesSearch(p) &&
-            _matchesFilter(p))
+        .where(
+          (p) =>
+              !p.isShared &&
+              !p.isPinned &&
+              _matchesSearch(p) &&
+              _matchesFilter(p),
+        )
         .toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
   /// Filtered and A–Z sorted shared places grouped by groupName.
   Map<String, List<SavedPlace>> get groupedPlaces {
-    final matches = _places
-        .where((p) =>
-            p.isShared && _matchesSearch(p) && _matchesFilter(p))
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final matches =
+        _places
+            .where((p) => p.isShared && _matchesSearch(p) && _matchesFilter(p))
+            .toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
 
     final grouped = <String, List<SavedPlace>>{};
     for (final place in matches) {
@@ -257,7 +253,8 @@ class PlacesController extends ChangeNotifier {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     return {
-      for (final key in sortedKeys) key: List<SavedPlace>.unmodifiable(grouped[key]!),
+      for (final key in sortedKeys)
+        key: List<SavedPlace>.unmodifiable(grouped[key]!),
     };
   }
 
@@ -310,10 +307,7 @@ class PlacesController extends ChangeNotifier {
     final index = _places.indexWhere((p) => p.id == id);
     if (index != -1) {
       final existing = _places[index];
-      _places[index] = existing.copyWith(
-        groupName: groupName,
-        isPinned: false,
-      );
+      _places[index] = existing.copyWith(groupName: groupName, isPinned: false);
       notifyListeners();
     }
   }

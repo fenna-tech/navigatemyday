@@ -7,11 +7,7 @@ import 'package:navigatemyday/features/home/widgets/next_stop_hero_card.dart';
 
 /// Next Up primary itinerary view displaying the user's daily schedule.
 class HomePage extends StatelessWidget {
-  const HomePage({
-    super.key,
-    required this.controller,
-    this.onSwitchTab,
-  });
+  const HomePage({super.key, required this.controller, this.onSwitchTab});
 
   final HomeController controller;
   final ValueChanged<int>? onSwitchTab;
@@ -96,7 +92,8 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 _DetailRow(
                   icon: CupertinoIcons.clock,
-                  text: '${stop.timeRangeLabel} · Leave by ${stop.leaveByLabel}',
+                  text:
+                      '${stop.timeRangeLabel} · Leave by ${stop.leaveByLabel}',
                   isTabular: true,
                 ),
                 const SizedBox(height: 12),
@@ -191,8 +188,7 @@ class HomePage extends StatelessWidget {
                             side: BorderSide(color: palette.border),
                             shape: const StadiumBorder(),
                             minimumSize: const Size(44, 36),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             tapTargetSize: MaterialTapTargetSize.padded,
                           ),
                           child: Text(
@@ -260,10 +256,7 @@ class HomePage extends StatelessWidget {
 }
 
 class _NoticeBanner extends StatelessWidget {
-  const _NoticeBanner({
-    required this.notice,
-    required this.onAction,
-  });
+  const _NoticeBanner({required this.notice, required this.onAction});
 
   final HomeNotice notice;
   final VoidCallback onAction;
@@ -277,9 +270,7 @@ class _NoticeBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.warningSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: palette.warning.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: palette.warning.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: <Widget>[
@@ -309,10 +300,7 @@ class _NoticeBanner extends StatelessWidget {
             ),
             child: Text(
               notice.actionLabel,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -322,9 +310,7 @@ class _NoticeBanner extends StatelessWidget {
 }
 
 class _EmptyScheduleCard extends StatelessWidget {
-  const _EmptyScheduleCard({
-    this.onSwitchTab,
-  });
+  const _EmptyScheduleCard({this.onSwitchTab});
 
   final ValueChanged<int>? onSwitchTab;
 

@@ -27,9 +27,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
 
   SharedGroup? _findGroup() {
     try {
-      return widget.controller.groups.firstWhere(
-        (g) => g.id == widget.groupId,
-      );
+      return widget.controller.groups.firstWhere((g) => g.id == widget.groupId);
     } catch (_) {
       return null;
     }
@@ -63,11 +61,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
     setState(() => _isSavingDaySheet = true);
 
     try {
-      await widget.controller.saveDaySheet(
-        widget.groupId,
-        date,
-        selectedIds,
-      );
+      await widget.controller.saveDaySheet(widget.groupId, date, selectedIds);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -123,7 +117,11 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(CupertinoIcons.chevron_left, color: palette.primary, size: 18),
+                      Icon(
+                        CupertinoIcons.chevron_left,
+                        color: palette.primary,
+                        size: 18,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         'Groups',
@@ -326,10 +324,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               const SizedBox(height: 4),
               Text(
                 'Group events will appear here once added.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: palette.mutedForeground,
-                ),
+                style: TextStyle(fontSize: 14, color: palette.mutedForeground),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -454,10 +449,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               const SizedBox(height: 4),
               Text(
                 'Shared clinic, home, or frequent places will show up here.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: palette.mutedForeground,
-                ),
+                style: TextStyle(fontSize: 14, color: palette.mutedForeground),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -537,7 +529,9 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Starting directions to ${place.name}...'),
+                          content: Text(
+                            'Starting directions to ${place.name}...',
+                          ),
                           duration: const Duration(seconds: 2),
                         ),
                       );
@@ -647,8 +641,10 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               else
                 ...events.map((event) {
                   final isSelected = selectedIds.contains(event.id);
-                  final timeText =
-                      _formatTimeRange(event.startsAt, event.endsAt);
+                  final timeText = _formatTimeRange(
+                    event.startsAt,
+                    event.endsAt,
+                  );
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),

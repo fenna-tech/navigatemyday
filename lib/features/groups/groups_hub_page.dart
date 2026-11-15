@@ -7,10 +7,7 @@ import 'package:navigatemyday/features/groups/group_detail_page.dart';
 
 /// Screen S8 + S9: Hub for shared groups, listing active groups and providing join/create flows.
 class GroupsHubPage extends StatefulWidget {
-  const GroupsHubPage({
-    super.key,
-    required this.controller,
-  });
+  const GroupsHubPage({super.key, required this.controller});
 
   final GroupsController controller;
 
@@ -256,11 +253,7 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               minimumSize: const Size.square(44),
               onPressed: _openCreateGroupDialog,
-              child: Icon(
-                CupertinoIcons.add,
-                size: 22,
-                color: palette.primary,
-              ),
+              child: Icon(CupertinoIcons.add, size: 22, color: palette.primary),
             ),
           ),
         ],
@@ -498,7 +491,9 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
                       placeholder: 'e.g. XK92P4',
                       textCapitalization: TextCapitalization.characters,
                       inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9]'),
+                        ),
                         LengthLimitingTextInputFormatter(12),
                       ],
                       style: AppTextStyles.tabular(
@@ -595,7 +590,8 @@ class _GroupsHubPageState extends State<GroupsHubPage> {
                         color: palette.primary,
                         disabledColor: palette.primary.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(14),
-                        onPressed: (_codeController.text.trim().length >= 4 &&
+                        onPressed:
+                            (_codeController.text.trim().length >= 4 &&
                                 !_isJoining)
                             ? _handleJoinGroup
                             : null,

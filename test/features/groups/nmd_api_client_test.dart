@@ -35,9 +35,7 @@ void main() {
       await server.close(force: true);
     });
 
-    test(
-        'createGroup: sends POST /groups, X-Device-Id header, Content-Type: application/json, and does NOT include deviceId in JSON body',
-        () async {
+    test('createGroup: sends POST /groups, X-Device-Id header, Content-Type: application/json, and does NOT include deviceId in JSON body', () async {
       late String method;
       late String path;
       late String? deviceIdHeader;
@@ -48,24 +46,28 @@ void main() {
         method = request.method;
         path = request.uri.path;
         deviceIdHeader = request.headers.value('X-Device-Id');
-        contentTypeHeader = request.headers.value(HttpHeaders.contentTypeHeader);
+        contentTypeHeader = request.headers.value(
+          HttpHeaders.contentTypeHeader,
+        );
         final rawText = await utf8.decodeStream(request);
         requestBody = jsonDecode(rawText) as Map<String, dynamic>;
 
         request.response.statusCode = HttpStatus.ok;
         request.response.headers.contentType = ContentType.json;
-        request.response.write(jsonEncode({
-          'group': {
-            'id': 'group_created_1',
-            'name': 'Family Care Team',
-            'joinCode': 'ABC999',
-            'role': 'owner',
-            'memberCount': 1,
+        request.response.write(
+          jsonEncode({
+            'group': {
+              'id': 'group_created_1',
+              'name': 'Family Care Team',
+              'joinCode': 'ABC999',
+              'role': 'owner',
+              'memberCount': 1,
+              'changeSeq': 1,
+            },
+            'token': 'tok_owner_123',
             'changeSeq': 1,
-          },
-          'token': 'tok_owner_123',
-          'changeSeq': 1,
-        }));
+          }),
+        );
         await request.response.close();
       };
 
@@ -97,18 +99,20 @@ void main() {
 
         request.response.statusCode = HttpStatus.ok;
         request.response.headers.contentType = ContentType.json;
-        request.response.write(jsonEncode({
-          'group': {
-            'id': 'group_joined_2',
-            'name': 'Shared Circle',
-            'joinCode': 'JOIN77',
-            'role': 'viewer',
-            'memberCount': 2,
+        request.response.write(
+          jsonEncode({
+            'group': {
+              'id': 'group_joined_2',
+              'name': 'Shared Circle',
+              'joinCode': 'JOIN77',
+              'role': 'viewer',
+              'memberCount': 2,
+              'changeSeq': 5,
+            },
+            'token': 'tok_viewer_456',
             'changeSeq': 5,
-          },
-          'token': 'tok_viewer_456',
-          'changeSeq': 5,
-        }));
+          }),
+        );
         await request.response.close();
       };
 
@@ -124,9 +128,7 @@ void main() {
       expect(result.changeSeq, 5);
     });
 
-    test(
-        'sync: sends POST /sync with cursor and tokens',
-        () async {
+    test('sync: sends POST /sync with cursor and tokens', () async {
       late String method;
       late String path;
       late Map<String, dynamic> requestBody;
@@ -139,11 +141,13 @@ void main() {
 
         request.response.statusCode = HttpStatus.ok;
         request.response.headers.contentType = ContentType.json;
-        request.response.write(jsonEncode({
-          'cursor': 'cursor_page_2',
-          'hasMore': false,
-          'groups': [],
-        }));
+        request.response.write(
+          jsonEncode({
+            'cursor': 'cursor_page_2',
+            'hasMore': false,
+            'groups': [],
+          }),
+        );
         await request.response.close();
       };
 
@@ -160,9 +164,7 @@ void main() {
       expect(response.hasMore, isFalse);
     });
 
-    test(
-        'sync: when server returns 410 {"error":"cursor expired","code":"gone"}, GroupsController.syncAll() resets cursor = null and resyncs cleanly',
-        () async {
+    test('sync: when server returns 410 {"error":"cursor expired","code":"gone"}, GroupsController.syncAll() resets cursor = null and resyncs cleanly', () async {
       final recordedRequests = <Map<String, dynamic>>[];
       int syncCallCount = 0;
 
@@ -178,30 +180,33 @@ void main() {
           // Initial sync call to establish an existing cursor
           request.response.statusCode = HttpStatus.ok;
           request.response.headers.contentType = ContentType.json;
-          request.response.write(jsonEncode({
-            'cursor': 'expired_cursor_token',
-            'hasMore': false,
-            'groups': [],
-          }));
+          request.response.write(
+            jsonEncode({
+              'cursor': 'expired_cursor_token',
+              'hasMore': false,
+              'groups': [],
+            }),
+          );
           await request.response.close();
         } else if (syncCallCount == 2) {
           // Server responds with 410 cursor expired
           request.response.statusCode = HttpStatus.gone;
           request.response.headers.contentType = ContentType.json;
-          request.response.write(jsonEncode({
-            'error': 'cursor expired',
-            'code': 'gone',
-          }));
+          request.response.write(
+            jsonEncode({'error': 'cursor expired', 'code': 'gone'}),
+          );
           await request.response.close();
         } else if (syncCallCount == 3) {
           // Clean resync with cursor reset to null
           request.response.statusCode = HttpStatus.ok;
           request.response.headers.contentType = ContentType.json;
-          request.response.write(jsonEncode({
-            'cursor': 'fresh_clean_cursor_3',
-            'hasMore': false,
-            'groups': [],
-          }));
+          request.response.write(
+            jsonEncode({
+              'cursor': 'fresh_clean_cursor_3',
+              'hasMore': false,
+              'groups': [],
+            }),
+          );
           await request.response.close();
         }
       };
@@ -230,9 +235,7 @@ void main() {
       expect(controller.isLoading, isFalse);
     });
 
-    test(
-        'leaveGroup: sends DELETE /groups/:id/members/me with Authorization: Bearer <token>',
-        () async {
+    test('leaveGroup: sends DELETE /groups/:id/members/me with Authorization: Bearer <token>', () async {
       late String method;
       late String path;
       late String? authHeader;
@@ -248,8 +251,10 @@ void main() {
         await request.response.close();
       };
 
-      final changeSeq =
-          await apiClient.leaveGroup('group_leave_99', 'token_member_secret');
+      final changeSeq = await apiClient.leaveGroup(
+        'group_leave_99',
+        'token_member_secret',
+      );
 
       expect(method, 'DELETE');
       expect(path, '/groups/group_leave_99/members/me');
@@ -258,71 +263,76 @@ void main() {
     });
 
     test(
-        'putDaySheet: sends PUT /groups/:id/daysheet/2026-11-14 with eventIds',
-        () async {
-      late String method;
-      late String path;
-      late String? authHeader;
-      late Map<String, dynamic> requestBody;
+      'putDaySheet: sends PUT /groups/:id/daysheet/2026-11-14 with eventIds',
+      () async {
+        late String method;
+        late String path;
+        late String? authHeader;
+        late Map<String, dynamic> requestBody;
 
-      requestHandler = (request) async {
-        method = request.method;
-        path = request.uri.path;
-        authHeader = request.headers.value(HttpHeaders.authorizationHeader);
-        final rawText = await utf8.decodeStream(request);
-        requestBody = jsonDecode(rawText) as Map<String, dynamic>;
+        requestHandler = (request) async {
+          method = request.method;
+          path = request.uri.path;
+          authHeader = request.headers.value(HttpHeaders.authorizationHeader);
+          final rawText = await utf8.decodeStream(request);
+          requestBody = jsonDecode(rawText) as Map<String, dynamic>;
 
-        request.response.statusCode = HttpStatus.ok;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(jsonEncode({
-          'daySheet': {
-            'groupId': 'group_sheet_1',
-            'date': '2026-11-14',
-            'eventIds': ['event_alpha', 'event_beta'],
-          },
-          'changeSeq': 6,
-        }));
-        await request.response.close();
-      };
+          request.response.statusCode = HttpStatus.ok;
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({
+              'daySheet': {
+                'groupId': 'group_sheet_1',
+                'date': '2026-11-14',
+                'eventIds': ['event_alpha', 'event_beta'],
+              },
+              'changeSeq': 6,
+            }),
+          );
+          await request.response.close();
+        };
 
-      final result = await apiClient.putDaySheet(
-        'group_sheet_1',
-        'token_sheet_auth',
-        '2026-11-14',
-        ['event_alpha', 'event_beta'],
-      );
+        final result = await apiClient.putDaySheet(
+          'group_sheet_1',
+          'token_sheet_auth',
+          '2026-11-14',
+          ['event_alpha', 'event_beta'],
+        );
 
-      expect(method, 'PUT');
-      expect(path, '/groups/group_sheet_1/daysheet/2026-11-14');
-      expect(authHeader, 'Bearer token_sheet_auth');
-      expect(requestBody['eventIds'], ['event_alpha', 'event_beta']);
-      expect(result.daySheet.groupId, 'group_sheet_1');
-      expect(result.daySheet.date, '2026-11-14');
-      expect(result.daySheet.eventIds, ['event_alpha', 'event_beta']);
-      expect(result.changeSeq, 6);
-    });
+        expect(method, 'PUT');
+        expect(path, '/groups/group_sheet_1/daysheet/2026-11-14');
+        expect(authHeader, 'Bearer token_sheet_auth');
+        expect(requestBody['eventIds'], ['event_alpha', 'event_beta']);
+        expect(result.daySheet.groupId, 'group_sheet_1');
+        expect(result.daySheet.date, '2026-11-14');
+        expect(result.daySheet.eventIds, ['event_alpha', 'event_beta']);
+        expect(result.changeSeq, 6);
+      },
+    );
 
-    test('checkHealth: sends GET to healthUrl and returns true for {"ok": true}',
-        () async {
-      late String method;
-      late String path;
+    test(
+      'checkHealth: sends GET to healthUrl and returns true for {"ok": true}',
+      () async {
+        late String method;
+        late String path;
 
-      requestHandler = (request) async {
-        method = request.method;
-        path = request.uri.path;
+        requestHandler = (request) async {
+          method = request.method;
+          path = request.uri.path;
 
-        request.response.statusCode = HttpStatus.ok;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(jsonEncode({'ok': true}));
-        await request.response.close();
-      };
+          request.response.statusCode = HttpStatus.ok;
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(jsonEncode({'ok': true}));
+          await request.response.close();
+        };
 
-      final isHealthy = await apiClient.checkHealth();
+        final isHealthy = await apiClient.checkHealth();
 
-      expect(method, 'GET');
-      expect(path, '/health');
-      expect(isHealthy, isTrue);
-    });
+        expect(method, 'GET');
+        expect(path, '/health');
+        expect(isHealthy, isTrue);
+      },
+    );
 
     test('checkHealth: returns false on HTTP error status', () async {
       requestHandler = (request) async {

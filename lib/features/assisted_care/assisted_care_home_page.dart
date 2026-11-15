@@ -138,8 +138,10 @@ class AssistedCareHomePage extends StatelessWidget {
                       tooltip: 'Open settings',
                       color: palette.foreground,
                       padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 44, minHeight: 44),
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
                       onPressed: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
@@ -173,16 +175,12 @@ class AssistedCareHomePage extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Hero Card
-              _HeroCard(
-                stop: hasStops ? stops.first : null,
-              ),
+              _HeroCard(stop: hasStops ? stops.first : null),
 
               // Later Today
               if (settingsController.showLaterToday && stops.length > 1) ...[
                 const SizedBox(height: 24),
-                _LaterTodayCard(
-                  stops: stops.skip(1).toList(),
-                ),
+                _LaterTodayCard(stops: stops.skip(1).toList()),
               ],
 
               // Saved Places · Care Group
@@ -392,8 +390,10 @@ class _LaterTodayCard extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 4,
+                    ),
                     child: Row(
                       children: <Widget>[
                         Icon(
@@ -434,10 +434,7 @@ class _LaterTodayCard extends StatelessWidget {
 }
 
 class _CarePlaceCard extends StatelessWidget {
-  const _CarePlaceCard({
-    required this.place,
-    required this.icon,
-  });
+  const _CarePlaceCard({required this.place, required this.icon});
 
   final SavedPlace place;
   final IconData icon;
@@ -470,11 +467,7 @@ class _CarePlaceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(
-                icon,
-                size: 24,
-                color: palette.primary,
-              ),
+              Icon(icon, size: 24, color: palette.primary),
               const SizedBox(height: 8),
               Text(
                 place.name,

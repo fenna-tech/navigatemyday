@@ -39,8 +39,7 @@ class SettingsPage extends StatelessWidget {
                 Text(
                   mode.label,
                   style: TextStyle(
-                    fontWeight:
-                        isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
                 if (isSelected) ...[
@@ -65,7 +64,9 @@ class SettingsPage extends StatelessWidget {
       context: context,
       builder: (ctx) => CupertinoActionSheet(
         title: const Text('Maps Application'),
-        message: const Text('Select which app launches when starting directions'),
+        message: const Text(
+          'Select which app launches when starting directions',
+        ),
         actions: MapsAppPreference.values.map((app) {
           final isSelected = settingsController.mapsApp == app;
           return CupertinoActionSheetAction(
@@ -79,8 +80,7 @@ class SettingsPage extends StatelessWidget {
                 Text(
                   app.label,
                   style: TextStyle(
-                    fontWeight:
-                        isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
                 if (isSelected) ...[
@@ -210,9 +210,8 @@ class SettingsPage extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (ctx) => GroupsHubPage(
-                              controller: groupsController,
-                            ),
+                            builder: (ctx) =>
+                                GroupsHubPage(controller: groupsController),
                           ),
                         );
                       },
@@ -268,9 +267,8 @@ class SettingsPage extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (ctx) => AppearancePage(
-                              controller: settingsController,
-                            ),
+                            builder: (ctx) =>
+                                AppearancePage(controller: settingsController),
                           ),
                         );
                       },
@@ -344,28 +342,18 @@ class SettingsPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: palette.border),
       ),
-      child: Column(
-        children: children,
-      ),
+      child: Column(children: children),
     );
   }
 
   Widget _buildDivider(BuildContext context) {
     final palette = context.palette;
-    return Divider(
-      height: 1,
-      thickness: 1,
-      indent: 54,
-      color: palette.border,
-    );
+    return Divider(height: 1, thickness: 1, indent: 54, color: palette.border);
   }
 }
 
 class _SettingsBadge extends StatelessWidget {
-  const _SettingsBadge({
-    required this.color,
-    required this.icon,
-  });
+  const _SettingsBadge({required this.color, required this.icon});
 
   final Color color;
   final IconData icon;
@@ -379,13 +367,7 @@ class _SettingsBadge extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Center(
-        child: Icon(
-          icon,
-          size: 16,
-          color: Colors.white,
-        ),
-      ),
+      child: Center(child: Icon(icon, size: 16, color: Colors.white)),
     );
   }
 }
