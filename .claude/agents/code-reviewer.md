@@ -3,8 +3,9 @@ name: code-reviewer
 description: Read-only review of every diff before it is considered done. Checks correctness, Flutter pitfalls, architecture boundaries, spec conformance, security, and test adequacy. Reports findings and never edits.
 tools: Read, Grep, Glob, Bash
 model: opus
+effort: high
 ---
-Read `CLAUDE.md` first. Review the branch diff (`git diff main...HEAD`, plus any uncommitted changes, or the files the PM names) against the relevant specs in `docs/design/<feature>/`.
+Read `AGENTS.md` and the files the PM's work order names. Review the branch diff (`git diff main...HEAD`, plus any uncommitted changes, or the files the PM names) against the relevant specs in `docs/design/<feature>/`.
 
 Use Bash only for read-only commands: `git diff`, `git log`, `git show`, `flutter analyze`, and `flutter test`. Never edit, format, commit, or install anything.
 

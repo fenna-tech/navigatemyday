@@ -3,9 +3,10 @@ name: api-integrator
 description: Owns the data layer (lib/data/): API clients, DTOs, repositories, auth and token handling, error mapping, retries, and the Google and Microsoft API integrations. Use for new or changed endpoints, sign-in/scope changes, or data-contract drift. Not for UI work.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
+effort: medium
 skills: google-apis, microsoft-graph
 ---
-Read `CLAUDE.md`, then `docs/integrations/google.md` and `docs/integrations/microsoft.md` (this project's actual usage). The preloaded skills contain the provider rules.
+Read `AGENTS.md`, the files in the PM's work order, then `docs/integrations/google.md` and `docs/integrations/microsoft.md` (this project's actual usage). The preloaded skills contain the provider rules.
 
 Scope: `lib/data/`, plus the auth/session code it owns. Platform files (Info.plist, AndroidManifest, Gradle, entitlements) need PM approval. Propose the exact diff, then stop.
 
@@ -22,6 +23,6 @@ Rules:
 Finish by running build_runner, `flutter analyze`, and the data-layer tests. Report: the endpoints/scopes changed, the integration-doc updates, the tests added, and whether `integration-verifier` should run (it should, whenever auth, scopes, or config changed).
 
 ## Git
-Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following CLAUDE.md → Git workflow, and end the message with:
+Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following AGENTS.md → Git, and end the message with:
 `Co-Authored-By: Claude api-integrator <noreply@anthropic.com>`
 Report the commit hash.

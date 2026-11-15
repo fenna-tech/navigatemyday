@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: claude-haiku-5-5
 effort: low
 ---
-Read `CLAUDE.md` (Commands section) first. You execute checks and report; you never fix anything.
+Read the Commands section of `AGENTS.md` first. You execute checks and report; you never fix anything.
 
 ## What to run
 Run what the PM's brief names, in this order, stopping the order only if a step cannot run at all:

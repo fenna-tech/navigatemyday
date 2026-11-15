@@ -1,0 +1,111 @@
+# AGENTS.md — shared rules for all subagents
+
+Read this file, then **only** the files your PM work order names. Do not read `CLAUDE.md` (it is PM-only: roster, flows, PR rules). Your work order contains every decision you need; if it doesn't, stop and report `QUESTION: <precise question>` instead of exploring or guessing.
+
+## Hard rules
+
+- No secrets, client secrets, or unrestricted API keys in the repo. Mobile apps are public clients.
+- Do not edit generated files (`*.g.dart`, `*.freezed.dart`). Regenerate them instead.
+- Do not upgrade dependencies or the Flutter SDK unless that is the task.
+- Do not touch signing config, bundle IDs, or OAuth registrations without Marcus's approval.
+- Beta builds: every user-visible change gets a `CHANGELOG.md` entry under `## [Unreleased]`.
+- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo flavor or tests.
+- Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
+- Do not treat `docs/legacy/` as current context. Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
+
+## Git (subagents)
+- Work on the current branch only. Never switch, create, or delete branches; never push; never touch PRs.
+- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf.
+- Stage explicit paths only (`git add <paths>`). Never use `git add -A` or `git add .`, so that parallel agents never sweep up each other's files. Run agents in parallel only when their files do not overlap.
+- Message format, using Conventional Commits:
+  ```
+  <type>(<scope>): <summary in imperative, ≤72 chars>
+
+  <optional body: what and why; spec rule IDs, e.g. Implements R1–R4>
+
+  Co-Authored-By: Claude <agent-name> <noreply@anthropic.com>
+  ```
+  Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`, `build`. The scope is the feature or layer (`calendar`, `data`, `auth-google`, `l10n`).
+- The `Co-Authored-By` trailer names the agent that did the work, e.g. `Co-Authored-By: Claude feature-builder <noreply@anthropic.com>`. Keep any attribution trailer the environment adds as well.
+- Read-only agents (`code-reviewer`, `integration-verifier`) never commit.
+- Never rewrite pushed history: no `--amend`, rebase, or force-push on a pushed branch. Fix things with a new commit.
+
+## Project conventions
+
+Filled from the code as of the baseline import (2026-11-14). "Today" describes what the legacy code does; where it differs from the target is tracked by the PM in `CLAUDE.md`. Follow the Hard rules for new code, not legacy patterns.
+
+- **Flutter / Dart:** Flutter 3.47.9 stable, Dart 3.13.7; `environment: sdk: ^3.13.7` (`pubspec.yaml`). Package name `navigatemyday`. Lints: `flutter_lints` (`analysis_options.yaml`)
+- **Dependencies:** only `flutter`, `cupertino_icons`; dev: `flutter_test`, `flutter_lints` (`pubspec.yaml`). No third-party packages yet
+- **State management:** hand-rolled `ChangeNotifier` controllers (`SettingsController` in `lib/features/settings/models/app_settings.dart`, `HomeController`, `PlacesController`, `EventsController`, `GroupsController`), created in `lib/main.dart` and `lib/app/app_shell.dart`, passed down by constructor, and listened to with `ListenableBuilder`. No DI, no persistence (state is in memory only)
+- **Routing:** no router. `MaterialApp(home:)` switches between `OnboardingFlow` and `AppShell` (`lib/main.dart`); `AppShell` uses an `IndexedStack` with a custom bottom bar for tabs (`lib/app/app_shell.dart`); sub-pages and sheets use imperative `Navigator.of(context).push` / `showModalBottomSheet` (e.g. `lib/features/settings/settings_page.dart`)
+- **Architecture:** feature-first, flat: `lib/features/<feature>/{<page>.dart, models/, widgets/, controllers/, data/}`; shared code in `lib/app/` (shell) and `lib/core/{config,theme}/`. There is no `lib/data/` layer yet; the only API client lives in `lib/features/groups/data/`
+- **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
+- **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
+- **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
+- **Flavors:** none. No `productFlavors` in `android/app/build.gradle.kts`, only the default `Runner` scheme on iOS. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `NMD_API_BASE_URL`); keys are listed in `.env.example`, but nothing currently loads a file of them
+- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release currently signs with the debug config
+- **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain ~66 hard-coded `Color(0x…)`/`Colors.*` uses and ~45 literal `EdgeInsets`; there are no spacing tokens
+- **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; ~50+ literal `Text('…')` strings
+- **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
+- **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, plus `test/widget_test.dart`; fake HTTP in `test/features/groups/nmd_api_client_test.dart`. No fixtures dir, fakes, goldens, or `integration_test/`
+
+## Commands
+
+```bash
+flutter pub get
+dart format .
+flutter analyze
+flutter test
+flutter run --dart-define=NMD_API_BASE_URL=https://fenna.tech/api/nmd   # add other keys from .env.example as needed
+flutter build ipa       /   flutter build appbundle
+```
+
+Not available yet: no flavors (`--flavor` fails), no `build_runner` (no codegen dependencies), no `integration_test/` directory, no `env/<flavor>.json` files. Update this section when they are added.
+
+A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
+
+## Design context: sources of truth
+
+| What | Source of truth | Notes |
+|---|---|---|
+| Visuals | Figma frames in the project file | Read through Figma MCP. Never re-describe visuals in prose when a frame link will do |
+| Tokens | Figma variables ↔ `lib/theme/` | Must match. A mismatch is a `CONFLICT` |
+| Behavior | `spec.md` → **Behavior rules** | Numbered rules, R1, R2, … |
+| Executable behavior | `<feature>_rules_test.dart` | One test per rule, named `R<n>: <rule>` |
+| Sample data | `test/fixtures/` + `lib/data/fakes/` | The only place sample data may live |
+| Component mapping | Figma Code Connect | Design-to-code must use the mapped Dart widgets, not new ones |
+
+**The behavior rules format in `spec.md`:**
+
+```markdown
+## Behavior rules
+| ID | Rule | Edge cases | Status |
+|---|---|---|---|
+| R1 | Events shown from today 00:00 through today + 30 days, grouped by local day | Multi-day event that started before today | PRODUCT DECISION |
+| R2 | Within a day: start time, then all-day first, then end time | | DECIDED |
+```
+
+Only `DECIDED` rules are built. `PRODUCT DECISION` rules are resolved by the PM/Marcus before `feature-builder` starts. Their tests are written as `skip:` with the open question in the reason.
+
+Specs are the contract. If code and spec disagree, the engineer flags it to the PM. Neither side silently diverges. Changing a rule means updating the spec row and its test in the same change.
+
+## Handoff files
+
+```
+docs/
+  app-map.md                  # maintained by app-bridge
+  design/<feature>/
+    context.md                # app-bridge
+    research.md flow.md spec.md tokens.md a11y.md   # design agents
+    questions.md              # open questions; app-bridge answers inline
+    feasibility.md            # app-bridge
+  legacy-inventory.md         # app-bridge; status of former Gemini code
+  legacy/                     # superseded Gemini docs
+  integrations/
+    google.md microsoft.md    # this project's actual scopes, client IDs per flavor (no secrets), endpoints used
+test/
+  features/<feature>/<feature>_rules_test.dart   # one test per behavior rule
+  fixtures/<feature>_fixtures.dart               # sample data (storyboard events etc.)
+lib/data/fakes/               # Fake*Repository / Fake*Estimator backed by fixtures (tests, Widgetbook, demo flavor)
+CHANGELOG.md
+```
