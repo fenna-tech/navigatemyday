@@ -115,7 +115,8 @@ CalendarEvent get overnightEvent => fixtureEvent(
   endsAt: fixtureDay(1, 1, 0),
 );
 
-/// Timed event on a future day that ends two days later (multi-day, timed).
+/// Timed event that crosses two local midnights: day +1 10:00 to day +3
+/// 11:00 (D2 follow-up: listed on days +1, +2 and +3).
 CalendarEvent get multiDayTimedEvent => fixtureEvent(
   id: 'multi-day-timed',
   title: 'Trip',
@@ -132,13 +133,13 @@ CalendarEvent get allDayExclusiveEndEvent => fixtureEvent(
   isAllDay: true,
 );
 
-/// All-day event (writable) with a non-midnight start, same start as
-/// [timedSameStartEvent] on day +3 at 10:00.
+/// All-day event (writable): a local date at 00:00 with an exclusive end
+/// (D3), same start as [timedSameStartEvent] (day +3 at 00:00).
 CalendarEvent get allDaySameStartEvent => fixtureEvent(
   id: 'all-day-same-start',
   title: 'All Day Same Start',
-  startsAt: fixtureDay(3, 10, 0),
-  endsAt: fixtureDay(3, 12, 0),
+  startsAt: fixtureDay(3),
+  endsAt: fixtureDay(4),
   isAllDay: true,
 );
 
@@ -146,8 +147,8 @@ CalendarEvent get allDaySameStartEvent => fixtureEvent(
 CalendarEvent get timedSameStartEvent => fixtureEvent(
   id: 'timed-same-start',
   title: 'Timed Same Start',
-  startsAt: fixtureDay(3, 10, 0),
-  endsAt: fixtureDay(3, 11, 0),
+  startsAt: fixtureDay(3, 0, 0),
+  endsAt: fixtureDay(3, 1, 0),
 );
 
 /// Two timed events with identical start and different ends.
@@ -235,6 +236,51 @@ CalendarEvent get zeroDurationEvent => fixtureEvent(
   title: 'Zero Duration',
   startsAt: fixtureDay(10, 10, 0),
   endsAt: fixtureDay(10, 10, 0),
+);
+
+/// Timed event that crosses exactly one midnight with a later end time than
+/// start time: day +1 10:00 to day +2 11:00 (listed once, on day +1).
+CalendarEvent get oneMidnightTimedEvent => fixtureEvent(
+  id: 'one-midnight',
+  title: 'Overnight Stay',
+  startsAt: fixtureDay(1, 10, 0),
+  endsAt: fixtureDay(2, 11, 0),
+);
+
+/// Timed event that started yesterday 20:00 and ends today 10:00 (still
+/// running at [eventsFixtureNow]).
+CalendarEvent get inProgressStartedYesterdayEvent => fixtureEvent(
+  id: 'in-progress-yesterday',
+  title: 'Overnight Watch',
+  startsAt: fixtureDay(-1, 20, 0),
+  endsAt: fixtureDay(0, 10, 0),
+);
+
+/// All-day event with zero length (start == end).
+CalendarEvent get zeroLengthAllDayEvent => fixtureEvent(
+  id: 'zero-length-all-day',
+  title: 'Zero Length',
+  startsAt: fixtureDay(2),
+  endsAt: fixtureDay(2),
+  isAllDay: true,
+);
+
+/// All-day event that ended before today (exclusive end = today 00:00).
+CalendarEvent get endedAllDayEvent => fixtureEvent(
+  id: 'ended-all-day',
+  title: 'Ended',
+  startsAt: fixtureDay(-3),
+  endsAt: fixtureDay(0),
+  isAllDay: true,
+);
+
+/// All-day event running past the window end: day +29 to day +34 (exclusive).
+CalendarEvent get pastWindowAllDayEvent => fixtureEvent(
+  id: 'past-window-all-day',
+  title: 'Long Holiday',
+  startsAt: fixtureDay(29),
+  endsAt: fixtureDay(34),
+  isAllDay: true,
 );
 
 /// Event on an Apple calendar (not part of the default Google source).

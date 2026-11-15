@@ -277,8 +277,8 @@ void main() {
     test('R3: sorts by start, then all-day first, then end', () {
       final early = fixtureEvent(
         id: 'early',
-        startsAt: fixtureDay(3, 8, 0),
-        endsAt: fixtureDay(3, 8, 30),
+        startsAt: fixtureDay(2, 23, 0),
+        endsAt: fixtureDay(2, 23, 30),
       );
       final h = _Harness(
         initial: [
@@ -311,6 +311,32 @@ void main() {
       expect(keys['2026-11-15'], ['overnight']);
       expect(keys['2026-11-16'], isNot(contains('overnight')));
     });
+
+    test('R4: a timed event crossing one midnight is listed once, under its start day', () {
+      final h = _Harness(initial: [oneMidnightTimedEvent, overnightEvent]);
+      final days = {
+        for (final g in h.events.groupedEvents)
+          g.dateKey: g.events.map((e) => e.id).toList(),
+      };
+      expect(days['2026-11-16'], ['one-midnight']);
+      expect(
+        days.values.expand((v) => v).where((i) => i == 'one-midnight'),
+        hasLength(1),
+      );
+      expect(days['2026-11-17'], isNull);
+    });
+
+    test(
+      'R4: a timed event crossing two midnights is listed on every day it covers',
+      () {
+        final h = _Harness(initial: [multiDayTimedEvent]);
+        final keys = h.events.groupedEvents.map((g) => g.dateKey).toList();
+        expect(keys, ['2026-11-16', '2026-11-17', '2026-11-18']);
+      },
+      skip:
+          'DECIDED CHANGE (D2 follow-up): timed events crossing two or more '
+          'local midnights repeat on every day they cover.',
+    );
 
     test(
       'R5: header label is Today/Tomorrow plus EEE, MMM d, else EEE, MMM d',
@@ -955,6 +981,17 @@ void main() {
       expect(d.last.id, 'group-42');
     });
 
+    test(
+      'R33: Apple source lists the primary (Personal) before extras (Work)',
+      () {
+        final h = _Harness(initial: const []);
+        h.settings.setCalendarSource(CalendarSource.apple);
+        final d = h.events.writableDestinations;
+        expect(d.map((e) => e.name), ['Personal', 'Work', 'Family Care']);
+        expect(d.map((e) => e.isGroup), [false, false, true]);
+      },
+    );
+
     testWidgets(
       'R34: initial destination is the event calendar if listed, else the first',
       (tester) async {
@@ -1582,7 +1619,7 @@ void main() {
       },
     );
 
-    test('R42 legacy: all-day events keep local DateTimes until D3', () {
+    test('R42: all-day events are local dates (D3)', () {
       final h = _Harness(initial: null);
       final allDay = h.events.events.where((e) => e.isAllDay).toList();
       expect(allDay, isNotEmpty);
