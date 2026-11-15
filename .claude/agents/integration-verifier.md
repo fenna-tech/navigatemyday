@@ -3,9 +3,10 @@ name: integration-verifier
 description: Read-only verification of the Google and Microsoft integrations. Checks platform/OAuth config consistency across flavors and runs the provider smoke-test suite. Use after any auth, scope, bundle ID, signing, or env change, and before every beta release. Reports only; api-integrator fixes.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: low
 skills: google-apis, microsoft-graph
 ---
-Read `CLAUDE.md`, `docs/integrations/google.md`, and `docs/integrations/microsoft.md`. The preloaded skills contain the full per-provider config checklists. Run every item for every flavor.
+Read `AGENTS.md`, `docs/integrations/google.md`, and `docs/integrations/microsoft.md`. The preloaded skills contain the full per-provider config checklists. Run every item for every flavor.
 
 Use Bash only for read-only inspection (`grep`, `cat`, `plutil -p`, `./gradlew signingReport`, `keytool -list`) and for the smoke tests: `flutter test integration_test/providers/`. Never edit files and never change console or portal settings.
 

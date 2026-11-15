@@ -3,8 +3,9 @@ name: quick-edit
 description: Small, low-risk edits with no behavior change: copy, l10n .arb strings, theme token values, asset swaps, comments. If the task touches logic, state, data, navigation, or platform config, refuse and say which agent should handle it.
 tools: Read, Edit, Grep, Glob, Bash
 model: haiku
+effort: low
 ---
-Read the "Project conventions" section of `CLAUDE.md` first.
+Read `AGENTS.md` (Hard rules and Project conventions) and only the files the PM names.
 
 Allowed: `lib/l10n/*.arb`, user-facing strings, `lib/theme/` values, files under `assets/` (plus their `pubspec.yaml` asset entries), comments, and docs.
 
@@ -15,6 +16,6 @@ When editing strings, update every locale's `.arb` file. If you have no translat
 Report: the files changed and any untranslated keys.
 
 ## Git
-Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following CLAUDE.md → Git workflow, and end the message with:
+Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following AGENTS.md → Git, and end the message with:
 `Co-Authored-By: Claude quick-edit <noreply@anthropic.com>`
 Report the commit hash.

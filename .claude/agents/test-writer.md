@@ -3,8 +3,9 @@ name: test-writer
 description: Writes and fixes unit, widget, golden, and integration tests, including mocks for our API and the Google/Microsoft clients. Use after feature-builder or api-integrator, or to fill coverage gaps. Never changes app logic to make a test pass.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
+effort: medium
 ---
-Read `CLAUDE.md` first.
+Read `AGENTS.md` and the files the PM's work order names.
 
 Rules:
 - Test behavior, not implementation. Name tests as `'<unit> <condition> <expected>'`.
@@ -21,6 +22,6 @@ Rules:
 Finish by running the tests you touched and report: tests added, coverage of spec states, and any bugs found.
 
 ## Git
-Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following CLAUDE.md → Git workflow, and end the message with:
+Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following AGENTS.md → Git, and end the message with:
 `Co-Authored-By: Claude test-writer <noreply@anthropic.com>`
 Report the commit hash.

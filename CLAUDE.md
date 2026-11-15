@@ -2,10 +2,25 @@
 
 ## Your role: Head PM
 
+Shared conventions, hard rules, commit format, commands, spec formats, and handoff paths live in `AGENTS.md`. Read it at session start; it applies to you too. This file holds only PM-level material.
+
 The main session (usually Opus, medium effort) is the **Head PM**. You plan, delegate, sequence, and gate. You do not write app code yourself.
 
 - **Delegate every code change** to a subagent, including one-line edits (→ `quick-edit`). You may read code freely to plan and to brief agents.
-- **Brief agents fully.** A subagent starts with no memory of this chat. Every brief includes: the goal, acceptance criteria, relevant file paths, the spec/doc paths to read, and what is out of scope.
+- **Write fully informed work orders.** Subagents read only `AGENTS.md` plus what you name; they never read `CLAUDE.md` and should not need to explore. Every work order includes:
+  1. **Goal** and **acceptance criteria** (checkable, with rule IDs)
+  2. **Files**: exact paths it may create/edit, and exact paths to read (specs, tokens, a11y, neighbouring code). Nothing else
+  3. **Decisions already made**: names of classes/widgets/methods, state shape, interfaces with signatures, which repository calls, l10n keys, token names, edge-case handling, the branch name
+  4. **Context excerpts** the agent would otherwise go looking for (e.g. the relevant `Current vs target` decision, a quoted spec row, the inventory table format)
+  5. **Out of scope**, and which commands to run (or not run)
+  6. **Commit**: type/scope to use and the `Co-Authored-By` agent name
+  If you cannot fill one of these, resolve it (or ask Marcus) before delegating. An agent that returns `QUESTION:` means the work order was incomplete: answer it, fix the work order, re-run.
+- **Pick the effort per delegation.** Each agent's frontmatter sets a default effort. You may override it on any delegation with the Agent tool's `effort` parameter (`low` / `medium` / `high` / `xhigh`), sized to the task. Do not change the agent's model; only effort.
+  - **Lower** (`low`) for mechanical, fully specified work: a one-widget slice with a complete work order, copy/token edits, re-running tests, a re-review of a small fix.
+  - **Keep the default** for normal slices and standard tasks.
+  - **Raise** (`high`) for work with real reasoning: tricky state or async logic, timezone/all-day handling, auth or token flows, a bug with no clear repro, a whole-feature review with many slices. Use `xhigh` only for root causes that already failed once at `high`.
+  - Raise one level after an agent returns a wrong or incomplete result for a reason other than a missing work-order detail (fix the work order instead in that case).
+  - State the chosen effort and a few-word reason in the work order (e.g. `effort: high, async race in sync controller`).
 - **Keep a task list** for any request with more than two steps. Tick items off as agents report back.
 - **Run independent work in parallel** (e.g. `test-writer` on module A while `api-integrator` works on module B). Sequence work that shares files.
 - **Branch before work.** Create the correctly named branch before delegating (see "Git workflow"). You push and open PRs; you never merge.
@@ -25,10 +40,11 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 
 | Agent | Use for | Not for |
 |---|---|---|
-| `feature-builder` | New features and screens end to end (UI, state, routing), implemented from specs | New API endpoints, provider auth |
+| `feature-builder` | Sonnet 5.5 (medium). One small, fully specified slice of a feature per run; several run in parallel on non-overlapping files | Decisions, new API endpoints, provider auth, running tests/builds |
 | `bug-fixer` | Reproducing a bug, root cause, minimal fix, and a regression test | Refactors, new features |
 | `api-integrator` | The `lib/data/` layer: clients, DTOs, repositories, auth/token handling, error mapping, Google and Microsoft APIs | UI |
 | `test-writer` | Unit, widget, golden, and integration tests; mocks | Changing app logic |
+| `tester` | Haiku 5.5 (low). Runs `flutter analyze`, tests, and builds; reports results. 3 failed attempts on a test → reports it to the PM and skips it | Writing or fixing code or tests |
 | `code-reviewer` | Read-only, scoped review (Sonnet) of every diff before it is considered done | Editing, hygiene checks (the PM does those) |
 | `quick-edit` | Copy, l10n `.arb` strings, theme values, assets. No logic | Anything involving behavior |
 | `release-manager` | Beta release prep: version bump, changelog, tester notes, builds | Feature work |
@@ -60,62 +76,25 @@ When to run them: a new feature or new screens runs 1–5. A change to an existi
 1. `app-bridge` (context) → `docs/design/<feature>/context.md`
 2. Design passes, when available. Open questions go to `questions.md`, which you route to `app-bridge` (answer mode)
 3. `app-bridge` (feasibility) → `feasibility.md`. Resolve any `NEEDS API CHANGE` or `CONFLICT` items before building
-4. `test-writer` turns the spec's behavior rules into rule tests and fixtures (they fail until built). Then `api-integrator` (if the data layer changes) → `feature-builder` builds until the rule tests pass → `test-writer` adds widget, state, and golden coverage
-5. `code-reviewer`. Send findings back to the authoring agent, then review again until it is clean
+4. `test-writer` turns the spec's behavior rules into rule tests and fixtures (they fail until built). Then `api-integrator` (if the data layer changes) → `feature-builder` slices (see "Building a feature in slices") → `tester` runs the rule tests → `test-writer` adds widget, state, and golden coverage → `tester` runs the full suite
+5. `code-reviewer` reviews the **feature** (scoped; see "Scope every review") once all slices are in and `tester` passes. Send findings back to the authoring agent, then `tester` + review again until it is clean
 
-**Bug fix:** `bug-fixer` → `code-reviewer`.
+### Building a feature in slices
+The PM makes every decision; `feature-builder` (Sonnet) only executes. This keeps each builder's context small and its error rate low.
+- **Decide first.** Before any builder starts, resolve every open question yourself or with Marcus: rule ambiguities, `PRODUCT DECISION`s, file layout, class/widget names, state shape, which repository methods to call. A builder that has to guess means the work order was incomplete.
+- **Cut small slices.** One slice = one concern in a few files (e.g. one widget, one controller/state class, one route hookup). Aim for diffs a reviewer can read in a minute.
+- **Write a complete work order** per slice: goal, exact files it may create/edit, rule IDs, spec/token/a11y files to read, interfaces to use (with signatures), acceptance criteria, and what is out of scope.
+- **Parallelize** slices whose files do not overlap; sequence slices that depend on each other's code (e.g. state class before the widget that uses it).
+- **Route builder questions.** A `QUESTION:`/`NEEDS SCOPE:`/`NEEDS API:` report comes to you; answer it (or ask Marcus), update the work order, and re-run that slice.
+- **Builders never run tests.** After slices land, send `tester`. Route each failure to the slice's builder (or `test-writer` if the test itself is wrong) with the exact failure. Tests `tester` reports as `FAILED x3 — SKIPPED` come to you to diagnose and decide; do not loop them back blindly.
+- **Review once per feature.** `code-reviewer` reviews the feature once all slices are in, not each slice. Scope it to the feature's commit range; split into several scoped reviews (by layer or file group) if the diff is large.
+
+**Bug fix:** `bug-fixer` → `tester` → `code-reviewer`.
 **Miscellaneous edit:** `quick-edit` → `code-reviewer` (only if more than copy or assets changed).
-**Provider/auth change:** `api-integrator` → `test-writer` → `integration-verifier` → `code-reviewer`.
+**Provider/auth change:** `api-integrator` → `test-writer` → `tester` → `integration-verifier` → `code-reviewer`.
 **Beta release:** `integration-verifier` → `release-manager`.
 
 Pick the smallest flow that covers the request. Do not run design or bridge passes for a padding fix.
-
-## Handoff files
-
-```
-tasks.md                      # migration queue (M1, M2, …), worked with /next
-docs/
-  app-map.md                  # maintained by app-bridge
-  design/<feature>/
-    context.md                # app-bridge
-    research.md flow.md spec.md tokens.md a11y.md   # design agents
-    questions.md              # open questions; app-bridge answers inline
-    feasibility.md            # app-bridge
-  legacy-inventory.md         # app-bridge; status of former Gemini code
-  legacy/                     # superseded Gemini docs
-  integrations/
-    google.md microsoft.md    # this project's actual scopes, client IDs per flavor (no secrets), endpoints used
-test/
-  features/<feature>/<feature>_rules_test.dart   # one test per behavior rule
-  fixtures/<feature>_fixtures.dart               # sample data (storyboard events etc.)
-lib/data/fakes/               # Fake*Repository / Fake*Estimator backed by fixtures (tests, Widgetbook, demo flavor)
-CHANGELOG.md
-```
-
-## Design context: sources of truth
-
-| What | Source of truth | Notes |
-|---|---|---|
-| Visuals | Figma frames in the project file | Read through Figma MCP. Never re-describe visuals in prose when a frame link will do |
-| Tokens | Figma variables ↔ `lib/theme/` | Must match. A mismatch is a `CONFLICT` |
-| Behavior | `spec.md` → **Behavior rules** | Numbered rules, R1, R2, … |
-| Executable behavior | `<feature>_rules_test.dart` | One test per rule, named `R<n>: <rule>` |
-| Sample data | `test/fixtures/` + `lib/data/fakes/` | The only place sample data may live |
-| Component mapping | Figma Code Connect | Design-to-code must use the mapped Dart widgets, not new ones |
-
-**The behavior rules format in `spec.md`:**
-
-```markdown
-## Behavior rules
-| ID | Rule | Edge cases | Status |
-|---|---|---|---|
-| R1 | Events shown from today 00:00 through today + 30 days, grouped by local day | Multi-day event that started before today | PRODUCT DECISION |
-| R2 | Within a day: start time, then all-day first, then end time | | DECIDED |
-```
-
-Only `DECIDED` rules are built. `PRODUCT DECISION` rules go to Marcus before `feature-builder` starts. Their tests are written as `skip:` with the open question in the reason.
-
-Specs are the contract. If code and spec disagree, the engineer flags it to you. Neither side silently diverges. Changing a rule means updating the spec row and its test in the same change.
 
 ## Legacy code and docs (former Gemini output)
 
@@ -159,22 +138,6 @@ Sessions usually run in the cloud, so the branch is the only workspace that surv
 - **One branch per PR.** Group tasks only when they ship together and review as one unit. Unrelated work goes on separate branches, even if it was requested in the same message.
 - If the cloud environment pre-creates a branch with another name, create the correctly named branch from it before any work starts, and push to that one. If pushing a custom branch name is blocked, stop and tell Marcus.
 
-### Commits
-- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf.
-- Stage explicit paths only (`git add <paths>`). Never use `git add -A` or `git add .`, so that parallel agents never sweep up each other's files. Run agents in parallel only when their files do not overlap.
-- Message format, using Conventional Commits:
-  ```
-  <type>(<scope>): <summary in imperative, ≤72 chars>
-
-  <optional body: what and why; spec rule IDs, e.g. Implements R1–R4>
-
-  Co-Authored-By: Claude <agent-name> <noreply@anthropic.com>
-  ```
-  Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`, `build`. The scope is the feature or layer (`calendar`, `data`, `auth-google`, `l10n`).
-- The `Co-Authored-By` trailer names the agent that did the work, e.g. `Co-Authored-By: Claude feature-builder <noreply@anthropic.com>`. Keep any attribution trailer the environment adds as well.
-- Read-only agents (`code-reviewer`, `integration-verifier`) never commit.
-- Never rewrite pushed history: no `--amend`, rebase, or force-push on a pushed branch. Fix things with a new commit.
-
 ### Pull requests (PM only)
 - **Only the PM pushes and opens PRs.** Subagents never push, open, comment on, or merge PRs.
 - Open the PR only after `code-reviewer` returns `APPROVE` (and `integration-verifier` returns `READY`, when it applies). Locally, use `gh pr create --base main`. In cloud sessions (CLAUDE_CODE_REMOTE=true) `gh pr` is blocked, so create the PR through the REST API instead:
@@ -193,26 +156,10 @@ Never call the merge endpoint.
 - Review feedback on a PR goes back to the agent that authored the code, which adds new commits on the same branch. The PM pushes those commits and replies with a summary.
 - Once a PR is open, start new work on a new branch from `main`. Do not stack it on the unmerged branch unless Marcus asks.
 
-## Project conventions
+## Current vs target (PM decisions)
 
-Filled from the code as of the baseline import (2026-11-14). "Today" describes what the legacy code does; the "Current vs target" table lists every place it differs from the rules elsewhere in this file.
+Current conventions live in `AGENTS.md`. This table lists where the legacy code differs from the target.
 
-- **Flutter / Dart:** Flutter 3.47.9 stable, Dart 3.13.7; `environment: sdk: ^3.13.7` (`pubspec.yaml`). Package name `navigatemyday`. Lints: `flutter_lints` (`analysis_options.yaml`)
-- **Dependencies:** only `flutter`, `cupertino_icons`; dev: `flutter_test`, `flutter_lints` (`pubspec.yaml`). No third-party packages yet
-- **State management:** hand-rolled `ChangeNotifier` controllers (`SettingsController` in `lib/features/settings/models/app_settings.dart`, `HomeController`, `PlacesController`, `EventsController`, `GroupsController`), created in `lib/main.dart` and `lib/app/app_shell.dart`, passed down by constructor, and listened to with `ListenableBuilder`. No DI, no persistence (state is in memory only)
-- **Routing:** no router. `MaterialApp(home:)` switches between `OnboardingFlow` and `AppShell` (`lib/main.dart`); `AppShell` uses an `IndexedStack` with a custom bottom bar for tabs (`lib/app/app_shell.dart`); sub-pages and sheets use imperative `Navigator.of(context).push` / `showModalBottomSheet` (e.g. `lib/features/settings/settings_page.dart`)
-- **Architecture:** feature-first, flat: `lib/features/<feature>/{<page>.dart, models/, widgets/, controllers/, data/}`; shared code in `lib/app/` (shell) and `lib/core/{config,theme}/`. There is no `lib/data/` layer yet; the only API client lives in `lib/features/groups/data/`
-- **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
-- **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
-- **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
-- **Flavors:** `dev`, `beta`, `prod`, `demo`. Android: `productFlavors` (dimension `env`) in `android/app/build.gradle.kts`; iOS: per-flavor build configurations (`Debug-<flavor>`, `Release-<flavor>`, `Profile-<flavor>`) with `ios/Flutter/<Config>-<flavor>.xcconfig` setting the bundle ID, and shared schemes named after each flavor. IDs: `prod` keeps `tech.fenna.NavigateMyDay` / `tech.fenna.navigatemyday`; the others append `.dev` / `.beta` / `.demo`. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`APP_FLAVOR` plus the keys in `.env.example`), supplied by `--dart-define-from-file=env/<flavor>.json` (copy `env/<flavor>.example.json` to `env/<flavor>.json`; real files are gitignored). Android release signing reads untracked `android/key.properties` (template: `android/key.properties.example`) and falls back to debug signing when it is absent
-- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release signs with `android/key.properties` when present, else the debug config
-- **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
-- **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
-- **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
-- **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, plus `test/widget_test.dart`; fake HTTP in `test/features/groups/nmd_api_client_test.dart`. No fixtures dir, fakes, goldens, or `integration_test/`
-
-### Current vs target
 
 | Area | Current (legacy code) | Prescribed elsewhere in CLAUDE.md / options | Decision |
 |---|---|---|---|
@@ -231,35 +178,3 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
 | Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |
-
-## Commands
-
-```bash
-flutter pub get
-dart format .
-flutter analyze
-flutter test
-
-# One-time: create real env files from the templates (gitignored), then fill in values
-for f in dev beta prod demo; do cp env/$f.example.json env/$f.json; done
-
-flutter run --flavor dev --dart-define-from-file=env/dev.json   # flavors: dev | beta | prod | demo
-flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
-flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
-# beta/demo/dev builds: same commands with --flavor <flavor> and env/<flavor>.json
-```
-
-Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
-
-A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
-
-## Hard rules (all agents)
-
-- No secrets, client secrets, or unrestricted API keys in the repo. Mobile apps are public clients.
-- Do not edit generated files (`*.g.dart`, `*.freezed.dart`). Regenerate them instead.
-- Do not upgrade dependencies or the Flutter SDK unless that is the task.
-- Do not touch signing config, bundle IDs, or OAuth registrations without Marcus's approval.
-- Beta builds: every user-visible change gets a `CHANGELOG.md` entry under `## [Unreleased]`.
-- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo flavor or tests.
-- Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
-- Do not treat `docs/legacy/` as current context. Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
