@@ -496,7 +496,7 @@ void main() {
     );
 
     testWidgets(
-      'R17: editor has no All-day toggle and editing keeps isAllDay and times',
+      'R17: editor for an existing all-day event shows date-only pickers, no toggle, and stays all-day',
       (tester) async {
         final h = _Harness(initial: [writableAllDayEvent]);
         await _pumpPage(tester, h);
@@ -505,8 +505,9 @@ void main() {
         expect(_inEditor(find.text('All day')), findsNothing);
         expect(_inEditor(find.byType(Switch)), findsNothing);
         expect(_inEditor(find.byType(CupertinoSwitch)), findsNothing);
-        expect(find.text('Nov 23, 12:00 AM'), findsOneWidget);
-        expect(find.text('Nov 24, 12:00 AM'), findsOneWidget);
+        expect(find.text('Nov 23'), findsOneWidget);
+        expect(find.text('Nov 24'), findsOneWidget);
+        expect(find.textContaining('12:00 AM'), findsNothing);
 
         await _tapText(tester, 'Save');
         final saved = _byId(h.events, 'writable-all-day');
@@ -514,6 +515,10 @@ void main() {
         expect(saved.startsAt, writableAllDayEvent.startsAt);
         expect(saved.endsAt, writableAllDayEvent.endsAt);
       },
+      // skip reason: DECIDED CHANGE (R17): existing all-day events get
+      // date-only pickers (2026-11-15); end date stored exclusive (D3).
+      // (testWidgets only accepts a bool for skip.)
+      skip: true,
     );
   });
 
@@ -730,12 +735,13 @@ void main() {
 
   group('Permissions and banner', () {
     testWidgets(
-      'R26: non-full access shows a permission empty state instead of the list, with Fix',
+      'R26: non-full access replaces the list and banner with a permission empty state carrying Fix or Allow',
       (tester) async {
         final h = _Harness(initial: [storyboardSampleEvents().first]);
         h.settings.setPermissionState(CalendarPermissionState.writeOnly);
         await _pumpPage(tester, h);
         expect(find.text('Dentist Appointment'), findsNothing);
+        // Exactly one occurrence: the empty state, no separate banner.
         expect(
           find.text('Write-only calendar access. Cannot read upcoming events.'),
           findsOneWidget,
@@ -749,19 +755,32 @@ void main() {
           find.text('Calendar access denied. Tap Fix to enable access.'),
           findsOneWidget,
         );
+        expect(find.text('Fix'), findsOneWidget);
 
         h.settings.setPermissionState(CalendarPermissionState.notDetermined);
         await tester.pumpAndSettle();
         expect(find.text('Dentist Appointment'), findsNothing);
+        expect(find.text('Allow calendar access'), findsOneWidget);
+        expect(
+          find.text(
+            'NavigateMyDay needs your calendar to show upcoming events.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text('Calendar access denied. Tap Fix to enable access.'),
           findsNothing,
         );
-        expect(find.text('Fix'), findsOneWidget);
+        expect(find.text('Allow'), findsOneWidget);
+        expect(find.text('Fix'), findsNothing);
+
+        await tester.tap(find.text('Allow'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
       },
-      // skip reason: DECIDED CHANGE (D5): list is replaced by a permission
-      // empty state, notDetermined gets its own copy. (testWidgets only
-      // accepts a bool for skip, so the reason lives here.)
+      // skip reason: DECIDED CHANGE (D5/R26): empty state replaces list and
+      // banner, notDetermined has its own copy and an "Allow" action.
+      // (testWidgets only accepts a bool for skip.)
       skip: true,
     );
   });
@@ -1257,6 +1276,27 @@ void main() {
         expect(_byId(h.events, 'sample-care-team').etaMinutes, 12);
         expect(_byId(h.events, 'sample-pt').etaMinutes, 20);
         expect(_byId(h.events, 'sample-us-holidays').etaMinutes, isNull);
+      },
+    );
+
+    testWidgets(
+      'R17 legacy: editor shows date+time pickers for an all-day event, no toggle, keeps isAllDay and times',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        expect(_inEditor(find.text('All day')), findsNothing);
+        expect(_inEditor(find.byType(Switch)), findsNothing);
+        expect(_inEditor(find.byType(CupertinoSwitch)), findsNothing);
+        expect(find.text('Nov 23, 12:00 AM'), findsOneWidget);
+        expect(find.text('Nov 24, 12:00 AM'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.isAllDay, isTrue);
+        expect(saved.startsAt, writableAllDayEvent.startsAt);
+        expect(saved.endsAt, writableAllDayEvent.endsAt);
       },
     );
 

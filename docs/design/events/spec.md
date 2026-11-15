@@ -65,7 +65,7 @@ All-day
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
 | R16 | All-day events are stored as local calendar dates: a start date and an exclusive end date (Google convention), with no timezone conversion. They show the "All day" label and sort first within their day (R3). A one-day event has end = next day (`:231-242`) | CURRENT CODE DIFFERS: all-day is a boolean flag on an instant pair, with the sample end at 23:59:59 on the same day; there is no exclusive end date (D3) | DECIDED (D3) |
-| R17 | The editor has no All-day toggle for M2. An existing all-day event keeps `isAllDay` and its start/end are edited with date+time pickers (`event_editor_sheet.dart:133-161`) | Editing an all-day event can leave `isAllDay: true` with arbitrary times. D3 does not decide the picker for existing all-day events; open question for Marcus (D3) | DECIDED (D3) |
+| R17 | The editor has no All-day toggle for M2. An existing all-day event stays all-day and the editor shows **date-only** pickers (no time) for start and end; the end date is stored exclusive (D3) (`event_editor_sheet.dart:133-161`) | CURRENT CODE DIFFERS: shows date+time pickers (R17 decision 2026-11-15) | DECIDED (D3) |
 
 Travel mode and ETA
 
@@ -84,7 +84,7 @@ Permissions and banner
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
-| R26 | When `permissionState != fullAccess` the page shows a permission empty state instead of the event list, with a "Fix" button that opens `PermissionRecoverySheet`. Copy: `writeOnly` and `denied` use today's banner texts ("Write-only calendar access. Cannot read upcoming events." / "Calendar access denied. Tap Fix to enable access."); `notDetermined` (not asked yet) gets its own copy (suggested: "Allow calendar access") (`events_page.dart:59-61,126-192`) | CURRENT CODE DIFFERS: a warning banner sits above the list, events are still listed in every state, and `notDetermined` shows the "denied" text (D5) | DECIDED (D5) |
+| R26 | When `permissionState != fullAccess` the page shows a permission empty state **in place of** the event list and **without** the warning banner. The empty state carries the action button itself, which opens `PermissionRecoverySheet`: "Fix" for `writeOnly`/`denied`, "Allow" for `notDetermined`. Copy: `writeOnly` and `denied` use today's banner texts as the empty-state text ("Write-only calendar access. Cannot read upcoming events." / "Calendar access denied. Tap Fix to enable access."); `notDetermined` (not asked yet): title "Allow calendar access", body "NavigateMyDay needs your calendar to show upcoming events.", button "Allow" (`events_page.dart:59-61,126-192`) | CURRENT CODE DIFFERS: a warning banner sits above the list, events are still listed in every state, and `notDetermined` shows the "denied" text (D5) | DECIDED (D5) |
 
 Create, edit, delete (editor and detail)
 
@@ -138,6 +138,8 @@ Cross-cutting date handling
 
 **Decision (Marcus, 2026-11-15):** Exclusive end date (as Google does), stored as local calendar dates with no timezone conversion. Keep the "All day" label, sorted first within a day. No All-day toggle in the editor for M2.
 
+**Follow-up (Marcus, 2026-11-15):** For an existing all-day event the editor shows date-only pickers (no time). The event stays all-day and its end date is stored exclusive. Still no All-day toggle (R17).
+
 **D4 (R25): "Start directions"**: (A) keep stub until a maps hand-off exists (recommended for M2, tracked out of scope); (B) open the user's chosen maps app (`mapsApp` setting) with the address; (C) hide the button when there is no location. Recommended: A now, C as a cheap interim.
 
 **Decision (Marcus, 2026-11-15):** Keep the "Start directions" stub for M2 (real handoff belongs to M4).
@@ -149,6 +151,8 @@ Cross-cutting date handling
 - Recommended: **B**, with `notDetermined` getting its own copy ("Allow calendar access") rather than the "denied" text.
 
 **Decision (Marcus, 2026-11-15):** When permission is not full access, show a permission empty state instead of the list, with separate copy for `notDetermined` (not asked yet). The Fix / recovery entry stays available.
+
+**Follow-up (Marcus, 2026-11-15):** The permission empty state replaces the banner (no banner above it) and carries the Fix / Allow action itself. `notDetermined` copy: title "Allow calendar access", body "NavigateMyDay needs your calendar to show upcoming events.", button "Allow". `writeOnly` and `denied` use today's banner wording as empty-state text (R26).
 
 **D6 (R32): editor picker coupling and Cancel**: (A) keep live coupling but make Cancel revert the picker change (recommended); (B) apply only on Done; (C) keep as is.
 
