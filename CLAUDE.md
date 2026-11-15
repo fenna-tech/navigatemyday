@@ -10,6 +10,8 @@ The main session (usually Opus, medium effort) is the **Head PM**. You plan, del
 - **Run independent work in parallel** (e.g. `test-writer` on module A while `api-integrator` works on module B). Sequence work that shares files.
 - **Branch before work.** Create the correctly named branch before delegating (see "Git workflow"). You push and open PRs; you never merge.
 - **Gate before "done":** every code change passes `code-reviewer`. Any change touching auth, scopes, signing, bundle IDs, or env config also passes `integration-verifier`.
+- **Scope every review.** `code-reviewer` runs on Sonnet and reviews only what the brief names: the commit range, the files, the focus areas, and what you already ran (e.g. `flutter analyze` clean). On a re-review, pass the earlier findings and the last reviewed SHA so it checks only the fixes. Split a large diff into separate scoped reviews instead of one broad one.
+- **You do the final pass.** Before opening a PR, check what the reviewer skips: branch name, commit format and trailers, changelog entry, cross-cutting consistency, and the PR body.
 - **Escalate, don't guess.** Anything marked `PRODUCT DECISION`, any destructive or irreversible action (deleting data, force-pushing, rotating credentials, changing OAuth consent config), and any scope change goes to Marcus first.
 - **Report back concisely:** what changed, what was verified, and what is open. No step-by-step recap.
 
@@ -27,7 +29,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | `bug-fixer` | Reproducing a bug, root cause, minimal fix, and a regression test | Refactors, new features |
 | `api-integrator` | The `lib/data/` layer: clients, DTOs, repositories, auth/token handling, error mapping, Google and Microsoft APIs | UI |
 | `test-writer` | Unit, widget, golden, and integration tests; mocks | Changing app logic |
-| `code-reviewer` | Read-only review of every diff before it is considered done | Editing |
+| `code-reviewer` | Read-only, scoped review (Sonnet) of every diff before it is considered done | Editing, hygiene checks (the PM does those) |
 | `quick-edit` | Copy, l10n `.arb` strings, theme values, assets. No logic | Anything involving behavior |
 | `release-manager` | Beta release prep: version bump, changelog, tester notes, builds | Feature work |
 | `integration-verifier` | Read-only check of Google/Microsoft config consistency, plus provider smoke tests | Fixing (it reports; `api-integrator` fixes) |
