@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
@@ -15,7 +16,12 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import 'package:navigatemyday/main.dart';
 
 Widget createTestApp(Widget child) {
-  return MaterialApp(theme: AppTheme.light, home: child);
+  return MaterialApp(
+    theme: AppTheme.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: child,
+  );
 }
 
 /// Wraps [child] in a [ProviderScope] with an empty in-memory groups
@@ -249,6 +255,25 @@ void main() {
       await tester.tap(find.text("Founder's"));
       await tester.pumpAndSettle();
       expect(controller.appIcon, equals(AppIconOption.founders));
+    });
+
+    testWidgets('renders under dark theme with uppercased localized headers', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppearancePage(controller: controller),
+        ),
+      );
+
+      expect(find.text('THEME'), findsOneWidget);
+      expect(find.text('DISPLAY'), findsOneWidget);
     });
   });
 
