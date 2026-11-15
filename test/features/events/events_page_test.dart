@@ -1,42 +1,58 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
+import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
     late SettingsController settingsController;
     late PlacesController placesController;
-    late EventsController eventsController;
+    late ProviderContainer container;
 
     setUp(() {
       settingsController = SettingsController();
       placesController = PlacesController();
-      eventsController = EventsController(
-        settingsController: settingsController,
-        now: DateTime(2026, 11, 15, 9, 0),
+      final clock = FixedClock(DateTime(2026, 11, 15, 9, 0));
+      container = ProviderContainer(
+        overrides: [
+          settingsControllerProvider.overrideWithValue(settingsController),
+          clockProvider.overrideWithValue(clock),
+          // The fixed table, as in the demo flavor (R43).
+          etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
+          eventsRepositoryProvider.overrideWithValue(
+            FakeEventsRepository(clock: clock),
+          ),
+        ],
       );
     });
 
     tearDown(() {
-      eventsController.dispose();
+      container.dispose();
       placesController.dispose();
       settingsController.dispose();
     });
 
     Widget buildTestWidget() {
-      return MaterialApp(
-        theme: AppTheme.light,
-        home: EventsPage(
-          controller: eventsController,
-          placesController: placesController,
-          settingsController: settingsController,
+      return UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: EventsPage(placesController: placesController),
         ),
       );
     }
@@ -49,6 +65,11 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
+        // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
+        settingsController.toggleExtraCalendar(
+          'google_holidays',
+          enabled: true,
+        );
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 
@@ -135,10 +156,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Enter title "Family Dinner"
-        await tester.enterText(
-          find.byType(TextField).first,
-          'Family Dinner',
-        );
+        await tester.enterText(find.byType(TextField).first, 'Family Dinner');
         await tester.pumpAndSettle();
 
         // Tap Save
@@ -148,6 +166,63 @@ void main() {
         // Verify sheet is closed and event is in the list
         expect(find.byType(EventEditorSheet), findsNothing);
         expect(find.text('Family Dinner'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'notDetermined permission shows the Allow empty state instead of the list, and Allow opens the recovery sheet (R26)',
+      (WidgetTester tester) async {
+        settingsController.setPermissionState(
+          CalendarPermissionState.notDetermined,
+        );
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedTitle),
+          findsOneWidget,
+        );
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedBody),
+          findsOneWidget,
+        );
+        expect(find.text(EventsStrings.permissionDeniedMessage), findsNothing);
+        expect(find.text(EventsStrings.permissionFixAction), findsNothing);
+        final allow = find.text(EventsStrings.permissionAllowAction);
+        expect(allow, findsOneWidget);
+
+        await tester.tap(allow);
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'writeOnly permission shows the write-only empty state instead of the list, and Fix opens the recovery sheet (R26)',
+      (WidgetTester tester) async {
+        settingsController.setPermissionState(
+          CalendarPermissionState.writeOnly,
+        );
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text(EventsStrings.permissionWriteOnlyMessage),
+          findsOneWidget,
+        );
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedTitle),
+          findsNothing,
+        );
+        expect(find.text(EventsStrings.permissionAllowAction), findsNothing);
+        final fix = find.text(EventsStrings.permissionFixAction);
+        expect(fix, findsOneWidget);
+
+        await tester.tap(fix);
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
       },
     );
   });

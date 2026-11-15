@@ -14,8 +14,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | PR OPEN |
-| M2 | Events migration | `feature/events-migration` | M1 | TODO |
+| M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
+| M2 | Events migration | `feature/events-migration` | M1 | PR OPEN |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
@@ -48,7 +48,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - hand-rolled 12/24h formatting;
   - local `DateTime` with no UTC;
   - the source/primary/extra calendar selection is ignored.
-- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows.
+- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows. Answered 2026-11-15: Riverpod 2 + codegen; freezed + json_serializable; add `intl`; `lib/data/` + `lib/data/fakes/` (demo flavor and tests only). New deps approved: `flutter_riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl`; dev: `riverpod_generator`, `freezed`, `json_serializable`, `build_runner`.
 - **PRODUCT DECISIONs:**
   - Should Events honor the selected calendar source and primary/extra calendars (inventory Q2)?
   - Multi-day and all-day behavior.
@@ -88,6 +88,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 - **Decides:** nothing new (uses M2's decisions).
 - **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in `docs/technical-architecture.md`).
 - **Flow:** same five legacy steps as M2.
+- **Decided (Marcus, 2026-11-15, during M2):** multi-day events (all-day spanning several days, or timed spanning 2+ nights) do **not** appear on Home, even though the Events tab repeats them on each day.
 - **Done when:** Home reads from the events repository or fake; no sample stops are left in production paths.
 
 ### M5: Theme tokens and l10n foundation
@@ -98,6 +99,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   2. `feature-builder` (tokens, l10n setup).
   3. `quick-edit` (`.arb` strings for the reference screen).
   4. `code-reviewer`.
+- **Carried from M2:** call `initializeDateFormatting` at startup when adding locales (`lib/features/events/event_time_format.dart` throws for non-en_US locales without it).
 - **Done when:** the tokens and l10n setup exist; the conventions in CLAUDE.md are updated; `flutter analyze` is clean.
 
 ### M6: Places migration
@@ -106,6 +108,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M7: Settings and onboarding migration
 - **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
 - **PRODUCT DECISIONs:**
   - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
   - Remove or gate the preview controls (Q4)?
@@ -122,3 +125,6 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 |---|---|---|---|
 | 2026-11-15 | M1 | Started; decisions recorded | |
 | 2026-11-15 | M1 | Ready for review (code-reviewer APPROVE, integration-verifier READY; static only) | |
+| 2026-11-15 | M1 | Merged (PR #4); set DONE | https://github.com/mfan88/nmd/pull/4 |
+| 2026-11-15 | M2 | Started; convention decisions recorded | |
+| 2026-11-15 | M2 | Ready for review (code-reviewer APPROVE on every diff; 210 tests, 0 skips); Events MIGRATED | |

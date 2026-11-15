@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
@@ -9,10 +10,7 @@ import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
 
 Widget createTestApp(Widget child) {
-  return MaterialApp(
-    theme: AppTheme.light,
-    home: child,
-  );
+  return MaterialApp(theme: AppTheme.light, home: child);
 }
 
 void main() {
@@ -27,12 +25,14 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('AppShell navigates to GroupsHubPage from Settings tab',
-        (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
-        home: const AppShell(),
-      ));
+    testWidgets('AppShell navigates to GroupsHubPage from Settings tab', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(theme: AppTheme.light, home: const AppShell()),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Tap settings tab (index 3)
@@ -54,11 +54,12 @@ void main() {
       expect(find.text('Join group'), findsOneWidget);
     });
 
-    testWidgets('GroupsHubPage displays groups and supports create dialog',
-        (tester) async {
-      await tester.pumpWidget(createTestApp(
-        GroupsHubPage(controller: controller),
-      ));
+    testWidgets('GroupsHubPage displays groups and supports create dialog', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestApp(GroupsHubPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       // Verify Family Care is rendered
@@ -75,7 +76,10 @@ void main() {
 
       // Enter group name
       await tester.enterText(
-        find.widgetWithText(CupertinoTextField, 'e.g. Care Team, Vacation, Family'),
+        find.widgetWithText(
+          CupertinoTextField,
+          'e.g. Care Team, Vacation, Family',
+        ),
         'New Roadtrip',
       );
       await tester.tap(find.text('Create'));
@@ -85,11 +89,12 @@ void main() {
       expect(find.text('New Roadtrip'), findsOneWidget);
     });
 
-    testWidgets('GroupsHubPage allows scanning sample QR code and joining',
-        (tester) async {
-      await tester.pumpWidget(createTestApp(
-        GroupsHubPage(controller: controller),
-      ));
+    testWidgets('GroupsHubPage allows scanning sample QR code and joining', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestApp(GroupsHubPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       // Tap Scan QR code
@@ -115,14 +120,14 @@ void main() {
       expect(find.text('Shared Group (XK92P4)'), findsOneWidget);
     });
 
-    testWidgets('GroupDetailPage displays Events, Places, and Day sheet tabs',
-        (tester) async {
-      await tester.pumpWidget(createTestApp(
-        GroupDetailPage(
-          controller: controller,
-          groupId: 'group_family_care',
+    testWidgets('GroupDetailPage displays Events, Places, and Day sheet tabs', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestApp(
+          GroupDetailPage(controller: controller, groupId: 'group_family_care'),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       // Header
@@ -162,64 +167,68 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('GroupInviteMembersSheet renders QR invite and Members roster',
-        (tester) async {
-      final sampleGroup = controller.groups.first;
+    testWidgets(
+      'GroupInviteMembersSheet renders QR invite and Members roster',
+      (tester) async {
+        final sampleGroup = controller.groups.first;
 
-      await tester.pumpWidget(createTestApp(
-        Scaffold(
-          body: Builder(
-            builder: (ctx) => ElevatedButton(
-              onPressed: () => GroupInviteMembersSheet.show(
-                ctx,
-                controller: controller,
-                group: sampleGroup,
+        await tester.pumpWidget(
+          createTestApp(
+            Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => GroupInviteMembersSheet.show(
+                    ctx,
+                    controller: controller,
+                    group: sampleGroup,
+                  ),
+                  child: const Text('Open Sheet'),
+                ),
               ),
-              child: const Text('Open Sheet'),
             ),
           ),
-        ),
-      ));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
 
-      // Tab 0: Invite
-      expect(find.text('navigatemyday://join/XK92P4'), findsOneWidget);
-      expect(find.text('XK92P4'), findsOneWidget);
-      expect(find.text('Copy link'), findsOneWidget);
-      expect(find.text('Share'), findsOneWidget);
-      expect(find.text('Rotate join code'), findsOneWidget);
+        // Tab 0: Invite
+        expect(find.text('navigatemyday://join/XK92P4'), findsOneWidget);
+        expect(find.text('XK92P4'), findsOneWidget);
+        expect(find.text('Copy link'), findsOneWidget);
+        expect(find.text('Share'), findsOneWidget);
+        expect(find.text('Rotate join code'), findsOneWidget);
 
-      // Rotate code
-      await tester.tap(find.text('Rotate join code'));
-      await tester.pump();
-      expect(find.text('Join code rotated'), findsOneWidget);
-      await tester.pumpAndSettle();
+        // Rotate code
+        await tester.tap(find.text('Rotate join code'));
+        await tester.pump();
+        expect(find.text('Join code rotated'), findsOneWidget);
+        await tester.pumpAndSettle();
 
-      // Switch to Members tab
-      await tester.tap(find.text('Members'));
-      await tester.pumpAndSettle();
+        // Switch to Members tab
+        await tester.tap(find.text('Members'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('3 members'), findsOneWidget);
-      expect(find.text('You (Owner)'), findsOneWidget);
-      expect(find.text('Mom (Viewer)'), findsOneWidget);
-      expect(find.text('Alex (Editor)'), findsOneWidget);
-      expect(find.text('Delete group'), findsOneWidget);
+        expect(find.text('3 members'), findsOneWidget);
+        expect(find.text('You (Owner)'), findsOneWidget);
+        expect(find.text('Mom (Viewer)'), findsOneWidget);
+        expect(find.text('Alex (Editor)'), findsOneWidget);
+        expect(find.text('Delete group'), findsOneWidget);
 
-      // Revoke Mom
-      final revokeButtons = find.text('Revoke');
-      expect(revokeButtons, findsWidgets);
-      await tester.tap(revokeButtons.first);
-      await tester.pumpAndSettle();
+        // Revoke Mom
+        final revokeButtons = find.text('Revoke');
+        expect(revokeButtons, findsWidgets);
+        await tester.tap(revokeButtons.first);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Revoke member'), findsOneWidget);
-      await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Revoke'));
-      await tester.pumpAndSettle();
+        expect(find.text('Revoke member'), findsOneWidget);
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Revoke'));
+        await tester.pumpAndSettle();
 
-      // Mom should now be removed
-      expect(find.text('2 members'), findsOneWidget);
-    });
+        // Mom should now be removed
+        expect(find.text('2 members'), findsOneWidget);
+      },
+    );
   });
 }

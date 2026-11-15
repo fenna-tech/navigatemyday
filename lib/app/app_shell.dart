@@ -1,9 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
@@ -13,25 +15,24 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// Primary root shell holding the 4-tab itinerary navigation experience.
-class AppShell extends StatefulWidget {
-  const AppShell({
-    super.key,
-    this.settingsController,
-  });
+///
+/// Must sit below a `ProviderScope`. [settingsController], when given, must be
+/// the instance `settingsControllerProvider` exposes; when omitted, the
+/// provider's instance is used.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key, this.settingsController});
 
   final SettingsController? settingsController;
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   late final HomeController _homeController;
   late final PlacesController _placesController;
   late final GroupsController _groupsController;
   late final SettingsController _settingsController;
-  late final EventsController _eventsController;
-  bool _ownsSettingsController = false;
   int _currentIndex = 0;
 
   @override
@@ -40,25 +41,25 @@ class _AppShellState extends State<AppShell> {
     _homeController = HomeController();
     _placesController = PlacesController();
     _groupsController = GroupsController();
-    if (widget.settingsController != null) {
-      _settingsController = widget.settingsController!;
-    } else {
-      _settingsController = SettingsController();
-      _ownsSettingsController = true;
-    }
-    _eventsController =
-        EventsController(settingsController: _settingsController);
+    final scoped = ref.read(settingsControllerProvider);
+    assert(
+      widget.settingsController == null ||
+          identical(widget.settingsController, scoped),
+      'AppShell.settingsController must be the instance that '
+      'settingsControllerProvider exposes.',
+    );
+    _settingsController = widget.settingsController ?? scoped;
+    // Keeps the Events state (and its "now", R28) alive for the shell's
+    // lifetime, even while the Events tab is not built (assisted care
+    // without the page bar), as the shell-owned controller was before.
+    ref.listenManual(eventsProvider, (_, _) {});
   }
 
   @override
   void dispose() {
-    _eventsController.dispose();
     _homeController.dispose();
     _placesController.dispose();
     _groupsController.dispose();
-    if (_ownsSettingsController) {
-      _settingsController.dispose();
-    }
     super.dispose();
   }
 
@@ -92,24 +93,15 @@ class _AppShellState extends State<AppShell> {
                 placesController: _placesController,
                 groupsController: _groupsController,
               )
-            : HomePage(
-                controller: _homeController,
-                onSwitchTab: _onSwitchTab,
-              );
+            : HomePage(controller: _homeController, onSwitchTab: _onSwitchTab);
 
         return Scaffold(
           body: IndexedStack(
             index: _currentIndex,
             children: <Widget>[
               tab0,
-              EventsPage(
-                controller: _eventsController,
-                placesController: _placesController,
-                settingsController: _settingsController,
-              ),
-              PlacesPage(
-                controller: _placesController,
-              ),
+              EventsPage(placesController: _placesController),
+              PlacesPage(controller: _placesController),
               SettingsPage(
                 settingsController: _settingsController,
                 groupsController: _groupsController,
@@ -128,12 +120,7 @@ class _AppShellState extends State<AppShell> {
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(
-          top: BorderSide(
-            color: palette.border,
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: palette.border, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -206,11 +193,7 @@ class _NavBarItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: 22,
-              color: color,
-            ),
+            Icon(isSelected ? activeIcon : icon, size: 22, color: color),
             const SizedBox(height: 3),
             Text(
               label,

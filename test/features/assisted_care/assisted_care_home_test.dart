@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 Widget createTestApp(SettingsController controller) {
-  return MaterialApp(
-    theme: AppTheme.light,
-    home: AppShell(settingsController: controller),
+  return ProviderScope(
+    overrides: [settingsControllerProvider.overrideWithValue(controller)],
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: AppShell(settingsController: controller),
+    ),
   );
 }
 
@@ -81,10 +86,7 @@ void main() {
         await tester.tap(find.text('Home'));
         await tester.pump();
 
-        expect(
-          find.text('Starting directions to Home...'),
-          findsOneWidget,
-        );
+        expect(find.text('Starting directions to Home...'), findsOneWidget);
       },
     );
 

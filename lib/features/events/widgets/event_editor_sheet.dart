@@ -1,28 +1,37 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 
 /// Modal sheet for creating a new calendar event or editing an existing one (S5).
-class EventEditorSheet extends StatefulWidget {
+///
+/// Reads [eventsProvider] and the settings without watching them: like
+/// before, the sheet rebuilds only on its own state changes.
+class EventEditorSheet extends ConsumerStatefulWidget {
   const EventEditorSheet({
     super.key,
-    required this.controller,
     required this.placesController,
     this.existingEvent,
   });
 
-  final EventsController controller;
   final PlacesController placesController;
   final CalendarEvent? existingEvent;
 
   @override
-  State<EventEditorSheet> createState() => _EventEditorSheetState();
+  ConsumerState<EventEditorSheet> createState() => _EventEditorSheetState();
 }
 
-class _EventEditorSheetState extends State<EventEditorSheet> {
+class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
+  Events get _events => ref.read(eventsProvider.notifier);
+
+  SettingsController get _settings => ref.read(settingsControllerProvider);
+
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
 
@@ -40,7 +49,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     _titleController = TextEditingController(text: event?.title ?? '');
     _locationController = TextEditingController(text: event?.location ?? '');
 
-    final baseTime = widget.controller.now;
+    final baseTime = _events.now.toLocal();
     final defaultStart = DateTime(
       baseTime.year,
       baseTime.month,
@@ -50,24 +59,54 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     );
     final defaultEnd = defaultStart.add(const Duration(minutes: 45));
 
-    _startsAt = event?.startsAt ?? defaultStart;
-    _endsAt = event?.endsAt ?? defaultEnd;
+    // Edited in local time (the picker works in local time); timed events
+    // go back to UTC on save (R42). All-day events stay local calendar dates
+    // (R16, D3).
+    _startsAt = event?.startsAt.toLocal() ?? defaultStart;
+    _endsAt = event?.endsAt.toLocal() ?? defaultEnd;
     _travelModeOverride = event?.travelModeOverride;
 
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     if (event != null) {
       final matching = destinations.where((d) => d.id == event.calendarId);
       if (matching.isNotEmpty) {
         _selectedDestinationId = matching.first.id;
       } else {
-        _selectedDestinationId =
-            destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+        _selectedDestinationId = destinations.isNotEmpty
+            ? destinations.first.id
+            : 'google_primary';
       }
     } else {
-      _selectedDestinationId =
-          destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+      _selectedDestinationId = destinations.isNotEmpty
+          ? destinations.first.id
+          : 'google_primary';
     }
   }
+
+  /// Whether the edited event is all-day. Only existing events can be:
+  /// there is no All-day toggle (R17).
+  bool get _isAllDay => widget.existingEvent?.isAllDay ?? false;
+
+  /// Local midnight of [date] moved by [days] calendar days (all-day dates;
+  /// calendar arithmetic, so DST changes keep midnight alignment).
+  static DateTime _plusDays(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
+
+  /// The last day an all-day event covers, shown by the end label and
+  /// picker (R17, inclusive): the stored exclusive end minus one day, never
+  /// before the start day.
+  DateTime get _allDayLastDay {
+    final lastDay = _plusDays(_endsAt, -1);
+    return lastDay.isBefore(_startsAt) ? _plusDays(_startsAt, 0) : lastDay;
+  }
+
+  /// Whole calendar days from [from] to [to] (negative when [to] is
+  /// earlier), ignoring time of day and DST.
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
   @override
   void dispose() {
@@ -83,7 +122,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       return;
     }
 
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     final destination = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty
@@ -100,72 +139,73 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     if (destination.isGroup) {
       colorValue = 0xFF0D9488;
     } else {
-      final active = widget.controller.settingsController.activeCalendars;
+      final active = _settings.activeCalendars;
       final match = active.where((c) => c.id == destination.id);
       if (match.isNotEmpty) {
         colorValue = match.first.colorValue;
       }
     }
 
-    final effectiveMode = _travelModeOverride ??
-        widget.controller.settingsController.defaultTravelMode;
-
-    int? etaMinutes;
-    if (location != null && location.isNotEmpty) {
-      switch (effectiveMode) {
-        case TravelMode.driving:
-          etaMinutes = 18;
-        case TravelMode.walking:
-          etaMinutes = 38;
-        case TravelMode.transit:
-          etaMinutes = 24;
-        case TravelMode.cycling:
-          etaMinutes = 22;
-      }
-    }
-
+    // End before start (R31): a timed event gets start + 45 min. An all-day
+    // end is exclusive (R16), so an end on or before the start gets
+    // start + 1 day, keeping midnight alignment.
     var endsAt = _endsAt;
-    if (endsAt.isBefore(_startsAt)) {
+    if (_isAllDay) {
+      if (!endsAt.isAfter(_startsAt)) endsAt = _plusDays(_startsAt, 1);
+    } else if (endsAt.isBefore(_startsAt)) {
       endsAt = _startsAt.add(const Duration(minutes: 45));
     }
+
+    final isAllDay = _isAllDay;
+    final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
+    endsAt = isAllDay ? endsAt : endsAt.toUtc();
 
     if (widget.existingEvent == null) {
       final newEvent = CalendarEvent(
         id: 'event-${DateTime.now().microsecondsSinceEpoch}',
         title: title,
         location: location,
-        startsAt: _startsAt,
+        startsAt: startsAt,
         endsAt: endsAt,
         calendarId: destination.id,
         calendarName: destination.name,
         colorValue: colorValue,
         isWritable: true,
         groupName: destination.isGroup ? destination.name : null,
-        etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
-      widget.controller.addEvent(newEvent);
+      _events.addEvent(newEvent);
     } else {
       final updated = widget.existingEvent!.copyWith(
         title: title,
         location: location,
-        startsAt: _startsAt,
+        startsAt: startsAt,
         endsAt: endsAt,
         calendarId: destination.id,
         calendarName: destination.name,
         colorValue: colorValue,
         groupName: destination.isGroup ? destination.name : null,
-        etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
-      widget.controller.updateEvent(updated);
+      _events.updateEvent(updated);
     }
 
     Navigator.of(context).pop();
   }
 
+  /// Opens the start or end picker on a draft (R32, D6): scrolling changes
+  /// only the picker's value, Done applies it to the editor (with R32
+  /// coupling), and Cancel or dismissing discards it. The event itself
+  /// changes only on Save.
+  ///
+  /// For an all-day event the end picker shows the last day covered
+  /// (inclusive) and cannot go before the start day (R17).
   void _pickDateTime({required bool isStart}) {
-    final initial = isStart ? _startsAt : _endsAt;
+    final allDayEnd = _isAllDay && !isStart;
+    final initial = allDayEnd
+        ? _allDayLastDay
+        : (isStart ? _startsAt : _endsAt);
+    var picked = initial;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) {
@@ -194,37 +234,23 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                     CupertinoButton(
                       minimumSize: const Size(44, 44),
                       child: const Text('Done'),
-                      onPressed: () => Navigator.of(ctx).pop(),
+                      onPressed: () {
+                        setState(() => _applyPick(picked, isStart: isStart));
+                        Navigator.of(ctx).pop();
+                      },
                     ),
                   ],
                 ),
                 Expanded(
                   child: CupertinoDatePicker(
-                    mode: CupertinoDatePickerMode.dateAndTime,
+                    // All-day events pick dates only (R17).
+                    mode: _isAllDay
+                        ? CupertinoDatePickerMode.date
+                        : CupertinoDatePickerMode.dateAndTime,
                     initialDateTime: initial,
-                    use24hFormat:
-                        widget.controller.settingsController.use24HourTime,
-                    onDateTimeChanged: (DateTime newDate) {
-                      setState(() {
-                        if (isStart) {
-                          final diff = _endsAt.difference(_startsAt);
-                          _startsAt = newDate;
-                          if (_endsAt.isBefore(_startsAt)) {
-                            _endsAt = _startsAt.add(
-                              diff.isNegative
-                                  ? const Duration(minutes: 45)
-                                  : diff,
-                            );
-                          }
-                        } else {
-                          _endsAt = newDate;
-                          if (_endsAt.isBefore(_startsAt)) {
-                            _startsAt =
-                                _endsAt.subtract(const Duration(minutes: 45));
-                          }
-                        }
-                      });
-                    },
+                    minimumDate: allDayEnd ? _plusDays(_startsAt, 0) : null,
+                    use24hFormat: _settings.use24HourTime,
+                    onDateTimeChanged: (DateTime value) => picked = value,
                   ),
                 ),
               ],
@@ -235,8 +261,55 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     );
   }
 
+  /// Applies a picked start or end to the editor draft with R32 coupling:
+  /// a start moved past the end moves the end to start + the previous
+  /// duration (45 min if it was negative); an end moved before the start
+  /// moves the start to end - 45 min. All-day events work in whole days.
+  void _applyPick(DateTime picked, {required bool isStart}) {
+    if (_isAllDay) {
+      _applyAllDayPick(picked, isStart: isStart);
+      return;
+    }
+    if (isStart) {
+      final diff = _endsAt.difference(_startsAt);
+      _startsAt = picked;
+      if (_endsAt.isBefore(_startsAt)) {
+        _endsAt = _startsAt.add(
+          diff.isNegative ? const Duration(minutes: 45) : diff,
+        );
+      }
+    } else {
+      _endsAt = picked;
+      if (_endsAt.isBefore(_startsAt)) {
+        _startsAt = _endsAt.subtract(const Duration(minutes: 45));
+      }
+    }
+  }
+
+  /// R32 coupling for an all-day event, in whole days at local midnight.
+  /// The stored end is exclusive (R16), so end == start would be a zero-day
+  /// event: a start moved to or past the end moves the end to start +
+  /// max(previous span, 1 day); a picked end (the last day covered, R17)
+  /// becomes the exclusive end = last day + 1, and if that is not after the
+  /// start, the start moves to end - 1 day (the picked last day).
+  void _applyAllDayPick(DateTime picked, {required bool isStart}) {
+    final date = _plusDays(picked, 0);
+    if (isStart) {
+      final span = _daysBetween(_startsAt, _endsAt);
+      _startsAt = date;
+      if (!_endsAt.isAfter(_startsAt)) {
+        _endsAt = _plusDays(_startsAt, span < 1 ? 1 : span);
+      }
+    } else {
+      _endsAt = _plusDays(date, 1);
+      if (!_endsAt.isAfter(_startsAt)) {
+        _startsAt = _plusDays(_endsAt, -1);
+      }
+    }
+  }
+
   void _pickDestination() {
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) {
@@ -272,36 +345,16 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     );
   }
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _formatDateTimeLabel(DateTime dt) {
-    final mName = _months[dt.month - 1];
-    final is24 = widget.controller.settingsController.use24HourTime;
-    final h = is24
-        ? dt.hour.toString().padLeft(2, '0')
-        : (dt.hour % 12 == 0 ? 12 : dt.hour % 12).toString();
-    final m = dt.minute.toString().padLeft(2, '0');
-    final period = is24 ? '' : (dt.hour >= 12 ? ' PM' : ' AM');
-    return '$mName ${dt.day}, $h:$m$period';
-  }
+  /// Start/end label: date only for all-day events (R17; the end label gets
+  /// the last day covered), else date and time (R14).
+  String _formatDateTimeLabel(DateTime dt) => _isAllDay
+      ? _events.timeFormat.editorDate(dt)
+      : _events.timeFormat.editorDateTime(dt);
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     final currentDest = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty
@@ -309,8 +362,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
           : (id: 'primary', name: 'Primary calendar', isGroup: false),
     );
 
-    final suggestions =
-        widget.placesController.suggestAddresses(_locationController.text);
+    final suggestions = widget.placesController.suggestAddresses(
+      _locationController.text,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -344,10 +398,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       'Cancel',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: palette.foreground,
-                      ),
+                      style: TextStyle(fontSize: 16, color: palette.foreground),
                     ),
                   ),
                   Text(
@@ -507,7 +558,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      _formatDateTimeLabel(_endsAt),
+                                      _formatDateTimeLabel(
+                                        _isAllDay ? _allDayLastDay : _endsAt,
+                                      ),
                                       textAlign: TextAlign.end,
                                       style: AppTextStyles.tabular(
                                         TextStyle(
@@ -587,8 +640,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                   width: 1,
                                 ),
                               ),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                               child: Row(
                                 children: [
                                   Icon(
@@ -615,8 +669,8 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                         isDense: true,
                                         contentPadding:
                                             const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                        ),
+                                              vertical: 10,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -696,11 +750,12 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children:
-                                  widget.placesController.places.map((place) {
+                              children: widget.placesController.places.map((
+                                place,
+                              ) {
                                 final isSelected =
                                     _locationController.text.trim() ==
-                                        place.address.trim();
+                                    place.address.trim();
                                 return InkWell(
                                   onTap: () {
                                     setState(() {
@@ -814,8 +869,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: palette.primarySoft,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: Text(
                                           'Group',
@@ -885,47 +941,52 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                   icon: CupertinoIcons.sparkles,
                                   isSelected: _travelModeOverride == null,
                                   onTap: () => setState(
-                                      () => _travelModeOverride = null),
+                                    () => _travelModeOverride = null,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Driving',
                                   icon: CupertinoIcons.car,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.driving,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.driving),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.driving,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.driving,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Walking',
                                   icon: CupertinoIcons.person,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.walking,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.walking),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.walking,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.walking,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Transit',
                                   icon: CupertinoIcons.tram_fill,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.transit,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.transit),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.transit,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.transit,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Cycling',
                                   icon: CupertinoIcons.arrow_right_circle,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.cycling,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.cycling),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.cycling,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.cycling,
+                                  ),
                                 ),
                               ],
                             ),

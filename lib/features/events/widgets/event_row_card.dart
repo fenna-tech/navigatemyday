@@ -12,11 +12,15 @@ class EventRowCard extends StatelessWidget {
     required this.effectiveMode,
     required this.timeRangeText,
     required this.onTap,
+    this.etaMinutes,
   });
 
   final CalendarEvent event;
   final TravelMode effectiveMode;
   final String timeRangeText;
+
+  /// The event's derived ETA (R19); null shows no ETA badge (R22).
+  final int? etaMinutes;
   final VoidCallback onTap;
 
   static IconData _getModeIcon(TravelMode mode) {
@@ -39,11 +43,7 @@ class EventRowCard extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            CupertinoIcons.lock,
-            size: 13,
-            color: palette.mutedForeground,
-          ),
+          Icon(CupertinoIcons.lock, size: 13, color: palette.mutedForeground),
           const SizedBox(width: 4),
           Text(
             'Read-only',
@@ -75,18 +75,14 @@ class EventRowCard extends StatelessWidget {
       );
     }
 
-    if (event.etaMinutes != null) {
+    if (etaMinutes != null) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            _getModeIcon(effectiveMode),
-            size: 13,
-            color: palette.primary,
-          ),
+          Icon(_getModeIcon(effectiveMode), size: 13, color: palette.primary),
           const SizedBox(width: 4),
           Text(
-            '${event.etaMinutes}m',
+            '${etaMinutes}m',
             style: AppTextStyles.tabular(
               TextStyle(
                 fontSize: 12,
@@ -108,8 +104,8 @@ class EventRowCard extends StatelessWidget {
     final trailingBadge = _buildTrailingBadge(context);
     final subtitleText =
         event.location != null && event.location!.trim().isNotEmpty
-            ? '$timeRangeText · ${event.location}'
-            : timeRangeText;
+        ? '$timeRangeText · ${event.location}'
+        : timeRangeText;
 
     return Semantics(
       button: true,

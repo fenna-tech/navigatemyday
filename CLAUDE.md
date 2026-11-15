@@ -167,10 +167,10 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 
 | Area | Current (legacy code) | Prescribed elsewhere in CLAUDE.md / options | Decision |
 |---|---|---|---|
-| State management | `ChangeNotifier` + `ListenableBuilder`, constructor-passed | Not specified (template example: Riverpod 2 + codegen) | TARGET? ask Marcus |
+| State management | `ChangeNotifier` + `ListenableBuilder`, constructor-passed | Not specified (template example: Riverpod 2 + codegen) | DECIDED (2026-11-15, M2): Riverpod 2 + codegen (`flutter_riverpod`, `riverpod_annotation`, `riverpod_generator`, `build_runner`), adopted feature by feature as each is migrated; `ProviderScope` at the root; unmigrated features keep their `ChangeNotifier` until their task |
 | Routing | `IndexedStack` + imperative `Navigator` | Not specified (template example: go_router) | TARGET? ask Marcus |
-| Architecture / folders | `lib/features/<f>/{models,widgets,controllers,data}`, `lib/core/` | `lib/data/` data layer owned by `api-integrator`; `lib/data/fakes/`; `lib/theme/`; `lib/l10n/` | TARGET? ask Marcus |
-| Models | Hand-written `copyWith`/JSON | freezed + json_serializable | TARGET? ask Marcus |
+| Architecture / folders | `lib/features/<f>/{models,widgets,controllers,data}`, `lib/core/` | `lib/data/` data layer owned by `api-integrator`; `lib/data/fakes/`; `lib/theme/`; `lib/l10n/` | DECIDED (2026-11-15, M2): repositories/interfaces in `lib/data/<domain>/`, fakes in `lib/data/fakes/`; UI and state stay in `lib/features/<feature>/`. (`lib/theme/`, `lib/l10n/` decided in M5) |
+| Models | Hand-written `copyWith`/JSON | freezed + json_serializable | DECIDED (2026-11-15, M2): freezed + json_serializable (+ `build_runner`); generated files committed, never hand-edited |
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
@@ -178,7 +178,7 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
-| Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
-| Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo profile | TARGET? ask Marcus |
+| Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | DECIDED (2026-11-15, M2): add `intl` (not `flutter_localizations`/`.arb`, which is M5); store UTC, convert to local for display, format with `DateFormat` honoring the 24-hour setting |
+| Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo profile | DECIDED (2026-11-15, M2): fakes in `lib/data/fakes/` backed by `test/fixtures/`, wired in only for the demo profile (`APP_FLAVOR=demo`) and tests; other profiles get no sample data |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
 | Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |

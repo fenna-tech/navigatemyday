@@ -1,0 +1,31 @@
+# Limits each code generator to the files that need it.
+#
+# riverpod_generator 2.6.5 runs on analyzer 7.6.0, which cannot link Dart 3.13
+# dot-shorthand syntax: it throws `visitDotShorthandPropertyAccess` and the
+# build hangs. Flutter's own framework libraries use dot shorthands (e.g.
+# default values in `package:flutter/src/services/platform_views.dart`), so
+# any generator input that imports `package:flutter/widgets.dart` or
+# `package:flutter/material.dart` (directly, or through `flutter_riverpod`)
+# triggers it.
+#
+# So: provider files import `riverpod` / `riverpod_annotation` only (never
+# `flutter_riverpod`, `package:flutter/widgets.dart` or
+# `package:flutter/material.dart`), use no dot shorthands themselves, and are
+# listed here. `package:flutter/foundation.dart` is fine (it has no dot
+# shorthands). Add new provider or model paths when a feature migrates: if a
+# provider's `.g.dart` is not generated, its path is not listed below.
+targets:
+  $default:
+    builders:
+      riverpod_generator:
+        generate_for:
+          - lib/data/clock_providers.dart
+          - lib/data/eta/eta_estimator_provider.dart
+          - lib/data/events/events_repository_provider.dart
+          - lib/features/events/providers/**.dart
+      freezed:
+        generate_for:
+          - lib/data/**/models/**.dart
+      json_serializable:
+        generate_for:
+          - lib/data/**/models/**.dart

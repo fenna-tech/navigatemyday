@@ -1,16 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
-/// Travel modalities supported for route eta calculations.
-enum TravelMode {
-  driving('Driving'),
-  walking('Walking'),
-  transit('Transit'),
-  cycling('Cycling');
-
-  const TravelMode(this.label);
-
-  final String label;
-}
+export 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Represents a scheduled stop or destination on the user's daily itinerary.
 @immutable
@@ -88,35 +79,29 @@ class HomeStop {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        location,
-        startTimeLabel,
-        timeRangeLabel,
-        leaveByLabel,
-        etaMinutes,
-        travelMode,
-        calendarName,
-        isWritable,
-        groupName,
-      );
+    id,
+    title,
+    location,
+    startTimeLabel,
+    timeRangeLabel,
+    leaveByLabel,
+    etaMinutes,
+    travelMode,
+    calendarName,
+    isWritable,
+    groupName,
+  );
 }
 
 /// Lightweight banner notice for auth warnings, offline state, or sync issues.
 @immutable
 class HomeNotice {
-  const HomeNotice({
-    required this.message,
-    required this.actionLabel,
-  });
+  const HomeNotice({required this.message, required this.actionLabel});
 
   final String message;
   final String actionLabel;
 
-  HomeNotice copyWith({
-    String? message,
-    String? actionLabel,
-  }) {
+  HomeNotice copyWith({String? message, String? actionLabel}) {
     return HomeNotice(
       message: message ?? this.message,
       actionLabel: actionLabel ?? this.actionLabel,
@@ -137,13 +122,11 @@ class HomeNotice {
 
 /// Controller managing the home screen schedule state, sample data, and banners.
 class HomeController extends ChangeNotifier {
-  HomeController({
-    List<HomeStop>? initialStops,
-    HomeNotice? initialNotice,
-  })  : _stops = initialStops != null
-            ? List<HomeStop>.from(initialStops)
-            : List<HomeStop>.from(defaultSampleStops),
-        _notice = initialNotice;
+  HomeController({List<HomeStop>? initialStops, HomeNotice? initialNotice})
+    : _stops = initialStops != null
+          ? List<HomeStop>.from(initialStops)
+          : List<HomeStop>.from(defaultSampleStops),
+      _notice = initialNotice;
 
   /// Default storyboard sample stops.
   static const List<HomeStop> defaultSampleStops = [

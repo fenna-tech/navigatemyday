@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
@@ -8,12 +10,13 @@ void main() {
   runApp(const NavigateMyDayApp());
 }
 
-/// Root widget hosting theme configuration, onboarding, and the app shell.
+/// Root widget hosting the `ProviderScope`, theme configuration, onboarding,
+/// and the app shell.
+///
+/// The `ProviderScope` is the root of NavigateMyDayApp so that it can expose
+/// this widget's [SettingsController] through `settingsControllerProvider`.
 class NavigateMyDayApp extends StatefulWidget {
-  const NavigateMyDayApp({
-    super.key,
-    this.settingsController,
-  });
+  const NavigateMyDayApp({super.key, this.settingsController});
 
   final SettingsController? settingsController;
 
@@ -46,31 +49,36 @@ class _NavigateMyDayAppState extends State<NavigateMyDayApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _settingsController,
-      builder: (context, _) {
-        final themeMode = switch (_settingsController.themePreference) {
-          AppThemePreference.system => ThemeMode.system,
-          AppThemePreference.light => ThemeMode.light,
-          AppThemePreference.dark => ThemeMode.dark,
-        };
+    return ProviderScope(
+      overrides: [
+        settingsControllerProvider.overrideWithValue(_settingsController),
+      ],
+      child: ListenableBuilder(
+        listenable: _settingsController,
+        builder: (context, _) {
+          final themeMode = switch (_settingsController.themePreference) {
+            AppThemePreference.system => ThemeMode.system,
+            AppThemePreference.light => ThemeMode.light,
+            AppThemePreference.dark => ThemeMode.dark,
+          };
 
-        return MaterialApp(
-          title: 'NavigateMyDay',
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: themeMode,
-          debugShowCheckedModeBanner: false,
-          home: !_settingsController.hasOnboarded
-              ? OnboardingFlow(
-                  controller: _settingsController,
-                  onJoinGroup: () {
-                    _settingsController.completeOnboarding();
-                  },
-                )
-              : AppShell(settingsController: _settingsController),
-        );
-      },
+          return MaterialApp(
+            title: 'NavigateMyDay',
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            debugShowCheckedModeBanner: false,
+            home: !_settingsController.hasOnboarded
+                ? OnboardingFlow(
+                    controller: _settingsController,
+                    onJoinGroup: () {
+                      _settingsController.completeOnboarding();
+                    },
+                  )
+                : AppShell(settingsController: _settingsController),
+          );
+        },
+      ),
     );
   }
 }
