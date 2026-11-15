@@ -10,11 +10,13 @@ No secrets in this file. Client IDs are public identifiers and are fine to recor
 - Planned per legacy doc (not implemented): Google Calendar v3 (`docs/technical-architecture.md` §3).
 
 ## Clients
-All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). Client IDs are read from compile-time defines and are empty in the repo (`.env.example:1-3` lists the keys with no values; nothing loads that file).
+All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). The client IDs below are recorded here and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `.env.example:1-3` lists the keys with no values, and nothing loads that file).
+
+Cloud project number: `218065211822`. Project ID: not recorded.
 
 | Build | Bundle ID / package | iOS client ID | Android client (SHA-1s registered: debug / upload / Play) | Web (server) client ID |
 |---|---|---|---|---|
-| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:19,29`) | `--dart-define=GOOGLE_IOS_CLIENT_ID` (`app_env.dart:25-28`); value not recorded in the repo | Unknown. No Android client or SHA-1 appears in the repo; no `GOOGLE_ANDROID_CLIENT_ID` key exists in `app_env.dart`. PRODUCT DECISION whether one is needed (Android client IDs are normally matched by package + SHA-1) | `--dart-define=GOOGLE_WEB_CLIENT_ID` (`app_env.dart:30-33`); value not recorded in the repo |
+| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:19,29`) | `218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com` (`--dart-define=GOOGLE_IOS_CLIENT_ID`, `app_env.dart:25-28`) | Not recorded yet: add one row per signing key (debug / upload / Play app signing) with SHA-1 and client ID when created. No `GOOGLE_ANDROID_CLIENT_ID` key exists in `app_env.dart`. PRODUCT DECISION whether one is needed (Android client IDs are normally matched by package + SHA-1) | `218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com` (`--dart-define=GOOGLE_WEB_CLIENT_ID`, `app_env.dart:30-33`) |
 
 Android release builds are signed with the debug key (`android/app/build.gradle.kts:56-59`). Any Android SHA-1 registered for Google today would be the debug key's; upload/Play keys do not exist in the repo. Signing is out of scope for agents (CLAUDE.md hard rules).
 
@@ -38,7 +40,7 @@ None. No request to a Google host is made by the app.
 |---|---|---|---|
 | (none) | | | |
 
-Related config that exists but is unused: `GOOGLE_MAPS_API_KEY` (`app_env.dart:35-38`) has no reader anywhere in `lib/` (address autocomplete is a static list, `lib/features/places/models/place.dart:152-165,322-347`). Any key put in it would be shipped in the app binary, so it must be restricted by platform (bundle ID / package + SHA-1) and API; restrictions are Unknown — PRODUCT DECISION.
+Related config that exists but is unused: `GOOGLE_MAPS_API_KEY` (`app_env.dart:35-38`) has no reader anywhere in `lib/` (address autocomplete is a static list, `lib/features/places/models/place.dart:152-165,322-347`). A key is set in the local env files (value intentionally not recorded here); nothing in `lib/` reads it yet. Restrict it in Cloud Console to the APIs it will use and to bundle `tech.fenna.NavigateMyDay` / package `tech.fenna.navigatemyday` + SHA-1s. Any key put in it would be shipped in the app binary, so it must be restricted by platform (bundle ID / package + SHA-1) and API; the specific restrictions are Unknown — PRODUCT DECISION.
 
 Planned per legacy doc (not implemented): Google Calendar v3 with a `nextSyncToken` reset daily and a full resync on HTTP 410; event id format `google:<calendarId>:<eventId>`; Google Maps deep links for navigation (URL builder only, no API key). Sync window today 00:00 through +30 days is implemented for sample data only (`lib/features/events/models/calendar_event.dart:259-275`).
 
