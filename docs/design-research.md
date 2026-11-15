@@ -1,3 +1,5 @@
+> **LEGACY (Gemini). PLANNED, NOT IMPLEMENTED unless confirmed in `docs/app-map.md` or `docs/integrations/*.md`. Code wins.** See `docs/legacy-inventory.md` → "Doc vs code disagreements". Kept in place until its planned rules are extracted into `docs/design/<feature>/spec.md`. Mobbin links carry `utm_source=antigravity` tracking parameters; strip them when copying.
+
 # Design Research & Pattern Comparison (Mobbin iOS)
 
 > Research conducted on iOS industry apps via Mobbin to inform the **NavigateMyDay** Flutter v1 storyboard. All references below are iOS screens and flows.

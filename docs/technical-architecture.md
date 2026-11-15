@@ -1,3 +1,5 @@
+> **LEGACY (Gemini). PLANNED, NOT IMPLEMENTED unless confirmed in `docs/app-map.md` or `docs/integrations/*.md`. Code wins.** See `docs/legacy-inventory.md` → "Doc vs code disagreements". Kept in place until its planned rules are extracted into `docs/design/<feature>/spec.md`.
+
 # Technical Architecture & Feature Parity Context (Flutter)
 
 > Context file for future implementation phases. Captures all backend contracts, platform integrations, and persistence rules from `FEATURES.md` so nothing is lost during the Flutter build.
