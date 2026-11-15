@@ -7,8 +7,8 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 CalendarEvent _extra() => CalendarEvent(
   id: 'extra',
   title: 'Extra',
-  startsAt: DateTime(2026, 11, 20, 9),
-  endsAt: DateTime(2026, 11, 20, 10),
+  startsAt: DateTime(2026, 11, 20, 9).toUtc(),
+  endsAt: DateTime(2026, 11, 20, 10).toUtc(),
   calendarId: 'cal',
   calendarName: 'Cal',
   colorValue: 0xFF000000,
@@ -26,14 +26,14 @@ void main() {
 
     test('places events relative to now: today, today, +1 day, +2 days', () {
       final events = buildSampleEvents(now);
-      expect(events.map((e) => e.startsAt.day), [15, 15, 16, 17]);
-      expect(events[0].startsAt, DateTime(2026, 11, 15, 14));
+      expect(events.map((e) => e.startsAt.toLocal().day), [15, 15, 16, 17]);
+      expect(events[0].startsAt, DateTime(2026, 11, 15, 14).toUtc());
     });
 
     test('rolls over month end when now is the last day of month', () {
       final events = buildSampleEvents(DateTime(2026, 11, 30, 23));
       expect(events[2].startsAt, DateTime(2026, 12, 1));
-      expect(events[3].startsAt, DateTime(2026, 12, 2, 10));
+      expect(events[3].startsAt, DateTime(2026, 12, 2, 10).toUtc());
     });
 
     test('holiday event is all-day and read-only', () {

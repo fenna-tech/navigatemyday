@@ -1,5 +1,5 @@
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// [EtaEstimator] stub returning one fixed duration per [TravelMode],
 /// independent of origin and destination (spec R19, section 4).

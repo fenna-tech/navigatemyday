@@ -40,7 +40,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     _titleController = TextEditingController(text: event?.title ?? '');
     _locationController = TextEditingController(text: event?.location ?? '');
 
-    final baseTime = widget.controller.now;
+    final baseTime = widget.controller.now.toLocal();
     final defaultStart = DateTime(
       baseTime.year,
       baseTime.month,
@@ -50,8 +50,11 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     );
     final defaultEnd = defaultStart.add(const Duration(minutes: 45));
 
-    _startsAt = event?.startsAt ?? defaultStart;
-    _endsAt = event?.endsAt ?? defaultEnd;
+    // Edited in local time (the picker works in local time); timed events
+    // go back to UTC on save (R42). All-day events keep their current local
+    // representation until D3.
+    _startsAt = event?.startsAt.toLocal() ?? defaultStart;
+    _endsAt = event?.endsAt.toLocal() ?? defaultEnd;
     _travelModeOverride = event?.travelModeOverride;
 
     final destinations = widget.controller.writableDestinations;
@@ -123,12 +126,16 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       endsAt = _startsAt.add(const Duration(minutes: 45));
     }
 
+    final isAllDay = widget.existingEvent?.isAllDay ?? false;
+    final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
+    endsAt = isAllDay ? endsAt : endsAt.toUtc();
+
     if (widget.existingEvent == null) {
       final newEvent = CalendarEvent(
         id: 'event-${DateTime.now().microsecondsSinceEpoch}',
         title: title,
         location: location,
-        startsAt: _startsAt,
+        startsAt: startsAt,
         endsAt: endsAt,
         calendarId: destination.id,
         calendarName: destination.name,
@@ -143,7 +150,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       final updated = widget.existingEvent!.copyWith(
         title: title,
         location: location,
-        startsAt: _startsAt,
+        startsAt: startsAt,
         endsAt: endsAt,
         calendarId: destination.id,
         calendarName: destination.name,
@@ -267,31 +274,8 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     );
   }
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _formatDateTimeLabel(DateTime dt) {
-    final mName = _months[dt.month - 1];
-    final is24 = widget.controller.settingsController.use24HourTime;
-    final h = is24
-        ? dt.hour.toString().padLeft(2, '0')
-        : (dt.hour % 12 == 0 ? 12 : dt.hour % 12).toString();
-    final m = dt.minute.toString().padLeft(2, '0');
-    final period = is24 ? '' : (dt.hour >= 12 ? ' PM' : ' AM');
-    return '$mName ${dt.day}, $h:$m$period';
-  }
+  String _formatDateTimeLabel(DateTime dt) =>
+      widget.controller.timeFormat.editorDateTime(dt);
 
   @override
   Widget build(BuildContext context) {

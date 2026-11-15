@@ -7,8 +7,8 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 CalendarEvent _event(String id) => CalendarEvent(
   id: id,
   title: id,
-  startsAt: DateTime(2026, 11, 15, 9),
-  endsAt: DateTime(2026, 11, 15, 10),
+  startsAt: DateTime(2026, 11, 15, 9).toUtc(),
+  endsAt: DateTime(2026, 11, 15, 10).toUtc(),
   calendarId: 'cal',
   calendarName: 'Cal',
   colorValue: 0xFF000000,

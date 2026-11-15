@@ -1,131 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:navigatemyday/data/clock.dart';
+import 'package:navigatemyday/data/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/events/events_repository.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
-/// Sentinel object to distinguish omitted copyWith parameters from explicit nulls.
-const Object _sentinel = Object();
-
-/// Immutable model representing a single calendar appointment or reminder.
-@immutable
-class CalendarEvent {
-  const CalendarEvent({
-    required this.id,
-    required this.title,
-    this.location,
-    required this.startsAt,
-    required this.endsAt,
-    this.isAllDay = false,
-    required this.calendarId,
-    required this.calendarName,
-    required this.colorValue,
-    this.isWritable = true,
-    this.groupName,
-    this.etaMinutes,
-    this.travelModeOverride,
-  });
-
-  final String id;
-  final String title;
-  final String? location;
-  final DateTime startsAt;
-  final DateTime endsAt;
-  final bool isAllDay;
-  final String calendarId;
-  final String calendarName;
-  final int colorValue;
-  final bool isWritable;
-  final String? groupName;
-  final int? etaMinutes;
-  final TravelMode? travelModeOverride;
-
-  CalendarEvent copyWith({
-    String? id,
-    String? title,
-    Object? location = _sentinel,
-    DateTime? startsAt,
-    DateTime? endsAt,
-    bool? isAllDay,
-    String? calendarId,
-    String? calendarName,
-    int? colorValue,
-    bool? isWritable,
-    Object? groupName = _sentinel,
-    Object? etaMinutes = _sentinel,
-    Object? travelModeOverride = _sentinel,
-  }) {
-    return CalendarEvent(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      location: identical(location, _sentinel)
-          ? this.location
-          : location as String?,
-      startsAt: startsAt ?? this.startsAt,
-      endsAt: endsAt ?? this.endsAt,
-      isAllDay: isAllDay ?? this.isAllDay,
-      calendarId: calendarId ?? this.calendarId,
-      calendarName: calendarName ?? this.calendarName,
-      colorValue: colorValue ?? this.colorValue,
-      isWritable: isWritable ?? this.isWritable,
-      groupName: identical(groupName, _sentinel)
-          ? this.groupName
-          : groupName as String?,
-      etaMinutes: identical(etaMinutes, _sentinel)
-          ? this.etaMinutes
-          : etaMinutes as int?,
-      travelModeOverride: identical(travelModeOverride, _sentinel)
-          ? this.travelModeOverride
-          : travelModeOverride as TravelMode?,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is CalendarEvent &&
-        other.id == id &&
-        other.title == title &&
-        other.location == location &&
-        other.startsAt == startsAt &&
-        other.endsAt == endsAt &&
-        other.isAllDay == isAllDay &&
-        other.calendarId == calendarId &&
-        other.calendarName == calendarName &&
-        other.colorValue == colorValue &&
-        other.isWritable == isWritable &&
-        other.groupName == groupName &&
-        other.etaMinutes == etaMinutes &&
-        other.travelModeOverride == travelModeOverride;
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    title,
-    location,
-    startsAt,
-    endsAt,
-    isAllDay,
-    calendarId,
-    calendarName,
-    colorValue,
-    isWritable,
-    groupName,
-    etaMinutes,
-    travelModeOverride,
-  );
-
-  @override
-  String toString() {
-    return 'CalendarEvent(id: $id, title: $title, startsAt: $startsAt, '
-        'calendarName: $calendarName, isWritable: $isWritable)';
-  }
-}
+export 'package:navigatemyday/data/events/models/calendar_event.dart';
 
 /// Immutable grouping of calendar events for a specific calendar date.
 @immutable
@@ -220,9 +105,12 @@ class EventsController extends ChangeNotifier {
     return _eta.estimateMinutes(destination: location, mode: mode);
   }
 
-  /// Chronological events grouped by day within [today 00:00, today + 30 days].
+  /// Chronological events grouped by local day within
+  /// [today 00:00, today + 30 days] (local). Stored instants are compared as
+  /// instants and converted to local only for the day key and header (R42).
   List<EventDayGroup> get groupedEvents {
-    final today = DateTime(_now.year, _now.month, _now.day);
+    final localNow = _now.toLocal();
+    final today = DateTime(localNow.year, localNow.month, localNow.day);
     final rangeStart = today;
     final rangeEnd = DateTime(
       today.year,
@@ -247,13 +135,13 @@ class EventsController extends ChangeNotifier {
 
     final groupsMap = <String, List<CalendarEvent>>{};
     for (final event in filteredEvents) {
-      final key = _formatDateKey(event.startsAt);
+      final key = EventTimeFormat.dateKey(event.startsAt);
       groupsMap.putIfAbsent(key, () => <CalendarEvent>[]).add(event);
     }
 
     final groups = <EventDayGroup>[];
     for (final entry in groupsMap.entries) {
-      final firstDate = entry.value.first.startsAt;
+      final firstDate = entry.value.first.startsAt.toLocal();
       final headerLabel = _formatHeaderLabel(firstDate, today);
       groups.add(
         EventDayGroup(
@@ -337,14 +225,12 @@ class EventsController extends ChangeNotifier {
       return 'All day';
     }
 
-    if (settingsController.use24HourTime) {
-      final start = _format24(event.startsAt);
-      final end = _format24(event.endsAt);
-      return '$start – $end';
-    }
-
-    return _format12Range(event.startsAt, event.endsAt);
+    return timeFormat.timeRange(event.startsAt, event.endsAt);
   }
+
+  /// Date/time formatter for the current locale and 24-hour setting.
+  EventTimeFormat get timeFormat =>
+      EventTimeFormat(use24HourTime: settingsController.use24HourTime);
 
   /// Returns writable calendars for the active calendar source plus Family Care.
   List<({String id, String name, bool isGroup})> get writableDestinations {
@@ -369,41 +255,13 @@ class EventsController extends ChangeNotifier {
     return List.unmodifiable(destinations);
   }
 
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  static String _formatDateKey(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
-  }
-
-  static String _formatEeeMmmD(DateTime dt) {
-    final weekday = _weekdays[dt.weekday - 1];
-    final month = _months[dt.month - 1];
-    return '$weekday, $month ${dt.day}';
-  }
-
-  static String _formatHeaderLabel(DateTime date, DateTime today) {
+  /// [date] and [today] are local.
+  String _formatHeaderLabel(DateTime date, DateTime today) {
     final dDate = DateTime(date.year, date.month, date.day);
     final dToday = DateTime(today.year, today.month, today.day);
     final dTomorrow = DateTime(today.year, today.month, today.day + 1);
 
-    final dateFormatted = _formatEeeMmmD(dDate);
+    final dateFormatted = timeFormat.headerDate(dDate);
 
     if (dDate == dToday) {
       return 'Today · $dateFormatted';
@@ -411,29 +269,6 @@ class EventsController extends ChangeNotifier {
       return 'Tomorrow · $dateFormatted';
     } else {
       return dateFormatted;
-    }
-  }
-
-  static String _format24(DateTime dt) {
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
-
-  static String _format12Range(DateTime start, DateTime end) {
-    final startPeriod = start.hour >= 12 ? 'PM' : 'AM';
-    final endPeriod = end.hour >= 12 ? 'PM' : 'AM';
-
-    final startHour = start.hour % 12 == 0 ? 12 : start.hour % 12;
-    final endHour = end.hour % 12 == 0 ? 12 : end.hour % 12;
-
-    final startMinute = start.minute.toString().padLeft(2, '0');
-    final endMinute = end.minute.toString().padLeft(2, '0');
-
-    if (startPeriod == endPeriod) {
-      return '$startHour:$startMinute – $endHour:$endMinute $endPeriod';
-    } else {
-      return '$startHour:$startMinute $startPeriod – $endHour:$endMinute $endPeriod';
     }
   }
 }

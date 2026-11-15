@@ -19,28 +19,6 @@ class EventDetailSheet extends StatelessWidget {
   final PlacesController placesController;
   final String eventId;
 
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  static String _formatDate(DateTime dt) {
-    final weekday = _weekdays[dt.weekday - 1];
-    final month = _months[dt.month - 1];
-    return '$weekday, $month ${dt.day}, ${dt.year}';
-  }
-
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
       case TravelMode.driving:
@@ -211,7 +189,7 @@ class EventDetailSheet extends StatelessWidget {
 
                         // Formatted Date & Time
                         Text(
-                          '${_formatDate(event.startsAt)} · ${controller.formatTimeRange(event)}',
+                          '${controller.timeFormat.detailDate(event.startsAt)} · ${controller.formatTimeRange(event)}',
                           style: AppTextStyles.tabular(
                             TextStyle(
                               fontSize: 14,
@@ -251,7 +229,8 @@ class EventDetailSheet extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w500,
-                                        color: event.location != null &&
+                                        color:
+                                            event.location != null &&
                                                 event.location!
                                                     .trim()
                                                     .isNotEmpty
@@ -309,21 +288,20 @@ class EventDetailSheet extends StatelessWidget {
                                 children: TravelMode.values.map((mode) {
                                   final isSelected =
                                       event.travelModeOverride == mode ||
-                                          (event.travelModeOverride == null &&
-                                              effectiveMode == mode);
+                                      (event.travelModeOverride == null &&
+                                          effectiveMode == mode);
                                   return Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 2,
                                       ),
                                       child: InkWell(
-                                        onTap: () => controller
-                                            .setTravelModeOverride(
-                                          event.id,
-                                          mode,
-                                        ),
-                                        borderRadius:
-                                            BorderRadius.circular(10),
+                                        onTap: () =>
+                                            controller.setTravelModeOverride(
+                                              event.id,
+                                              mode,
+                                            ),
+                                        borderRadius: BorderRadius.circular(10),
                                         child: Container(
                                           constraints: const BoxConstraints(
                                             minHeight: 44,
@@ -335,8 +313,9 @@ class EventDetailSheet extends StatelessWidget {
                                             color: isSelected
                                                 ? palette.primarySoft
                                                 : palette.background,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             border: Border.all(
                                               color: isSelected
                                                   ? palette.primary
@@ -382,11 +361,8 @@ class EventDetailSheet extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
-                                    onPressed: () =>
-                                        controller.setTravelModeOverride(
-                                      event.id,
-                                      null,
-                                    ),
+                                    onPressed: () => controller
+                                        .setTravelModeOverride(event.id, null),
                                     child: Text(
                                       'Reset to default',
                                       style: TextStyle(

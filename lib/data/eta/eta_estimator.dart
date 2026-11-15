@@ -1,4 +1,4 @@
-import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Estimates travel time to an event location.
 ///

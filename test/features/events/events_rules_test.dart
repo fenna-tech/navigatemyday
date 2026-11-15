@@ -1209,8 +1209,9 @@ void main() {
         }
       },
       skip:
-          'KNOWN BUG: all dates are local DateTimes; Dates hard rule '
-          'requires UTC storage with device-local display',
+          'BLOCKED (spec conflict): timed events are stored as UTC, but the '
+          'sample all-day event stays a local DateTime until D3 (R16), so '
+          'this all-events assertion cannot pass yet',
     );
   });
 
@@ -1441,9 +1442,11 @@ void main() {
       },
     );
 
-    test('R42 legacy: all stored dates are local DateTimes', () {
+    test('R42 legacy: all-day events keep local DateTimes until D3', () {
       final h = _Harness(initial: null);
-      for (final e in h.events.events) {
+      final allDay = h.events.events.where((e) => e.isAllDay).toList();
+      expect(allDay, isNotEmpty);
+      for (final e in allDay) {
         expect(e.startsAt.isUtc, isFalse, reason: e.id);
         expect(e.endsAt.isUtc, isFalse, reason: e.id);
       }

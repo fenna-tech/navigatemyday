@@ -1,5 +1,5 @@
 import 'package:navigatemyday/data/events/events_repository.dart';
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/data/events/models/calendar_event.dart';
 
 /// [EventsRepository] that keeps events in memory only.
 ///

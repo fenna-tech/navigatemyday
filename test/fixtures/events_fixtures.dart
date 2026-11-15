@@ -18,6 +18,10 @@ DateTime fixtureDay(
 ]) => DateTime(2026, 11, 15 + dayOffset, hour, minute, second, millisecond);
 
 /// Builds a [CalendarEvent] with sensible defaults (writable, Google primary).
+///
+/// [startsAt] and [endsAt] are given in local time (usually [fixtureDay]).
+/// Timed events are stored as the equivalent UTC instants (R42); all-day
+/// events keep their local representation until D3.
 CalendarEvent fixtureEvent({
   required String id,
   String? title,
@@ -37,8 +41,8 @@ CalendarEvent fixtureEvent({
     id: id,
     title: title ?? id,
     location: location,
-    startsAt: startsAt,
-    endsAt: endsAt,
+    startsAt: isAllDay ? startsAt : startsAt.toUtc(),
+    endsAt: isAllDay ? endsAt : endsAt.toUtc(),
     isAllDay: isAllDay,
     calendarId: calendarId,
     calendarName: calendarName,

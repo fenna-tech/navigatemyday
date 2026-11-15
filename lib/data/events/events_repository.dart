@@ -1,4 +1,4 @@
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/data/events/models/calendar_event.dart';
 
 /// Source of calendar events for the Events feature.
 ///
