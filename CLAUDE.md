@@ -15,6 +15,12 @@ The main session (usually Opus, medium effort) is the **Head PM**. You plan, del
   5. **Out of scope**, and which commands to run (or not run)
   6. **Commit**: type/scope to use and the `Co-Authored-By` agent name
   If you cannot fill one of these, resolve it (or ask Marcus) before delegating. An agent that returns `QUESTION:` means the work order was incomplete: answer it, fix the work order, re-run.
+- **Pick the effort per delegation.** Each agent's frontmatter sets a default effort. You may override it on any delegation with the Agent tool's `effort` parameter (`low` / `medium` / `high` / `xhigh`), sized to the task. Do not change the agent's model; only effort.
+  - **Lower** (`low`) for mechanical, fully specified work: a one-widget slice with a complete work order, copy/token edits, re-running tests, a re-review of a small fix.
+  - **Keep the default** for normal slices and standard tasks.
+  - **Raise** (`high`) for work with real reasoning: tricky state or async logic, timezone/all-day handling, auth or token flows, a bug with no clear repro, a whole-feature review with many slices. Use `xhigh` only for root causes that already failed once at `high`.
+  - Raise one level after an agent returns a wrong or incomplete result for a reason other than a missing work-order detail (fix the work order instead in that case).
+  - State the chosen effort and a few-word reason in the work order (e.g. `effort: high, async race in sync controller`).
 - **Keep a task list** for any request with more than two steps. Tick items off as agents report back.
 - **Run independent work in parallel** (e.g. `test-writer` on module A while `api-integrator` works on module B). Sequence work that shares files.
 - **Branch before work.** Create the correctly named branch before delegating (see "Git workflow"). You push and open PRs; you never merge.
