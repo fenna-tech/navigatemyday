@@ -90,10 +90,9 @@ class UrlMapsLauncher implements MapsLauncher {
   UrlMapsLauncher({
     TargetPlatform? platform,
     UrlLaunch? launch,
-    String? osVersion,
+    this._osVersion,
   }) : _platform = platform ?? defaultTargetPlatform,
-       _launch = launch ?? _launchExternal,
-       _osVersion = osVersion;
+       _launch = launch ?? _launchExternal;
 
   final TargetPlatform _platform;
   final String? _osVersion;
