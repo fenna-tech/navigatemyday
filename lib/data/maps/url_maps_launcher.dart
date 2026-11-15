@@ -107,9 +107,8 @@ class UrlMapsLauncher implements MapsLauncher {
     if (trimmed.isEmpty) return false;
 
     if (_platform == TargetPlatform.iOS) {
-      final version = _osVersion ?? Platform.operatingSystemVersion;
       return _tryLaunch(
-        supportsUnifiedMapsUrls(version)
+        supportsUnifiedMapsUrls(_readOsVersion())
             ? appleDirectionsUri(trimmed, mode)
             : appleLegacyDirectionsUri(trimmed, mode),
       );
@@ -119,6 +118,15 @@ class UrlMapsLauncher implements MapsLauncher {
       return _tryLaunch(geoUri(trimmed));
     }
     return false;
+  }
+
+  /// The injected version, else the real one; unreadable gives `''` (legacy).
+  String _readOsVersion() {
+    try {
+      return _osVersion ?? Platform.operatingSystemVersion;
+    } catch (_) {
+      return '';
+    }
   }
 
   Future<bool> _tryLaunch(Uri uri) async {
