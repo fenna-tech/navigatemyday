@@ -18,10 +18,10 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
+import '../../fixtures/places_fixtures.dart';
 
 /// Events state at [eventsFixtureNow] over [initial], kept alive (as AppShell
 /// does) until the container is disposed.
@@ -31,6 +31,7 @@ ProviderContainer _container(
 ) {
   final container = ProviderContainer(
     overrides: [
+      ...fxPlacesOverrides(),
       settingsControllerProvider.overrideWithValue(settings),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       eventsRepositoryProvider.overrideWithValue(
@@ -162,12 +163,10 @@ void main() {
       List<CalendarEvent> initial,
     ) async {
       final settings = SettingsController();
-      final places = PlacesController();
       final container = _container(settings, initial);
       final controller = container.read(eventsProvider.notifier);
       addTearDown(() {
         container.dispose();
-        places.dispose();
         settings.dispose();
       });
       tester.view.physicalSize = const Size(1170, 2532);
@@ -177,10 +176,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: EventsPage(placesController: places),
-          ),
+          child: MaterialApp(theme: AppTheme.light, home: const EventsPage()),
         ),
       );
       await tester.pumpAndSettle();

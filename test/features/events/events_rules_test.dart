@@ -15,6 +15,7 @@ import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
@@ -30,11 +31,12 @@ import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/events_fixtures.dart';
+import '../../fixtures/places_fixtures.dart';
 
 /// Clock whose time a test can move (app resume, midnight).
 class _MutableClock implements Clock {
@@ -91,12 +93,15 @@ class _Harness {
     EtaEstimator? eta,
     bool useDefaultEta = false,
     FakeMapsLauncher? maps,
-  }) : maps = maps ?? FakeMapsLauncher() {
+    FakeAddressSearch? search,
+  }) : maps = maps ?? FakeMapsLauncher(),
+       search = search ?? FakeAddressSearch() {
     settings = SettingsController();
-    places = PlacesController();
     final clock0 = clock ?? FixedClock(now ?? eventsFixtureNow);
     container = ProviderContainer(
       overrides: [
+        // The four legacy sample places and a deterministic address search.
+        ...fxPlacesOverrides(search: search),
         settingsControllerProvider.overrideWithValue(settings),
         mapsLauncherProvider.overrideWithValue(this.maps),
         clockProvider.overrideWithValue(clock0),
@@ -116,14 +121,13 @@ class _Harness {
     container.listen(eventsProvider, (_, _) {});
     addTearDown(() {
       container.dispose();
-      places.dispose();
       settings.dispose();
     });
   }
 
   final FakeMapsLauncher maps;
+  final FakeAddressSearch search;
   late final SettingsController settings;
-  late final PlacesController places;
   late final ProviderContainer container;
 
   Events get events => container.read(eventsProvider.notifier);
@@ -157,8 +161,10 @@ Future<void> _pumpPage(
       child: MaterialApp(
         key: UniqueKey(),
         theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         // The shell mounts NowRefresher (R28); mount it here as well.
-        home: NowRefresher(child: EventsPage(placesController: h.places)),
+        home: const NowRefresher(child: EventsPage()),
       ),
     ),
   );
@@ -1124,6 +1130,11 @@ void main() {
         await _tapIcon(tester, CupertinoIcons.add);
         expect(find.text('Nov 16, 12:00 AM'), findsOneWidget);
         expect(find.text('Nov 16, 12:45 AM'), findsOneWidget);
+
+        // The editors watch the auto-dispose places provider: unmount them
+        // here and let the provider's dispose timers fire before the test ends.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 1));
       },
     );
 
@@ -1505,12 +1516,9 @@ void main() {
             container: h.container,
             child: MaterialApp(
               theme: AppTheme.light,
-              home: Scaffold(
-                body: EventDetailSheet(
-                  placesController: h.places,
-                  eventId: 'nope',
-                ),
-              ),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(body: EventDetailSheet(eventId: 'nope')),
             ),
           ),
         );
@@ -1523,12 +1531,9 @@ void main() {
             container: h.container,
             child: MaterialApp(
               theme: AppTheme.light,
-              home: Scaffold(
-                body: EventDetailSheet(
-                  placesController: h.places,
-                  eventId: 'located',
-                ),
-              ),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(body: EventDetailSheet(eventId: 'located')),
             ),
           ),
         );
@@ -1578,6 +1583,12 @@ void main() {
         expect(find.byIcon(CupertinoIcons.placemark), findsNothing);
         await tester.enterText(find.byType(TextField).at(1), 'Oak');
         await tester.pump();
+        // The saved address matches at once; provider suggestions follow the
+        // 300 ms debounce (P-R52).
+        expect(find.text('450 Oak Ave'), findsOneWidget);
+        expect(find.text('450 Oak Ave, Boston, MA'), findsNothing);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
         expect(find.text('450 Oak Ave'), findsOneWidget);
         expect(find.text('450 Oak Ave, Boston, MA'), findsOneWidget);
         await tester.tap(find.text('450 Oak Ave, Boston, MA'));
@@ -1591,6 +1602,43 @@ void main() {
         );
       },
     );
+  });
+
+  group('Events Search tab attribution', () {
+    Future<void> openSearch(WidgetTester tester, _Harness h, String q) async {
+      await _pumpPage(tester, h);
+      await _tapIcon(tester, CupertinoIcons.add);
+      await _tapText(tester, 'Search');
+      await tester.enterText(find.byType(TextField).at(1), q);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    testWidgets('saved-place matches only show no Google attribution', (
+      tester,
+    ) async {
+      final h = _Harness(
+        initial: const [],
+        search: FakeAddressSearch(addresses: const []),
+      );
+      await openSearch(tester, h, 'Evergreen');
+      expect(find.text('742 Evergreen Ter'), findsOneWidget);
+      expect(find.text('Powered by Google'), findsNothing);
+    });
+
+    testWidgets('no results show no Google attribution', (tester) async {
+      final h = _Harness(initial: const []);
+      await openSearch(tester, h, 'zzzzqq');
+      expect(find.text('Powered by Google'), findsNothing);
+    });
+
+    testWidgets('a Google result shows the attribution', (tester) async {
+      final h = _Harness(initial: const []);
+      await openSearch(tester, h, 'Oak');
+      expect(find.text('450 Oak Ave, Boston, MA'), findsOneWidget);
+      expect(find.text('Powered by Google'), findsOneWidget);
+    });
   });
 
   group('Cross-cutting date handling', () {

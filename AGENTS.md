@@ -42,7 +42,7 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 Filled from the code as of the baseline import (2026-11-14). "Today" describes what the legacy code does; where it differs from the target is tracked by the PM in `CLAUDE.md`. Follow the Hard rules for new code, not legacy patterns.
 
 - **Flutter / Dart:** Flutter 3.47.9 stable, Dart 3.13.7; `environment: sdk: ^3.13.7` (`pubspec.yaml`). Package name `navigatemyday`. Lints: `flutter_lints` (`analysis_options.yaml`)
-- **Dependencies:** `flutter`, `cupertino_icons`, `flutter_riverpod`, `riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl` (added in M2), `dio`, `flutter_secure_storage` (added in M3); dev: `flutter_test`, `flutter_lints`, `riverpod_generator`, `freezed`, `json_serializable`, `build_runner` (`pubspec.yaml`)
+- **Dependencies:** `flutter`, `cupertino_icons`, `flutter_riverpod`, `riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl` (added in M2), `dio`, `flutter_secure_storage` (added in M3), `drift` and `drift_flutter` (added in M6; SQLite for saved places, `lib/data/db/`, `lib/data/places/`); dev: `flutter_test`, `flutter_lints`, `riverpod_generator`, `freezed`, `json_serializable`, `build_runner`, `drift_dev` (`pubspec.yaml`). `drift` and `drift_dev` are pinned to 2.28.0 and `drift_flutter` to 0.2.6 because `drift_dev` 2.28.1+ needs `source_gen` 3 while `riverpod_generator` 2.6.5 needs `source_gen` 2; lift the pins with a `riverpod_generator` upgrade. `package_info_plus` was evaluated and not added (its Android `buildSignature` is SHA-256, Google needs SHA-1; `MainActivity.kt` returns the SHA-1 over the `navigatemyday/app_identity` method channel instead; see `docs/integrations/google-places.md`)
 - **State management:** hand-rolled `ChangeNotifier` controllers (`SettingsController` in `lib/features/settings/models/app_settings.dart`, `HomeController`, `PlacesController`, `EventsController`, `GroupsController`), created in `lib/main.dart` and `lib/app/app_shell.dart`, passed down by constructor, and listened to with `ListenableBuilder`. No DI, no persistence (state is in memory only). Events (M2) uses the decided target; see Current vs target.
 - **Routing:** no router. `MaterialApp(home:)` switches between `OnboardingFlow` and `AppShell` (`lib/main.dart`); `AppShell` uses an `IndexedStack` with a custom bottom bar for tabs (`lib/app/app_shell.dart`); sub-pages and sheets use imperative `Navigator.of(context).push` / `showModalBottomSheet` (e.g. `lib/features/settings/settings_page.dart`)
 - **Architecture:** feature-first, flat: `lib/features/<feature>/{<page>.dart, models/, widgets/, controllers/, data/}`; shared code in `lib/app/` (shell) and `lib/core/{config,theme}/`. There is no `lib/data/` layer yet; the only API client lives in `lib/features/groups/data/`. Events (M2) uses the decided target; see Current vs target.
@@ -64,6 +64,8 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 flutter pub get
 # Codegen (freezed, json, riverpod). Generators are scoped in build.yaml; provider files must not
 # import Flutter widgets/material, or the build hangs (see the comment in build.yaml).
+# drift_dev is scoped there to lib/data/db/app_database.dart and saved_places_table.dart;
+# keep the drift_flutter import (app_database_connection.dart) out of those inputs.
 dart run build_runner build --delete-conflicting-outputs
 dart format .
 flutter analyze

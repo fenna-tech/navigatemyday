@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,20 +10,23 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/places/address_search.dart';
+import 'package:navigatemyday/data/places/models/address_models.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/places_providers.dart';
+import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/places/providers/places_providers.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
 /// Modal sheet for creating a new calendar event or editing an existing one (S5).
 ///
 /// Reads [eventsProvider] and the settings without watching them: like
 /// before, the sheet rebuilds only on its own state changes.
 class EventEditorSheet extends ConsumerStatefulWidget {
-  const EventEditorSheet({
-    super.key,
-    required this.placesController,
-    this.existingEvent,
-  });
+  const EventEditorSheet({super.key, this.existingEvent});
 
-  final PlacesController placesController;
   final CalendarEvent? existingEvent;
 
   @override
@@ -42,12 +48,25 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   int _locationTabIndex = 0; // 0: Search, 1: Saved places
   bool _hasValidationError = false;
 
+  // Search-tab autocomplete (P-R52): same debounce, session token and
+  // cancel handling as the Places editor (P-R31).
+  static const Duration _debounceDelay = Duration(milliseconds: 300);
+  static const int _maxSuggestions = 4;
+  late final AddressSearch _search;
+  late String _sessionToken;
+  Timer? _debounce;
+  CancelToken? _suggestCancel;
+  int _epoch = 0;
+  List<String> _remoteSuggestions = const <String>[];
+
   @override
   void initState() {
     super.initState();
     final event = widget.existingEvent;
     _titleController = TextEditingController(text: event?.title ?? '');
     _locationController = TextEditingController(text: event?.location ?? '');
+    _search = ref.read(addressSearchProvider);
+    _sessionToken = _search.newSessionToken();
 
     final baseTime = _events.now.toLocal();
     final defaultStart = DateTime(
@@ -110,9 +129,91 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _suggestCancel?.cancel();
     _titleController.dispose();
     _locationController.dispose();
     super.dispose();
+  }
+
+  /// Cancels pending and in-flight suggestions and clears the remote ones.
+  void _resetSearch() {
+    _epoch++;
+    _debounce?.cancel();
+    _suggestCancel?.cancel();
+    _remoteSuggestions = const <String>[];
+  }
+
+  void _onLocationChanged(String text) {
+    _resetSearch();
+    setState(() {});
+    final query = text.trim();
+    if (query.length < kMinAddressQueryLength) return;
+    final epoch = _epoch;
+    _debounce = Timer(_debounceDelay, () {
+      if (mounted) _runSuggest(query, epoch);
+    });
+  }
+
+  Future<void> _runSuggest(String query, int epoch) async {
+    final cancel = _suggestCancel = CancelToken();
+    final result = await _search.suggest(
+      query,
+      sessionToken: _sessionToken,
+      languageCode: Localizations.localeOf(context).languageCode,
+      cancelToken: cancel,
+    );
+    if (!mounted || epoch != _epoch || cancel.isCancelled) return;
+    if (result case Ok<List<AddressSuggestion>, AppFailure>(:final value)) {
+      setState(() {
+        _remoteSuggestions = [for (final s in value) s.fullText];
+      });
+    }
+  }
+
+  /// Choosing a suggestion only sets the location text (no coordinates on an
+  /// event) and ends the autocomplete session.
+  void _pickAddress(String address) {
+    _resetSearch();
+    _sessionToken = _search.newSessionToken();
+    setState(() => _locationController.text = address);
+  }
+
+  void _clearLocation() {
+    _resetSearch();
+    setState(() => _locationController.clear());
+  }
+
+  /// Saved places with a non-blank address: pinned first, then A-Z by name,
+  /// then id (Q17).
+  static List<PlaceEntry> _savedPlacesForPicker(List<PlaceEntry> entries) {
+    final list = entries.where((e) => e.address.trim().isNotEmpty).toList();
+    list.sort((a, b) {
+      if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+      final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return byName != 0 ? byName : a.id.compareTo(b.id);
+    });
+    return list;
+  }
+
+  /// Saved-place addresses matching the query first, then provider
+  /// suggestions, de-duplicated case-insensitively, at most 4 (P-R52, R41).
+  List<String> _suggestionsFor(List<PlaceEntry> saved) {
+    final query = _locationController.text.trim().toLowerCase();
+    if (query.length < kMinAddressQueryLength) return const <String>[];
+    final seen = <String>{};
+    final result = <String>[];
+    void add(String address) {
+      final text = address.trim();
+      if (text.isEmpty || !seen.add(text.toLowerCase())) return;
+      result.add(text);
+    }
+
+    for (final entry in saved) {
+      if (entry.address.toLowerCase().contains(query)) add(entry.address);
+    }
+    _remoteSuggestions.forEach(add);
+    return result.take(_maxSuggestions).toList();
   }
 
   void _onSave() {
@@ -362,9 +463,10 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
           : (id: 'primary', name: 'Primary calendar', isGroup: false),
     );
 
-    final suggestions = widget.placesController.suggestAddresses(
-      _locationController.text,
+    final savedPlaces = _savedPlacesForPicker(
+      ref.watch(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
     );
+    final suggestions = _suggestionsFor(savedPlaces);
 
     return Container(
       decoration: BoxDecoration(
@@ -654,7 +756,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   Expanded(
                                     child: TextField(
                                       controller: _locationController,
-                                      onChanged: (_) => setState(() {}),
+                                      onChanged: _onLocationChanged,
                                       style: TextStyle(
                                         fontSize: 14,
                                         color: palette.foreground,
@@ -676,11 +778,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   ),
                                   if (_locationController.text.isNotEmpty)
                                     GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _locationController.clear();
-                                        });
-                                      },
+                                      onTap: _clearLocation,
                                       child: Icon(
                                         CupertinoIcons.clear_circled_solid,
                                         size: 16,
@@ -704,11 +802,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                 child: Column(
                                   children: suggestions.map((s) {
                                     return InkWell(
-                                      onTap: () {
-                                        setState(() {
-                                          _locationController.text = s;
-                                        });
-                                      },
+                                      onTap: () => _pickAddress(s),
                                       child: Container(
                                         constraints: const BoxConstraints(
                                           minHeight: 44,
@@ -744,15 +838,28 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   }).toList(),
                                 ),
                               ),
+                              if (suggestions.any(_remoteSuggestions.contains))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      AppLocalizations.of(context)
+                                          .placeEditorGoogleAttribution,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: palette.mutedForeground,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ] else ...[
                             // Saved places tab
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: widget.placesController.places.map((
-                                place,
-                              ) {
+                              children: savedPlaces.map((place) {
                                 final isSelected =
                                     _locationController.text.trim() ==
                                     place.address.trim();

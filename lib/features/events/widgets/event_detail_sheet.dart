@@ -9,17 +9,11 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
 class EventDetailSheet extends ConsumerWidget {
-  const EventDetailSheet({
-    super.key,
-    required this.placesController,
-    required this.eventId,
-  });
+  const EventDetailSheet({super.key, required this.eventId});
 
-  final PlacesController placesController;
   final String eventId;
 
   static IconData _getModeIcon(TravelMode mode) {
@@ -40,10 +34,7 @@ class EventDetailSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => EventEditorSheet(
-        placesController: placesController,
-        existingEvent: event,
-      ),
+      builder: (sheetContext) => EventEditorSheet(existingEvent: event),
     );
   }
 

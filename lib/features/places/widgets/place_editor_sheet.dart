@@ -1,684 +1,1250 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/places/address_search.dart';
+import 'package:navigatemyday/data/places/models/address_models.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/places/place_validation.dart';
+import 'package:navigatemyday/data/places/places_providers.dart';
+import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 
-/// Modal bottom sheet (S7) for creating or editing a saved place.
-class PlaceEditorSheet extends StatefulWidget {
-  const PlaceEditorSheet({
-    super.key,
-    required this.controller,
-    this.existingPlace,
-  });
+/// How the editor closed, when it did not just cancel (P-R24, P-R25, P-R38).
+enum PlaceEditorResult {
+  saved,
+  deleted,
+  moved,
 
-  final PlacesController controller;
-  final SavedPlace? existingPlace;
+  /// Moved to the group, but the private copy could not be deleted; the page
+  /// tells the user (`placesMovedCopyRemains`).
+  movedCopyRemains,
+}
 
-  /// Convenience helper to display [PlaceEditorSheet] as a modal bottom sheet.
-  static Future<void> show(
+/// Asks the user to confirm deleting [entry]; true when they chose Delete
+/// (P-R25, Q8). Shared by the row menu and the editor.
+Future<bool> confirmPlaceDelete(BuildContext context, PlaceEntry entry) async {
+  final l10n = AppLocalizations.of(context);
+  final palette = context.palette;
+  final textTheme = Theme.of(context).textTheme;
+  final body = entry is SharedPlaceEntry
+      ? l10n.placeEditorDeleteSharedBody(entry.groupName)
+      : l10n.placeEditorDeleteBody;
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: palette.surface,
+      title: Text(
+        l10n.placeEditorDeleteTitle,
+        style: textTheme.titleLarge?.copyWith(color: palette.foreground),
+      ),
+      content: Text(
+        body,
+        style: textTheme.bodyMedium?.copyWith(color: palette.foreground),
+      ),
+      actions: <Widget>[
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, AppSizes.minTapTarget),
+            foregroundColor: palette.mutedForeground,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.commonCancel),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, AppSizes.minTapTarget),
+            foregroundColor: palette.error,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.commonDelete),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Modal bottom sheet (S7) for adding, editing, moving and deleting a place
+/// (P-R18..P-R26, P-R27..P-R34, P-R36..P-R40).
+///
+/// [entry] is null to add a private place. A shared place whose role cannot
+/// edit opens read-only (P-R36, Q11).
+class PlaceEditorSheet extends ConsumerStatefulWidget {
+  const PlaceEditorSheet({super.key, this.entry});
+
+  final PlaceEntry? entry;
+
+  /// Shows the editor. Completes with how it closed, or null when cancelled.
+  static Future<PlaceEditorResult?> show(
     BuildContext context, {
-    required PlacesController controller,
-    SavedPlace? existingPlace,
+    PlaceEntry? entry,
   }) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<PlaceEditorResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => PlaceEditorSheet(
-        controller: controller,
-        existingPlace: existingPlace,
+      backgroundColor: context.palette.background,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
+      builder: (_) => PlaceEditorSheet(entry: entry),
     );
   }
 
   @override
-  State<PlaceEditorSheet> createState() => _PlaceEditorSheetState();
+  ConsumerState<PlaceEditorSheet> createState() => _PlaceEditorSheetState();
 }
 
-class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _addressController;
-  late final TextEditingController _siriPhraseController;
-  final FocusNode _addressFocusNode = FocusNode();
+class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
+  static const double _maxHeightFactor = 0.88;
+  static const double _handleWidth = 36;
+  static const double _handleHeight = 4;
+  static const double _labelWidth = 90;
+
+  /// Above this text scale the field labels stack above their fields.
+  static const double _stackLabelsScale = 1.3;
+  static const double _smallIconSize = 14;
+  static const double _iconSize = 18;
+
+  static const Duration _debounceDelay = Duration(milliseconds: 300);
+  static const Duration _blurHideDelay = Duration(milliseconds: 150);
+  static const int _maxSuggestions = 4;
+
+  late final TextEditingController _name;
+  late final TextEditingController _address;
+  late final TextEditingController _phrase;
+  final FocusNode _addressFocus = FocusNode();
+  late final AddressSearch _search;
 
   late bool _isPinned;
-  String? _nameError;
-  List<String> _addressSuggestions = const [];
-  bool _showSuggestions = false;
+  bool _nameError = false;
+  bool _addressError = false;
+  String? _error;
+
+  /// A save, move or delete is running.
+  bool _busy = false;
+  bool _saving = false;
+
+  // Coordinates of the picked suggestion; dropped when the text is edited.
+  double? _lat;
+  double? _lng;
+  String? _googlePlaceId;
+
+  // Autocomplete (P-R27..P-R33).
+  late String _sessionToken;
+  Timer? _debounce;
+  Timer? _blurTimer;
+  CancelToken? _suggestCancel;
+  CancelToken? _detailsCancel;
+  List<AddressSuggestion> _suggestions = const <AddressSuggestion>[];
+  bool _suggestionsFailed = false;
+  bool _addressFocused = false;
+
+  /// Bumped by every user edit of the address and every pick; an answer for an
+  /// older value is dropped.
+  int _epoch = 0;
+
+  PlaceEntry? get _entry => widget.entry;
+
+  bool get _readOnly {
+    final entry = _entry;
+    return entry is SharedPlaceEntry && !entry.role.canEdit;
+  }
+
+  bool get _isPrivate => _entry == null || _entry is PrivatePlaceEntry;
 
   @override
   void initState() {
     super.initState();
-    final place = widget.existingPlace;
-    _nameController = TextEditingController(text: place?.name ?? '');
-    _addressController = TextEditingController(text: place?.address ?? '');
-    _siriPhraseController = TextEditingController(
-      text: place?.siriPhrase ?? '',
-    );
-    _isPinned = place?.isPinned ?? false;
-
-    _addressFocusNode.addListener(_onAddressFocusChanged);
+    final entry = _entry;
+    _name = TextEditingController(text: entry?.name ?? '');
+    _address = TextEditingController(text: entry?.address ?? '');
+    _phrase = TextEditingController(text: entry?.siriPhrase ?? '');
+    _isPinned = entry?.isPinned ?? false;
+    if (entry is PrivatePlaceEntry) {
+      _lat = entry.place.lat;
+      _lng = entry.place.lng;
+      _googlePlaceId = entry.place.googlePlaceId;
+    }
+    _search = ref.read(addressSearchProvider);
+    _sessionToken = _search.newSessionToken();
+    _addressFocus.addListener(_onAddressFocusChanged);
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _addressController.dispose();
-    _siriPhraseController.dispose();
-    _addressFocusNode.removeListener(_onAddressFocusChanged);
-    _addressFocusNode.dispose();
+    _debounce?.cancel();
+    _blurTimer?.cancel();
+    _suggestCancel?.cancel();
+    _detailsCancel?.cancel();
+    _addressFocus.removeListener(_onAddressFocusChanged);
+    _addressFocus.dispose();
+    _name.dispose();
+    _address.dispose();
+    _phrase.dispose();
     super.dispose();
   }
 
+  // ---------------------------------------------------------------------
+  // Autocomplete
+  // ---------------------------------------------------------------------
+
   void _onAddressFocusChanged() {
-    if (_addressFocusNode.hasFocus) {
-      final suggestions = widget.controller.suggestAddresses(
-        _addressController.text,
-      );
-      setState(() {
-        _addressSuggestions = suggestions;
-        _showSuggestions = true;
-      });
+    _blurTimer?.cancel();
+    if (_addressFocus.hasFocus) {
+      if (!_addressFocused) setState(() => _addressFocused = true);
     } else {
-      Future<void>.delayed(const Duration(milliseconds: 150), () {
-        if (mounted && !_addressFocusNode.hasFocus) {
-          setState(() => _showSuggestions = false);
-        }
+      // Keep the list a moment so a tap on a suggestion still registers.
+      _blurTimer = Timer(_blurHideDelay, () {
+        if (mounted) setState(() => _addressFocused = false);
       });
     }
   }
 
-  void _onAddressChanged(String query) {
-    final suggestions = widget.controller.suggestAddresses(query);
+  void _onAddressChanged(String text) {
+    _epoch++;
+    _debounce?.cancel();
+    _suggestCancel?.cancel();
+    _detailsCancel?.cancel();
+    final query = text.trim();
     setState(() {
-      _addressSuggestions = suggestions;
-      _showSuggestions = true;
+      // The coordinates no longer describe the text (P-R32).
+      _lat = null;
+      _lng = null;
+      _googlePlaceId = null;
+      if (query.isNotEmpty) _addressError = false;
+      _suggestionsFailed = false;
+      if (query.length < kMinAddressQueryLength) {
+        _suggestions = const <AddressSuggestion>[];
+      }
+    });
+    if (query.length < kMinAddressQueryLength) return;
+    final epoch = _epoch;
+    _debounce = Timer(_debounceDelay, () {
+      if (mounted) _runSuggest(query, epoch);
     });
   }
 
-  void _onSelectSuggestion(String suggestion) {
-    _addressController.text = suggestion;
+  Future<void> _runSuggest(String query, int epoch) async {
+    final cancel = _suggestCancel = CancelToken();
+    final result = await _search.suggest(
+      query,
+      sessionToken: _sessionToken,
+      languageCode: Localizations.localeOf(context).languageCode,
+      cancelToken: cancel,
+    );
+    // A cancelled request answers with an Err; it is dropped here too.
+    if (!mounted || epoch != _epoch || cancel.isCancelled) return;
+    switch (result) {
+      case Ok<List<AddressSuggestion>, AppFailure>(:final value):
+        setState(() {
+          _suggestions = value.take(_maxSuggestions).toList();
+          _suggestionsFailed = false;
+        });
+      case Err<List<AddressSuggestion>, AppFailure>():
+        setState(() {
+          _suggestions = const <AddressSuggestion>[];
+          _suggestionsFailed = true;
+        });
+    }
+  }
+
+  Future<void> _pick(AddressSuggestion suggestion) async {
+    final token = _sessionToken;
+    // The pick ends the session; the next suggestions start a new one (P-R31).
+    _sessionToken = _search.newSessionToken();
+    _debounce?.cancel();
+    _suggestCancel?.cancel();
+    _detailsCancel?.cancel();
+    final epoch = ++_epoch;
+    final cancel = _detailsCancel = CancelToken();
+    final language = Localizations.localeOf(context).languageCode;
+
+    _address.value = TextEditingValue(
+      text: suggestion.fullText,
+      selection: TextSelection.collapsed(offset: suggestion.fullText.length),
+    );
     setState(() {
-      _addressSuggestions = const [];
-      _showSuggestions = false;
+      _lat = null;
+      _lng = null;
+      _googlePlaceId = null;
+      _addressError = false;
+      _suggestions = const <AddressSuggestion>[];
+      _suggestionsFailed = false;
     });
-    _addressFocusNode.unfocus();
-  }
+    _addressFocus.unfocus();
 
-  void _onSave() {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
+    final result = await _search.details(
+      suggestion.placeId,
+      sessionToken: token,
+      languageCode: language,
+      cancelToken: cancel,
+    );
+    // Edited since the pick: the answer no longer describes the text.
+    if (!mounted || epoch != _epoch || cancel.isCancelled) return;
+    // A failure keeps the chosen text without coordinates and says nothing.
+    if (result case Ok<AddressDetails, AppFailure>(:final value)) {
+      final formatted = value.formattedAddress.trim();
+      if (formatted.isNotEmpty && formatted.length <= kMaxPlaceAddressLength) {
+        _address.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      }
       setState(() {
-        _nameError = 'Place name is required';
+        _lat = value.lat;
+        _lng = value.lng;
+        _googlePlaceId = value.placeId;
       });
-      return;
     }
-
-    final address = _addressController.text.trim();
-    final siriPhrase = _siriPhraseController.text.trim();
-
-    if (widget.existingPlace != null) {
-      final updated = widget.existingPlace!.copyWith(
-        name: name,
-        address: address.isEmpty ? widget.existingPlace!.address : address,
-        isPinned: _isPinned,
-        siriPhrase: siriPhrase.isEmpty ? null : siriPhrase,
-        clearSiriPhrase: siriPhrase.isEmpty,
-      );
-      widget.controller.updatePlace(updated);
-    } else {
-      widget.controller.addPlace(
-        name: name,
-        address: address.isEmpty ? 'Custom address' : address,
-        isPinned: _isPinned,
-        siriPhrase: siriPhrase.isEmpty ? null : siriPhrase,
-      );
-    }
-
-    Navigator.of(context).pop();
   }
 
-  void _openGroupSelector() {
-    final groups = widget.controller.availableGroups;
-    showModalBottomSheet<void>(
+  // ---------------------------------------------------------------------
+  // Save, move, delete
+  // ---------------------------------------------------------------------
+
+  /// Shows the required-field errors; true when both fields have text.
+  bool _validate() {
+    final nameBad = _name.text.trim().isEmpty;
+    final addressBad = _address.text.trim().isEmpty;
+    setState(() {
+      _nameError = nameBad;
+      _addressError = addressBad;
+    });
+    return !nameBad && !addressBad;
+  }
+
+  void _fail(AppFailure failure, String fallback) {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _busy = false;
+      _saving = false;
+      if (failure is BadRequestFailure &&
+          failure.serverCode == kPlaceNameInvalid) {
+        _nameError = true;
+      } else if (failure is BadRequestFailure &&
+          failure.serverCode == kPlaceAddressInvalid) {
+        _addressError = true;
+      } else {
+        _error = failure is ForbiddenFailure ? l10n.placesForbidden : fallback;
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    if (_busy || _readOnly || !_validate()) return;
+    final entry = _entry;
+    final fallback = AppLocalizations.of(context).placesSaveFailed;
+    final name = _name.text;
+    final address = _address.text;
+    final phrase = _phrase.text.trim();
+    setState(() {
+      _busy = true;
+      _saving = true;
+      _error = null;
+    });
+
+    final actions = ref.read(placesActionsProvider.notifier);
+    final Result<void, AppFailure> result = switch (entry) {
+      null => (await actions.create(
+        name: name,
+        address: address,
+        lat: _lat,
+        lng: _lng,
+        googlePlaceId: _googlePlaceId,
+        isPinned: _isPinned,
+        siriPhrase: phrase.isEmpty ? null : phrase,
+      )).map<void>((_) {}),
+      PrivatePlaceEntry(:final place) => (await actions.update(
+        place.copyWith(
+          name: name,
+          address: address,
+          lat: _lat,
+          lng: _lng,
+          googlePlaceId: _googlePlaceId,
+          isPinned: _isPinned,
+          siriPhrase: phrase.isEmpty ? null : phrase,
+        ),
+      )).map<void>((_) {}),
+      SharedPlaceEntry() => await actions.updateShared(
+        entry,
+        name: name,
+        address: address,
+      ),
+    };
+    if (!mounted) return;
+    switch (result) {
+      case Ok<void, AppFailure>():
+        Navigator.of(context).pop(PlaceEditorResult.saved);
+      case Err<void, AppFailure>(:final error):
+        _fail(error, fallback);
+    }
+  }
+
+  Future<void> _delete() async {
+    final entry = _entry;
+    if (_busy || _readOnly || entry == null) return;
+    final fallback = AppLocalizations.of(context).placesDeleteFailed;
+    final confirmed = await confirmPlaceDelete(context, entry);
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await ref.read(placesActionsProvider.notifier).delete(entry);
+    if (!mounted) return;
+    switch (result) {
+      case Ok<void, AppFailure>():
+        Navigator.of(context).pop(PlaceEditorResult.deleted);
+      case Err<void, AppFailure>(:final error):
+        _fail(error, fallback);
+    }
+  }
+
+  Future<void> _move() async {
+    final entry = _entry;
+    if (_busy || entry is! PrivatePlaceEntry || !_validate()) return;
+    final groups = ref
+        .read(groupsNotifierProvider)
+        .groups
+        .where((g) => g.role.canEdit)
+        .toList();
+    if (groups.isEmpty) return;
+    final fallback = AppLocalizations.of(context).placesMoveFailed;
+
+    final group = await _chooseGroup(groups);
+    if (group == null || !mounted) return;
+    final confirmed = await _confirmMove(group.name);
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    // The form's current values, not the stored ones (P-R40).
+    final result = await ref
+        .read(placesActionsProvider.notifier)
+        .moveToGroup(
+          place: entry.place,
+          groupId: group.id,
+          name: _name.text,
+          address: _address.text,
+        );
+    if (!mounted) return;
+    switch (result) {
+      case Ok<PlaceMoveOutcome, AppFailure>(:final value):
+        Navigator.of(context).pop(
+          value == PlaceMoveOutcome.moved
+              ? PlaceEditorResult.moved
+              : PlaceEditorResult.movedCopyRemains,
+        );
+      case Err<PlaceMoveOutcome, AppFailure>(:final error):
+        _fail(error, fallback);
+    }
+  }
+
+  Future<SharedGroup?> _chooseGroup(List<SharedGroup> groups) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return showModalBottomSheet<SharedGroup>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final palette = sheetContext.palette;
-        return Container(
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      backgroundColor: palette.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xxxl,
           ),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.placeEditorMoveTitle,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: palette.foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, AppSizes.minTapTarget),
+                      foregroundColor: palette.mutedForeground,
+                    ),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: Text(l10n.commonCancel),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: <Widget>[
+                    for (final group in groups)
+                      _GroupRow(
+                        name: group.name,
+                        onTap: () => Navigator.of(sheetContext).pop(group),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirmMove(String groupName) async {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: palette.surface,
+        title: Text(
+          l10n.placeEditorMoveTitle,
+          style: textTheme.titleLarge?.copyWith(color: palette.foreground),
+        ),
+        content: Text(
+          l10n.placeEditorMoveConfirmBody(groupName),
+          style: textTheme.bodyMedium?.copyWith(color: palette.foreground),
+        ),
+        actions: <Widget>[
+          TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppSizes.minTapTarget),
+              foregroundColor: palette.mutedForeground,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppSizes.minTapTarget),
+              foregroundColor: palette.primary,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonMove),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  // ---------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final entry = _entry;
+    final readOnly = _readOnly;
+    final canMove =
+        entry is PrivatePlaceEntry &&
+        ref.watch(
+          groupsNotifierProvider.select(
+            (s) => s.groups.any((g) => g.role.canEdit),
+          ),
+        );
+    final showSuggestions =
+        !readOnly && _addressFocused && _suggestions.isNotEmpty;
+
+    final title = readOnly
+        ? l10n.placeEditorReadOnlyTitle
+        : entry == null
+        ? l10n.placeEditorTitleAdd
+        : l10n.placeEditorTitleEdit;
+
+    return PopScope(
+      canPop: !_busy,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * _maxHeightFactor,
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: SafeArea(
             top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text(
-                      'Move to shared group',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: palette.foreground,
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(44, 44),
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(fontSize: 16, color: palette.primary),
-                      ),
-                    ),
-                  ],
+                Container(
+                  width: _handleWidth,
+                  height: _handleHeight,
+                  margin: const EdgeInsetsDirectional.only(
+                    top: AppSpacing.sm,
+                    bottom: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.border,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                ...groups.map((group) {
-                  return Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        widget.controller.moveToGroup(
-                          widget.existingPlace!.id,
-                          group,
-                        );
-                        Navigator.of(sheetContext).pop();
-                        Navigator.of(context).pop();
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              CupertinoIcons.person_2_fill,
-                              size: 20,
-                              color: palette.primary,
+                Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      _HeaderButton(
+                        label: readOnly ? l10n.commonClose : l10n.commonCancel,
+                        color: palette.mutedForeground,
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: palette.foreground,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                group,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: palette.foreground,
-                                ),
+                          ),
+                        ),
+                      ),
+                      if (readOnly)
+                        const SizedBox(width: AppSizes.minTapTarget)
+                      else if (_saving)
+                        const SizedBox.square(
+                          dimension: AppSizes.minTapTarget,
+                          child: Center(child: CupertinoActivityIndicator()),
+                        )
+                      else
+                        _HeaderButton(
+                          label: l10n.commonSave,
+                          color: palette.primary,
+                          onPressed: _busy ? null : _save,
+                        ),
+                    ],
+                  ),
+                ),
+                Divider(
+                  height: AppStroke.hairline,
+                  thickness: AppStroke.hairline,
+                  color: palette.border,
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.xxxl,
+                    ),
+                    children: <Widget>[
+                      _Card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _LabeledField(
+                              label: l10n.placeEditorNameLabel,
+                              labelWidth: _labelWidth,
+                              stackAbove: _stackLabelsScale,
+                              field: _textField(
+                                controller: _name,
+                                hint: l10n.placeEditorNameHint,
+                                maxLength: kMaxPlaceNameLength,
+                                onChanged: (value) {
+                                  if (_nameError && value.trim().isNotEmpty) {
+                                    setState(() => _nameError = false);
+                                  }
+                                },
                               ),
                             ),
-                            Icon(
-                              CupertinoIcons.chevron_right,
-                              size: 16,
-                              color: palette.mutedForeground,
+                            if (_nameError)
+                              _FieldError(
+                                message: l10n.placeEditorNameRequired,
+                              ),
+                            Divider(
+                              height: AppStroke.hairline,
+                              thickness: AppStroke.hairline,
+                              color: palette.border,
                             ),
+                            _LabeledField(
+                              label: l10n.placeEditorAddressLabel,
+                              labelWidth: _labelWidth,
+                              stackAbove: _stackLabelsScale,
+                              field: _textField(
+                                controller: _address,
+                                focusNode: _addressFocus,
+                                hint: l10n.placeEditorAddressHint,
+                                maxLength: kMaxPlaceAddressLength,
+                                onChanged: _onAddressChanged,
+                              ),
+                            ),
+                            if (_addressError)
+                              _FieldError(
+                                message: l10n.placeEditorAddressRequired,
+                              ),
                           ],
                         ),
                       ),
-                    ),
-                  );
-                }),
+                      if (showSuggestions) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        _SuggestionsCard(
+                          suggestions: _suggestions,
+                          attribution: l10n.placeEditorGoogleAttribution,
+                          onPick: _pick,
+                        ),
+                      ],
+                      if (!readOnly && _suggestionsFailed) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        Semantics(
+                          liveRegion: true,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.xs,
+                            ),
+                            child: Text(
+                              l10n.placeEditorSuggestionsFailed,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: palette.mutedForeground,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_isPrivate) ...<Widget>[
+                        const SizedBox(height: AppSpacing.lg),
+                        _Card(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.xs,
+                            ),
+                            child: MergeSemantics(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: AppSizes.minTapTarget,
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child: Text(
+                                        l10n.placeEditorPinTitle,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          color: palette.foreground,
+                                        ),
+                                      ),
+                                    ),
+                                    CupertinoSwitch(
+                                      value: _isPinned,
+                                      activeTrackColor: palette.primaryFill,
+                                      onChanged: _busy
+                                          ? null
+                                          : (value) => setState(
+                                              () => _isPinned = value,
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        _Card(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.xs,
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                ExcludeSemantics(
+                                  child: Icon(
+                                    CupertinoIcons.mic,
+                                    size: _iconSize,
+                                    color: palette.mutedForeground,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: _textField(
+                                    controller: _phrase,
+                                    hint: l10n.placeEditorPhraseHint,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_error != null) ...<Widget>[
+                        const SizedBox(height: AppSpacing.lg),
+                        _FieldError(message: _error!),
+                      ],
+                      if (!readOnly && canMove) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xxl),
+                        _ActionButton(
+                          label: l10n.placeEditorMoveAction,
+                          color: palette.primary,
+                          onPressed: _busy ? null : _move,
+                        ),
+                      ],
+                      if (!readOnly && entry != null) ...<Widget>[
+                        const SizedBox(height: AppSpacing.md),
+                        _ActionButton(
+                          label: l10n.placeEditorDeleteAction,
+                          color: palette.error,
+                          onPressed: _busy ? null : _delete,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  void _onDelete() {
-    if (widget.existingPlace != null) {
-      widget.controller.deletePlace(widget.existingPlace!.id);
-      Navigator.of(context).pop();
-    }
+  Widget _textField({
+    required TextEditingController controller,
+    required String hint,
+    FocusNode? focusNode,
+    int? maxLength,
+    ValueChanged<String>? onChanged,
+  }) {
+    final palette = context.palette;
+    final style = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(fontWeight: FontWeight.w400);
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      readOnly: _readOnly,
+      onChanged: onChanged,
+      inputFormatters: maxLength == null
+          ? null
+          : <TextInputFormatter>[LengthLimitingTextInputFormatter(maxLength)],
+      style: style?.copyWith(color: palette.foreground),
+      cursorColor: palette.primary,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: style?.copyWith(color: palette.mutedForeground),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          vertical: AppSpacing.md,
+        ),
+      ),
+    );
   }
+}
+
+/// Cancel / Close / Save in the sheet header; at least 48 dp.
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(AppSizes.minTapTarget, AppSizes.minTapTarget),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.md,
+        ),
+        foregroundColor: color,
+      ),
+      onPressed: onPressed,
+      child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+    );
+  }
+}
+
+/// Bordered surface that groups form rows.
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final isExisting = widget.existingPlace != null;
-    final isShared = widget.existingPlace?.isShared ?? false;
-
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: palette.border, width: AppStroke.hairline),
       ),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.88,
+      child: child,
+    );
+  }
+}
+
+/// A label next to its field; the label moves above the field at large text
+/// scales so it is never truncated.
+class _LabeledField extends StatelessWidget {
+  const _LabeledField({
+    required this.label,
+    required this.labelWidth,
+    required this.stackAbove,
+    required this.field,
+  });
+
+  final String label;
+  final double labelWidth;
+  final double stackAbove;
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > stackAbove;
+    final labelText = Text(
+      label,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(color: palette.foreground),
+    );
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
         ),
-        decoration: BoxDecoration(
-          color: palette.background,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      top: AppSpacing.sm,
+                    ),
+                    child: labelText,
+                  ),
+                  field,
+                ],
+              )
+            : Row(
+                children: <Widget>[
+                  SizedBox(width: labelWidth, child: labelText),
+                  Expanded(child: field),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Error icon and message; announced when it appears.
+class _FieldError extends StatelessWidget {
+  const _FieldError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.sm,
         ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              // Pull indicator
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 8, bottom: 4),
-                  decoration: BoxDecoration(
-                    color: palette.border,
-                    borderRadius: BorderRadius.circular(2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: AppSpacing.xxs),
+              child: ExcludeSemantics(
+                child: Icon(
+                  CupertinoIcons.exclamationmark_circle,
+                  size: _PlaceEditorSheetState._smallIconSize,
+                  color: palette.error,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: palette.error,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The address suggestions with Google's attribution under them (P-R27,
+/// P-R29).
+class _SuggestionsCard extends StatelessWidget {
+  const _SuggestionsCard({
+    required this.suggestions,
+    required this.attribution,
+    required this.onPick,
+  });
+
+  final List<AddressSuggestion> suggestions;
+  final String attribution;
+  final ValueChanged<AddressSuggestion> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return _Card(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (var i = 0; i < suggestions.length; i++) ...<Widget>[
+              if (i > 0)
+                Divider(
+                  height: AppStroke.hairline,
+                  thickness: AppStroke.hairline,
+                  color: palette.border,
+                ),
+              _SuggestionTile(
+                suggestion: suggestions[i],
+                onTap: () => onPick(suggestions[i]),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                attribution,
+                textAlign: TextAlign.end,
+                style: textTheme.labelSmall?.copyWith(
+                  color: palette.mutedForeground,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestionTile extends StatelessWidget {
+  const _SuggestionTile({required this.suggestion, required this.onTap});
+
+  final AddressSuggestion suggestion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final secondary = suggestion.secondaryText;
+    return Semantics(
+      button: true,
+      label: suggestion.fullText,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  CupertinoIcons.location_solid,
+                  size: 16,
+                  color: palette.primary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        suggestion.primaryText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: palette.foreground,
+                        ),
+                      ),
+                      if (secondary != null && secondary.isNotEmpty)
+                        Text(
+                          secondary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.mutedForeground,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A full-width bordered button (Move, Delete); at least 48 dp tall.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      excludeSemantics: true,
+      label: label,
+      onTap: onPressed,
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: palette.border, width: AppStroke.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: enabled ? color : palette.mutedForeground,
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-              // Header bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      minimumSize: const Size(44, 44),
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: palette.mutedForeground,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      isExisting ? 'Edit place' : 'Add place',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: palette.foreground,
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      minimumSize: const Size(44, 44),
-                      onPressed: _onSave,
-                      child: Text(
-                        'Save',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: palette.primary,
-                        ),
-                      ),
-                    ),
-                  ],
+/// One group in the move chooser (P-R38): people icon, name, chevron.
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({required this.name, required this.onTap});
+
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      button: true,
+      label: name,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                CupertinoIcons.person_2,
+                size: _PlaceEditorSheetState._iconSize,
+                color: palette.primary,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: palette.foreground),
                 ),
               ),
-              Divider(height: 1, color: palette.border),
-
-              // Form fields
-              Flexible(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  shrinkWrap: true,
-                  children: <Widget>[
-                    // Card 1: Name and Address
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      child: Column(
-                        children: <Widget>[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                SizedBox(
-                                  width: 90,
-                                  child: Text(
-                                    'Place name',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: palette.foreground,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _nameController,
-                                    onChanged: (val) {
-                                      if (_nameError != null &&
-                                          val.trim().isNotEmpty) {
-                                        setState(() => _nameError = null);
-                                      }
-                                    },
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      color: palette.foreground,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Required',
-                                      hintStyle: TextStyle(
-                                        fontSize: 15,
-                                        color: palette.mutedForeground,
-                                      ),
-                                      border: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_nameError != null) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 14,
-                                bottom: 8,
-                                right: 14,
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Icon(
-                                    CupertinoIcons.exclamationmark_circle,
-                                    size: 14,
-                                    color: palette.error,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _nameError!,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: palette.error,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          Divider(height: 1, color: palette.border),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                SizedBox(
-                                  width: 90,
-                                  child: Text(
-                                    'Address',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: palette.foreground,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _addressController,
-                                    focusNode: _addressFocusNode,
-                                    onChanged: _onAddressChanged,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      color: palette.foreground,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Address or landmark',
-                                      hintStyle: TextStyle(
-                                        fontSize: 15,
-                                        color: palette.mutedForeground,
-                                      ),
-                                      border: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Live suggestions beneath address field
-                    if (_showSuggestions && _addressSuggestions.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: palette.border, width: 1),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            for (
-                              int i = 0;
-                              i < _addressSuggestions.length;
-                              i++
-                            ) ...[
-                              if (i > 0)
-                                Divider(height: 1, color: palette.border),
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () => _onSelectSuggestion(
-                                    _addressSuggestions[i],
-                                  ),
-                                  borderRadius: BorderRadius.vertical(
-                                    top: i == 0
-                                        ? const Radius.circular(14)
-                                        : Radius.zero,
-                                    bottom: i == _addressSuggestions.length - 1
-                                        ? const Radius.circular(14)
-                                        : Radius.zero,
-                                  ),
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minHeight: 44,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 10,
-                                    ),
-                                    child: Row(
-                                      children: <Widget>[
-                                        Icon(
-                                          CupertinoIcons.location_solid,
-                                          size: 16,
-                                          color: palette.primary,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(
-                                            _addressSuggestions[i],
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: palette.foreground,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 16),
-
-                    // Card 2: Pin to top
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Text(
-                                  'Pin to top',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                    color: isShared
-                                        ? palette.mutedForeground
-                                        : palette.foreground,
-                                  ),
-                                ),
-                                if (isShared) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Shared group places cannot be pinned',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: palette.mutedForeground,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          CupertinoSwitch(
-                            value: _isPinned,
-                            activeTrackColor: palette.primaryFill,
-                            onChanged: isShared
-                                ? null
-                                : (value) => setState(() => _isPinned = value),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Card 3: Siri phrase
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            CupertinoIcons.mic,
-                            size: 18,
-                            color: palette.mutedForeground,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _siriPhraseController,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: palette.foreground,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Take me to ...',
-                                hintStyle: TextStyle(
-                                  fontSize: 15,
-                                  color: palette.mutedForeground,
-                                ),
-                                border: InputBorder.none,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Action: Move to shared group
-                    if (isExisting && !isShared) ...[
-                      const SizedBox(height: 24),
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(44, 44),
-                        onPressed: _openGroupSelector,
-                        child: Container(
-                          height: 48,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: palette.border, width: 1),
-                          ),
-                          child: Text(
-                            'Move to shared group',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: palette.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    // Action: Delete place
-                    if (isExisting) ...[
-                      const SizedBox(height: 12),
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(44, 44),
-                        onPressed: _onDelete,
-                        child: Container(
-                          height: 48,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: palette.error.withValues(alpha: 0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            'Delete place',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: palette.error,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              Icon(
+                CupertinoIcons.chevron_forward,
+                size: _PlaceEditorSheetState._smallIconSize,
+                color: palette.mutedForeground,
               ),
             ],
           ),

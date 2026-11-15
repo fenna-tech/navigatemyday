@@ -37,6 +37,21 @@ abstract final class AppEnv {
     defaultValue: '',
   );
 
+  /// Places API (New) key for iOS builds, restricted in Google Cloud to the
+  /// iOS bundle ID. Empty disables suggestions on iOS (manual entry only). See
+  /// `docs/integrations/google-places.md`.
+  static const String googlePlacesApiKeyIos = String.fromEnvironment(
+    'GOOGLE_PLACES_API_KEY_IOS',
+    defaultValue: '',
+  );
+
+  /// Places API (New) key for Android builds, restricted to the Android
+  /// package and signing SHA-1s. Empty disables suggestions on Android.
+  static const String googlePlacesApiKeyAndroid = String.fromEnvironment(
+    'GOOGLE_PLACES_API_KEY_ANDROID',
+    defaultValue: '',
+  );
+
   static const String msalClientId = String.fromEnvironment(
     'MSAL_CLIENT_ID',
     defaultValue: '',

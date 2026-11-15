@@ -144,6 +144,18 @@ void main() {
   });
 
   group('places, events, day sheets', () {
+    test('place create honors a given id', () async {
+      final p = ok(
+        await repo.createPlace(
+          sampleGroupId,
+          id: 'cid-1',
+          name: 'H',
+          address: 'A',
+        ),
+      );
+      expect(p.id, 'cid-1');
+    });
+
     test('place create, update, delete', () async {
       final p = ok(
         await repo.createPlace(sampleGroupId, name: 'Home', address: 'A'),

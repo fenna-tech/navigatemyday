@@ -748,6 +748,15 @@ void main() {
       id = (await c.groups.createGroup('Fam')).group!.id;
     });
 
+    test('createPlace passes a caller-supplied id through', () async {
+      const cid = '11111111-2222-4333-8444-555555555555';
+      expect(
+        await c.groups.createPlace(id, id: cid, name: 'P', address: 'A'),
+        isNull,
+      );
+      expect(c.groupsState.places[id]!.single.id, cid);
+    });
+
     test('place create, update and delete update the lists', () async {
       expect(await c.groups.createPlace(id, name: 'P', address: 'A'), isNull);
       final placeId = c.groupsState.places[id]!.single.id;

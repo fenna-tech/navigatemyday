@@ -18,8 +18,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
-| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | PR OPEN |
-| M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
+| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | DONE |
+| M6 | Places migration | `feature/places-migration` | M1, M5 | PR OPEN |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
 
@@ -104,6 +104,13 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M6: Places migration
 - **Goal:** migrate `lib/features/places/`: sample places in `place.dart` and the Go SnackBar stub. Adopt the M5 tokens and strings.
+- **Decided (Marcus, 2026-11-15):**
+  - "Go" opens Apple Maps (iOS) / Google Maps (Android) with the place address and the default travel mode, reusing M4's Maps launcher.
+  - Saved places persist on the device with `drift` (SQLite + codegen; new deps `drift`, `drift_flutter` or `sqlite3_flutter_libs`, dev `drift_dev`, approved). Sample places only in the demo profile.
+  - Place groups use the real Groups from the M3 repository (shared places = `GroupPlace`); hidden when the user has no groups. Hard-coded group strings removed.
+  - Address autocomplete uses Google Places API (New) (Autocomplete + Place Details) through the existing dio stack. Key `GOOGLE_PLACES_API_KEY` in `env/<name>.json` (real files untracked, example tracked); Marcus creates and restricts the key (bundle ID / package + SHA-1). Interface + fake for demo/tests. `integration-verifier` runs.
+  - Revised 2026-11-15: two keys (`GOOGLE_PLACES_API_KEY_IOS` / `_ANDROID`); `package_info_plus` approved for the Android SHA-1 header; Google lat/lng refreshed within 30 days (see `docs/design/places/spec.md` → Decisions log).
+- **Flow:** `app-bridge` (extract) → `test-writer` (pin) → `api-integrator` (drift store, places repository, Google Places client, env key) → `feature-builder` slices (UI, tokens, l10n) → `tester` → `code-reviewer` → `integration-verifier`.
 - **Carried from M5:** test apps built in `test/features/places/` need `AppLocalizations` delegates once strings move to `.arb` (same for Groups/Home/Events tests when those screens adopt l10n).
 - **Flow:** same five legacy steps as M2.
 
@@ -141,3 +148,6 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M4 | Merged (PR #12); set DONE | https://github.com/mfan88/nmd/pull/12 |
 | 2026-11-15 | M5 | Started; tokens location, literals policy, l10n decided | |
 | 2026-11-15 | M5 | Ready for review (code-reviewer APPROVE; 790 tests, 9 skips); theme MIGRATED | |
+| 2026-11-15 | M5 | Merged (PR #13); set DONE | https://github.com/mfan88/nmd/pull/13 |
+| 2026-11-15 | M6 | Started; Go, persistence (drift), groups, Google Places decided | |
+| 2026-11-15 | M6 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1193 tests, 9 skips); Places MIGRATED | |

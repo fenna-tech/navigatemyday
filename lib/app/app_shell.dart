@@ -9,7 +9,6 @@ import 'package:navigatemyday/features/events/providers/settings_controller_prov
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
@@ -29,14 +28,12 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  late final PlacesController _placesController;
   late final SettingsController _settingsController;
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _placesController = PlacesController();
     final scoped = ref.read(settingsControllerProvider);
     assert(
       widget.settingsController == null ||
@@ -49,12 +46,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     // lifetime, even while the Events tab is not built (assisted care
     // without the page bar), as the shell-owned controller was before.
     ref.listenManual(eventsProvider, (_, _) {});
-  }
-
-  @override
-  void dispose() {
-    _placesController.dispose();
-    super.dispose();
   }
 
   void _onSwitchTab(int index) {
@@ -77,16 +68,12 @@ class _AppShellState extends ConsumerState<AppShell> {
               return Scaffold(
                 body: AssistedCareHomePage(
                   settingsController: _settingsController,
-                  placesController: _placesController,
                 ),
               );
             }
 
             final Widget tab0 = _settingsController.assistedCareEnabled
-                ? AssistedCareHomePage(
-                    settingsController: _settingsController,
-                    placesController: _placesController,
-                  )
+                ? AssistedCareHomePage(settingsController: _settingsController)
                 : HomePage(onSwitchTab: _onSwitchTab);
 
             return Scaffold(
@@ -94,8 +81,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 index: _currentIndex,
                 children: <Widget>[
                   tab0,
-                  EventsPage(placesController: _placesController),
-                  PlacesPage(controller: _placesController),
+                  const EventsPage(),
+                  const PlacesPage(),
                   SettingsPage(settingsController: _settingsController),
                 ],
               ),

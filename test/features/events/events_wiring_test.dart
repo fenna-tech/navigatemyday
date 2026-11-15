@@ -14,6 +14,7 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
+import '../../fixtures/places_fixtures.dart';
 
 /// Returns a different instant on every call.
 class _TickingClock implements Clock {
@@ -105,7 +106,10 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [settingsControllerProvider.overrideWithValue(settings)],
+            overrides: [
+              ...fxPlacesOverrides(),
+              settingsControllerProvider.overrideWithValue(settings),
+            ],
             child: MaterialApp(
               theme: AppTheme.light,
               home: AppShell(settingsController: settings),

@@ -45,6 +45,12 @@ dependencies:
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
   url_launcher: ^6.3.3
+  # drift is pinned to 2.28.0 (with drift_dev 2.28.0 below): drift_dev 2.28.1+
+  # needs source_gen 3, but riverpod_generator 2.6.5 needs source_gen 2. Lift
+  # the pins when riverpod_generator is upgraded. drift_flutter is pinned to
+  # 0.2.6 because 0.2.7 does not compile against drift 2.28.0.
+  drift: 2.28.0
+  drift_flutter: 0.2.6
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +66,7 @@ dev_dependencies:
   freezed: ^3.1.0
   json_serializable: ^6.9.5
   build_runner: ^2.5.4
+  drift_dev: 2.28.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

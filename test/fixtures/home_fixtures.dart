@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -15,9 +16,10 @@ import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
-import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
+import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -31,6 +33,7 @@ import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import 'events_fixtures.dart';
+import 'places_fixtures.dart';
 
 /// Clock whose time a test moves by hand (timer, resume, midnight tests).
 class MutableClock implements Clock {
@@ -140,21 +143,28 @@ class HomeHarness {
     FakeMapsLauncher? maps,
     MapsLauncher? launcher,
     void Function(SettingsController settings)? configure,
+    FakePlacesRepository? places,
+    FakeGroupsRepository? groups,
+    AddressSearch? search,
   }) : clock = clock ?? MutableClock(now ?? eventsFixtureNow),
        maps = maps ?? FakeMapsLauncher() {
     settings = SettingsController();
     configure?.call(settings);
     container = ProviderContainer(
       overrides: [
+        // The four legacy sample places, a fake address search and an empty
+        // Groups repository (Places, Events and Assisted Care read them).
+        ...fxPlacesOverrides(
+          places: places,
+          search: search,
+          groups: groups ?? FakeGroupsRepository.empty(),
+        ),
         settingsControllerProvider.overrideWithValue(settings),
         clockProvider.overrideWithValue(this.clock),
         etaEstimatorProvider.overrideWithValue(
           eta ?? const FixedEtaEstimator(),
         ),
         mapsLauncherProvider.overrideWithValue(launcher ?? this.maps),
-        groupsRepositoryProvider.overrideWithValue(
-          FakeGroupsRepository.empty(),
-        ),
         eventsRepositoryProvider.overrideWithValue(
           InMemoryEventsRepository(events),
         ),
@@ -206,6 +216,8 @@ Future<void> pumpHome(
       container: h.container,
       child: MaterialApp(
         theme: theme ?? AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),

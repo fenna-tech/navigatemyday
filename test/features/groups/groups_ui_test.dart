@@ -6,11 +6,12 @@ import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
-import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
+import '../../fixtures/places_fixtures.dart';
 import 'support/groups_test_support.dart';
 
 void main() {
@@ -23,8 +24,14 @@ void main() {
         final repo = FakeGroupsRepository();
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
-            child: MaterialApp(theme: AppTheme.light, home: const AppShell()),
+            // Places (the shell's third tab) run on fakes, with this repo.
+            overrides: fxPlacesOverrides(groups: repo),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const AppShell(),
+            ),
           ),
         );
         await tester.pumpAndSettle();

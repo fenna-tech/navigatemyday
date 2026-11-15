@@ -293,11 +293,13 @@ class GroupsNotifier extends _$GroupsNotifier {
 
   Future<AppFailure?> createPlace(
     String groupId, {
+    String? id,
     required String name,
     required String address,
   }) async {
     final result = await _repo.createPlace(
       groupId,
+      id: id,
       name: name,
       address: address,
     );

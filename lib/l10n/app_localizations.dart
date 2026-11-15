@@ -237,6 +237,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Founder\'s'**
   String get appearanceIconFounders;
+
+  /// Shared button label: dismiss without changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// Shared button label: save changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// Shared button label: confirm a deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// Confirm button when moving a place to a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get commonMove;
+
+  /// Shared button label: close a read-only sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// SnackBar shown when no maps app could be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Maps. Try again or check that a maps app is installed.'**
+  String get mapsOpenFailed;
+
+  /// Title of the Places page.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get placesTitle;
+
+  /// Semantic label of the add-place button on the Places page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add place'**
+  String get placesAddTooltip;
+
+  /// Hint of the Places search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved places'**
+  String get placesSearchHint;
+
+  /// Semantic label of the clear button in the Places search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get placesSearchClear;
+
+  /// Places filter chip: every place.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get placesFilterAll;
+
+  /// Places filter chip: pinned places only.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get placesFilterPinned;
+
+  /// Places filter chip: private (not shared) places.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get placesFilterPrivate;
+
+  /// Places filter chip: places shared with groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get placesFilterGroups;
+
+  /// Places section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get placesSectionPinned;
+
+  /// Places section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get placesSectionMine;
+
+  /// Places section header for a group; the whole text is shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared · {group}'**
+  String placesSectionShared(String group);
+
+  /// Title of the empty state when search or filter hides every place.
+  ///
+  /// In en, this message translates to:
+  /// **'No places found'**
+  String get placesEmptyTitle;
+
+  /// Body of the empty state when search or filter hides every place.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different filter or add a new place.'**
+  String get placesEmptyBody;
+
+  /// Title of the empty state when the user has no places at all.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet'**
+  String get placesNoneTitle;
+
+  /// Body of the empty state when the user has no places at all.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the places you go to often, then tap Go for directions.'**
+  String get placesNoneBody;
+
+  /// Message of the inline error card when the places could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your places.'**
+  String get placesLoadFailed;
+
+  /// Button that retries loading the places.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get placesRetry;
+
+  /// Label of the pill that opens directions to a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get placesGo;
+
+  /// Semantic label of the Go pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to {name}'**
+  String placesGoSemantics(String name);
+
+  /// Voice phrase badge on a place row; the quotes are part of the text.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{phrase}\"'**
+  String placesPhraseBadge(String phrase);
+
+  /// Semantic label for a pinned place row.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get placesPinnedSemantics;
+
+  /// Semantic label for a shared place row.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared in {group}'**
+  String placesSharedSemantics(String group);
+
+  /// Semantic label of the overflow menu on a place row.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions for {name}'**
+  String placesMoreActions(String name);
+
+  /// Row menu item: pin a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get placesPinAction;
+
+  /// Row menu item: unpin a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get placesUnpinAction;
+
+  /// Error shown when the user may not change a shared place.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to change this place.'**
+  String get placesForbidden;
+
+  /// Error shown when saving a place failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save this place. Try again.'**
+  String get placesSaveFailed;
+
+  /// Error shown when deleting a place failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete this place. Try again.'**
+  String get placesDeleteFailed;
+
+  /// Error shown when moving a place to a group failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move this place. Try again.'**
+  String get placesMoveFailed;
+
+  /// Shown when a place was moved to a group but its private copy could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the group, but the private copy is still on this device.'**
+  String get placesMovedCopyRemains;
+
+  /// Error shown when pinning or unpinning a place failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the pin. Try again.'**
+  String get placesPinFailed;
+
+  /// Title of the place editor when adding.
+  ///
+  /// In en, this message translates to:
+  /// **'Add place'**
+  String get placeEditorTitleAdd;
+
+  /// Title of the place editor when editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit place'**
+  String get placeEditorTitleEdit;
+
+  /// Title of the place editor for a viewer (read-only).
+  ///
+  /// In en, this message translates to:
+  /// **'Place details'**
+  String get placeEditorReadOnlyTitle;
+
+  /// Label of the name field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name'**
+  String get placeEditorNameLabel;
+
+  /// Hint of the name field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get placeEditorNameHint;
+
+  /// Error under the name field when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name is required'**
+  String get placeEditorNameRequired;
+
+  /// Label of the address field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get placeEditorAddressLabel;
+
+  /// Hint of the address field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or landmark'**
+  String get placeEditorAddressHint;
+
+  /// Error under the address field when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Address is required'**
+  String get placeEditorAddressRequired;
+
+  /// Inline line under the address field when autocomplete failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load address suggestions. You can still type an address.'**
+  String get placeEditorSuggestionsFailed;
+
+  /// Attribution shown with Google address suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Powered by Google'**
+  String get placeEditorGoogleAttribution;
+
+  /// Title of the pin switch in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get placeEditorPinTitle;
+
+  /// Hint of the voice phrase field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Take me to ...'**
+  String get placeEditorPhraseHint;
+
+  /// Button that moves a private place into a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to shared group'**
+  String get placeEditorMoveAction;
+
+  /// Title of the group chooser sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to shared group'**
+  String get placeEditorMoveTitle;
+
+  /// Body of the confirmation dialog when moving a place to a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {group}? Everyone in {group} will see this place. Pin and voice phrase aren\'t shared.'**
+  String placeEditorMoveConfirmBody(String group);
+
+  /// Button that deletes a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete place'**
+  String get placeEditorDeleteAction;
+
+  /// Title of the delete confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this place?'**
+  String get placeEditorDeleteTitle;
+
+  /// Body of the delete confirmation dialog for a private place.
+  ///
+  /// In en, this message translates to:
+  /// **'This place will be removed from your saved places. This can\'t be undone.'**
+  String get placeEditorDeleteBody;
+
+  /// Body of the delete confirmation dialog for a shared place.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes it for everyone in {group}. This can\'t be undone.'**
+  String placeEditorDeleteSharedBody(String group);
 }
 
 class _AppLocalizationsDelegate
