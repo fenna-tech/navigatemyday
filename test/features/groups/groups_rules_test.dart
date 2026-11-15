@@ -1,255 +1,140 @@
-// Pins current Groups controller (offline), hub, detail and sheet behavior
-// (spec G-R1..G-R38) before the M3 refactor. Server-backed rules live in
-// groups_sync_rules_test.dart.
+// Groups hub, detail and sheet rules (spec G-R1..G-R39, G-R50, G-R54) against
+// the Riverpod UI. Data comes from FakeGroupsRepository; the notifier is
+// covered in groups_notifier_test.dart and the wire in the data-layer tests.
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
+import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/data/clock.dart';
+import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/fakes/sample_groups.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/groups_repository.dart';
+import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
+import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
+import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/group_time_format.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
-import 'package:navigatemyday/features/groups/models/group_models.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
 
-const _seed = 'group_family_care';
+import '../../fixtures/groups_fixtures.dart';
+import 'support/fake_nmd_server.dart';
+import 'support/groups_test_support.dart';
 
-Widget _app(Widget child) => MaterialApp(theme: AppTheme.light, home: child);
+/// Lets async repository calls finish and shows the first frames of any
+/// snackbar or route that follows.
+Future<void> pumpFrames(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// A page with an "open" button that pushes [builder], so the pushed page can
+/// pop itself.
+class _Launcher extends StatelessWidget {
+  const _Launcher(this.builder);
+
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Builder(
+      builder: (ctx) => ElevatedButton(
+        onPressed: () =>
+            Navigator.of(ctx).push(MaterialPageRoute<void>(builder: builder)),
+        child: const Text('open'),
+      ),
+    ),
+  );
+}
+
+Future<ProviderContainer> pumpDetail(
+  WidgetTester tester,
+  FakeGroupsRepository repo,
+  String groupId,
+) async {
+  final container = await pumpGroupsApp(
+    tester,
+    _Launcher((_) => GroupDetailPage(groupId: groupId)),
+    repo: repo,
+    syncFirst: true,
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Future<ProviderContainer> pumpHub(
+  WidgetTester tester,
+  FakeGroupsRepository repo,
+) async {
+  final container = await pumpGroupsApp(
+    tester,
+    const GroupsHubPage(),
+    repo: repo,
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Finder get _createField => find.descendant(
+  of: find.byType(CupertinoAlertDialog),
+  matching: find.byType(CupertinoTextField),
+);
 
 void main() {
-  late GroupsController c;
-
-  setUp(() => c = GroupsController());
-  tearDown(() => c.dispose());
-
-  group('controller (offline)', () {
-    test('G-R1: create and join append groups in insertion order', () async {
-      final a = await c.createGroup(name: 'A');
-      await Future<void>.delayed(const Duration(milliseconds: 2));
-      final b = await c.joinGroup(code: 'abcd');
-      expect(c.groups.map((g) => g.id), [_seed, a.id, b.id]);
-    });
-
-    test('G-R2: selectedGroupId falls back to first group, then null; removal selects the first remaining', () async {
-      c.selectGroup(null);
-      expect(c.selectedGroupId, _seed);
-      final g = await c.createGroup(name: 'A');
-      expect(c.selectedGroupId, g.id);
-      await c.deleteGroup(g.id);
-      expect(c.selectedGroupId, _seed);
-      await c.deleteGroup(_seed);
-      expect(c.selectedGroupId, isNull);
-      expect(c.selectedGroup, isNull);
-    });
-
-    test('G-R2: selectGroup notifies only on change', () {
-      var n = 0;
-      c.addListener(() => n++);
-      c.selectGroup(_seed);
-      expect(n, 0);
-      c.selectGroup('other');
-      expect(n, 1);
-    });
-
-    test('G-R3: a created or joined group becomes selected', () async {
-      final a = await c.createGroup(name: 'A');
-      expect(c.selectedGroupId, a.id);
-      c.selectGroup(_seed);
-      final b = await c.joinGroup(code: 'ABCD');
-      expect(c.selectedGroupId, b.id);
-    });
-
-    test('G-R12: creating a group with an id that exists replaces it (no duplicate)', () async {
-      // Offline ids derive from millisecondsSinceEpoch; two joins in one ms collide.
-      final a = await c.joinGroup(code: 'AAAA');
-      final count = c.groups.length;
-      expect(c.groups.where((g) => g.id == a.id), hasLength(1));
-      expect(count, 2);
-    });
-
-    test('G-R13: offline join stub member is "You (Viewer)" / "You (Editor)" by role', () async {
-      final v = await c.joinGroup(code: 'ABCD', asViewer: true);
-      expect(c.getMembers(v.id).single.displayName, 'You (Viewer)');
-      expect(v.role, GroupRole.viewer);
-    });
-
-    test(
-      'G-R17: events are listed in stored order and create appends',
-      () async {
-        final start = DateTime(2026, 1, 1, 9);
-        await c.createEvent(
-          _seed,
-          title: 'Late',
-          address: 'a',
-          startsAt: start,
-          endsAt: start,
-        );
-        await c.createEvent(
-          _seed,
-          title: 'Early',
-          address: 'a',
-          startsAt: start.subtract(const Duration(days: 5)),
-          endsAt: start,
-        );
-        expect(c.getEvents(_seed).map((e) => e.title).toList().sublist(2), [
-          'Late',
-          'Early',
-        ]);
-      },
-    );
-
-    test('G-R17: events are sorted by startsAt ascending', () async {
-      final start = DateTime(2026, 1, 1, 9);
-      await c.createEvent(
-        _seed,
-        title: 'Late',
-        address: 'a',
-        startsAt: start,
-        endsAt: start,
-      );
-      await c.createEvent(
-        _seed,
-        title: 'Early',
-        address: 'a',
-        startsAt: start.subtract(const Duration(days: 5)),
-        endsAt: start,
-      );
-      final starts = c.getEvents(_seed).map((e) => e.startsAt).toList();
-      expect(starts, [...starts]..sort());
-    }, skip: 'KNOWN BUG: G-R17 no sort/window (fixed in M3)');
-
-    test('G-R22: place and event CRUD update the lists in place', () async {
-      final p = await c.createPlace(_seed, name: 'P', address: 'A');
-      await c.updatePlace(_seed, p.id, name: 'P2');
-      expect(c.getPlaces(_seed).firstWhere((x) => x.id == p.id).name, 'P2');
-      await c.deletePlace(_seed, p.id);
-      expect(c.getPlaces(_seed).any((x) => x.id == p.id), isFalse);
-      final s = DateTime(2026, 1, 1, 9);
-      final e = await c.createEvent(
-        _seed,
-        title: 'E',
-        address: 'A',
-        startsAt: s,
-        endsAt: s,
-      );
-      await c.updateEvent(_seed, e.id, title: 'E2');
-      expect(c.getEvents(_seed).firstWhere((x) => x.id == e.id).title, 'E2');
-      await c.deleteEvent(_seed, e.id);
-      expect(c.getEvents(_seed).any((x) => x.id == e.id), isFalse);
-    });
-
-    test('G-R23: formatSheetDate is a zero-padded local yyyy-MM-dd', () {
-      expect(
-        GroupsController.formatSheetDate(DateTime(2026, 3, 4)),
-        '2026-03-04',
-      );
-    });
-
-    test('G-R27: saveDaySheet keeps the id order and allows an empty selection (offline)', () async {
-      final s = await c.saveDaySheet(_seed, '2026-11-15', ['b', 'a']);
-      expect(s.eventIds, ['b', 'a']);
-      final empty = await c.saveDaySheet(_seed, '2026-11-15', []);
-      expect(c.getDaySheet(_seed, '2026-11-15'), empty);
-    });
-
-    test('G-R30: offline rotateJoinCode makes a 6-char code without I, O, 0, 1 and bumps changeSeq', () async {
-      final before = c.groups.first;
-      final g = await c.rotateJoinCode(_seed);
-      expect(g.joinCode, isNot(before.joinCode));
-      expect(g.joinCode, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
-      expect(g.changeSeq, before.changeSeq + 1);
-    });
-
-    test(
-      'G-R34: offline deleteGroup and leaveGroup both just remove local state',
-      () async {
-        final a = await c.createGroup(name: 'A');
-        await c.leaveGroup(a.id);
-        expect(c.groups.map((g) => g.id), [_seed]);
-        await c.deleteGroup(_seed);
-        expect(c.groups, isEmpty);
-      },
-    );
-
-    test(
-      'G-R35: offline create fabricates ids and tokens from the clock',
-      () async {
-        final a = await c.createGroup(name: 'A');
-        expect(a.id, startsWith('group_'));
-        expect(c.getToken(a.id), 'token_${a.id}');
-        expect(a.memberCount, 1);
-        final j = await c.joinGroup(code: 'abcd');
-        expect(j.name, 'Shared Group (abcd)');
-        expect(j.joinCode, 'ABCD');
-        expect(j.memberCount, 2);
-      },
-    );
-
-    test('G-R36: a default controller seeds the Family Care sample group in every build', () {
-      expect(c.groups.single.name, 'Family Care');
-      expect(c.groups.single.joinCode, 'XK92P4');
-      expect(c.getToken(_seed), 'token_family_care_sample');
-      expect(c.getMembers(_seed), hasLength(3));
-      expect(c.getPlaces(_seed).single.name, 'Oak Clinic');
-      expect(c.getEvents(_seed).map((e) => e.title), [
-        'Cardiology Checkup',
-        'Pharmacy Pickup',
-      ]);
-      expect(
-        c
-            .getDaySheet(
-              _seed,
-              GroupsController.formatSheetDate(DateTime.now()),
-            )!
-            .eventIds,
-        hasLength(2),
-      );
-    });
-
-    test(
-      'G-R36: a default controller starts empty (sample data only in the demo profile)',
-      () => expect(c.groups, isEmpty),
-      skip: 'KNOWN BUG: G-R36 sample data seeded in production (fixed in M3)',
-    );
-
-    test(
-      'G-R38: every mutation clears isLoading in finally and notifies',
-      () async {
-        var n = 0;
-        c.addListener(() => n++);
-        await c.createGroup(name: 'A');
-        expect(c.isLoading, isFalse);
-        expect(n, greaterThanOrEqualTo(2));
-      },
-    );
-
-    test(
-      'G-R38: an offline failure (unknown group) stores the error and rethrows',
-      () async {
-        await expectLater(c.rotateJoinCode('nope'), throwsA(isA<StateError>()));
-        expect(c.error, isNotNull);
-        expect(c.isLoading, isFalse);
-      },
-    );
-  });
+  setUp(GroupsHubPage.resetColdStartForTest);
 
   group('hub page', () {
     testWidgets(
       'G-R4: row shows name and "<Role> · <n> members" (never singular)',
       (tester) async {
-        await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
+        final repo = FakeGroupsRepository();
+        final container = await pumpHub(tester, repo);
         expect(find.text('Family Care'), findsOneWidget);
         expect(find.text('Owner · 3 members'), findsOneWidget);
-        await c.joinGroup(code: 'ABCD', asViewer: true);
-        await c.revokeMember(c.groups.last.id, 'x');
+        await container.groups.createGroup('Solo');
         await tester.pump();
-        expect(find.text('Viewer · 1 members'), findsOneWidget);
+        expect(find.text('Owner · 1 members'), findsOneWidget);
       },
     );
 
+    testWidgets('G-R4: tapping a row opens the group detail page', (
+      tester,
+    ) async {
+      await pumpHub(tester, FakeGroupsRepository());
+      await tester.tap(find.text('Family Care'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupDetailPage), findsOneWidget);
+    });
+
+    testWidgets('G-R4: the row count follows the loaded member list (Q9)', (
+      tester,
+    ) async {
+      final repo = ScriptedGroupsRepository()
+        ..onListMembers = (_) async => Ok([
+          fxMember('a', role: GroupRole.owner, isMe: true),
+          fxMember('b'),
+          fxMember('c'),
+        ]);
+      final group = (await repo.createGroup(name: 'Fam')).valueOrNull!;
+      final container = await pumpHub(tester, repo);
+      expect(find.text('Owner · 1 members'), findsOneWidget);
+      await container.groups.loadMembers(group.id);
+      await tester.pump();
+      expect(find.text('Owner · 3 members'), findsOneWidget);
+    });
+
     testWidgets('G-R5: no groups shows the empty message', (tester) async {
-      await c.deleteGroup(_seed);
-      await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
+      await pumpHub(tester, FakeGroupsRepository.empty());
       expect(
         find.text('No shared groups yet. Create one or join below.'),
         findsOneWidget,
@@ -257,42 +142,151 @@ void main() {
     });
 
     testWidgets(
-      'G-R8: create with an empty (whitespace) name keeps the dialog open and adds nothing',
+      'G-R7: the first sync shows a skeleton row labelled "Loading groups"',
       (tester) async {
-        await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
-        await tester.tap(find.byIcon(CupertinoIcons.add));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoTextField),
-          ),
-          '   ',
+        final gate = Completer<Result<SyncOutcome, AppFailure>>();
+        final repo = ScriptedGroupsRepository()..onSyncAll = (_) => gate.future;
+        await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('groups-hub-skeleton')),
+          findsOneWidget,
         );
-        await tester.tap(find.text('Create'));
+        expect(find.bySemanticsLabel('Loading groups'), findsOneWidget);
+        expect(find.textContaining('No shared groups yet'), findsNothing);
+        gate.complete(Ok(const SyncOutcome(cursor: 'c')));
         await tester.pumpAndSettle();
-        expect(find.text('Create group'), findsOneWidget);
-        expect(c.groups, hasLength(1));
+        expect(find.byKey(const ValueKey('groups-hub-skeleton')), findsNothing);
+        expect(find.textContaining('No shared groups yet'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'G-R9: create trims the name, shows "Created <name>" and opens the detail page',
+      'G-R7: a failed sync shows the failure text with Retry; Retry syncs again and clears it',
       (tester) async {
-        await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
+        final repo = FakeGroupsRepository();
+        repo.failNextWith(const AppFailure.offline());
+        await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
+        await tester.pumpAndSettle();
+        final banner = find.byKey(const ValueKey('groups-hub-sync-banner'));
+        expect(banner, findsOneWidget);
+        expect(
+          find.descendant(
+            of: banner,
+            matching: find.text(
+              GroupStrings.failure(const AppFailure.offline()),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Family Care'), findsNothing);
+        await tester.tap(
+          find.descendant(of: banner, matching: find.text('Retry')),
+        );
+        await tester.pumpAndSettle();
+        expect(banner, findsNothing);
+        expect(find.text('Family Care'), findsOneWidget);
+      },
+    );
+
+    testWidgets('G-R7: the banner never shows raw server text', (tester) async {
+      final repo = FakeGroupsRepository();
+      repo.failNextWith(
+        const AppFailure.server(
+          statusCode: 500,
+          debugMessage: 'SECRET internal detail',
+        ),
+      );
+      await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('SECRET'), findsNothing);
+      expect(
+        find.text(GroupStrings.failure(const AppFailure.server())),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'G-R41: opening the hub syncs and pull-to-refresh syncs again',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
+        expect(repo.syncCount, 1);
+        await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+        expect(repo.syncCount, 2);
+      },
+    );
+
+    testWidgets(
+      'G-R54: cold start restores once per app run; later opens only sync',
+      (tester) async {
+        final repo = ScriptedGroupsRepository();
+        await pumpHub(tester, repo);
+        expect(repo.restoreIfEmptyCalls, 1);
+        expect(repo.syncAllCursors, hasLength(1));
+        // Reopen the hub in a fresh tree.
+        await tester.pumpWidget(const SizedBox());
+        await pumpHub(tester, repo);
+        expect(repo.restoreIfEmptyCalls, 1);
+        expect(repo.syncAllCursors, hasLength(2));
+      },
+    );
+
+    testWidgets('G-R54: a failed restore is retried on the next open', (
+      tester,
+    ) async {
+      final repo = ScriptedGroupsRepository()
+        ..onRestoreIfEmpty = () async => const Err(AppFailure.offline());
+      await pumpHub(tester, repo);
+      expect(repo.restoreIfEmptyCalls, 1);
+      expect(repo.syncAllCursors, isEmpty);
+      repo.onRestoreIfEmpty = null;
+      await tester.pumpWidget(const SizedBox());
+      await pumpHub(tester, repo);
+      expect(repo.restoreIfEmptyCalls, 2);
+      expect(repo.syncAllCursors, hasLength(1));
+    });
+
+    testWidgets(
+      'G-R8: create with a whitespace name keeps the dialog open and adds nothing',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
         await tester.tap(find.byIcon(CupertinoIcons.add));
         await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoTextField),
-          ),
-          '  Trip  ',
-        );
+        await tester.enterText(_createField, '   ');
         await tester.tap(find.text('Create'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(c.groups.last.name, 'Trip');
+        await tester.pumpAndSettle();
+        expect(find.text('Create group'), findsOneWidget);
+        expect(repo.groups, hasLength(1));
+      },
+    );
+
+    testWidgets('G-R8: Cancel closes the dialog and adds nothing', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository();
+      await pumpHub(tester, repo);
+      await tester.tap(find.byIcon(CupertinoIcons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create group'), findsNothing);
+      expect(repo.groups, hasLength(1));
+    });
+
+    testWidgets(
+      'G-R9: create trims the name, shows "Created <name>" and opens the detail page',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
+        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.pumpAndSettle();
+        await tester.enterText(_createField, '  Trip  ');
+        await tester.tap(find.text('Create'));
+        await pumpFrames(tester);
+        expect(repo.groups.last.name, 'Trip');
         expect(find.text('Created Trip'), findsOneWidget);
         await tester.pumpAndSettle();
         expect(find.byType(GroupDetailPage), findsOneWidget);
@@ -300,9 +294,36 @@ void main() {
     );
 
     testWidgets(
-      'G-R10: Join is disabled below 4 chars; input is uppercased and restricted to alphanumerics (max 12)',
+      'G-R9, G-R39: a failed create shows friendly copy, never the raw text, and opens nothing',
       (tester) async {
-        await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
+        repo.failNextWith(
+          const AppFailure.server(
+            statusCode: 500,
+            debugMessage: 'Exception: boom',
+          ),
+        );
+        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.pumpAndSettle();
+        await tester.enterText(_createField, 'X');
+        await tester.tap(find.text('Create'));
+        await pumpFrames(tester);
+        expect(
+          find.text(GroupStrings.failure(const AppFailure.server())),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Exception'), findsNothing);
+        expect(find.textContaining('boom'), findsNothing);
+        expect(find.byType(GroupDetailPage), findsNothing);
+        expect(repo.groups, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'G-R10: Join is disabled below 4 chars; input is restricted to alphanumerics (max 12)',
+      (tester) async {
+        await pumpHub(tester, FakeGroupsRepository());
         Finder joinButton() => find.ancestor(
           of: find.text('Join group'),
           matching: find.byType(CupertinoButton),
@@ -330,363 +351,632 @@ void main() {
     testWidgets(
       'G-R11: join submits the uppercased code, clears the field and shows "Joined <name>"',
       (tester) async {
-        await tester.pumpWidget(_app(GroupsHubPage(controller: c)));
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
         await tester.enterText(find.byType(CupertinoTextField).last, 'abcd');
         await tester.pump();
         await tester.tap(find.text('Join group'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(c.groups.last.joinCode, 'ABCD');
+        await pumpFrames(tester);
+        expect(repo.groups.last.joinCode, 'ABCD');
+        expect(repo.groups.last.role, GroupRole.editor);
         expect(find.text('Joined Shared Group (ABCD)'), findsOneWidget);
         await tester.pumpAndSettle();
+        expect(find.byType(GroupDetailPage), findsOneWidget);
       },
     );
 
+    testWidgets('G-R11: the viewer switch joins as a viewer', (tester) async {
+      final repo = FakeGroupsRepository();
+      await pumpHub(tester, repo);
+      await tester.enterText(find.byType(CupertinoTextField).last, 'abcd');
+      await tester.ensureVisible(find.byType(CupertinoSwitch));
+      await tester.tap(find.byType(CupertinoSwitch));
+      await tester.pump();
+      await tester.tap(find.text('Join group'));
+      await pumpFrames(tester);
+      expect(repo.groups.last.role, GroupRole.viewer);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets(
-      'G-R39: a failed create shows "Failed to create group: <raw exception text>"',
+      'G-R11, G-R39: a failed join shows friendly copy and keeps the code',
       (tester) async {
-        final failing = _ThrowingController();
-        addTearDown(failing.dispose);
-        await tester.pumpWidget(_app(GroupsHubPage(controller: failing)));
-        await tester.tap(find.byIcon(CupertinoIcons.add));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoTextField),
-          ),
-          'X',
-        );
-        await tester.tap(find.text('Create'));
+        final repo = FakeGroupsRepository();
+        await pumpHub(tester, repo);
+        repo.failNextWith(const AppFailure.notFound(statusCode: 404));
+        await tester.enterText(find.byType(CupertinoTextField).last, 'zzzz');
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(find.text('Join group'));
+        await pumpFrames(tester);
         expect(
-          find.textContaining('Failed to create group: Exception: boom'),
+          find.text(GroupStrings.failure(const AppFailure.notFound())),
           findsOneWidget,
         );
+        expect(
+          tester
+              .widget<CupertinoTextField>(find.byType(CupertinoTextField).last)
+              .controller!
+              .text,
+          'zzzz',
+        );
+        expect(find.byType(GroupDetailPage), findsNothing);
       },
     );
 
     testWidgets(
-      'G-R39: a failed create shows friendly copy without the raw exception text',
+      'G-R37: the QR dialog has only Cancel and the instruction; no code is autofilled',
       (tester) async {
-        final failing = _ThrowingController();
-        addTearDown(failing.dispose);
-        await tester.pumpWidget(_app(GroupsHubPage(controller: failing)));
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await pumpHub(tester, FakeGroupsRepository());
+        await tester.tap(find.text('Scan QR code'));
         await tester.pumpAndSettle();
-        await tester.enterText(
+        expect(
+          find.text('Point camera at the group invite QR code.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Use code'), findsNothing);
+        expect(
           find.descendant(
             of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoTextField),
+            matching: find.byType(CupertinoDialogAction),
           ),
-          'X',
+          findsOneWidget,
         );
-        await tester.tap(find.text('Create'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.textContaining('Exception'), findsNothing);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(
+          tester
+              .widget<CupertinoTextField>(find.byType(CupertinoTextField).last)
+              .controller!
+              .text,
+          isEmpty,
+        );
       },
-      skip: true, // KNOWN BUG: G-R39 raw exception text (fixed in M3)
     );
+  });
+
+  group('sample data only in demo and tests (G-R36)', () {
+    test('G-R36: the production notifier starts empty and a sync with no tokens sends nothing', () async {
+      final server = await FakeNmdServer.start();
+      addTearDown(server.close);
+      final repo = server.newRepository(store: FakeSecureStore());
+      addTearDown(repo.close);
+      final c = groupsContainer(repo);
+      expect(c.groupsState.groups, isEmpty);
+      await c.groups.syncAll();
+      expect(c.groupsState.groups, isEmpty);
+      expect(server.requests, isEmpty);
+    });
+
+    test('G-R36: only the demo flavor gets the sample repository; other flavors use the NMD backend', () {
+      for (final flavor in AppFlavor.values) {
+        final repo = groupsRepositoryForFlavor(
+          flavor,
+          clock: const SystemClock(),
+          secureStore: FakeSecureStore(),
+        );
+        expect(
+          repo is FakeGroupsRepository,
+          flavor == AppFlavor.demo,
+          reason: '$flavor',
+        );
+        if (repo is NmdGroupsRepository) repo.close();
+      }
+    });
+
+    test('G-R36: the demo seed is the Family Care group', () async {
+      final c = groupsContainer(FakeGroupsRepository());
+      await c.groups.syncAll();
+      final s = c.groupsState;
+      expect(s.groups.single.name, 'Family Care');
+      expect(s.groups.single.joinCode, sampleGroupJoinCode);
+      expect(s.places[sampleGroupId]!.single.name, 'Oak Clinic');
+      expect(s.events[sampleGroupId]!.map((e) => e.title), [
+        'Cardiology Checkup',
+        'Pharmacy Pickup',
+      ]);
+      expect(
+        c.groups.daySheetFor(sampleGroupId, DateTime.now())!.eventIds,
+        hasLength(2),
+      );
+      await c.groups.loadMembers(sampleGroupId);
+      expect(c.groupsState.members[sampleGroupId], hasLength(3));
+    });
   });
 
   group('detail page', () {
     testWidgets(
       'G-R15: shows title, Members button and Events / Places / Day sheet tabs',
       (tester) async {
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
-        );
+        await pumpDetail(tester, FakeGroupsRepository(), sampleGroupId);
         expect(find.text('Family Care'), findsOneWidget);
         expect(find.text('Members'), findsOneWidget);
         for (final t in ['Events', 'Places', 'Day sheet']) {
           expect(find.text(t), findsOneWidget);
         }
-        expect(find.text('Cardiology Checkup'), findsOneWidget);
       },
     );
 
+    testWidgets('G-R15: the Members button is shown to a viewer too', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository.empty();
+      final g = (await repo.joinGroup(
+        code: 'ABCD',
+        asViewer: true,
+      )).valueOrNull!;
+      await pumpDetail(tester, repo, g.id);
+      expect(find.text('Members'), findsOneWidget);
+    });
+
     testWidgets(
-      'G-R16: a missing group shows "Group no longer exists" and does not pop',
+      'G-R16: a group that is not in the state shows "Group no longer exists"',
       (tester) async {
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
-        );
-        await c.deleteGroup(_seed);
-        await tester.pump();
+        await pumpDetail(tester, FakeGroupsRepository.empty(), 'nope');
         expect(find.text('Group no longer exists'), findsOneWidget);
         expect(find.byType(GroupDetailPage), findsOneWidget);
       },
     );
 
-    testWidgets('G-R17: empty events and places show their empty states', (
-      tester,
-    ) async {
-      final g = await c.createGroup(name: 'Empty');
-      await tester.pumpWidget(
-        _app(GroupDetailPage(controller: c, groupId: g.id)),
-      );
-      expect(find.text('No events scheduled'), findsOneWidget);
-      await tester.tap(find.text('Places'));
-      await tester.pumpAndSettle();
-      expect(find.text('No places saved'), findsOneWidget);
-    });
-
     testWidgets(
-      'G-R18: event time is h:mm AM/PM - h:mm AM/PM, 12-hour, no date',
+      'G-R16, G-R50: when the group is left the page pops itself and shows the removal notice',
       (tester) async {
-        await c.deleteEvent(_seed, 'event_cardiology');
-        await c.deleteEvent(_seed, 'event_pharmacy');
-        await c.createEvent(
-          _seed,
-          title: 'Odd',
-          address: 'a',
-          startsAt: DateTime(2026, 6, 1, 0, 5),
-          endsAt: DateTime(2026, 6, 2, 13, 30),
+        final container = await pumpDetail(
+          tester,
+          FakeGroupsRepository(),
+          sampleGroupId,
         );
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
-        );
-        expect(find.text('12:05 AM – 1:30 PM'), findsOneWidget);
-      },
-    );
-
-    testWidgets('G-R18: a UTC event shows the UTC clock hours (no toLocal)', (
-      tester,
-    ) async {
-      await c.deleteEvent(_seed, 'event_cardiology');
-      await c.deleteEvent(_seed, 'event_pharmacy');
-      await c.createEvent(
-        _seed,
-        title: 'U',
-        address: 'a',
-        startsAt: DateTime.utc(2026, 6, 1, 14, 5),
-        endsAt: DateTime.utc(2026, 6, 1, 15, 5),
-      );
-      await tester.pumpWidget(
-        _app(GroupDetailPage(controller: c, groupId: _seed)),
-      );
-      expect(find.text('2:05 PM – 3:05 PM'), findsOneWidget);
-    });
-
-    testWidgets('G-R18: a multi-day event shows its date', (tester) async {
-      await c.deleteEvent(_seed, 'event_cardiology');
-      await c.deleteEvent(_seed, 'event_pharmacy');
-      await c.createEvent(
-        _seed,
-        title: 'Odd',
-        address: 'a',
-        startsAt: DateTime(2026, 6, 1, 10),
-        endsAt: DateTime(2026, 6, 2, 11),
-      );
-      await tester.pumpWidget(
-        _app(GroupDetailPage(controller: c, groupId: _seed)),
-      );
-      expect(find.textContaining('Jun'), findsWidgets);
-      // KNOWN BUG: G-R18 no date shown (fixed in M3)
-    }, skip: true);
-
-    testWidgets(
-      'G-R21: Places tab lists name and address; Go is a snackbar stub',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
-        );
-        await tester.tap(find.text('Places'));
-        await tester.pumpAndSettle();
-        expect(find.text('Oak Clinic'), findsOneWidget);
-        await tester.tap(find.text('Go'));
-        await tester.pump();
+        await container.groups.leaveGroup(sampleGroupId);
+        await pumpFrames(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.byType(GroupDetailPage), findsNothing);
+        expect(find.text('open'), findsOneWidget);
         expect(
-          find.text('Starting directions to Oak Clinic...'),
+          find.text(GroupStrings.removedNotice('Family Care')),
           findsOneWidget,
         );
-        await tester.pumpAndSettle();
       },
     );
 
     testWidgets(
-      'G-R23: Day sheet header is "Today · yyyy-MM-dd" with the raw device-local date',
+      'G-R50: a group removed by sync pops the page with the notice naming the group',
       (tester) async {
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
+        final repo = ScriptedGroupsRepository();
+        final g = (await repo.createGroup(name: 'Care Team')).valueOrNull!;
+        final container = await pumpDetail(tester, repo, g.id);
+        expect(find.text('Care Team'), findsOneWidget);
+        repo.onSyncAll = (_) async => Ok(
+          SyncOutcome(
+            cursor: 'c2',
+            pages: [
+              fxPage(revokedGroupIds: [g.id]),
+            ],
+          ),
         );
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
+        await container.groups.syncAll();
+        await pumpFrames(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.byType(GroupDetailPage), findsNothing);
+        expect(
+          find.text(GroupStrings.removedNotice('Care Team')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('G-R16: only the page of the removed group closes', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository();
+      final other = (await repo.createGroup(name: 'Other')).valueOrNull!;
+      final container = await pumpDetail(tester, repo, sampleGroupId);
+      await container.groups.leaveGroup(other.id);
+      await pumpFrames(tester);
+      expect(find.byType(GroupDetailPage), findsOneWidget);
+    });
+
+    group('Events tab', () {
+      late FakeGroupsRepository repo;
+      late String id;
+      final now = DateTime.now();
+      DateTime at(int days, int hour, [int minute = 0]) =>
+          DateTime(now.year, now.month, now.day + days, hour, minute);
+
+      setUp(() async {
+        repo = FakeGroupsRepository.empty();
+        id = (await repo.createGroup(name: 'Fam')).valueOrNull!.id;
+      });
+
+      Future<void> addEvent(String title, DateTime start, DateTime end) async {
+        await repo.createEvent(
+          id,
+          title: title,
+          address: 'Addr $title',
+          startsAt: start,
+          endsAt: end,
+        );
+      }
+
+      testWidgets(
+        'G-R17: events are sorted by start and grouped under local-day headers',
+        (tester) async {
+          await addEvent('Late', at(2, 15), at(2, 16));
+          await addEvent('Early', at(2, 8), at(2, 9));
+          await addEvent('Next day', at(3, 9), at(3, 10));
+          await pumpDetail(tester, repo, id);
+          double top(String t) => tester.getTopLeft(find.text(t)).dy;
+          expect(top('Early'), lessThan(top('Late')));
+          expect(top('Late'), lessThan(top('Next day')));
+          final dayKey = GroupTimeFormat.dateKey(at(2, 8));
+          final nextKey = GroupTimeFormat.dateKey(at(3, 9));
+          expect(
+            find.byKey(ValueKey('groups-events-day-$dayKey')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(ValueKey('groups-events-day-$nextKey')),
+            findsOneWidget,
+          );
+          // One header per day, not per event.
+          expect(
+            find.byKey(ValueKey('groups-events-day-$dayKey')),
+            findsOneWidget,
+          );
+          final label = GroupTimeFormat(use24HourTime: false)
+              .dayLabel(at(2, 8));
+          expect(find.text(label), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'G-R17: events that already ended are hidden; in-progress and upcoming are shown',
+        (tester) async {
+          final n = DateTime.now();
+          await addEvent(
+            'Over',
+            n.subtract(const Duration(hours: 3)),
+            n.subtract(const Duration(hours: 2)),
+          );
+          await addEvent(
+            'Now',
+            n.subtract(const Duration(hours: 1)),
+            n.add(const Duration(hours: 1)),
+          );
+          await addEvent('Soon', at(1, 9), at(1, 10));
+          await pumpDetail(tester, repo, id);
+          expect(find.text('Over'), findsNothing);
+          expect(find.text('Now'), findsOneWidget);
+          expect(find.text('Soon'), findsOneWidget);
+        },
+      );
+
+      testWidgets('G-R17: a card shows title, time range and the address', (
+        tester,
+      ) async {
+        await addEvent('Dentist', at(1, 14, 5), at(1, 15, 30));
+        await pumpDetail(tester, repo, id);
+        expect(find.text('Dentist'), findsOneWidget);
+        expect(find.text('Addr Dentist'), findsOneWidget);
+        expect(find.textContaining('2:05 – 3:30 PM'), findsOneWidget);
+      });
+
+      testWidgets('G-R17: no upcoming events shows "No upcoming events."', (
+        tester,
+      ) async {
+        await pumpDetail(tester, repo, id);
+        expect(find.text('No upcoming events.'), findsOneWidget);
+      });
+
+      testWidgets('G-R17: only ended events also show the empty text', (
+        tester,
+      ) async {
+        final n = DateTime.now();
+        await addEvent(
+          'Over',
+          n.subtract(const Duration(hours: 3)),
+          n.subtract(const Duration(hours: 2)),
+        );
+        await pumpDetail(tester, repo, id);
+        expect(find.text('No upcoming events.'), findsOneWidget);
+        expect(find.text('Over'), findsNothing);
+      });
+
+      testWidgets(
+        'G-R18: an event on another day shows its date before the time range',
+        (tester) async {
+          await addEvent('Odd', at(2, 14, 5), at(2, 15, 5));
+          await pumpDetail(tester, repo, id);
+          final label = GroupTimeFormat(use24HourTime: false)
+              .dayLabel(at(2, 14));
+          expect(find.text('$label, 2:05 – 3:05 PM'), findsOneWidget);
+        },
+      );
+
+      testWidgets('G-R18: a multi-day event shows both dates', (tester) async {
+        await addEvent('Trip', at(2, 10), at(3, 11));
+        await pumpDetail(tester, repo, id);
+        expect(find.textContaining(' – '), findsWidgets);
+        final f = EventTimeFormat(use24HourTime: false);
         expect(
           find.text(
-            'Today · ${GroupsController.formatSheetDate(DateTime.now())}',
+            '${f.editorDateTime(at(2, 10))} – ${f.editorDateTime(at(3, 11))}',
           ),
           findsOneWidget,
         );
+      });
+    });
+
+    testWidgets(
+      'G-R21: Places tab lists name and address and has no "Go" pill',
+      (tester) async {
+        await pumpDetail(tester, FakeGroupsRepository(), sampleGroupId);
+        await tester.tap(find.text('Places'));
+        await tester.pumpAndSettle();
+        expect(find.text('Oak Clinic'), findsOneWidget);
+        expect(find.text('100 Medical Center Way'), findsOneWidget);
+        expect(find.text('Go'), findsNothing);
       },
     );
 
-    testWidgets(
-      'G-R24: with no sheet for today every event of the group (any date) is preselected',
-      (tester) async {
-        final g = await c.createGroup(name: 'New');
-        final now = DateTime.now();
-        final far = now.add(const Duration(days: 40));
-        final e1 = await c.createEvent(
+    testWidgets('G-R21: no places shows the empty state', (tester) async {
+      final repo = FakeGroupsRepository.empty();
+      final g = (await repo.createGroup(name: 'Empty')).valueOrNull!;
+      await pumpDetail(tester, repo, g.id);
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(find.text('No places saved'), findsOneWidget);
+      expect(
+        find.text('Shared clinic, home, or frequent places will show up here.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('G-R15: switching tabs hides the current snackbar', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository();
+      await pumpDetail(tester, repo, sampleGroupId);
+      await tester.tap(find.text('Day sheet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save day sheet'));
+      await pumpFrames(tester);
+      expect(find.text('Day sheet saved'), findsOneWidget);
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(find.text('Day sheet saved'), findsNothing);
+    });
+  });
+
+  group('Day sheet tab', () {
+    final now = DateTime.now();
+
+    Future<(FakeGroupsRepository, String)> repoWith(
+      GroupRole role, {
+      List<(String, DateTime)> events = const [],
+    }) async {
+      final repo = FakeGroupsRepository.empty();
+      final g = role == GroupRole.owner
+          ? (await repo.createGroup(name: 'Fam')).valueOrNull!
+          : (await repo.joinGroup(
+              code: 'ABCD',
+              asViewer: role == GroupRole.viewer,
+            )).valueOrNull!;
+      for (final (id, start) in events) {
+        await repo.createEvent(
           g.id,
-          title: 'Today',
-          address: 'a',
-          startsAt: now,
-          endsAt: now,
+          id: id,
+          title: 'T $id',
+          address: 'A',
+          startsAt: start,
+          endsAt: start.add(const Duration(hours: 1)),
         );
-        final e2 = await c.createEvent(
-          g.id,
-          title: 'Far',
-          address: 'a',
-          startsAt: far,
-          endsAt: far,
-        );
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: g.id)),
-        );
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Save day sheet'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        final sheet = c.getDaySheet(
-          g.id,
-          GroupsController.formatSheetDate(now),
-        )!;
-        expect(sheet.eventIds.toSet(), {e1.id, e2.id});
-        await tester.pumpAndSettle();
-      },
-    );
+      }
+      return (repo, g.id);
+    }
+
+    Future<void> openDaySheet(WidgetTester tester) async {
+      await tester.tap(find.text('Day sheet'));
+      await tester.pumpAndSettle();
+    }
 
     testWidgets(
-      'G-R24: with no sheet for today only today\'s events are preselected',
+      'G-R23: header is "Today · yyyy-MM-dd" with the device-local date',
       (tester) async {
-        final g = await c.createGroup(name: 'New');
-        final now = DateTime.now();
-        final far = now.add(const Duration(days: 40));
-        final e1 = await c.createEvent(
-          g.id,
-          title: 'Today',
-          address: 'a',
-          startsAt: now,
-          endsAt: now,
-        );
-        await c.createEvent(
-          g.id,
-          title: 'Far',
-          address: 'a',
-          startsAt: far,
-          endsAt: far,
-        );
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: g.id)),
-        );
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Save day sheet'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        final (repo, id) = await repoWith(GroupRole.owner);
+        await pumpDetail(tester, repo, id);
+        await openDaySheet(tester);
         expect(
-          c.getDaySheet(g.id, GroupsController.formatSheetDate(now))!.eventIds,
-          [e1.id],
+          find.text('Today · ${GroupTimeFormat.dateKey(DateTime.now())}'),
+          findsOneWidget,
         );
-      },
-      skip: true, // KNOWN BUG: G-R24 default selects all events (fixed in M3),
-    );
-
-    testWidgets(
-      'G-R26: the Day sheet empty state reads "No events to add to today\'s sheet."',
-      (tester) async {
-        final g = await c.createGroup(name: 'Empty');
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: g.id)),
-        );
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text("No events to add to today's sheet."), findsOneWidget);
       },
     );
 
     testWidgets(
-      'G-R27: saving shows "Day sheet saved"; an empty selection is saved as an empty sheet',
+      'G-R24: with no saved sheet only events on today are preselected',
       (tester) async {
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: _seed)),
+        final (repo, id) = await repoWith(
+          GroupRole.owner,
+          events: [('today', now), ('far', now.add(const Duration(days: 40)))],
         );
-        await tester.tap(find.text('Day sheet'));
+        final c = await pumpDetail(tester, repo, id);
+        await openDaySheet(tester);
+        expect(
+          find.byIcon(CupertinoIcons.checkmark_circle_fill),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Save day sheet'));
+        await pumpFrames(tester);
+        expect(c.groups.daySheetFor(id, now)!.eventIds, ['today']);
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('G-R24: a saved sheet wins over today\'s events', (
+      tester,
+    ) async {
+      final (repo, id) = await repoWith(
+        GroupRole.owner,
+        events: [('today', now), ('far', now.add(const Duration(days: 40)))],
+      );
+      await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), ['far']);
+      final c = await pumpDetail(tester, repo, id);
+      await openDaySheet(tester);
+      await tester.tap(find.text('Save day sheet'));
+      await pumpFrames(tester);
+      expect(c.groups.daySheetFor(id, now)!.eventIds, ['far']);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'G-R24: ids of events that no longer exist are dropped on save',
+      (tester) async {
+        final (repo, id) = await repoWith(
+          GroupRole.owner,
+          events: [('today', now)],
+        );
+        await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), [
+          'today',
+          'ghost',
+        ]);
+        final c = await pumpDetail(tester, repo, id);
+        await openDaySheet(tester);
+        await tester.tap(find.text('Save day sheet'));
+        await pumpFrames(tester);
+        expect(c.groups.daySheetFor(id, now)!.eventIds, ['today']);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('G-R26: with no events the empty text is shown', (
+      tester,
+    ) async {
+      final (repo, id) = await repoWith(GroupRole.owner);
+      await pumpDetail(tester, repo, id);
+      await openDaySheet(tester);
+      expect(find.text("No events to add to today's sheet."), findsOneWidget);
+    });
+
+    testWidgets(
+      'G-R27: rows toggle, saving shows "Day sheet saved", an empty selection is saved as an empty sheet',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        final c = await pumpDetail(tester, repo, sampleGroupId);
+        await openDaySheet(tester);
+        expect(
+          find.byIcon(CupertinoIcons.checkmark_circle_fill),
+          findsNWidgets(2),
+        );
         await tester.tap(find.text('Cardiology Checkup'));
         await tester.tap(find.text('Pharmacy Pickup'));
         await tester.pump();
+        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
         await tester.tap(find.text('Save day sheet'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        await pumpFrames(tester);
         expect(find.text('Day sheet saved'), findsOneWidget);
         expect(
-          c
-              .getDaySheet(
-                _seed,
-                GroupsController.formatSheetDate(DateTime.now()),
-              )!
-              .eventIds,
+          c.groups.daySheetFor(sampleGroupId, DateTime.now())!.eventIds,
           isEmpty,
         );
         await tester.pumpAndSettle();
       },
     );
 
-    testWidgets('G-R28: today a viewer still sees the Save day sheet button', (
-      tester,
-    ) async {
-      final v = await c.joinGroup(code: 'ABCD', asViewer: true);
-      await tester.pumpWidget(
-        _app(GroupDetailPage(controller: c, groupId: v.id)),
+    testWidgets(
+      'G-R27, G-R39: a failed save shows friendly copy and not "Day sheet saved"',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await pumpDetail(tester, repo, sampleGroupId);
+        await openDaySheet(tester);
+        repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
+        await tester.tap(find.text('Save day sheet'));
+        await pumpFrames(tester);
+        expect(
+          find.text(GroupStrings.failure(const AppFailure.forbidden())),
+          findsOneWidget,
+        );
+        expect(find.text('Day sheet saved'), findsNothing);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('G-R28: an editor can toggle and save', (tester) async {
+      final (repo, id) = await repoWith(
+        GroupRole.editor,
+        events: [('today', now)],
       );
-      await tester.tap(find.text('Day sheet'));
-      await tester.pumpAndSettle();
+      await pumpDetail(tester, repo, id);
+      await openDaySheet(tester);
       expect(find.text('Save day sheet'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
     });
 
     testWidgets(
-      'G-R28: a viewer gets a read-only Day sheet without a Save button',
+      'G-R28: a viewer has no Save button and no toggles, and sees only the saved sheet',
       (tester) async {
-        final v = await c.joinGroup(code: 'ABCD', asViewer: true);
-        await tester.pumpWidget(
-          _app(GroupDetailPage(controller: c, groupId: v.id)),
+        final (repo, id) = await repoWith(
+          GroupRole.viewer,
+          events: [('on', now), ('off', now)],
         );
-        await tester.tap(find.text('Day sheet'));
-        await tester.pumpAndSettle();
+        await repo.putDaySheet(id, GroupTimeFormat.dateKey(now), ['on']);
+        await pumpDetail(tester, repo, id);
+        await openDaySheet(tester);
         expect(find.text('Save day sheet'), findsNothing);
+        expect(find.byIcon(CupertinoIcons.circle), findsNothing);
+        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
+        expect(find.text('T on'), findsOneWidget);
+        expect(find.text('T off'), findsNothing);
+        await tester.tap(find.text('T on'));
+        await tester.pump();
+        expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsNothing);
       },
-      skip: true, // KNOWN BUG: G-R28 viewers can save (fixed in M3),
+    );
+
+    testWidgets(
+      'G-R28: a viewer with no saved sheet sees "No events on today\'s sheet."',
+      (tester) async {
+        final (repo, id) = await repoWith(
+          GroupRole.viewer,
+          events: [('today', now)],
+        );
+        await pumpDetail(tester, repo, id);
+        await openDaySheet(tester);
+        expect(find.text("No events on today's sheet."), findsOneWidget);
+        expect(find.text('T today'), findsNothing);
+      },
     );
   });
 
   group('invite / members sheet', () {
-    Future<void> openSheet(
+    Future<ProviderContainer> openSheet(
       WidgetTester tester,
-      GroupsController ctl,
-      SharedGroup g,
-    ) async {
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: Builder(
-              builder: (ctx) => ElevatedButton(
-                onPressed: () => GroupInviteMembersSheet.show(
-                  ctx,
-                  controller: ctl,
-                  group: g,
-                ),
-                child: const Text('Open'),
-              ),
+      FakeGroupsRepository repo,
+      String groupId, {
+      void Function()? beforeOpen,
+    }) async {
+      late SharedGroup group;
+      final container = await pumpGroupsApp(
+        tester,
+        Scaffold(
+          body: Consumer(
+            builder: (ctx, ref, _) => ElevatedButton(
+              onPressed: () => GroupInviteMembersSheet.show(ctx, group: group),
+              child: const Text('Open'),
             ),
           ),
         ),
+        repo: repo,
+        syncFirst: true,
       );
+      group = container.groupsState.groups.firstWhere((g) => g.id == groupId);
+      beforeOpen?.call();
       await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    Future<void> openMembers(WidgetTester tester) async {
+      await tester.tap(find.text('Members'));
       await tester.pumpAndSettle();
     }
 
@@ -709,98 +999,281 @@ void main() {
             null,
           ),
         );
-        await openSheet(tester, c, c.groups.first);
-        expect(find.text('navigatemyday://join/XK92P4'), findsOneWidget);
+        await openSheet(tester, FakeGroupsRepository(), sampleGroupId);
+        final link = 'navigatemyday://join/$sampleGroupJoinCode';
+        expect(find.text(link), findsOneWidget);
         await tester.tap(find.text('Copy link'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        await pumpFrames(tester);
         expect(find.text('Invite link copied to clipboard'), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
         await tester.tap(find.text('Share'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        await pumpFrames(tester);
         expect(find.text('Invite link ready to share'), findsOneWidget);
-        expect(copied, [
-          'navigatemyday://join/XK92P4',
-          'navigatemyday://join/XK92P4',
-        ]);
+        expect(copied, [link, link]);
         await tester.pumpAndSettle(const Duration(seconds: 5));
       },
     );
 
+    testWidgets(
+      'G-R30: the owner rotates the code, sees "Join code rotated" and the new link',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await openSheet(tester, repo, sampleGroupId);
+        await tester.tap(find.text('Rotate join code'));
+        await pumpFrames(tester);
+        expect(find.text('Join code rotated'), findsOneWidget);
+        final code = repo.groups.single.joinCode;
+        expect(code, isNot(sampleGroupJoinCode));
+        expect(code, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
+        expect(find.text('navigatemyday://join/$code'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('G-R30, G-R39: a failed rotate shows friendly copy', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository();
+      await openSheet(tester, repo, sampleGroupId);
+      repo.failNextWith(const AppFailure.conflict(statusCode: 409));
+      await tester.tap(find.text('Rotate join code'));
+      await pumpFrames(tester);
+      expect(
+        find.text(GroupStrings.failure(const AppFailure.conflict())),
+        findsOneWidget,
+      );
+      expect(find.text('Join code rotated'), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
     testWidgets('G-R30: Rotate join code is shown only to the owner', (
       tester,
     ) async {
-      final v = await c.joinGroup(code: 'ABCD', asViewer: true);
-      await openSheet(tester, c, v);
+      final repo = FakeGroupsRepository.empty();
+      final g = (await repo.joinGroup(
+        code: 'ABCD',
+        asViewer: true,
+      )).valueOrNull!;
+      await openSheet(tester, repo, g.id);
       expect(find.text('Rotate join code'), findsNothing);
     });
 
     testWidgets(
-      'G-R31: Members tab header counts the local list and owners can revoke every row except themselves',
+      'G-R31: opening the sheet loads the members; the header counts them and owners can revoke every row but their own',
       (tester) async {
-        await openSheet(tester, c, c.groups.first);
-        await tester.tap(find.text('Members'));
-        await tester.pumpAndSettle();
+        final repo = FakeGroupsRepository();
+        final c = await openSheet(tester, repo, sampleGroupId);
+        expect(c.groupsState.members[sampleGroupId], hasLength(3));
+        await openMembers(tester);
         expect(find.text('3 members'), findsOneWidget);
+        expect(find.text('You (Owner)'), findsOneWidget);
+        expect(find.text('Mom (Viewer)'), findsOneWidget);
+        expect(find.text('Alex (Editor)'), findsOneWidget);
         expect(find.text('Revoke'), findsNWidgets(2));
         expect(find.text('Delete group'), findsOneWidget);
       },
     );
 
+    testWidgets('G-R31: loadMembers is called once when the sheet opens', (
+      tester,
+    ) async {
+      final repo = ScriptedGroupsRepository();
+      final g = (await repo.createGroup(name: 'Fam')).valueOrNull!;
+      await openSheet(tester, repo, g.id);
+      expect(repo.listMembersCalls, [g.id]);
+    });
+
     testWidgets(
-      'G-R31: a group without loaded members shows "0 members" (loadMembers is never called)',
+      'G-R31: while members load a loading row shows and the header uses the server count',
       (tester) async {
-        await c.deleteGroup(_seed);
-        final g = await c.createGroup(name: 'N');
-        await openSheet(tester, c, g);
+        final gate = Completer<Result<List<GroupMember>, AppFailure>>();
+        final repo = ScriptedGroupsRepository()
+          ..onListMembers = (_) => gate.future;
+        final g = (await repo.createGroup(name: 'Fam')).valueOrNull!;
+        await openSheet(tester, repo, g.id);
         await tester.tap(find.text('Members'));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('groups-members-loading')),
+          findsOneWidget,
+        );
         expect(find.text('1 members'), findsOneWidget);
+        gate.complete(
+          Ok([
+            fxMember('a', role: GroupRole.owner, isMe: true),
+            fxMember('b', name: 'Bea'),
+          ]),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('groups-members-loading')),
+          findsNothing,
+        );
+        expect(find.text('2 members'), findsOneWidget);
+        expect(find.text('Bea'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'G-R31: a failed load shows friendly copy with Retry; Retry loads the members',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await openSheet(
+          tester,
+          repo,
+          sampleGroupId,
+          beforeOpen: () => repo.failNextWith(const AppFailure.offline()),
+        );
+        await openMembers(tester);
+        final error = find.byKey(const ValueKey('groups-members-error'));
+        expect(error, findsOneWidget);
+        expect(
+          find.descendant(
+            of: error,
+            matching: find.text(
+              GroupStrings.failure(const AppFailure.offline()),
+            ),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.descendant(of: error, matching: find.text('Retry')),
+        );
+        await tester.pumpAndSettle();
+        expect(error, findsNothing);
+        expect(find.text('Mom (Viewer)'), findsOneWidget);
       },
     );
 
     testWidgets(
       'G-R33: revoke asks for confirmation, removes the member and shows "<name> removed"',
       (tester) async {
-        await openSheet(tester, c, c.groups.first);
-        await tester.tap(find.text('Members'));
-        await tester.pumpAndSettle();
+        final repo = FakeGroupsRepository();
+        await openSheet(tester, repo, sampleGroupId);
+        await openMembers(tester);
         await tester.tap(find.text('Revoke').first);
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('Are you sure you want to remove'),
+          find.textContaining(
+            'Are you sure you want to remove Mom (Viewer) from Family Care',
+          ),
           findsOneWidget,
         );
         await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Revoke'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(c.getMembers(_seed), hasLength(2));
-        expect(find.textContaining('removed'), findsWidgets);
+        await pumpFrames(tester);
+        expect(find.text('Mom (Viewer) removed'), findsOneWidget);
+        expect(find.text('2 members'), findsOneWidget);
+        expect(find.text('Mom (Viewer)'), findsNothing); // the row is gone
         await tester.pumpAndSettle(const Duration(seconds: 5));
       },
     );
 
-    testWidgets('G-R34: non-owner sees Leave group and not Delete group', (
+    testWidgets('G-R33: cancelling the confirmation revokes nothing', (
       tester,
     ) async {
-      final v = await c.joinGroup(code: 'ABCD');
-      await openSheet(tester, c, v);
-      await tester.tap(find.text('Members'));
+      final repo = FakeGroupsRepository();
+      await openSheet(tester, repo, sampleGroupId);
+      await openMembers(tester);
+      await tester.tap(find.text('Revoke').first);
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 members'), findsOneWidget);
+    });
+
+    testWidgets(
+      'G-R33, G-R39: a failed revoke shows friendly copy and keeps the member',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await openSheet(tester, repo, sampleGroupId);
+        await openMembers(tester);
+        await tester.tap(find.text('Revoke').first);
+        await tester.pumpAndSettle();
+        repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Revoke'));
+        await pumpFrames(tester);
+        expect(
+          find.text(GroupStrings.failure(const AppFailure.forbidden())),
+          findsOneWidget,
+        );
+        expect(find.text('3 members'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('G-R34: a non-owner sees Leave group and not Delete group', (
+      tester,
+    ) async {
+      final repo = FakeGroupsRepository.empty();
+      final g = (await repo.joinGroup(code: 'ABCD')).valueOrNull!;
+      await openSheet(tester, repo, g.id);
+      await openMembers(tester);
       expect(find.text('Leave group'), findsOneWidget);
       expect(find.text('Delete group'), findsNothing);
+      expect(find.text('Revoke'), findsNothing);
     });
-  });
-}
 
-class _ThrowingController extends GroupsController {
-  @override
-  Future<SharedGroup> createGroup({
-    required String name,
-    String? deviceName,
-    String? provider,
-    String? idToken,
-    String? idempotencyKey,
-  }) async => throw Exception('boom');
+    testWidgets(
+      'G-R34: leaving confirms, removes the group and closes the sheet',
+      (tester) async {
+        final repo = FakeGroupsRepository.empty();
+        final g = (await repo.joinGroup(code: 'ABCD')).valueOrNull!;
+        final c = await openSheet(tester, repo, g.id);
+        await openMembers(tester);
+        await tester.tap(find.text('Leave group'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Are you sure you want to leave'),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Leave'));
+        await tester.pumpAndSettle();
+        expect(repo.groups, isEmpty);
+        expect(c.groupsState.groups, isEmpty);
+        expect(find.byType(GroupInviteMembersSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'G-R34: the owner deletes after confirming; the group and the sheet are gone',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        final c = await openSheet(tester, repo, sampleGroupId);
+        await openMembers(tester);
+        await tester.tap(find.text('Delete group'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            'This will remove all group events and places for everyone.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Delete'));
+        await tester.pumpAndSettle();
+        expect(repo.groups, isEmpty);
+        expect(c.groupsState.groups, isEmpty);
+        expect(find.byType(GroupInviteMembersSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'G-R34, G-R39: a failed delete keeps the group and shows friendly copy',
+      (tester) async {
+        final repo = FakeGroupsRepository();
+        await openSheet(tester, repo, sampleGroupId);
+        await openMembers(tester);
+        await tester.tap(find.text('Delete group'));
+        await tester.pumpAndSettle();
+        repo.failNextWith(const AppFailure.forbidden(statusCode: 403));
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Delete'));
+        await pumpFrames(tester);
+        expect(repo.groups, hasLength(1));
+        expect(
+          find.text(GroupStrings.failure(const AppFailure.forbidden())),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
+  });
 }

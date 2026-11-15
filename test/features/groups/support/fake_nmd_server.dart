@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 import 'package:navigatemyday/data/storage/secure_store.dart';
-import 'package:navigatemyday/features/groups/data/nmd_api_client.dart';
 
 /// One request received by [FakeNmdServer].
 class RecordedRequest {
@@ -79,13 +78,7 @@ class FakeNmdServer {
     await request.response.close();
   }
 
-  NmdApiClient newClient() => NmdApiClient(
-    deviceId: deviceId,
-    baseUrl: 'http://127.0.0.1:${_server.port}',
-    healthUrl: 'http://127.0.0.1:${_server.port}/health',
-  );
-
-  /// The new data-layer repository against this server. Backoff sleeps are
+  /// The data-layer repository against this server. Backoff sleeps are
   /// skipped (their durations go to [sleeps]) so retry tests run instantly.
   NmdGroupsRepository newRepository({
     SecureStore? store,

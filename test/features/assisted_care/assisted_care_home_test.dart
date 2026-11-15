@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -10,7 +12,10 @@ import 'package:navigatemyday/features/settings/settings_page.dart';
 
 Widget createTestApp(SettingsController controller) {
   return ProviderScope(
-    overrides: [settingsControllerProvider.overrideWithValue(controller)],
+    overrides: [
+      settingsControllerProvider.overrideWithValue(controller),
+      groupsRepositoryProvider.overrideWithValue(FakeGroupsRepository.empty()),
+    ],
     child: MaterialApp(
       theme: AppTheme.light,
       home: AppShell(settingsController: controller),

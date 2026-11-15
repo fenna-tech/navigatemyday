@@ -803,6 +803,16 @@ void main() {
   });
 
   group('requests', () {
+    test('a request with a body is sent as application/json and carries no device id in the body', () async {
+      server.handler = (r, i) =>
+          FakeResponse(200, {'group': groupJson('g9'), 'token': 'tok9'});
+      await repo.createGroup(name: 'Fam');
+      final req = server.requests.single;
+      expect(req.header('content-type'), contains('application/json'));
+      expect(req.body!.containsKey('deviceId'), isFalse);
+      expect(req.header('X-Device-Id'), isNotEmpty);
+    });
+
     test('path segments are encoded', () async {
       store = FakeSecureStore({'nmd.token.a/b c': 'tok'});
       repo = server.newRepository(store: store);

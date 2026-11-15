@@ -136,7 +136,7 @@ void main() {
         startsAt: DateTime.utc(2026),
         endsAt: DateTime.utc(2026, 1, 2),
       );
-      final c = e.copyWith(title: 'new', address: null);
+      final c = e.copyWith(title: 'new');
       expect((c.title, c.address, c.id), ('new', 'a', 'e'));
     });
   });
