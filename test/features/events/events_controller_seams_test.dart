@@ -90,23 +90,6 @@ void main() {
   });
 
   group('EventsController constructor', () {
-    test(
-      'passing both initialEvents and repository trips the assert',
-      () {
-        expect(
-          () => _controller(
-            initialEvents: [_event('a')],
-            repository: InMemoryEventsRepository(),
-          ),
-          throwsA(isA<AssertionError>()),
-        );
-      },
-      skip:
-          'PENDING PM: the EventsController constructor (and its '
-          'initialEvents/repository assert) was removed in the Riverpod move; '
-          'the data source is now the eventsRepositoryProvider override.',
-    );
-
     test('initialEvents alone seeds the events', () {
       expect(_controller(initialEvents: [_event('a')]).events, [_event('a')]);
     });
