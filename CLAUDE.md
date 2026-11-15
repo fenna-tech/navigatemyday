@@ -66,6 +66,8 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | 4 | `color-designer` | Palette and semantic roles | `color-expert` | `tokens.md` |
 | 5 | `a11y-designer` | Final audit, with veto | `better-accessibility` | `a11y.md` |
 
+Skills named above are **project skills**: sources in `.agents/skills/<name>/` (pinned in `skills-lock.json`), exposed to Claude through symlinks in `.claude/skills/<name>`. `google-apis` and `microsoft-graph` live directly in `.claude/skills/`. When you create a design agent file, preload its skills with a `skills:` frontmatter line (as `api-integrator` does), and in briefs refer to the skill by name so the agent uses the project copy, not a plugin or user-level skill of the same name. Figma skills (`figma-use`, `figma-generate-design`) come from the Figma plugin, not the project.
+
 Until an agent file exists for a pass, skip that pass and ask Marcus for direction on it.
 
 When to run them: a new feature or new screens runs 1–5. A change to an existing screen runs 3–5. A theme change runs 4–5. Bug fixes and copy edits run none (5 only if the UI changed).
