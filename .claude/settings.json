@@ -4,9 +4,24 @@
       {
         "matcher": "startup|resume",
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/cloud_setup.sh" }
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/cloud_setup.sh"
+          }
         ]
       }
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "mobbin"
+  ],
+  "permissions": {
+    "allow": [
+      "mcp__mobbin__search_screens",
+      "mcp__mobbin__search_flows",
+      "mcp__mobbin__search_sections",
+      "mcp__mobbin__list_collections",
+      "mcp__mobbin__get_collection_contents"
     ]
   }
 }

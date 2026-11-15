@@ -60,7 +60,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 
 | Order | Agent | Pass | Skills / tools | Writes |
 |---|---|---|---|---|
-| 1 | `ui-researcher` | Reference patterns | Mobbin MCP | `research.md` |
+| 1 | `ui-researcher` | Reference patterns for a given domain subject (required in the work order) | Mobbin MCP (`mobbin` in `.mcp.json`) | `research.md` |
 | 2 | `canvas-designer` | Storyboard and screens in the dedicated Figma project file | Figma MCP (`figma-use`, `figma-generate-design`) | Figma frames, plus `flow.md` with frame links |
 | 3 | `ui-layout-engineer` | Hierarchy, spacing, responsive layout, behavior rules | `better-ui`, `better-layout` | `spec.md` |
 | 4 | `color-designer` | Palette and semantic roles | `color-expert`, `better-colors` | `tokens.md` |
