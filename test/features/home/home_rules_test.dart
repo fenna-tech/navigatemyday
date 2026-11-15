@@ -552,9 +552,7 @@ void main() {
 
     testWidgets(
       'H-R13: the end-of-stop timer is rescheduled after the "Started" flip, '
-      'so the stop still drops when it ends '
-      '(KNOWN BUG: HomeRefresher only reschedules when homeStopsProvider emits; '
-      'the flip leaves the stops equal, so the end timer is never set)',
+      'so the stop still drops when it ends',
       (tester) async {
         final h = HomeHarness(
           events: [todayStop('a', 9, 45, title: 'Only Stop')],
@@ -570,7 +568,6 @@ void main() {
       },
       skip: true,
     );
-
     testWidgets('H-R13: a detail sheet open when its stop ends keeps its '
         'snapshot and Start directions still works', (tester) async {
       final h = HomeHarness(events: [threeStopsToday().first]);
@@ -1009,6 +1006,50 @@ void main() {
       expect(h.maps.calls.single.address, '7 Events Way');
       expect(h.maps.calls.single.mode, TravelMode.driving);
       expect(find.text(HomeStrings.mapsOpenFailed), findsNothing);
+    });
+
+    testWidgets('H-R28: the Events sheet hides Start directions for an event '
+        'with no or blank location', (tester) async {
+      final h = HomeHarness(
+        events: [
+          fixtureEvent(
+            id: 'none',
+            title: 'No Loc',
+            startsAt: fixtureDay(0, 10),
+            endsAt: fixtureDay(0, 11),
+          ),
+          fixtureEvent(
+            id: 'blank',
+            title: 'Blank Loc',
+            location: '   ',
+            startsAt: fixtureDay(0, 12),
+            endsAt: fixtureDay(0, 13),
+          ),
+        ],
+      );
+      await tester.binding.setSurfaceSize(const Size(1000, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final places = PlacesController();
+      addTearDown(places.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: EventsPage(placesController: places),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final title in ['No Loc', 'Blank Loc']) {
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.byType(EventDetailSheet), findsOneWidget, reason: title);
+        expect(find.text('Start directions'), findsNothing, reason: title);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+      }
+      expect(h.maps.calls, isEmpty);
     });
 
     testWidgets('H-R28: the Events sheet shows the same failure SnackBar when '

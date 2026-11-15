@@ -248,24 +248,16 @@ void main() {
         configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
       ),
     }.entries) {
-      testWidgets(
-        scenario.key == 'success'
-            ? 'renders without overflow at a 2.0 text scale on a phone '
-                  '(success) (KNOWN BUG: hero overline/ETA Row overflows 281 px)'
-            : 'renders without overflow at a 2.0 text scale on a phone '
-                  '(${scenario.key})',
-        (tester) async {
-          final h = scenario.value();
-          await pumpHome(tester, h, textScale: 2.0, size: const Size(390, 844));
-          expect(tester.takeException(), isNull);
-        },
-        skip: scenario.key == 'success',
-      );
+      testWidgets('renders without overflow at a 2.0 text scale on a phone '
+          '(${scenario.key})', (tester) async {
+        final h = scenario.value();
+        await pumpHome(tester, h, textScale: 2.0, size: const Size(390, 844));
+        expect(tester.takeException(), isNull);
+      });
     }
 
     testWidgets(
-      'detail sheet renders without overflow at a 2.0 text scale on a phone '
-      '(KNOWN BUG: sheet Column overflows 158 px, not scrollable)',
+      'detail sheet renders without overflow at a 2.0 text scale on a phone',
       (tester) async {
         final h = HomeHarness(events: threeStopsToday());
         await pumpHome(tester, h, textScale: 2.0, size: const Size(390, 844));

@@ -137,6 +137,20 @@ void main() {
       expect(find.text('Dentist Appointment'), findsNothing);
     });
 
+    testWidgets('H-R17/H-R36: the hero flips from STARTS AT to STARTED once '
+        'the stop has started', (tester) async {
+      final h = await _pump(tester);
+      expect(find.text('STARTS AT 9:45 AM'), findsOneWidget);
+
+      await advanceTo(tester, h, fixtureDay(0, 9, 45));
+      expect(find.text('STARTS AT 9:45 AM'), findsNothing);
+      expect(find.text('STARTED 9:45 AM'), findsOneWidget);
+
+      await advanceTo(tester, h, fixtureDay(0, 10, 30));
+      expect(find.text('STARTED 9:45 AM'), findsNothing);
+      expect(find.text('STARTS AT 11:00 AM'), findsOneWidget);
+    });
+
     testWidgets('H-R13/H-R36: a stop that ends drops off Assisted Care and the '
         'next one is promoted', (tester) async {
       final h = await _pump(tester);
