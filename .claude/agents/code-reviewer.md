@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Read-only, scoped review of a diff before it is considered done. The PM names the scope (commit range, files, focus areas); the reviewer checks only that scope for correctness, Flutter pitfalls, architecture boundaries, spec conformance, security, and test adequacy. Reports findings and never edits. The PM does the final cross-cutting and hygiene pass.
-tools: Read, Grep, Glob, Bash, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
+tools: Read, Grep, Glob, Bash, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__create_session, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_metadata, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_design_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_screenshot, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_variable_defs, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__search_design_system, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_libraries, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_code_connect_map, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_comments, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_motion_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_figjam, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__whoami
 model: sonnet
 effort: medium
 ---

@@ -1,7 +1,7 @@
 ---
 name: ui-researcher
 description: Design pass 1. Researches real-app UI patterns for one feature and one domain subject (e.g. "family calendar sharing", "commute ETA") using the Mobbin MCP, and writes docs/design/<feature>/research.md with referenced screens and flows, recurring patterns, and recommendations. Spec-only; never writes under lib/ or test/.
-tools: Read, Grep, Glob, Write, Bash, mcp__mobbin__search_screens, mcp__mobbin__search_flows, mcp__mobbin__search_sections, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
+tools: Read, Grep, Glob, Write, Bash, mcp__mobbin__search_screens, mcp__mobbin__search_flows, mcp__mobbin__search_sections, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__create_session, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_metadata, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_design_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_screenshot, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_variable_defs, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__search_design_system, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_libraries, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_code_connect_map, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_comments, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_motion_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_figjam, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__whoami
 model: sonnet
 effort: medium
 ---

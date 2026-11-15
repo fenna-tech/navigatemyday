@@ -1,7 +1,7 @@
 ---
 name: app-bridge
 description: Read-only source of truth on how the app currently works (routes, flows, state ownership, data available per screen, API and Google/Microsoft capabilities, permissions, platform limits). Use BEFORE design passes (context mode), to answer design questions (answer mode), and AFTER design passes to check spec feasibility (feasibility mode). Never designs and never writes app code.
-tools: Read, Grep, Glob, Write, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
+tools: Read, Grep, Glob, Write, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__create_session, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_metadata, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_design_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_screenshot, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_variable_defs, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__search_design_system, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_libraries, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_code_connect_map, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_comments, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_motion_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_figjam, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__whoami
 model: sonnet
 effort: medium
 ---

@@ -61,7 +61,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | Order | Agent | Pass | Skills / tools | Writes |
 |---|---|---|---|---|
 | 1 | `ui-researcher` | Reference patterns for a given domain subject (required in the work order) | Mobbin MCP (`mobbin` in `.mcp.json`) | `research.md` |
-| 2 | `canvas-designer` | Storyboard, screens and edits in the NavigateMyDay Figma file (page `36:2`); interactive decision storyboards when Marcus must choose | Figma MCP (`figma` in `.mcp.json`; skills `figma:figma-use`, `figma:figma-generate-design`) | Figma frames, plus `flow.md` with frame and prototype links |
+| 2 | `canvas-designer` | Storyboard, screens and edits in the NavigateMyDay Figma file (page `36:2`); interactive decision storyboards when Marcus must choose | Figma connector (claude.ai, `mcp__fbaa09bc-…`; skills `figma:figma-use`, `figma:figma-generate-design`) | Figma frames, plus `flow.md` with frame and prototype links |
 | 3 | `ui-layout-engineer` | Hierarchy, spacing, responsive layout, behavior rules | `better-ui`, `better-layout` | `spec.md` |
 | 4 | `color-designer` | Palette and semantic roles | `color-expert`, `better-colors` | `tokens.md` |
 | 5 | `a11y-designer` | Final audit, with veto | `better-accessibility` | `a11y.md` |

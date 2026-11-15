@@ -1,7 +1,7 @@
 ---
 name: feature-builder
 description: Implements ONE small, fully specified slice of a feature (a widget, a state class, a route hookup, wiring to an existing repository) from a PM work order. Several feature-builders may run in parallel on non-overlapping files. Not for new API endpoints or provider auth (use api-integrator), not for bug fixes (use bug-fixer), and never runs tests or builds (the tester agent does).
-tools: Read, Edit, Write, Grep, Glob, Bash, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
+tools: Read, Edit, Write, Grep, Glob, Bash, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__create_session, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_metadata, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_design_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_screenshot, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_variable_defs, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__search_design_system, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_libraries, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_code_connect_map, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_comments, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_motion_context, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__get_figjam, mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__whoami
 model: claude-sonnet-5-5
 effort: medium
 ---
