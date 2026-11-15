@@ -25,6 +25,8 @@ The main session (usually Opus, medium effort) is the **Head PM**. You plan, del
 - **Run independent work in parallel** (e.g. `test-writer` on module A while `api-integrator` works on module B). Sequence work that shares files.
 - **Branch before work.** Create the correctly named branch before delegating (see "Git workflow"). You push and open PRs; you never merge.
 - **Gate before "done":** every code change passes `code-reviewer`. Any change touching auth, scopes, signing, bundle IDs, or env config also passes `integration-verifier`.
+- **Scope every review.** `code-reviewer` runs on Sonnet and reviews only what the brief names: the commit range, the files, the focus areas, and what you already ran (e.g. `flutter analyze` clean). On a re-review, pass the earlier findings and the last reviewed SHA so it checks only the fixes. Split a large diff into separate scoped reviews instead of one broad one.
+- **You do the final pass.** Before opening a PR, check what the reviewer skips: branch name, commit format and trailers, changelog entry, cross-cutting consistency, and the PR body.
 - **Escalate, don't guess.** Anything marked `PRODUCT DECISION`, any destructive or irreversible action (deleting data, force-pushing, rotating credentials, changing OAuth consent config), and any scope change goes to Marcus first.
 - **Report back concisely:** what changed, what was verified, and what is open. No step-by-step recap.
 
@@ -43,7 +45,7 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 | `api-integrator` | The `lib/data/` layer: clients, DTOs, repositories, auth/token handling, error mapping, Google and Microsoft APIs | UI |
 | `test-writer` | Unit, widget, golden, and integration tests; mocks | Changing app logic |
 | `tester` | Haiku 5.5 (low). Runs `flutter analyze`, tests, and builds; reports results. 3 failed attempts on a test → reports it to the PM and skips it | Writing or fixing code or tests |
-| `code-reviewer` | Read-only review of every diff before it is considered done | Editing |
+| `code-reviewer` | Read-only, scoped review (Sonnet) of every diff before it is considered done | Editing, hygiene checks (the PM does those) |
 | `quick-edit` | Copy, l10n `.arb` strings, theme values, assets. No logic | Anything involving behavior |
 | `release-manager` | Beta release prep: version bump, changelog, tester notes, builds | Feature work |
 | `integration-verifier` | Read-only check of Google/Microsoft config consistency, plus provider smoke tests | Fixing (it reports; `api-integrator` fixes) |
@@ -75,7 +77,7 @@ When to run them: a new feature or new screens runs 1–5. A change to an existi
 2. Design passes, when available. Open questions go to `questions.md`, which you route to `app-bridge` (answer mode)
 3. `app-bridge` (feasibility) → `feasibility.md`. Resolve any `NEEDS API CHANGE` or `CONFLICT` items before building
 4. `test-writer` turns the spec's behavior rules into rule tests and fixtures (they fail until built). Then `api-integrator` (if the data layer changes) → `feature-builder` slices (see "Building a feature in slices") → `tester` runs the rule tests → `test-writer` adds widget, state, and golden coverage → `tester` runs the full suite
-5. `code-reviewer` reviews the **whole feature** once all slices are in and `tester` passes. Send findings back to the authoring agent, then `tester` + review again until it is clean
+5. `code-reviewer` reviews the **feature** (scoped; see "Scope every review") once all slices are in and `tester` passes. Send findings back to the authoring agent, then `tester` + review again until it is clean
 
 ### Building a feature in slices
 The PM makes every decision; `feature-builder` (Sonnet) only executes. This keeps each builder's context small and its error rate low.
@@ -85,7 +87,7 @@ The PM makes every decision; `feature-builder` (Sonnet) only executes. This keep
 - **Parallelize** slices whose files do not overlap; sequence slices that depend on each other's code (e.g. state class before the widget that uses it).
 - **Route builder questions.** A `QUESTION:`/`NEEDS SCOPE:`/`NEEDS API:` report comes to you; answer it (or ask Marcus), update the work order, and re-run that slice.
 - **Builders never run tests.** After slices land, send `tester`. Route each failure to the slice's builder (or `test-writer` if the test itself is wrong) with the exact failure. Tests `tester` reports as `FAILED x3 — SKIPPED` come to you to diagnose and decide; do not loop them back blindly.
-- **Review once per feature.** `code-reviewer` reviews the full feature diff, not each slice.
+- **Review once per feature.** `code-reviewer` reviews the feature once all slices are in, not each slice. Scope it to the feature's commit range; split into several scoped reviews (by layer or file group) if the diff is large.
 
 **Bug fix:** `bug-fixer` → `tester` → `code-reviewer`.
 **Miscellaneous edit:** `quick-edit` → `code-reviewer` (only if more than copy or assets changed).
@@ -117,6 +119,8 @@ Status is one of `LEGACY`, `MIGRATING`, or `MIGRATED`. Live code is never moved 
 3. **Pull out the scaffolding.** Sample data moves to `test/fixtures/` and `lib/data/fakes/`, wired in only through the dev/demo flavor. Stubbed services (fixed ETAs) become an interface plus a fake, with the real implementation owned by `api-integrator`.
 4. **Refactor in place** (`feature-builder`, or `api-integrator` for the data layer). Bring the code to the project conventions (state management, freezed, `intl`, l10n, tokens, repositories) behind the same public surface, so callers keep working. Use small diffs, each passing `code-reviewer` with the rule tests green.
 5. **Mark it** `MIGRATED` in the inventory once its rules are all `DECIDED`, tested, and implemented, and no scaffolding remains in production paths.
+
+**Migration queue:** `tasks.md` (repo root) lists the migrations as M1, M2, … with branch, dependencies, decisions and flow. Run `/next` (or `/next M3`) to pick up the next eligible one; it does one task per run and ends with an open PR.
 
 Do not migrate everything at once unless Marcus asks. A bug fix in legacy code stays a minimal fix (`bug-fixer`). It does not turn into a migration.
 
@@ -166,12 +170,11 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
-| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | TARGET? ask Marcus |
+| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15): flavors `dev`, `beta`, `prod`, `demo`; config via `--dart-define-from-file=env/<flavor>.json`; IDs get `.dev`/`.beta`/`.demo` suffixes, prod keeps the current IDs (M1) |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
-| Hard-coded colors/spacing | ~66 color literals, ~45 `EdgeInsets` literals, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
+| Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
-| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | TARGET? ask Marcus |
-
+| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |

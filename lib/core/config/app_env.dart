@@ -1,5 +1,28 @@
+/// Build flavor, set via `APP_FLAVOR` in `env/<flavor>.json`.
+enum AppFlavor {
+  dev,
+  beta,
+  prod,
+  demo;
+
+  /// Parses an `APP_FLAVOR` value. Unknown or empty values fall back to [dev].
+  static AppFlavor parse(String? value) {
+    for (final flavor in AppFlavor.values) {
+      if (flavor.name == value) return flavor;
+    }
+    return AppFlavor.dev;
+  }
+}
+
 /// Environment variables and compile-time configuration for the application.
 abstract final class AppEnv {
+  static const String _flavorRaw = String.fromEnvironment(
+    'APP_FLAVOR',
+    defaultValue: 'dev',
+  );
+
+  static AppFlavor get flavor => AppFlavor.parse(_flavorRaw);
+
   static const String googleIosClientId = String.fromEnvironment(
     'GOOGLE_IOS_CLIENT_ID',
     defaultValue: '',

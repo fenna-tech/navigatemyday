@@ -1,3 +1,5 @@
+// SUPERSEDED. See docs/app-map.md
+
 # NavigateMyDay (Flutter) — Documentation Index
 
 > Cross-platform mobile rewrite of **NavigateMyDay** using **Flutter** (iOS-first), maintaining 100% feature and backend parity with the existing SwiftUI/SwiftData iOS app.

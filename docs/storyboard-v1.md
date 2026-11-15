@@ -1,3 +1,5 @@
+> **LEGACY (Gemini). PLANNED, NOT IMPLEMENTED unless confirmed in `docs/app-map.md` or `docs/integrations/*.md`. Code wins.** See `docs/legacy-inventory.md` → "Doc vs code disagreements". Kept in place until its planned rules are extracted into `docs/design/<feature>/spec.md`.
+
 # NavigateMyDay — v1 App Storyboard
 
 > Complete v1 screen-by-screen storyboard for the Flutter (iOS-first) rewrite, synthesized from `FEATURES.md` and Mobbin iOS design research.
