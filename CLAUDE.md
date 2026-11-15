@@ -172,7 +172,9 @@ Sessions usually run in the cloud, so the branch is the only workspace that surv
 
 ### Pull requests (PM only)
 - **Only the PM pushes and opens PRs.** Subagents never push, open, comment on, or merge PRs.
-- Open the PR only after `code-reviewer` returns `APPROVE` (and `integration-verifier` returns `READY`, when it applies). Use `gh pr create --base main`.
+- Open the PR only after `code-reviewer` returns `APPROVE` (and `integration-verifier` returns `READY`, when it applies). Locally, use `gh pr create --base main`. In cloud sessions (CLAUDE_CODE_REMOTE=true) `gh pr` is blocked, so create the PR through the REST API instead:
+`gh api repos/{owner}/{repo}/pulls -f title="..." -f head="<branch>" -f base=main -f body="$(cat pr_body.md)"`.
+Never call the merge endpoint.
 - PR title: same format as the commit summary. PR body:
   ```
   ## Summary
