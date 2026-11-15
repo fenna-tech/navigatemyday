@@ -15,6 +15,17 @@ abstract final class EventsStrings {
   /// Permission empty state action when access was never asked (R26, D5).
   static const permissionAllowAction = 'Allow';
 
+  /// Permission empty state text for write-only access (R26, D5).
+  static const permissionWriteOnlyMessage =
+      'Write-only calendar access. Cannot read upcoming events.';
+
+  /// Permission empty state text when access was denied (R26, D5).
+  static const permissionDeniedMessage =
+      'Calendar access denied. Tap Fix to enable access.';
+
+  /// Permission empty state action for write-only or denied access (R26, D5).
+  static const permissionFixAction = 'Fix';
+
   /// Delete confirmation title (R38, D7).
   static const deleteConfirmTitle = 'Delete event?';
 

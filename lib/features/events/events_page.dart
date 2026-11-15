@@ -69,14 +69,14 @@ class EventsPage extends ConsumerWidget {
         onAction: openRecovery,
       ),
       CalendarPermissionState.writeOnly => PermissionEmptyState(
-        message: 'Write-only calendar access. Cannot read upcoming events.',
-        actionLabel: 'Fix',
+        message: EventsStrings.permissionWriteOnlyMessage,
+        actionLabel: EventsStrings.permissionFixAction,
         onAction: openRecovery,
       ),
       // denied (fullAccess shows the list and never gets here).
       _ => PermissionEmptyState(
-        message: 'Calendar access denied. Tap Fix to enable access.',
-        actionLabel: 'Fix',
+        message: EventsStrings.permissionDeniedMessage,
+        actionLabel: EventsStrings.permissionFixAction,
         onAction: openRecovery,
       ),
     };
