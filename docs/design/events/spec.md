@@ -14,7 +14,7 @@ Events is tab 1 of `AppShell`: a 30-day lookahead list grouped by day, a detail 
 | `EventDayGroup` (`dateKey`, `headerLabel`, `events`) | `lib/features/events/models/calendar_event.dart` | `EventsPage` |
 | `eventsProvider` (`Events` notifier, `@riverpod`, state = `List<CalendarEvent>` from the repository, reloaded on every mutation and on any `SettingsController` change) | `lib/features/events/providers/events_provider.dart` | `EventsPage`, sheets, `AppShell` (keeps it alive) |
 | `Events.now`, `.events`, `.groupedEvents`, `.effectiveTravelMode(event)`, `.setTravelModeOverride(id, mode?)`, `.addEvent`, `.updateEvent`, `.deleteEvent(id)`, `.formatTimeRange(event)`, `.timeFormat`, `.writableDestinations`, `.etaMinutes(event)`, `.etaMinutesFor(location:, mode:)` | same | page and sheets |
-| `.setEvents`, `.restoreSampleEvents` | same | no callers (dead; pending Marcus's approval to delete) |
+| `.setEvents` | same | no callers; kept (not approved for deletion; covered by tests). `.restoreSampleEvents` was deleted (approved by Marcus, 2026-11-15) |
 | `settingsControllerProvider` (bridge to the `ChangeNotifier` `SettingsController`) | `lib/features/events/providers/settings_controller_provider.dart` | `Events`, page, editor |
 | `eventsRepositoryProvider` (`EventsRepository`: demo flavor `FakeEventsRepository`, else `InMemoryEventsRepository`) | `lib/data/events/events_repository_provider.dart` | `Events` |
 | `etaEstimatorProvider` (`EtaEstimator`: demo `FixedEtaEstimator`, else `NoEtaEstimator`) | `lib/data/eta/eta_estimator_provider.dart` | `Events` |
@@ -184,7 +184,7 @@ Cross-cutting date handling
 | Hard-coded colors `0xFF2563EB`, `0xFF0D9488`, sample event colors | `event_editor_sheet.dart:99-101`; `calendar_event.dart:213,227,240,252` | Colors from the calendar/group data (fixtures for samples); fallbacks become theme tokens (`lib/core/theme/` today) |
 | Event ID from wall clock | `event_editor_sheet.dart:134` | Id generator behind the repository (injectable for tests) |
 | "Start directions" SnackBar stub | `event_detail_sheet.dart:414-423` | Stays a stub (D4); not migrated in M2 |
-| Dead API `setEvents`, `restoreSampleEvents` | `calendar_event.dart:364-373` | Delete when Marcus approves (no callers); `restoreSampleEvents` becomes fixture reset in fakes |
+| Dead API `setEvents`, `restoreSampleEvents` | `calendar_event.dart:364-373` | `restoreSampleEvents` deleted (approved by Marcus, 2026-11-15); `setEvents` kept (no callers in `lib/`, covered by tests) |
 | Hand-rolled formatters and English arrays (3 copies) | `calendar_event.dart:413-479`; `event_detail_sheet.dart:22-42`; `event_editor_sheet.dart:275-299` | `intl` `DateFormat` (locale + 24-hour setting) in one formatter; strings to l10n |
 
 **Data interfaces are synchronous for now.** `EventsRepository`, `EtaEstimator` and `Clock` (`lib/data/`) return plain values, not `Future`s: their only sources today are in memory (the empty in-memory repository, the demo `FakeEventsRepository`, `FixedEtaEstimator`, `SystemClock`/`FixedClock`), so the Events state stays synchronous. Real providers (Google/Microsoft calendars, a network ETA engine) will make these interfaces async, and the events notifier with them; that change is owned by `api-integrator` and is out of scope for M2.

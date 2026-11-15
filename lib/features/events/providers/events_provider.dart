@@ -266,13 +266,6 @@ class Events extends _$Events {
     _reload();
   }
 
-  /// No callers (dead API, pending deletion approval). Sample events now live
-  /// in `lib/data/fakes/` only, so this just re-reads the repository and
-  /// notifies.
-  void restoreSampleEvents() {
-    _reload();
-  }
-
   /// Formats the time range according to 12-hour/24-hour preferences or all-day.
   String formatTimeRange(CalendarEvent event) {
     if (event.isAllDay) {
