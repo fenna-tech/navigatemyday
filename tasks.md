@@ -17,7 +17,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
 | M2 | Events migration | `feature/events-migration` | M1 | DONE |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
-| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | IN PROGRESS |
+| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | PR OPEN |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | TODO |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | TODO |
@@ -135,3 +135,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M3 | PR review: Day sheet removed, 48 dp targets, server contract fixed (api-structure), owner-only members; code-reviewer APPROVE; 676 tests, 6 a11y skips | https://github.com/mfan88/nmd/pull/11 |
 | 2026-11-15 | M3 | Merged (PR #11); set DONE | https://github.com/mfan88/nmd/pull/11 |
 | 2026-11-15 | M4 | Started; leave-by, Maps, Route all, event selection decided | |
+| 2026-11-15 | M4 | Ready for review (code-reviewer APPROVE on both diffs + re-review, integration-verifier READY; 778 tests, 9 skips); Home MIGRATED | |
