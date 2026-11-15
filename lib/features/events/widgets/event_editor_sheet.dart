@@ -121,13 +121,6 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       }
     }
 
-    final effectiveMode = _travelModeOverride ?? _settings.defaultTravelMode;
-
-    final etaMinutes = _events.etaMinutesFor(
-      location: location,
-      mode: effectiveMode,
-    );
-
     var endsAt = _endsAt;
     if (endsAt.isBefore(_startsAt)) {
       endsAt = _startsAt.add(const Duration(minutes: 45));
@@ -149,7 +142,6 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         colorValue: colorValue,
         isWritable: true,
         groupName: destination.isGroup ? destination.name : null,
-        etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
       _events.addEvent(newEvent);
@@ -163,7 +155,6 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         calendarName: destination.name,
         colorValue: colorValue,
         groupName: destination.isGroup ? destination.name : null,
-        etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
       _events.updateEvent(updated);

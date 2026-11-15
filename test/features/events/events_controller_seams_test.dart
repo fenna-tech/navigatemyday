@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
@@ -34,6 +36,7 @@ Events _controller({
     overrides: [
       settingsControllerProvider.overrideWithValue(settings),
       clockProvider.overrideWithValue(FixedClock(DateTime(2026, 11, 15, 8))),
+      etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
       eventsRepositoryProvider.overrideWithValue(
         repository ?? InMemoryEventsRepository(initialEvents ?? const []),
       ),

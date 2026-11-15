@@ -57,6 +57,7 @@ class EventDetailSheet extends ConsumerWidget {
     }
     final event = matches.first;
     final effectiveMode = controller.effectiveTravelMode(event);
+    final etaMinutes = controller.etaMinutes(event);
 
     return Container(
       decoration: BoxDecoration(
@@ -235,13 +236,13 @@ class EventDetailSheet extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          if (event.etaMinutes != null) ...[
+                          if (etaMinutes != null) ...[
                             const SizedBox(height: 10),
                             Row(
                               children: [
                                 const SizedBox(width: 30),
                                 Text(
-                                  '${event.etaMinutes} min ${effectiveMode.label.toLowerCase()}',
+                                  '$etaMinutes min ${effectiveMode.label.toLowerCase()}',
                                   style: AppTextStyles.tabular(
                                     TextStyle(
                                       fontSize: 13,

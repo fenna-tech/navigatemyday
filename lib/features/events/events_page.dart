@@ -266,6 +266,7 @@ class EventsPage extends ConsumerWidget {
                                 event,
                               ),
                               timeRangeText: controller.formatTimeRange(event),
+                              etaMinutes: controller.etaMinutes(event),
                               onTap: () => _openDetail(context, event.id),
                             ),
                           );

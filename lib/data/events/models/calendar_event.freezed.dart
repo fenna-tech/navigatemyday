@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CalendarEvent {
 
- String get id; String get title; String? get location; DateTime get startsAt; DateTime get endsAt; bool get isAllDay; String get calendarId; String get calendarName; int get colorValue; bool get isWritable; String? get groupName; int? get etaMinutes; TravelMode? get travelModeOverride;
+ String get id; String get title; String? get location; DateTime get startsAt; DateTime get endsAt; bool get isAllDay; String get calendarId; String get calendarName; int get colorValue; bool get isWritable; String? get groupName; TravelMode? get travelModeOverride;
 /// Create a copy of CalendarEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $CalendarEventCopyWith<CalendarEvent> get copyWith => _$CalendarEventCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,etaMinutes,travelModeOverride);
+int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,travelModeOverride);
 
 @override
 String toString() {
-  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, etaMinutes: $etaMinutes, travelModeOverride: $travelModeOverride)';
+  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, travelModeOverride: $travelModeOverride)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $CalendarEventCopyWith<$Res>  {
   factory $CalendarEventCopyWith(CalendarEvent value, $Res Function(CalendarEvent) _then) = _$CalendarEventCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, String? location, DateTime startsAt, DateTime endsAt, bool isAllDay, String calendarId, String calendarName, int colorValue, bool isWritable, String? groupName, int? etaMinutes, TravelMode? travelModeOverride
+ String id, String title, String? location, DateTime startsAt, DateTime endsAt, bool isAllDay, String calendarId, String calendarName, int colorValue, bool isWritable, String? groupName, TravelMode? travelModeOverride
 });
 
 
@@ -62,7 +62,7 @@ class _$CalendarEventCopyWithImpl<$Res>
 
 /// Create a copy of CalendarEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? location = freezed,Object? startsAt = null,Object? endsAt = null,Object? isAllDay = null,Object? calendarId = null,Object? calendarName = null,Object? colorValue = null,Object? isWritable = null,Object? groupName = freezed,Object? etaMinutes = freezed,Object? travelModeOverride = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? location = freezed,Object? startsAt = null,Object? endsAt = null,Object? isAllDay = null,Object? calendarId = null,Object? calendarName = null,Object? colorValue = null,Object? isWritable = null,Object? groupName = freezed,Object? travelModeOverride = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -75,8 +75,7 @@ as String,calendarName: null == calendarName ? _self.calendarName : calendarName
 as String,colorValue: null == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
 as int,isWritable: null == isWritable ? _self.isWritable : isWritable // ignore: cast_nullable_to_non_nullable
 as bool,groupName: freezed == groupName ? _self.groupName : groupName // ignore: cast_nullable_to_non_nullable
-as String?,etaMinutes: freezed == etaMinutes ? _self.etaMinutes : etaMinutes // ignore: cast_nullable_to_non_nullable
-as int?,travelModeOverride: freezed == travelModeOverride ? _self.travelModeOverride : travelModeOverride // ignore: cast_nullable_to_non_nullable
+as String?,travelModeOverride: freezed == travelModeOverride ? _self.travelModeOverride : travelModeOverride // ignore: cast_nullable_to_non_nullable
 as TravelMode?,
   ));
 }
@@ -162,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  int? etaMinutes,  TravelMode? travelModeOverride)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  TravelMode? travelModeOverride)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CalendarEvent() when $default != null:
-return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.etaMinutes,_that.travelModeOverride);case _:
+return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.travelModeOverride);case _:
   return orElse();
 
 }
@@ -183,10 +182,10 @@ return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  int? etaMinutes,  TravelMode? travelModeOverride)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  TravelMode? travelModeOverride)  $default,) {final _that = this;
 switch (_that) {
 case _CalendarEvent():
-return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.etaMinutes,_that.travelModeOverride);case _:
+return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.travelModeOverride);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +202,10 @@ return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  int? etaMinutes,  TravelMode? travelModeOverride)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String? location,  DateTime startsAt,  DateTime endsAt,  bool isAllDay,  String calendarId,  String calendarName,  int colorValue,  bool isWritable,  String? groupName,  TravelMode? travelModeOverride)?  $default,) {final _that = this;
 switch (_that) {
 case _CalendarEvent() when $default != null:
-return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.etaMinutes,_that.travelModeOverride);case _:
+return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,_that.isAllDay,_that.calendarId,_that.calendarName,_that.colorValue,_that.isWritable,_that.groupName,_that.travelModeOverride);case _:
   return null;
 
 }
@@ -218,7 +217,7 @@ return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,
 
 
 class _CalendarEvent implements CalendarEvent {
-   _CalendarEvent({required this.id, required this.title, this.location, required this.startsAt, required this.endsAt, this.isAllDay = false, required this.calendarId, required this.calendarName, required this.colorValue, this.isWritable = true, this.groupName, this.etaMinutes, this.travelModeOverride}): assert(isAllDay || (startsAt.isUtc && endsAt.isUtc), 'Timed events must store startsAt and endsAt in UTC (R42).'),assert(!isAllDay || (!startsAt.isUtc && !endsAt.isUtc), 'All-day events must store local calendar dates, not UTC (R16).');
+   _CalendarEvent({required this.id, required this.title, this.location, required this.startsAt, required this.endsAt, this.isAllDay = false, required this.calendarId, required this.calendarName, required this.colorValue, this.isWritable = true, this.groupName, this.travelModeOverride}): assert(isAllDay || (startsAt.isUtc && endsAt.isUtc), 'Timed events must store startsAt and endsAt in UTC (R42).'),assert(!isAllDay || (!startsAt.isUtc && !endsAt.isUtc), 'All-day events must store local calendar dates, not UTC (R16).');
   
 
 @override final  String id;
@@ -232,7 +231,6 @@ class _CalendarEvent implements CalendarEvent {
 @override final  int colorValue;
 @override@JsonKey() final  bool isWritable;
 @override final  String? groupName;
-@override final  int? etaMinutes;
 @override final  TravelMode? travelModeOverride;
 
 /// Create a copy of CalendarEvent
@@ -245,16 +243,16 @@ _$CalendarEventCopyWith<_CalendarEvent> get copyWith => __$CalendarEventCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,etaMinutes,travelModeOverride);
+int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,travelModeOverride);
 
 @override
 String toString() {
-  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, etaMinutes: $etaMinutes, travelModeOverride: $travelModeOverride)';
+  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, travelModeOverride: $travelModeOverride)';
 }
 
 
@@ -265,7 +263,7 @@ abstract mixin class _$CalendarEventCopyWith<$Res> implements $CalendarEventCopy
   factory _$CalendarEventCopyWith(_CalendarEvent value, $Res Function(_CalendarEvent) _then) = __$CalendarEventCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, String? location, DateTime startsAt, DateTime endsAt, bool isAllDay, String calendarId, String calendarName, int colorValue, bool isWritable, String? groupName, int? etaMinutes, TravelMode? travelModeOverride
+ String id, String title, String? location, DateTime startsAt, DateTime endsAt, bool isAllDay, String calendarId, String calendarName, int colorValue, bool isWritable, String? groupName, TravelMode? travelModeOverride
 });
 
 
@@ -282,7 +280,7 @@ class __$CalendarEventCopyWithImpl<$Res>
 
 /// Create a copy of CalendarEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? location = freezed,Object? startsAt = null,Object? endsAt = null,Object? isAllDay = null,Object? calendarId = null,Object? calendarName = null,Object? colorValue = null,Object? isWritable = null,Object? groupName = freezed,Object? etaMinutes = freezed,Object? travelModeOverride = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? location = freezed,Object? startsAt = null,Object? endsAt = null,Object? isAllDay = null,Object? calendarId = null,Object? calendarName = null,Object? colorValue = null,Object? isWritable = null,Object? groupName = freezed,Object? travelModeOverride = freezed,}) {
   return _then(_CalendarEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -295,8 +293,7 @@ as String,calendarName: null == calendarName ? _self.calendarName : calendarName
 as String,colorValue: null == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
 as int,isWritable: null == isWritable ? _self.isWritable : isWritable // ignore: cast_nullable_to_non_nullable
 as bool,groupName: freezed == groupName ? _self.groupName : groupName // ignore: cast_nullable_to_non_nullable
-as String?,etaMinutes: freezed == etaMinutes ? _self.etaMinutes : etaMinutes // ignore: cast_nullable_to_non_nullable
-as int?,travelModeOverride: freezed == travelModeOverride ? _self.travelModeOverride : travelModeOverride // ignore: cast_nullable_to_non_nullable
+as String?,travelModeOverride: freezed == travelModeOverride ? _self.travelModeOverride : travelModeOverride // ignore: cast_nullable_to_non_nullable
 as TravelMode?,
   ));
 }

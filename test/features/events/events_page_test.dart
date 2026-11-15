@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
@@ -28,6 +30,8 @@ void main() {
         overrides: [
           settingsControllerProvider.overrideWithValue(settingsController),
           clockProvider.overrideWithValue(clock),
+          // The fixed table, as in the demo flavor (R43).
+          etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
           eventsRepositoryProvider.overrideWithValue(
             FakeEventsRepository(clock: clock),
           ),

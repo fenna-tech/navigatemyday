@@ -34,7 +34,6 @@ CalendarEvent fixtureEvent({
   int colorValue = 0xFF2563EB,
   bool isWritable = true,
   String? groupName,
-  int? etaMinutes,
   TravelMode? travelModeOverride,
 }) {
   return CalendarEvent(
@@ -49,7 +48,6 @@ CalendarEvent fixtureEvent({
     colorValue: colorValue,
     isWritable: isWritable,
     groupName: groupName,
-    etaMinutes: etaMinutes,
     travelModeOverride: travelModeOverride,
   );
 }
@@ -182,7 +180,7 @@ CalendarEvent get noLocationEvent => fixtureEvent(
   endsAt: fixtureDay(5, 13, 0),
 );
 
-/// Read-only event with a location and an ETA.
+/// Read-only event with a location.
 CalendarEvent get readOnlyLocatedEvent => fixtureEvent(
   id: 'read-only-located',
   title: 'Read Only Located',
@@ -190,10 +188,9 @@ CalendarEvent get readOnlyLocatedEvent => fixtureEvent(
   startsAt: fixtureDay(6, 10, 0),
   endsAt: fixtureDay(6, 11, 0),
   isWritable: false,
-  etaMinutes: 18,
 );
 
-/// Group event (local tag) with a location and an ETA.
+/// Group event (local tag) with a location.
 CalendarEvent get groupLocatedEvent => fixtureEvent(
   id: 'group-located',
   title: 'Group Located',
@@ -204,17 +201,15 @@ CalendarEvent get groupLocatedEvent => fixtureEvent(
   calendarName: 'Family Care',
   colorValue: 0xFF0D9488,
   groupName: 'Family Care',
-  etaMinutes: 12,
 );
 
-/// Writable timed event with a location and an ETA (driving, 18).
+/// Writable timed event with a location (fixed-table ETA: driving 18).
 CalendarEvent get locatedEvent => fixtureEvent(
   id: 'located',
   title: 'Located Event',
   location: '10 Test Street',
   startsAt: fixtureDay(7, 10, 0),
   endsAt: fixtureDay(7, 11, 0),
-  etaMinutes: 18,
 );
 
 /// Writable all-day event (for editor tests).

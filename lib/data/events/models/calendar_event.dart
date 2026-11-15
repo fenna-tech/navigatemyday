@@ -13,6 +13,9 @@ part 'calendar_event.freezed.dart';
 /// local 00:00 of the day after the last day (exclusive, as Google does). A
 /// one-day event on D is `D 00:00` to `D+1 00:00`.
 ///
+/// No ETA is stored: it is derived on read from the travel mode and the
+/// location (R19, D9).
+///
 /// Not `const`: the asserts read `DateTime.isUtc`, which is not a constant
 /// expression.
 @freezed
@@ -37,7 +40,6 @@ abstract class CalendarEvent with _$CalendarEvent {
     required int colorValue,
     @Default(true) bool isWritable,
     String? groupName,
-    int? etaMinutes,
     TravelMode? travelModeOverride,
   }) = _CalendarEvent;
 }

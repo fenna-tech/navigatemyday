@@ -4,7 +4,8 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 /// [EtaEstimator] stub returning one fixed duration per [TravelMode],
 /// independent of origin and destination (spec R19, section 4).
 ///
-/// Still the default estimator in every flavor until a real one exists.
+/// Used in the demo flavor and in tests only (R43, D9); other flavors use
+/// `NoEtaEstimator`.
 final class FixedEtaEstimator implements EtaEstimator {
   const FixedEtaEstimator();
 

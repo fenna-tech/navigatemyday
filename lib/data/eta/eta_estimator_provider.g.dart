@@ -6,10 +6,10 @@ part of 'eta_estimator_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$etaEstimatorHash() => r'3934b4bb2750a1af0091925888bc2848723b7bb3';
+String _$etaEstimatorHash() => r'7b439b4a23dda6d743c69ac29b6e1410677b8a55';
 
-/// The [EtaEstimator] used by Events: the fixed table in every flavor until a
-/// real estimator exists (spec R19, section 4).
+/// The [EtaEstimator] used by Events for the current flavor. Tests override
+/// it (usually with `FixedEtaEstimator`).
 ///
 /// Copied from [etaEstimator].
 @ProviderFor(etaEstimator)

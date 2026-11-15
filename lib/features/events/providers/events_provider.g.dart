@@ -6,14 +6,14 @@ part of 'events_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$eventsHash() => r'df73fc1032d451b5ea468333855bf849fe3cfe2c';
+String _$eventsHash() => r'462513a755f91acebff989380a8225a891ccc34e';
 
 /// Events state: the stored events (unmodifiable, insertion order), plus the
 /// derived views and mutations the Events screens use.
 ///
 /// Events come from [eventsRepositoryProvider]. "Now" comes from
-/// [sessionNowProvider], read once (R28, pinned as-is). ETAs come from
-/// [etaEstimatorProvider].
+/// [sessionNowProvider], read once (R28, pinned as-is). ETAs are derived on
+/// read from [etaEstimatorProvider] ([etaMinutes]), never stored.
 ///
 /// Listeners are notified on every successful mutation and on every
 /// [SettingsController] notification (R7); the notifier listens to the

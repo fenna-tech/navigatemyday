@@ -17,8 +17,8 @@ part 'events_provider.g.dart';
 /// derived views and mutations the Events screens use.
 ///
 /// Events come from [eventsRepositoryProvider]. "Now" comes from
-/// [sessionNowProvider], read once (R28, pinned as-is). ETAs come from
-/// [etaEstimatorProvider].
+/// [sessionNowProvider], read once (R28, pinned as-is). ETAs are derived on
+/// read from [etaEstimatorProvider] ([etaMinutes]), never stored.
 ///
 /// Listeners are notified on every successful mutation and on every
 /// [SettingsController] notification (R7); the notifier listens to the
@@ -55,12 +55,19 @@ class Events extends _$Events {
   DateTime get now => _now;
   List<CalendarEvent> get events => state;
 
-  /// ETA in minutes to [location] using [mode]; null when the location is
-  /// missing or blank (R19, R35).
+  /// ETA in minutes to [location] using [mode] from [etaEstimatorProvider];
+  /// null when the location is missing or blank, or when the estimator has no
+  /// estimate (R19, R43).
   int? etaMinutesFor({required String? location, required TravelMode mode}) {
     if (location == null || location.trim().isEmpty) return null;
     return _eta.estimateMinutes(destination: location, mode: mode);
   }
+
+  /// [event]'s ETA, derived on read for its effective travel mode (override,
+  /// else the default setting) and its location; never stored (R19, R20,
+  /// D9).
+  int? etaMinutes(CalendarEvent event) =>
+      etaMinutesFor(location: event.location, mode: effectiveTravelMode(event));
 
   /// Chronological events grouped by local day within the window
   /// [today 00:00, today + 31 days 00:00) (local), i.e. through today + 30
@@ -170,22 +177,13 @@ class Events extends _$Events {
     return event.travelModeOverride ?? _settings.defaultTravelMode;
   }
 
-  /// Sets or clears travel mode override and recalculates ETA based on location.
+  /// Sets ([mode]) or clears (null) the event's travel mode override and
+  /// notifies; a no-op for an unknown id. The ETA follows on read (R19).
   void setTravelModeOverride(String eventId, TravelMode? mode) {
     final matches = _repository.loadEvents().where((e) => e.id == eventId);
     if (matches.isEmpty) return;
 
-    final event = matches.first;
-    final effectiveMode = mode ?? _settings.defaultTravelMode;
-    _repository.updateEvent(
-      event.copyWith(
-        travelModeOverride: mode,
-        etaMinutes: etaMinutesFor(
-          location: event.location,
-          mode: effectiveMode,
-        ),
-      ),
-    );
+    _repository.updateEvent(matches.first.copyWith(travelModeOverride: mode));
     _reload();
   }
 

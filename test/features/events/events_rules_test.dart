@@ -221,6 +221,7 @@ Future<void> _pumpRow(
   WidgetTester tester,
   CalendarEvent event, {
   TravelMode mode = TravelMode.driving,
+  int? etaMinutes,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -230,6 +231,7 @@ Future<void> _pumpRow(
           event: event,
           effectiveMode: mode,
           timeRangeText: '10:00 – 11:00 AM',
+          etaMinutes: etaMinutes,
           onTap: () {},
         ),
       ),
@@ -608,25 +610,78 @@ void main() {
       );
     });
 
+    test('R19: setTravelModeOverride stores the mode, null clears, unknown id is a no-op, and the derived ETA follows', () {
+      final h = _Harness(
+        initial: [
+          locatedEvent,
+          noLocationEvent,
+          blankLocationEvent,
+          readOnlyLocatedEvent,
+        ],
+      );
+      var notifications = 0;
+      h.listen(() => notifications++);
+
+      h.events.setTravelModeOverride('nope', TravelMode.walking);
+      expect(notifications, 0);
+
+      for (final entry in {
+        TravelMode.driving: 18,
+        TravelMode.walking: 38,
+        TravelMode.transit: 24,
+        TravelMode.cycling: 22,
+      }.entries) {
+        h.events.setTravelModeOverride('located', entry.key);
+        final e = _byId(h.events, 'located');
+        expect(e.travelModeOverride, entry.key);
+        expect(h.events.etaMinutes(e), entry.value, reason: entry.key.name);
+      }
+      expect(notifications, 4);
+
+      // Null clears the override; ETA is for the default mode.
+      h.settings.setTravelMode(TravelMode.walking);
+      h.events.setTravelModeOverride('located', null);
+      var e = _byId(h.events, 'located');
+      expect(e.travelModeOverride, isNull);
+      expect(h.events.etaMinutes(e), 38);
+
+      // Blank or missing location: ETA is null.
+      h.events.setTravelModeOverride('no-location', TravelMode.transit);
+      expect(h.events.etaMinutes(_byId(h.events, 'no-location')), isNull);
+      h.events.setTravelModeOverride('blank-location', TravelMode.transit);
+      expect(h.events.etaMinutes(_byId(h.events, 'blank-location')), isNull);
+
+      // Works on read-only events.
+      h.events.setTravelModeOverride('read-only-located', TravelMode.transit);
+      e = _byId(h.events, 'read-only-located');
+      expect(e.travelModeOverride, TravelMode.transit);
+      expect(h.events.etaMinutes(e), 24);
+    });
+
     testWidgets(
       'R22: row badge priority is read-only, then group, then ETA, else none',
       (tester) async {
-        await _pumpRow(tester, readOnlyLocatedEvent);
+        await _pumpRow(tester, readOnlyLocatedEvent, etaMinutes: 18);
         expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
         expect(find.text('Read-only'), findsOneWidget);
         expect(find.text('18m'), findsNothing);
         expect(find.text('Group'), findsNothing);
 
-        await _pumpRow(tester, groupLocatedEvent);
+        await _pumpRow(tester, groupLocatedEvent, etaMinutes: 12);
         expect(find.text('Group'), findsOneWidget);
         expect(find.text('12m'), findsNothing);
         expect(find.text('Read-only'), findsNothing);
 
-        await _pumpRow(tester, locatedEvent, mode: TravelMode.walking);
+        await _pumpRow(
+          tester,
+          locatedEvent,
+          mode: TravelMode.walking,
+          etaMinutes: 18,
+        );
         expect(find.text('18m'), findsOneWidget);
         expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
         expect(find.text('Group'), findsNothing);
-        await _pumpRow(tester, locatedEvent);
+        await _pumpRow(tester, locatedEvent, etaMinutes: 18);
         expect(find.byIcon(CupertinoIcons.car), findsOneWidget);
 
         await _pumpRow(tester, noLocationEvent);
@@ -1180,7 +1235,6 @@ void main() {
           location: '1 Test Rd',
           startsAt: fixtureDay(day, 10),
           endsAt: fixtureDay(day, 11),
-          etaMinutes: 99, // stale stored value that must be ignored
         );
 
     final badge = find.textContaining(RegExp(r'^\d+m$'));
@@ -1198,7 +1252,6 @@ void main() {
               location: '  ',
               startsAt: fixtureDay(0, 12),
               endsAt: fixtureDay(0, 13),
-              etaMinutes: 99,
             ),
           ],
           eta: stub,
@@ -1225,8 +1278,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('7m'), findsOneWidget);
       },
-      // DECIDED CHANGE (D9): ETA derived on read, not stored (Marcus, 2026-11-15)
-      skip: true,
     );
 
     testWidgets(
@@ -1254,8 +1305,6 @@ void main() {
         expect(find.text('13m'), findsOneWidget); // override unchanged
         expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
       },
-      // DECIDED CHANGE (D9): ETA derived on read, never stale (fixes R20)
-      skip: true,
     );
 
     testWidgets(
@@ -1267,37 +1316,29 @@ void main() {
         expect(find.text('20m'), findsNothing); // old hard-coded PT value
         expect(find.text('12m'), findsNothing); // old hard-coded care-team
       },
-      // DECIDED CHANGE (D9): sample ETAs come from the fixed table (fixes R21)
-      skip: true,
     );
 
-    test(
-      'R43: outside the demo flavor the default estimator returns null for every input',
-      () {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-        final eta = container.read(etaEstimatorProvider);
-        for (final mode in TravelMode.values) {
-          expect(
-            eta.estimateMinutes(destination: '10 Test Street', mode: mode),
-            isNull,
-            reason: mode.name,
-          );
-          expect(
-            eta.estimateMinutes(
-              origin: '1 A St',
-              destination: '10 Test Street',
-              mode: mode,
-            ),
-            isNull,
-            reason: mode.name,
-          );
-        }
-      },
-      skip:
-          'DECIDED CHANGE (D9): non-demo etaEstimatorProvider is a '
-          '"no estimate" estimator returning null',
-    );
+    test('R43: outside the demo flavor the default estimator returns null for every input', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final eta = container.read(etaEstimatorProvider);
+      for (final mode in TravelMode.values) {
+        expect(
+          eta.estimateMinutes(destination: '10 Test Street', mode: mode),
+          isNull,
+          reason: mode.name,
+        );
+        expect(
+          eta.estimateMinutes(
+            origin: '1 A St',
+            destination: '10 Test Street',
+            mode: mode,
+          ),
+          isNull,
+          reason: mode.name,
+        );
+      }
+    });
 
     testWidgets(
       'R43 (R22, R23): with the default estimator no ETA badge appears on rows or in the detail sheet',
@@ -1313,8 +1354,6 @@ void main() {
         expect(_inDetail(find.textContaining(' min ')), findsNothing);
         expect(find.text('1 Test Rd'), findsOneWidget); // location still shown
       },
-      // DECIDED CHANGE (D9): production shows no ETA (Marcus, 2026-11-15)
-      skip: true,
     );
 
     testWidgets(
@@ -1329,8 +1368,6 @@ void main() {
         await _tapText(tester, 'Alpha');
         expect(_inDetail(find.textContaining(' min ')), findsNothing);
       },
-      // DECIDED CHANGE (D9): the badge reads the derived ETA (null: no badge)
-      skip: true,
     );
 
     testWidgets(
@@ -1394,136 +1431,6 @@ void main() {
   });
 
   group('current behavior (legacy)', () {
-    test('R19 legacy: setTravelModeOverride stores mode and ETA from table, null clears, unknown id is a no-op', () {
-      final h = _Harness(
-        initial: [
-          locatedEvent,
-          noLocationEvent,
-          blankLocationEvent,
-          readOnlyLocatedEvent,
-        ],
-      );
-      var notifications = 0;
-      h.listen(() => notifications++);
-
-      h.events.setTravelModeOverride('nope', TravelMode.walking);
-      expect(notifications, 0);
-
-      for (final entry in {
-        TravelMode.driving: 18,
-        TravelMode.walking: 38,
-        TravelMode.transit: 24,
-        TravelMode.cycling: 22,
-      }.entries) {
-        h.events.setTravelModeOverride('located', entry.key);
-        final e = _byId(h.events, 'located');
-        expect(e.travelModeOverride, entry.key);
-        expect(e.etaMinutes, entry.value, reason: entry.key.name);
-      }
-      expect(notifications, 4);
-
-      // Null clears the override; ETA is for the default mode.
-      h.settings.setTravelMode(TravelMode.walking);
-      h.events.setTravelModeOverride('located', null);
-      var e = _byId(h.events, 'located');
-      expect(e.travelModeOverride, isNull);
-      expect(e.etaMinutes, 38);
-
-      // Blank or missing location: ETA is null.
-      h.events.setTravelModeOverride('no-location', TravelMode.transit);
-      expect(_byId(h.events, 'no-location').etaMinutes, isNull);
-      h.events.setTravelModeOverride('blank-location', TravelMode.transit);
-      expect(_byId(h.events, 'blank-location').etaMinutes, isNull);
-
-      // Works on read-only events.
-      h.events.setTravelModeOverride('read-only-located', TravelMode.transit);
-      e = _byId(h.events, 'read-only-located');
-      expect(e.travelModeOverride, TravelMode.transit);
-      expect(e.etaMinutes, 24);
-    });
-
-    testWidgets(
-      'R35 legacy: new event gets generated id, writable, destination color/group, and ETA from table',
-      (tester) async {
-        final h = _Harness(initial: const []);
-        await _pumpPage(tester, h);
-
-        await _createViaUi(tester, title: 'Plain');
-        var e = _titleLookup(h, 'Plain');
-        expect(e.id, startsWith('event-'));
-        expect(e.isWritable, isTrue);
-        expect(e.calendarId, 'google_primary');
-        expect(e.calendarName, 'Primary');
-        expect(e.colorValue, 0xFF2563EB);
-        expect(e.groupName, isNull);
-        expect(e.etaMinutes, isNull);
-        expect(e.travelModeOverride, isNull);
-
-        await _createViaUi(
-          tester,
-          title: 'Family cal',
-          location: '5 Elm St',
-          destination: 'Family',
-          mode: 'Walking',
-        );
-        e = _titleLookup(h, 'Family cal');
-        expect(e.calendarId, 'google_family');
-        expect(e.colorValue, 0xFF8B5CF6);
-        expect(e.etaMinutes, 38);
-        expect(e.travelModeOverride, TravelMode.walking);
-        expect(e.groupName, isNull);
-
-        await _createViaUi(
-          tester,
-          title: 'Group ev',
-          location: '5 Elm St',
-          destination: 'Family Care',
-        );
-        e = _titleLookup(h, 'Group ev');
-        expect(e.calendarId, 'group_family_care');
-        expect(e.groupName, 'Family Care');
-        expect(e.colorValue, 0xFF0D9488);
-        expect(e.etaMinutes, 18);
-      },
-    );
-
-    testWidgets(
-      'R36 legacy: editing keeps id, isAllDay and isWritable, recomputes ETA, clears group when leaving it',
-      (tester) async {
-        final h = _Harness(initial: [groupLocatedEvent]);
-        await _pumpPage(tester, h);
-
-        await _openEditorFor(tester, 'Group Located');
-        await tester.enterText(find.byType(TextField).first, 'Renamed');
-        await _tapText(tester, 'Save');
-        var e = _byId(h.events, 'group-located');
-        expect(e.title, 'Renamed');
-        expect(e.id, 'group-located');
-        expect(e.isAllDay, isFalse);
-        expect(e.isWritable, isTrue);
-        expect(e.etaMinutes, 18); // was 12; recomputed from the stub table
-        expect(e.groupName, 'Family Care');
-        await _tapText(tester, 'Close');
-
-        await _openEditorFor(tester, 'Renamed');
-        await _tapText(tester, 'Destination');
-        await _tapText(tester, 'Primary');
-        await _tapText(tester, 'Save');
-        e = _byId(h.events, 'group-located');
-        expect(e.groupName, isNull);
-        expect(e.calendarId, 'google_primary');
-        expect(e.calendarName, 'Primary');
-        expect(e.colorValue, 0xFF2563EB);
-
-        // updateEvent with an unknown id does nothing and does not notify.
-        var notified = false;
-        h.listen(() => notified = true);
-        h.events.updateEvent(locatedEvent);
-        expect(notified, isFalse);
-        expect(h.events.events.where((x) => x.id == 'located'), isEmpty);
-      },
-    );
-
     testWidgets('R37: Edit shows only for writable events, else Read-only', (
       tester,
     ) async {
@@ -1541,28 +1448,6 @@ void main() {
       expect(_inDetail(find.text('Edit')), findsNothing);
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
-
-    test(
-      'R20 legacy: ETA stays at the old mode value after the default changes',
-      () {
-        final h = _Harness(initial: [locatedEvent]);
-        h.settings.setTravelMode(TravelMode.walking);
-        final e = _byId(h.events, 'located');
-        expect(h.events.effectiveTravelMode(e), TravelMode.walking);
-        expect(e.etaMinutes, 18);
-      },
-    );
-
-    test(
-      'R21 legacy: sample events carry ETAs 18, 12, 20 and none for holidays',
-      () {
-        final h = _Harness(initial: null);
-        expect(_byId(h.events, 'sample-dentist').etaMinutes, 18);
-        expect(_byId(h.events, 'sample-care-team').etaMinutes, 12);
-        expect(_byId(h.events, 'sample-pt').etaMinutes, 20);
-        expect(_byId(h.events, 'sample-us-holidays').etaMinutes, isNull);
-      },
-    );
 
     testWidgets(
       'R17 legacy: editor shows date+time pickers for an all-day event, no toggle, keeps isAllDay and times',

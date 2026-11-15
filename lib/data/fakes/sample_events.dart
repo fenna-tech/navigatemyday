@@ -5,8 +5,8 @@ import 'package:navigatemyday/data/events/models/calendar_event.dart';
 /// Timed events are UTC instants equal to the local wall-clock times (R42);
 /// the all-day event is a local date with an exclusive end (R16, D3).
 ///
-/// Demo flavor and tests only (spec section 4). The ETAs 18/12/20 are pinned
-/// as-is (R21 KNOWN BUG): they do not all match the fixed ETA table.
+/// Demo flavor and tests only (spec section 4). No ETAs are stored: in the
+/// demo they come from the fixed ETA table (R21, D9).
 List<CalendarEvent> buildSampleEvents(DateTime now) {
   final local = now.toLocal();
   final today = DateTime(local.year, local.month, local.day);
@@ -22,7 +22,6 @@ List<CalendarEvent> buildSampleEvents(DateTime now) {
       calendarName: 'Primary calendar',
       colorValue: 0xFF2563EB,
       isWritable: true,
-      etaMinutes: 18,
     ),
     CalendarEvent(
       id: 'sample-care-team',
@@ -36,7 +35,6 @@ List<CalendarEvent> buildSampleEvents(DateTime now) {
       groupName: 'Family Care',
       colorValue: 0xFF0D9488,
       isWritable: true,
-      etaMinutes: 12,
     ),
     CalendarEvent(
       id: 'sample-us-holidays',
@@ -61,7 +59,6 @@ List<CalendarEvent> buildSampleEvents(DateTime now) {
       calendarName: 'Primary calendar',
       colorValue: 0xFF2563EB,
       isWritable: true,
-      etaMinutes: 20,
     ),
   ];
 }
