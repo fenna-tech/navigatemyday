@@ -1,6 +1,6 @@
 # Groups: questions and bridge answers
 
-Server contract: `docs/api-structure.md` (`as:N`). Mismatch table: `docs/integrations/nmd-backend.md` section 11. Q numbers continue the table in `docs/design/groups/spec.md` section 7.
+Server contract: `docs/integrations/fenna-api-structure.md` (`as:N`). Mismatch table: `docs/integrations/nmd-backend.md` section 11. Q numbers continue the table in `docs/design/groups/spec.md` section 7.
 
 ## Q10. Can a viewer see the invite/join code? Is the role bound to the code or chosen by the joiner (`asViewer`)?
 

@@ -1,6 +1,6 @@
 # NMD backend contract (fenna.tech), as implemented in `NmdApiClient`
 
-**Server contract (authoritative, supplied by Marcus 2026-11-15): `docs/api-structure.md` (`as:N` below).** Sections 1-7 describe what the old client sent and tolerated; where they disagree with the server, section 11 lists the disagreement and the server wins. Section 12 holds the server facts (limits, roles, times, idempotency) that replaced the old UNKNOWNs.
+**Server contract (authoritative, supplied by Marcus 2026-11-15): `docs/integrations/fenna-api-structure.md` (`as:N` below).** Sections 1-7 describe what the old client sent and tolerated; where they disagree with the server, section 11 lists the disagreement and the server wins. Section 12 holds the server facts (limits, roles, times, idempotency) that replaced the old UNKNOWNs.
 
 Source of truth for the old client: `lib/features/groups/data/nmd_api_client.dart` (`:N` below), `lib/features/groups/models/group_models.dart` (`gm:N`), `lib/features/groups/controllers/groups_controller.dart` (`gc:N`), `test/features/groups/nmd_api_client_test.dart` (`t:N`). Extracted 2026-11-15 for M3 (`docs/design/groups/spec.md`). This documents what the **client sends and tolerates**. Line numbers are post `dart format` (the inventory/app-map numbers were stale).
 
@@ -45,7 +45,7 @@ Status: M3 step 3 added the new data layer (section 10), which supersedes `NmdAp
 
 ## 5. Endpoints
 
-`T` = bearer token required by the client. "Body" lists fields the client sends; "Returns" lists what it reads. Server response shapes are in `docs/api-structure.md`.
+`T` = bearer token required by the client. "Body" lists fields the client sends; "Returns" lists what it reads. Server response shapes are in `docs/integrations/fenna-api-structure.md`.
 
 | # | Method + path | T | Body (request) | Returns (response fields read) | Source |
 |---|---|---|---|---|---|
@@ -95,7 +95,7 @@ Path segments (`groupId`, `placeId`, `eventId`, `memberId`, `date`) are interpol
 
 Keychain storage of `X-Device-Id` and tokens (done in M3 step 3, section 10); outbox with attempts and permanent-error handling; skipping pending ids on sync; identity (`provider`/`idToken`) on create/join; `nmd-store.json` local store.
 
-## 9. Former UNKNOWNs: answered by `docs/api-structure.md` (see section 12)
+## 9. Former UNKNOWNs: answered by `docs/integrations/fenna-api-structure.md` (see section 12)
 
 Answered: max lengths (12.2); `X-Device-Id` required on every `/api/nmd/*` call, not on `/api/health` (`as:66-67`, `as:24`); `asViewer` is chosen by the joiner (12.1); offset-less times (12.3); `restore` returns only active (non-deleted) memberships (`as:261`).
 
@@ -153,7 +153,7 @@ Path and method check: all 17 server endpoints (`as:42-60`) are implemented by `
 | 22 | INFO | Roles | owner / editor / viewer; writes need `editor`+, group PATCH/DELETE and members list/revoke need `owner` (`as:42-60`); no endpoint changes a member's role | `GroupRole.canEdit` exists | Role is fixed at join. Viewer write attempts return `403`. Matches |
 | 23 | INFO | Health | `GET /api/health` -> `{ok: true}` after `SELECT 1` (`as:24-32`) | `checkHealth` true only on status 200 | Matches |
 
-## 12. Server facts (from `docs/api-structure.md`)
+## 12. Server facts (from `docs/integrations/fenna-api-structure.md`)
 
 ### 12.1 Roles and the join code (Q10)
 - The role is **chosen by the joiner**, not bound to the code: `asViewer` defaults to `false` and joins as `editor`; `true` joins as `viewer` (`as:241`). Anyone holding the code can join as editor, and the owner cannot issue a viewer-only code. There is no endpoint to change a role later.
