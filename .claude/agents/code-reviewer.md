@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Read-only, scoped review of a diff before it is considered done. The PM names the scope (commit range, files, focus areas); the reviewer checks only that scope for correctness, Flutter pitfalls, architecture boundaries, spec conformance, security, and test adequacy. Reports findings and never edits. The PM does the final cross-cutting and hygiene pass.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
 model: sonnet
 effort: medium
 ---

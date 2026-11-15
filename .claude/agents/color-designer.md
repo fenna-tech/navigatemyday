@@ -1,7 +1,7 @@
 ---
 name: color-designer
 description: Design pass 4. Defines the palette and semantic color roles for a feature or theme change in docs/design/<feature>/tokens.md, mapped to Figma variables and the AppPalette ThemeExtension, with light/dark values and measured contrast. Spec-only; never edits lib/.
-tools: Read, Grep, Glob, Write, Bash
+tools: Read, Grep, Glob, Write, Bash, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
 model: sonnet
 effort: medium
 skills: color-expert, better-colors

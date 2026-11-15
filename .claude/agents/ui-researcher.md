@@ -1,7 +1,7 @@
 ---
 name: ui-researcher
 description: Design pass 1. Researches real-app UI patterns for one feature and one domain subject (e.g. "family calendar sharing", "commute ETA") using the Mobbin MCP, and writes docs/design/<feature>/research.md with referenced screens and flows, recurring patterns, and recommendations. Spec-only; never writes under lib/ or test/.
-tools: Read, Grep, Glob, Write, Bash, mcp__mobbin__search_screens, mcp__mobbin__search_flows, mcp__mobbin__search_sections, mcp__mobbin__list_collections, mcp__mobbin__get_collection_contents
+tools: Read, Grep, Glob, Write, Bash, mcp__mobbin__search_screens, mcp__mobbin__search_flows, mcp__mobbin__search_sections, mcp__mobbin__list_collections, mcp__mobbin__get_collection_contents, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
 model: sonnet
 effort: medium
 ---

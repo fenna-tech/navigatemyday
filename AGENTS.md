@@ -13,6 +13,11 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 - Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
 - Do not treat `docs/legacy/` as current context. Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
 
+## Figma (view-only for everyone except `canvas-designer`)
+- Design file: https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=36-2 (file key `gCyRS7ViJOKR9IUwyQJWIt`, page node `36:2`).
+- You may **view** it with the read-only Figma MCP tools (`create_session` first, then `get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `search_design_system`, `get_code_connect_map`, `get_comments`). Prefer the frame links in `flow.md` over browsing the file.
+- **Never edit it.** Only `canvas-designer` (and Marcus) change the file. If you need a Figma change, put it in your report as `FIGMA CHANGE: <frame link> <what to change>`; the PM sends it to `canvas-designer`.
+
 ## Git (subagents)
 - Work on the current branch only. Never switch, create, or delete branches; never push; never touch PRs.
 - **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf.
