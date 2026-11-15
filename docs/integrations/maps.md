@@ -19,12 +19,14 @@ Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `mapsLauncherProvider
 
 - Google: `https://www.google.com/maps/dir/?api=1&destination=<enc>&travelmode=<mode>`
   Source: https://developers.google.com/maps/documentation/urls/get-started (Directions action: `destination`, `travelmode` = driving, walking, bicycling, two-wheeler, transit; `dir_action=navigate` deliberately not used).
-- Apple: `https://maps.apple.com/directions?destination=<enc>&mode=<mode>`
+- Apple, iOS 18.4 and later: `https://maps.apple.com/directions?destination=<enc>&mode=<mode>`
   Source: https://developer.apple.com/documentation/mapkit/unified-map-urls ("Request directions": `destination`, `mode` = driving, walking, transit, cycling). Omitting `source` uses the current location.
 - Android fallback if the https launch fails: `geo:0,0?q=<enc>` (address search, no travel mode). Android `geo:` intent: https://developer.android.com/guide/components/intents-common#ViewMap
 
-## Deviation from the spec / open risk
-H-R25 and the PM brief proposed Apple's legacy form `?daddr=<addr>&dirflg=d|w|r`. Apple's current documentation (the old MapLinks page now redirects to "unified map URLs") documents only `/directions` with `destination` and `mode`, and that form has a `cycling` mode where the legacy one has no cycling flag. The unified URLs are documented for iOS 18.4+ / macOS 15.4+. The project's iOS deployment target is 15.0. On older iOS the https link may open Maps without the route; this could not be tested here. If that matters, switch `appleDirectionsUri` to the legacy form for older OS versions (needs a device test).
+## Apple URL by iOS version
+The iOS deployment target is 15.0, but Apple documents the unified `/directions` form only for iOS 18.4+ / macOS 15.4+. `UrlMapsLauncher` parses `Platform.operatingSystemVersion` (injectable as `osVersion`; no extra dependency): 18.4 or later uses the unified URL, anything lower or unparseable uses the legacy URL.
+
+- Apple, below iOS 18.4 (legacy): `https://maps.apple.com/?daddr=<enc>&dirflg=d|w|r` (driving `d`, walking `w`, transit `r`). The legacy form has no cycling flag, so cycling omits `dirflg` and Maps picks its default mode. The legacy parameters were not available on Apple's current docs site when checked (the old MapLinks page redirects to unified URLs), so they rest on the long-standing legacy MapLinks documentation and need a device check on iOS below 18.4.
 
 ## Platform config
 - Android `android/app/src/main/AndroidManifest.xml` `<queries>`: VIEW intents for scheme `https` and scheme `geo` (package visibility on Android 11+, needed by `url_launcher` on the geo fallback and for any `canLaunchUrl`).

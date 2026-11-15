@@ -35,6 +35,32 @@ void main() {
       }
     });
 
+    test('Apple legacy: flags per mode, cycling omits dirflg', () {
+      const flags = {
+        TravelMode.driving: '&dirflg=d',
+        TravelMode.walking: '&dirflg=w',
+        TravelMode.transit: '&dirflg=r',
+        TravelMode.cycling: '',
+      };
+      flags.forEach((mode, flag) {
+        expect(
+          appleLegacyDirectionsUri(address, mode).toString(),
+          'https://maps.apple.com/?daddr=$encoded$flag',
+        );
+      });
+    });
+
+    test('iOS version detection', () {
+      expect(supportsUnifiedMapsUrls('Version 18.4 (Build 22E240)'), isTrue);
+      expect(supportsUnifiedMapsUrls('Version 19.0'), isTrue);
+      expect(supportsUnifiedMapsUrls('18.10'), isTrue);
+      expect(supportsUnifiedMapsUrls('Version 18.3.2 (Build 1)'), isFalse);
+      expect(supportsUnifiedMapsUrls('Version 17.4 (Build 21E213)'), isFalse);
+      expect(supportsUnifiedMapsUrls('15.0'), isFalse);
+      expect(supportsUnifiedMapsUrls('garbage'), isFalse);
+      expect(supportsUnifiedMapsUrls(''), isFalse);
+    });
+
     test('geo fallback', () {
       expect(geoUri(address).toString(), 'geo:0,0?q=$encoded');
     });
@@ -50,9 +76,11 @@ void main() {
 
     UrlMapsLauncher make(
       TargetPlatform platform,
-      Future<bool> Function(Uri) launch,
-    ) => UrlMapsLauncher(
+      Future<bool> Function(Uri) launch, {
+      String osVersion = 'Version 18.4 (Build 1)',
+    }) => UrlMapsLauncher(
       platform: platform,
+      osVersion: osVersion,
       launch: (uri) {
         launched.add(uri);
         return launch(uri);
@@ -68,6 +96,22 @@ void main() {
         isTrue,
       );
       expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+    });
+
+    test('iOS below 18.4 uses the legacy URL', () async {
+      final l = make(
+        TargetPlatform.iOS,
+        (_) async => true,
+        osVersion: 'Version 17.4 (Build 21E213)',
+      );
+      await l.openDirections(address: address, mode: TravelMode.transit);
+      expect(launched, [appleLegacyDirectionsUri(address, TravelMode.transit)]);
+    });
+
+    test('iOS with unparseable version uses the legacy URL', () async {
+      final l = make(TargetPlatform.iOS, (_) async => true, osVersion: '???');
+      await l.openDirections(address: address, mode: TravelMode.driving);
+      expect(launched, [appleLegacyDirectionsUri(address, TravelMode.driving)]);
     });
 
     test('iOS does not fall back when launch fails', () async {

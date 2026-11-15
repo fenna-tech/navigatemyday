@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -30,6 +32,7 @@ Uri googleDirectionsUri(String address, TravelMode mode) {
 }
 
 /// Apple Maps unified directions URL (`/directions`, `destination`, `mode`).
+/// Documented for iOS 18.4 and later.
 @visibleForTesting
 Uri appleDirectionsUri(String address, TravelMode mode) {
   final modeValue = switch (mode) {
@@ -46,6 +49,35 @@ Uri appleDirectionsUri(String address, TravelMode mode) {
   );
 }
 
+/// Apple Maps legacy directions URL (`daddr`, `dirflg`) for iOS below 18.4.
+/// Legacy has no cycling flag, so cycling omits `dirflg` (Maps default).
+@visibleForTesting
+Uri appleLegacyDirectionsUri(String address, TravelMode mode) {
+  final flag = switch (mode) {
+    TravelMode.driving => 'd',
+    TravelMode.walking => 'w',
+    TravelMode.transit => 'r',
+    TravelMode.cycling => null,
+  };
+  return Uri(
+    scheme: 'https',
+    host: 'maps.apple.com',
+    path: '/',
+    query: 'daddr=${_enc(address)}${flag == null ? '' : '&dirflg=$flag'}',
+  );
+}
+
+/// True when [version] (e.g. `Version 18.4 (Build 22E240)`) is iOS 18.4 or
+/// later. Unparseable input is `false`, so callers use the legacy URL.
+@visibleForTesting
+bool supportsUnifiedMapsUrls(String version) {
+  final m = RegExp(r'(\d+)(?:\.(\d+))?').firstMatch(version);
+  if (m == null) return false;
+  final major = int.parse(m.group(1)!);
+  final minor = int.tryParse(m.group(2) ?? '') ?? 0;
+  return major > 18 || (major == 18 && minor >= 4);
+}
+
 /// Android `geo:` fallback: a search for the address (no travel mode).
 @visibleForTesting
 Uri geoUri(String address) =>
@@ -55,11 +87,16 @@ Uri geoUri(String address) =>
 /// elsewhere (H-R24). On Android, falls back to a `geo:` intent when the https
 /// link cannot be launched. Never throws.
 class UrlMapsLauncher implements MapsLauncher {
-  UrlMapsLauncher({TargetPlatform? platform, UrlLaunch? launch})
-    : _platform = platform ?? defaultTargetPlatform,
-      _launch = launch ?? _launchExternal;
+  UrlMapsLauncher({
+    TargetPlatform? platform,
+    UrlLaunch? launch,
+    String? osVersion,
+  }) : _platform = platform ?? defaultTargetPlatform,
+       _launch = launch ?? _launchExternal,
+       _osVersion = osVersion;
 
   final TargetPlatform _platform;
+  final String? _osVersion;
   final UrlLaunch _launch;
 
   @override
@@ -71,7 +108,12 @@ class UrlMapsLauncher implements MapsLauncher {
     if (trimmed.isEmpty) return false;
 
     if (_platform == TargetPlatform.iOS) {
-      return _tryLaunch(appleDirectionsUri(trimmed, mode));
+      final version = _osVersion ?? Platform.operatingSystemVersion;
+      return _tryLaunch(
+        supportsUnifiedMapsUrls(version)
+            ? appleDirectionsUri(trimmed, mode)
+            : appleLegacyDirectionsUri(trimmed, mode),
+      );
     }
     if (await _tryLaunch(googleDirectionsUri(trimmed, mode))) return true;
     if (_platform == TargetPlatform.android) {
