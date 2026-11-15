@@ -544,5 +544,233 @@
   "calendarPickerReadOnly": "Read-only calendar",
   "@calendarPickerReadOnly": {
     "description": "Accessibility label of the lock icon on a read-only calendar."
+  },
+  "onboardingStepLabel": "Step {current} of {total}",
+  "@onboardingStepLabel": {
+    "description": "Step counter at the top of onboarding.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingBackTooltip": "Back",
+  "@onboardingBackTooltip": {
+    "description": "Tooltip and accessibility label of the onboarding back button."
+  },
+  "onboardingWelcomeTitle": "Know when to leave",
+  "@onboardingWelcomeTitle": {
+    "description": "Headline of onboarding step 1."
+  },
+  "onboardingWelcomeSummary": "Your daily itinerary companion. See your day at a glance and arrive on time.",
+  "@onboardingWelcomeSummary": {
+    "description": "Summary under the headline of onboarding step 1."
+  },
+  "onboardingFeatureCalendarTitle": "Apple, Google, or Outlook",
+  "@onboardingFeatureCalendarTitle": {
+    "description": "Title of the calendar feature card on onboarding step 1."
+  },
+  "onboardingFeatureCalendarBody": "Choose the calendar provider you use.",
+  "@onboardingFeatureCalendarBody": {
+    "description": "Body of the calendar feature card on onboarding step 1."
+  },
+  "onboardingFeatureRemindersTitle": "Smart leave-by reminders",
+  "@onboardingFeatureRemindersTitle": {
+    "description": "Title of the reminders feature card on onboarding step 1."
+  },
+  "onboardingFeatureRemindersBody": "Set leave-by reminders so you head out in good time.",
+  "@onboardingFeatureRemindersBody": {
+    "description": "Body of the reminders feature card on onboarding step 1."
+  },
+  "onboardingFeatureGroupsTitle": "Shared groups & Assisted Care",
+  "@onboardingFeatureGroupsTitle": {
+    "description": "Title of the groups feature card on onboarding step 1."
+  },
+  "onboardingFeatureGroupsBody": "Share itineraries with family, friends, or caregivers.",
+  "@onboardingFeatureGroupsBody": {
+    "description": "Body of the groups feature card on onboarding step 1."
+  },
+  "onboardingContinue": "Continue",
+  "@onboardingContinue": {
+    "description": "Primary button that goes to the next onboarding step."
+  },
+  "onboardingJoinGroup": "Join a shared group",
+  "@onboardingJoinGroup": {
+    "description": "Button on onboarding step 1 that finishes onboarding and opens the Groups screen."
+  },
+  "onboardingFinish": "Finish setup",
+  "@onboardingFinish": {
+    "description": "Primary button on the last onboarding step."
+  },
+  "onboardingCalendarTitle": "Connect Your Calendar",
+  "@onboardingCalendarTitle": {
+    "description": "Headline of onboarding step 2."
+  },
+  "onboardingCalendarSummary": "Select the calendar provider you use. You can change it later in Settings.",
+  "@onboardingCalendarSummary": {
+    "description": "Summary under the headline of onboarding step 2."
+  },
+  "onboardingCalendarApple": "Apple Calendar",
+  "@onboardingCalendarApple": {
+    "description": "Calendar provider card title."
+  },
+  "onboardingCalendarAppleSubtitle": "iCloud & iOS system calendars",
+  "@onboardingCalendarAppleSubtitle": {
+    "description": "Calendar provider card subtitle."
+  },
+  "onboardingCalendarGoogle": "Google Calendar",
+  "@onboardingCalendarGoogle": {
+    "description": "Calendar provider card title."
+  },
+  "onboardingCalendarGoogleSubtitle": "Google Workspace & personal accounts",
+  "@onboardingCalendarGoogleSubtitle": {
+    "description": "Calendar provider card subtitle."
+  },
+  "onboardingCalendarMicrosoft": "Microsoft Outlook",
+  "@onboardingCalendarMicrosoft": {
+    "description": "Calendar provider card title."
+  },
+  "onboardingCalendarMicrosoftSubtitle": "Exchange & Office 365 work accounts",
+  "@onboardingCalendarMicrosoftSubtitle": {
+    "description": "Calendar provider card subtitle."
+  },
+  "onboardingPreviewRecovery": "Preview .writeOnly recovery",
+  "@onboardingPreviewRecovery": {
+    "description": "Debug-only button on onboarding step 2 that opens the permission recovery sheet."
+  },
+  "onboardingPermissionsTitle": "Location & Leave-By Alerts",
+  "@onboardingPermissionsTitle": {
+    "description": "Headline of onboarding step 3."
+  },
+  "onboardingPermissionsSummary": "Allow location and notifications to get leave-by alerts. Both are optional.",
+  "@onboardingPermissionsSummary": {
+    "description": "Summary under the headline of onboarding step 3."
+  },
+  "onboardingPermissionsNoteTitle": "You stay in control",
+  "@onboardingPermissionsNoteTitle": {
+    "description": "Title of the note card on onboarding step 3."
+  },
+  "onboardingPermissionsNoteBody": "You can change these permissions at any time in your device settings.",
+  "@onboardingPermissionsNoteBody": {
+    "description": "Body of the note card on onboarding step 3."
+  },
+  "onboardingLocationTitle": "Allow Location",
+  "@onboardingLocationTitle": {
+    "description": "Title of the location permission switch."
+  },
+  "onboardingLocationSubtitle": "Used to plan your trips",
+  "@onboardingLocationSubtitle": {
+    "description": "Subtitle of the location permission switch."
+  },
+  "onboardingAlertsTitle": "Allow Leave-By Alerts",
+  "@onboardingAlertsTitle": {
+    "description": "Title of the notifications permission switch."
+  },
+  "onboardingAlertsSubtitle": "Reminds you before it is time to leave",
+  "@onboardingAlertsSubtitle": {
+    "description": "Subtitle of the notifications permission switch."
+  },
+  "onboardingMapsTitle": "Maps & Mode",
+  "@onboardingMapsTitle": {
+    "description": "Headline of onboarding step 4."
+  },
+  "onboardingMapsSummary": "Choose your default maps app and travel mode.",
+  "@onboardingMapsSummary": {
+    "description": "Summary under the headline of onboarding step 4."
+  },
+  "onboardingSectionMapsApp": "Preferred maps app",
+  "@onboardingSectionMapsApp": {
+    "description": "Section header on onboarding step 4; shown uppercased."
+  },
+  "onboardingSectionTravelMode": "Default travel mode",
+  "@onboardingSectionTravelMode": {
+    "description": "Section header on onboarding step 4; shown uppercased."
+  },
+  "onboardingSectionAssistedCare": "Assisted care",
+  "@onboardingSectionAssistedCare": {
+    "description": "Section header on onboarding step 4; shown uppercased."
+  },
+  "onboardingAssistedCareTitle": "Assisted Care Mode",
+  "@onboardingAssistedCareTitle": {
+    "description": "Title of the Assisted Care switch on onboarding step 4."
+  },
+  "onboardingAssistedCareSubtitle": "Simplified view for family caregivers",
+  "@onboardingAssistedCareSubtitle": {
+    "description": "Subtitle of the Assisted Care switch on onboarding step 4."
+  },
+  "permissionRecoveryTitle": "Allow full calendar access",
+  "@permissionRecoveryTitle": {
+    "description": "Headline of the permission recovery sheet."
+  },
+  "permissionRecoveryDescription": "NavigateMyDay needs full calendar access to show your upcoming events and plan when to leave.",
+  "@permissionRecoveryDescription": {
+    "description": "Description in the warning card of the permission recovery sheet."
+  },
+  "permissionRecoveryHeader": "How to restore access",
+  "@permissionRecoveryHeader": {
+    "description": "Section header of the recovery steps; shown uppercased."
+  },
+  "permissionRecoveryIosStep1Title": "1. Open iOS Settings",
+  "@permissionRecoveryIosStep1Title": {
+    "description": "Recovery step 1 on iOS."
+  },
+  "permissionRecoveryIosStep1Body": "Navigate to the main Settings app on your iOS device.",
+  "@permissionRecoveryIosStep1Body": {
+    "description": "Recovery step 1 detail on iOS."
+  },
+  "permissionRecoveryIosStep2Title": "2. Tap NavigateMyDay > Calendars",
+  "@permissionRecoveryIosStep2Title": {
+    "description": "Recovery step 2 on iOS."
+  },
+  "permissionRecoveryIosStep2Body": "Find NavigateMyDay in the app list and open Calendars.",
+  "@permissionRecoveryIosStep2Body": {
+    "description": "Recovery step 2 detail on iOS."
+  },
+  "permissionRecoveryIosStep3Title": "3. Select Full Access",
+  "@permissionRecoveryIosStep3Title": {
+    "description": "Recovery step 3 on iOS."
+  },
+  "permissionRecoveryIosStep3Body": "Change permissions from None or Write Only to Full Access.",
+  "@permissionRecoveryIosStep3Body": {
+    "description": "Recovery step 3 detail on iOS."
+  },
+  "permissionRecoveryIosOpenSettings": "Open iOS Settings",
+  "@permissionRecoveryIosOpenSettings": {
+    "description": "Button that opens the iOS Settings page of this app."
+  },
+  "permissionRecoveryAndroidStep1Title": "1. Open Settings",
+  "@permissionRecoveryAndroidStep1Title": {
+    "description": "Recovery step 1 on Android."
+  },
+  "permissionRecoveryAndroidStep1Body": "Open the Settings app on your device.",
+  "@permissionRecoveryAndroidStep1Body": {
+    "description": "Recovery step 1 detail on Android."
+  },
+  "permissionRecoveryAndroidStep2Title": "2. Tap Apps > NavigateMyDay",
+  "@permissionRecoveryAndroidStep2Title": {
+    "description": "Recovery step 2 on Android."
+  },
+  "permissionRecoveryAndroidStep2Body": "Find NavigateMyDay in the app list and open it.",
+  "@permissionRecoveryAndroidStep2Body": {
+    "description": "Recovery step 2 detail on Android."
+  },
+  "permissionRecoveryAndroidStep3Title": "3. Tap Permissions > Calendar",
+  "@permissionRecoveryAndroidStep3Title": {
+    "description": "Recovery step 3 on Android."
+  },
+  "permissionRecoveryAndroidStep3Body": "Allow calendar access for NavigateMyDay.",
+  "@permissionRecoveryAndroidStep3Body": {
+    "description": "Recovery step 3 detail on Android."
+  },
+  "permissionRecoveryAndroidOpenSettings": "Open Settings",
+  "@permissionRecoveryAndroidOpenSettings": {
+    "description": "Button that opens the Android settings page of this app."
+  },
+  "permissionRecoveryGrantPreview": "Grant Full Access (Preview)",
+  "@permissionRecoveryGrantPreview": {
+    "description": "Debug-only button that grants calendar access on the demo permission service."
   }
 }

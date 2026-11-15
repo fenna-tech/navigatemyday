@@ -1,11 +1,27 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 
-/// Modal bottom sheet guiding the user through fixing calendar permission
-/// on iOS or simulating recovery in preview mode (S15).
+// Component dimensions with no token.
+const double _handleWidth = 36;
+const double _handleHeight = 5;
+const double _warningIconSize = 24;
+const double _stepBadgeSize = 24;
+
+/// Modal bottom sheet guiding the user through fixing a denied or restricted
+/// permission in the OS settings, with platform-specific steps (S15, S-R36).
+///
+/// "Grant Full Access (Preview)" is built only in dev and demo (S-R37).
 class PermissionRecoverySheet extends ConsumerWidget {
   const PermissionRecoverySheet({
     super.key,
@@ -36,25 +52,68 @@ class PermissionRecoverySheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
-    final headline = titleOverride ?? 'Allow full calendar access';
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
+    final headline = titleOverride ?? l10n.permissionRecoveryTitle;
     final description =
-        descriptionOverride ??
-        'NavigateMyDay requires full calendar access to inspect upcoming events, calculate travel times, and issue timely leave-by notifications.';
+        descriptionOverride ?? l10n.permissionRecoveryDescription;
+
+    final steps = isIos
+        ? <(String, String)>[
+            (
+              l10n.permissionRecoveryIosStep1Title,
+              l10n.permissionRecoveryIosStep1Body,
+            ),
+            (
+              l10n.permissionRecoveryIosStep2Title,
+              l10n.permissionRecoveryIosStep2Body,
+            ),
+            (
+              l10n.permissionRecoveryIosStep3Title,
+              l10n.permissionRecoveryIosStep3Body,
+            ),
+          ]
+        : <(String, String)>[
+            (
+              l10n.permissionRecoveryAndroidStep1Title,
+              l10n.permissionRecoveryAndroidStep1Body,
+            ),
+            (
+              l10n.permissionRecoveryAndroidStep2Title,
+              l10n.permissionRecoveryAndroidStep2Body,
+            ),
+            (
+              l10n.permissionRecoveryAndroidStep3Title,
+              l10n.permissionRecoveryAndroidStep3Body,
+            ),
+          ];
+    final openSettingsLabel = isIos
+        ? l10n.permissionRecoveryIosOpenSettings
+        : l10n.permissionRecoveryAndroidOpenSettings;
 
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
         border: Border(
-          top: BorderSide(color: palette.border, width: 1),
-          left: BorderSide(color: palette.border, width: 1),
-          right: BorderSide(color: palette.border, width: 1),
+          top: BorderSide(color: palette.border, width: AppStroke.hairline),
+          left: BorderSide(color: palette.border, width: AppStroke.hairline),
+          right: BorderSide(color: palette.border, width: AppStroke.hairline),
         ),
       ),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.xxl,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,23 +121,26 @@ class PermissionRecoverySheet extends ConsumerWidget {
               // Sheet pull handle
               Center(
                 child: Container(
-                  width: 36,
-                  height: 5,
+                  width: _handleWidth,
+                  height: _handleHeight,
                   decoration: BoxDecoration(
                     color: palette.border,
-                    borderRadius: BorderRadius.circular(2.5),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
 
               // Warning status card
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
                   color: palette.warningSoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.warning, width: 1),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(
+                    color: palette.warning,
+                    width: AppStroke.hairline,
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,29 +148,25 @@ class PermissionRecoverySheet extends ConsumerWidget {
                     Icon(
                       CupertinoIcons.exclamationmark_triangle_fill,
                       color: palette.warning,
-                      size: 24,
+                      size: _warningIconSize,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
                             headline,
-                            style: TextStyle(
-                              fontSize: 16,
+                            style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
                               color: palette.foreground,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
                             description,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: palette.foreground.withValues(alpha: 0.85),
-                              height: 1.35,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.foreground,
                             ),
                           ),
                         ],
@@ -117,77 +175,49 @@ class PermissionRecoverySheet extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
-              // 3-Step Guide Header
+              // Steps header
               Text(
-                'HOW TO RESTORE ACCESS',
+                l10n.permissionRecoveryHeader.toUpperCase(),
                 style: AppTextStyles.tabular(
-                  TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                  textTheme.labelSmall!.copyWith(
                     color: palette.mutedForeground,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
 
               // Step cards
-              _buildStepItem(
-                context,
-                stepNumber: '1',
-                text: '1. Open iOS Settings',
-                subtext:
-                    'Navigate to the main Settings app on your iOS device.',
-              ),
-              const SizedBox(height: 8),
-              _buildStepItem(
-                context,
-                stepNumber: '2',
-                text: '2. Tap NavigateMyDay > Calendars',
-                subtext:
-                    'Find NavigateMyDay in the app list and open Calendars.',
-              ),
-              const SizedBox(height: 8),
-              _buildStepItem(
-                context,
-                stepNumber: '3',
-                text: '3. Select Full Access',
-                subtext: 'Change permissions from None or Write Only to Full Access.',
-              ),
-              const SizedBox(height: 24),
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                _StepItem(
+                  stepNumber: '${i + 1}',
+                  text: steps[i].$1,
+                  subtext: steps[i].$2,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xxl),
 
               // Action buttons
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Opening iOS Settings...'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: palette.primaryFill,
-                    foregroundColor: palette.primaryForeground,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
+              FilledButton(
+                onPressed: () => ref
+                    .read(permissionStatusNotifierProvider.notifier)
+                    .openAppSettings(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.primaryFill,
+                  foregroundColor: palette.primaryForeground,
+                  minimumSize: const Size.fromHeight(AppSizes.minTapTarget),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: const Text(
-                    'Open iOS Settings',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
+                  elevation: 0,
                 ),
+                child: Text(openSettingsLabel, style: textTheme.titleMedium),
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 48,
-                child: OutlinedButton(
+              if (showDebug) ...[
+                const SizedBox(height: AppSpacing.md),
+                OutlinedButton(
                   onPressed: () {
                     ref
                         .read(permissionStatusNotifierProvider.notifier)
@@ -195,83 +225,96 @@ class PermissionRecoverySheet extends ConsumerWidget {
                     Navigator.of(context).pop();
                   },
                   style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(AppSizes.minTapTarget),
                     side: BorderSide(color: palette.border),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     foregroundColor: palette.primary,
                   ),
-                  child: const Text(
-                    'Grant Full Access (Preview)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  child: Text(
+                    l10n.permissionRecoveryGrantPreview,
+                    style: textTheme.titleMedium,
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildStepItem(
-    BuildContext context, {
-    required String stepNumber,
-    required String text,
-    required String subtext,
-  }) {
+class _StepItem extends StatelessWidget {
+  const _StepItem({
+    required this.stepNumber,
+    required this.text,
+    required this.subtext,
+  });
+
+  final String stepNumber;
+  final String text;
+  final String subtext;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: palette.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: palette.primarySoft,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Center(
-              child: Text(
-                stepNumber,
-                style: AppTextStyles.tabular(
-                  TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: palette.primarySoftForeground,
+          // The number is already part of [text]; keep it out of the
+          // accessibility tree so it is not read twice.
+          ExcludeSemantics(
+            child: Container(
+              width: _stepBadgeSize,
+              height: _stepBadgeSize,
+              decoration: BoxDecoration(
+                color: palette.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Center(
+                child: Text(
+                  stepNumber,
+                  style: AppTextStyles.tabular(
+                    textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: palette.primarySoftForeground,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   text,
-                  style: TextStyle(
-                    fontSize: 14,
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: palette.foreground,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.xxs),
                 Text(
                   subtext,
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: textTheme.bodySmall?.copyWith(
                     color: palette.mutedForeground,
-                    height: 1.3,
                   ),
                 ),
               ],

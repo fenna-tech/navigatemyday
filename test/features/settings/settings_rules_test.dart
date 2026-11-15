@@ -878,6 +878,7 @@ void main() {
   group('2.6 Permission recovery sheet', () {
     Future<void> openSheet(WidgetTester tester, TestSettings controller) async {
       await useTallSurface(tester);
+      await _useDevicePlatform(TargetPlatform.iOS);
       await tester.pumpWidget(
         controller.app(
           Builder(
@@ -965,24 +966,47 @@ void main() {
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    skippedWidgetTest(
-      'S-R37: Open iOS Settings calls the permission service instead of a '
-      'SnackBar',
-      (tester) async {
-        targetNotBuildable('FakePermissionService.openAppSettings recording');
-      },
-      skip: 'KNOWN BUG / M7 target: S-R37 (Q17: open-settings action)',
-    );
+    testWidgets('S-R37: Open iOS Settings calls the permission service '
+        'instead of a SnackBar', (tester) async {
+      final controller = _controller();
+      await openSheet(tester, controller);
 
-    skippedWidgetTest(
-      'S-R37: in prod the sheet has no Grant Full Access (Preview) button',
-      (tester) async {
-        targetNotBuildable(
-          'flavor injection (S-R38) to pump the sheet as prod',
-        );
-      },
-      skip: 'KNOWN BUG / M7 target: S-R37',
-    );
+      await tester.tap(find.text('Open iOS Settings'));
+      await tester.pumpAndSettle();
+      expect(controller.permissions.openSettingsCalls, 1);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('S-R37: in prod the sheet has no Grant Full Access (Preview) '
+        'button', (tester) async {
+      await openSheet(
+        tester,
+        _controller(
+          overrides: [appFlavorProvider.overrideWithValue(AppFlavor.prod)],
+        ),
+      );
+
+      expect(find.text('Open iOS Settings'), findsOneWidget);
+      expect(find.text('Grant Full Access (Preview)'), findsNothing);
+    });
+
+    testWidgets('S-R36 (Q16): on Android the sheet shows the Android steps '
+        'and Open Settings', (tester) async {
+      await useTallSurface(tester);
+      await _useDevicePlatform(TargetPlatform.android);
+      final controller = _controller();
+      await tester.pumpWidget(
+        controller.app(const Scaffold(body: PermissionRecoverySheet())),
+      );
+
+      expect(find.text('2. Tap Apps > NavigateMyDay'), findsOneWidget);
+      expect(find.text('Open Settings'), findsOneWidget);
+      expect(find.textContaining('iOS'), findsNothing);
+
+      await tester.tap(find.text('Open Settings'));
+      await tester.pumpAndSettle();
+      expect(controller.permissions.openSettingsCalls, 1);
+    });
   });
 
   group('2.7 Profiles, debug gating and sample data', () {

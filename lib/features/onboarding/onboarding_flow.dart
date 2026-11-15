@@ -1,16 +1,48 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_motion.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+
+// Component dimensions with no token.
+const int _stepCount = 4;
+const double _pillHeight = 4;
+const double _logoSize = 64;
+const double _logoIconSize = 34;
+const double _featureBadgeSize = 38;
+const double _featureIconSize = 20;
+const double _rowBadgeSize = 32;
+const double _rowIconSize = 18;
+const double _checkSize = 22;
+const double _noteIconSize = 22;
+const double _switchBoxHeight = 44;
+
+/// Brand marks of the calendar providers (Settings Q20). These are the
+/// providers' own colors, not theme tokens, so they stay the same in light and
+/// dark mode and are kept in this one place.
+const Map<CalendarSource, Color> _providerBrandColors = {
+  CalendarSource.apple: Color(0xFFEF4444),
+  CalendarSource.google: Color(0xFF2563EB),
+  CalendarSource.microsoft: Color(0xFF0078D4),
+};
 
 /// 4-step onboarding introduction and initial setup wizard (S0).
 class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({super.key, this.onJoinGroup});
 
+  /// Called by "Join a shared group". When null it only completes onboarding.
   final VoidCallback? onJoinGroup;
 
   @override
@@ -23,6 +55,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   // Read in `build` (`ref.watch` is only allowed there) for the step builders.
   late AppSettings _settings;
   PermissionStatuses? _permissions;
+  bool _showDebug = false;
 
   SettingsNotifier get _settingsNotifier =>
       ref.read(settingsNotifierProvider.notifier);
@@ -43,7 +76,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   }
 
   void _nextStep() {
-    if (_currentStep < 3) {
+    if (_currentStep < _stepCount - 1) {
       setState(() => _currentStep++);
     } else {
       _settingsNotifier.completeOnboarding();
@@ -56,27 +89,43 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     }
   }
 
+  void _joinGroup() {
+    final onJoinGroup = widget.onJoinGroup;
+    if (onJoinGroup != null) {
+      onJoinGroup();
+    } else {
+      _settingsNotifier.completeOnboarding();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
     _settings = ref.watch(settingsNotifierProvider);
     _permissions = ref.watch(permissionStatusNotifierProvider).valueOrNull;
+    _showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
 
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Top Navigation & Step Indicator
+            // Top navigation and step indicator
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               child: Row(
                 children: <Widget>[
                   SizedBox(
-                    width: 44,
-                    height: 44,
+                    width: AppSizes.minTapTarget,
+                    height: AppSizes.minTapTarget,
                     child: _currentStep > 0
                         ? IconButton(
+                            tooltip: l10n.onboardingBackTooltip,
                             icon: Icon(
                               CupertinoIcons.chevron_back,
                               color: palette.foreground,
@@ -88,56 +137,51 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   Expanded(
                     child: Center(
                       child: Text(
-                        'Step ${_currentStep + 1} of 4',
+                        l10n.onboardingStepLabel(_currentStep + 1, _stepCount),
                         style: AppTextStyles.tabular(
-                          TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
+                          textTheme.labelMedium!.copyWith(
                             color: palette.mutedForeground,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 44),
+                  const SizedBox(width: AppSizes.minTapTarget),
                 ],
               ),
             ),
 
-            // Top step progress pills
+            // Step progress pills
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
               child: Row(
-                children: List.generate(4, (index) {
+                children: List.generate(_stepCount, (index) {
                   final isActive = index <= _currentStep;
                   return Expanded(
                     child: Container(
-                      height: 4,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      height: _pillHeight,
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxs,
+                      ),
                       decoration: BoxDecoration(
                         color: isActive ? palette.primary : palette.border,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
                     ),
                   );
                 }),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
 
-            // Step Content
+            // Step content
             Expanded(
-              child: Builder(
-                builder: (context) {
-                  return switch (_currentStep) {
-                    0 => _buildWelcomeStep(context),
-                    1 => _buildCalendarStep(context),
-                    2 => _buildPermissionsStep(context),
-                    _ => _buildMapsModeStep(context),
-                  };
-                },
-              ),
+              child: switch (_currentStep) {
+                0 => _buildWelcomeStep(context),
+                1 => _buildCalendarStep(context),
+                2 => _buildPermissionsStep(context),
+                _ => _buildMapsModeStep(context),
+              },
             ),
           ],
         ),
@@ -145,295 +189,230 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     );
   }
 
+  EdgeInsets get _stepPadding => const EdgeInsets.symmetric(
+    horizontal: AppSpacing.xl,
+    vertical: AppSpacing.sm,
+  );
+
+  Widget _stepHeader(BuildContext context, String title, String summary) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          title,
+          style: textTheme.headlineLarge?.copyWith(color: palette.foreground),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          summary,
+          style: textTheme.bodyMedium?.copyWith(color: palette.mutedForeground),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+      ],
+    );
+  }
+
   Widget _buildWelcomeStep(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: _stepPadding,
       children: <Widget>[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Center(
           child: Container(
-            width: 64,
-            height: 64,
+            width: _logoSize,
+            height: _logoSize,
             decoration: BoxDecoration(
               color: palette.primarySoft,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: palette.primary.withValues(alpha: 0.2)),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+              border: Border.all(
+                color: palette.primary,
+                width: AppStroke.hairline,
+              ),
             ),
             child: Center(
-              child: Icon(
-                CupertinoIcons.compass_fill,
-                size: 34,
-                color: palette.primary,
+              child: ExcludeSemantics(
+                child: Icon(
+                  CupertinoIcons.compass_fill,
+                  size: _logoIconSize,
+                  color: palette.primary,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
         Text(
-          'Know when to leave',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-            color: palette.foreground,
-          ),
+          l10n.onboardingWelcomeTitle,
+          style: textTheme.headlineLarge?.copyWith(color: palette.foreground),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Text(
-          'Your proactive daily itinerary companion. Sync events, calculate smart departure times, and arrive on time.',
-          style: TextStyle(
-            fontSize: 14,
-            color: palette.mutedForeground,
-            height: 1.4,
-          ),
+          l10n.onboardingWelcomeSummary,
+          style: textTheme.bodyMedium?.copyWith(color: palette.mutedForeground),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xl),
         _FeatureCard(
-          badgeColor: const Color(0xFF2563EB),
+          badgeColor: palette.badgeBlue,
           icon: CupertinoIcons.calendar_today,
-          title: 'Apple, Google, or Outlook',
-          description: 'Seamlessly connects to your calendar provider with automatic event synchronization.',
+          title: l10n.onboardingFeatureCalendarTitle,
+          description: l10n.onboardingFeatureCalendarBody,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         _FeatureCard(
-          badgeColor: const Color(0xFFF59E0B),
+          badgeColor: palette.badgeAmber,
           icon: CupertinoIcons.bell_fill,
-          title: 'Smart leave-by reminders',
-          description: 'Live travel times & proactive departure notifications so you never run late.',
+          title: l10n.onboardingFeatureRemindersTitle,
+          description: l10n.onboardingFeatureRemindersBody,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         _FeatureCard(
-          badgeColor: const Color(0xFF8B5CF6),
+          badgeColor: palette.badgePurple,
           icon: CupertinoIcons.person_3_fill,
-          title: 'Shared groups & Assisted Care',
-          description: 'Coordinate itineraries with family, friends, or caregivers in real time.',
+          title: l10n.onboardingFeatureGroupsTitle,
+          description: l10n.onboardingFeatureGroupsBody,
         ),
-        const SizedBox(height: 24),
-
-        // Bottom CTAs
+        const SizedBox(height: AppSpacing.xxl),
+        _PrimaryButton(label: l10n.onboardingContinue, onPressed: _nextStep),
+        const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: 50,
-          child: FilledButton(
-            onPressed: _nextStep,
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.primaryFill,
-              foregroundColor: palette.primaryForeground,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Continue',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 44,
+          height: AppSizes.minTapTarget,
           child: TextButton(
-            onPressed: () {
-              if (widget.onJoinGroup != null) {
-                widget.onJoinGroup!();
-              } else {
-                _settingsNotifier.completeOnboarding();
-              }
-            },
+            onPressed: _joinGroup,
             child: Text(
-              'Join a shared group',
-              style: TextStyle(
-                fontSize: 15,
+              l10n.onboardingJoinGroup,
+              style: textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: palette.primary,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
   }
 
   Widget _buildCalendarStep(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final activeSource = _settings.activeSource;
+    final sources = CalendarSource.values
+        .where((s) => s.isAvailableOn(defaultTargetPlatform))
+        .toList();
+
+    String title(CalendarSource s) => switch (s) {
+      CalendarSource.apple => l10n.onboardingCalendarApple,
+      CalendarSource.google => l10n.onboardingCalendarGoogle,
+      CalendarSource.microsoft => l10n.onboardingCalendarMicrosoft,
+    };
+    String subtitle(CalendarSource s) => switch (s) {
+      CalendarSource.apple => l10n.onboardingCalendarAppleSubtitle,
+      CalendarSource.google => l10n.onboardingCalendarGoogleSubtitle,
+      CalendarSource.microsoft => l10n.onboardingCalendarMicrosoftSubtitle,
+    };
+    IconData icon(CalendarSource s) => switch (s) {
+      CalendarSource.apple => CupertinoIcons.calendar,
+      CalendarSource.google => CupertinoIcons.calendar_badge_plus,
+      CalendarSource.microsoft => CupertinoIcons.mail,
+    };
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: _stepPadding,
       children: <Widget>[
-        const SizedBox(height: 8),
-        Text(
-          'Connect Your Calendar',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: palette.foreground,
+        _stepHeader(
+          context,
+          l10n.onboardingCalendarTitle,
+          l10n.onboardingCalendarSummary,
+        ),
+        for (final source in sources) ...[
+          _CalendarOptionCard(
+            title: title(source),
+            subtitle: subtitle(source),
+            icon: icon(source),
+            badgeColor: _providerBrandColors[source]!,
+            isSelected: activeSource == source,
+            onTap: () => _settingsNotifier.setActiveSource(source),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Select your active calendar provider to sync upcoming stops and calculate departure times.',
-          style: TextStyle(
-            fontSize: 14,
-            color: palette.mutedForeground,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        _CalendarOptionCard(
-          title: 'Apple Calendar',
-          subtitle: 'iCloud & iOS system calendars',
-          icon: CupertinoIcons.calendar,
-          badgeColor: const Color(0xFFEF4444),
-          isSelected: activeSource == CalendarSource.apple,
-          onTap: () => _settingsNotifier.setActiveSource(CalendarSource.apple),
-        ),
-        const SizedBox(height: 12),
-        _CalendarOptionCard(
-          title: 'Google Calendar',
-          subtitle: 'Google Workspace & personal accounts',
-          icon: CupertinoIcons.calendar_badge_plus,
-          badgeColor: const Color(0xFF2563EB),
-          isSelected: activeSource == CalendarSource.google,
-          onTap: () => _settingsNotifier.setActiveSource(CalendarSource.google),
-        ),
-        const SizedBox(height: 12),
-        _CalendarOptionCard(
-          title: 'Microsoft Outlook',
-          subtitle: 'Exchange & Office 365 work accounts',
-          icon: CupertinoIcons.mail,
-          badgeColor: const Color(0xFF0078D4),
-          isSelected: activeSource == CalendarSource.microsoft,
-          onTap: () =>
-              _settingsNotifier.setActiveSource(CalendarSource.microsoft),
-        ),
-        const SizedBox(height: 16),
-
-        Center(
-          child: SizedBox(
-            height: 44,
-            child: CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              onPressed: () {
-                PermissionRecoverySheet.show(context);
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    CupertinoIcons.shield_lefthalf_fill,
-                    size: 16,
-                    color: palette.mutedForeground,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Preview .writeOnly recovery',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: palette.mutedForeground,
-                    ),
-                  ),
-                ],
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (_showDebug)
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: palette.mutedForeground,
+                minimumSize: const Size(0, AppSizes.minTapTarget),
               ),
+              onPressed: () => PermissionRecoverySheet.show(context),
+              icon: const Icon(CupertinoIcons.shield_lefthalf_fill),
+              label: Text(l10n.onboardingPreviewRecovery),
             ),
           ),
-        ),
-
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 50,
-          child: FilledButton(
-            onPressed: _nextStep,
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.primaryFill,
-              foregroundColor: palette.primaryForeground,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Continue',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xxl),
+        _PrimaryButton(label: l10n.onboardingContinue, onPressed: _nextStep),
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
 
   Widget _buildPermissionsStep(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final notifier = ref.read(permissionStatusNotifierProvider.notifier);
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: _stepPadding,
       children: <Widget>[
-        const SizedBox(height: 8),
-        Text(
-          'Location & Leave-By Alerts',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: palette.foreground,
-          ),
+        _stepHeader(
+          context,
+          l10n.onboardingPermissionsTitle,
+          l10n.onboardingPermissionsSummary,
         ),
-        const SizedBox(height: 6),
-        Text(
-          'NavigateMyDay needs location and notifications to give you proactive departure countdowns.',
-          style: TextStyle(
-            fontSize: 14,
-            color: palette.mutedForeground,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 16),
 
-        // Privacy Card
+        // Note card
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
             color: palette.primarySoft,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.primary.withValues(alpha: 0.15)),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                CupertinoIcons.lock_shield_fill,
-                size: 22,
-                color: palette.primary,
+              ExcludeSemantics(
+                child: Icon(
+                  CupertinoIcons.lock_shield_fill,
+                  size: _noteIconSize,
+                  color: palette.primary,
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Privacy-First Guarantee',
-                      style: TextStyle(
-                        fontSize: 14,
+                      l10n.onboardingPermissionsNoteTitle,
+                      style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: palette.primarySoftForeground,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      'NavigateMyDay calculates travel times locally on device and only alerts you when it is time to depart.',
-                      style: TextStyle(
-                        fontSize: 12,
+                      l10n.onboardingPermissionsNoteBody,
+                      style: textTheme.bodySmall?.copyWith(
                         color: palette.primarySoftForeground,
-                        height: 1.35,
                       ),
                     ),
                   ],
@@ -442,424 +421,294 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
 
-        // Grouped Permissions
+        // Permission switches
         Container(
           decoration: BoxDecoration(
             color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: palette.border),
           ),
           child: Column(
             children: <Widget>[
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            CupertinoIcons.location_fill,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Allow Location',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: palette.foreground,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Computes driving & transit travel times',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: palette.mutedForeground,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 44,
-                        child: CupertinoSwitch(
-                          value: _permissions?.location.isGranted ?? false,
-                          activeTrackColor: palette.primaryFill,
-                          onChanged: (wanted) => _onPermissionSwitch(
-                            wanted,
-                            ref
-                                .read(permissionStatusNotifierProvider.notifier)
-                                .requestLocation,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _PermissionRow(
+                badgeColor: palette.badgeGreen,
+                icon: CupertinoIcons.location_fill,
+                title: l10n.onboardingLocationTitle,
+                subtitle: l10n.onboardingLocationSubtitle,
+                value: _permissions?.location.isGranted ?? false,
+                onChanged: (wanted) =>
+                    _onPermissionSwitch(wanted, notifier.requestLocation),
               ),
               Divider(
-                height: 1,
-                thickness: 1,
-                indent: 58,
+                height: AppStroke.hairline,
+                thickness: AppStroke.hairline,
+                indent: AppSpacing.lg + _rowBadgeSize + AppSpacing.md,
                 color: palette.border,
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            CupertinoIcons.bell_fill,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Allow Leave-By Alerts',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: palette.foreground,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Reminds you 5-10 minutes before departure',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: palette.mutedForeground,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 44,
-                        child: CupertinoSwitch(
-                          value: _permissions?.notifications.isGranted ?? false,
-                          activeTrackColor: palette.primaryFill,
-                          onChanged: (wanted) => _onPermissionSwitch(
-                            wanted,
-                            ref
-                                .read(permissionStatusNotifierProvider.notifier)
-                                .requestNotifications,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _PermissionRow(
+                badgeColor: palette.badgeAmber,
+                icon: CupertinoIcons.bell_fill,
+                title: l10n.onboardingAlertsTitle,
+                subtitle: l10n.onboardingAlertsSubtitle,
+                value: _permissions?.notifications.isGranted ?? false,
+                onChanged: (wanted) =>
+                    _onPermissionSwitch(wanted, notifier.requestNotifications),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 50,
-          child: FilledButton(
-            onPressed: _nextStep,
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.primaryFill,
-              foregroundColor: palette.primaryForeground,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Continue',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xxl),
+        _PrimaryButton(label: l10n.onboardingContinue, onPressed: _nextStep),
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
 
   Widget _buildMapsModeStep(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final mapsOptions = MapsAppPreference.availableOn(defaultTargetPlatform);
+
+    Widget segment(String label) => Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
+      child: Text(
+        label,
+        style: textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: palette.foreground,
+        ),
+      ),
+    );
+
+    Widget segmentedCard(Widget control) => Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: palette.border),
+      ),
+      child: SizedBox(width: double.infinity, child: control),
+    );
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: _stepPadding,
       children: <Widget>[
-        const SizedBox(height: 8),
-        Text(
-          'Maps & Mode',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: palette.foreground,
-          ),
+        _stepHeader(
+          context,
+          l10n.onboardingMapsTitle,
+          l10n.onboardingMapsSummary,
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Configure your default navigation provider and travel modality.',
-          style: TextStyle(
-            fontSize: 14,
-            color: palette.mutedForeground,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 20),
 
-        // Maps selector
-        Text(
-          'PREFERRED MAPS APP',
-          style: AppTextStyles.tabular(
-            TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: palette.mutedForeground,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: CupertinoSlidingSegmentedControl<MapsAppPreference>(
+        // Maps app (only when there is a choice, Q1)
+        if (mapsOptions.length > 1) ...[
+          _SectionHeader(l10n.onboardingSectionMapsApp),
+          segmentedCard(
+            CupertinoSlidingSegmentedControl<MapsAppPreference>(
               groupValue: _settings.mapsApp,
-              backgroundColor: palette.border.withValues(alpha: 0.5),
+              backgroundColor: palette.background,
               thumbColor: palette.surface,
-              children: const <MapsAppPreference, Widget>{
-                MapsAppPreference.appleMaps: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Text(
-                    'Apple Maps',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                MapsAppPreference.googleMaps: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Text(
-                    'Google Maps',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
+              children: <MapsAppPreference, Widget>{
+                for (final app in mapsOptions)
+                  app: segment(l10n.mapsAppLabel(app)),
               },
               onValueChanged: (app) {
                 if (app != null) _settingsNotifier.setMapsApp(app);
               },
             ),
           ),
-        ),
-        const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
+        ],
 
-        // Default Travel Mode
-        Text(
-          'DEFAULT TRAVEL MODE',
-          style: AppTextStyles.tabular(
-            TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: palette.mutedForeground,
-            ),
+        // Default travel mode (one order everywhere: TravelMode.values)
+        _SectionHeader(l10n.onboardingSectionTravelMode),
+        segmentedCard(
+          CupertinoSlidingSegmentedControl<TravelMode>(
+            groupValue: _settings.defaultTravelMode,
+            backgroundColor: palette.background,
+            thumbColor: palette.surface,
+            children: <TravelMode, Widget>{
+              for (final mode in TravelMode.values)
+                mode: segment(l10n.travelModeLabel(mode)),
+            },
+            onValueChanged: (mode) {
+              if (mode != null) _settingsNotifier.setDefaultTravelMode(mode);
+            },
           ),
         ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: CupertinoSlidingSegmentedControl<TravelMode>(
-              groupValue: _settings.defaultTravelMode,
-              backgroundColor: palette.border.withValues(alpha: 0.5),
-              thumbColor: palette.surface,
-              children: const <TravelMode, Widget>{
-                TravelMode.driving: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  child: Text(
-                    'Driving',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                TravelMode.transit: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  child: Text(
-                    'Transit',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                TravelMode.walking: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  child: Text(
-                    'Walking',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                TravelMode.cycling: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  child: Text(
-                    'Cycling',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              },
-              onValueChanged: (mode) {
-                if (mode != null) _settingsNotifier.setDefaultTravelMode(mode);
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xl),
 
-        // Optional Assisted Care Mode
-        Text(
-          'ASSISTED CARE',
-          style: AppTextStyles.tabular(
-            TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: palette.mutedForeground,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
+        // Assisted care
+        _SectionHeader(l10n.onboardingSectionAssistedCare),
         Container(
           decoration: BoxDecoration(
             color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: palette.border),
           ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEC4899),
-                      borderRadius: BorderRadius.circular(8),
+          child: _PermissionRow(
+            badgeColor: palette.badgePink,
+            icon: CupertinoIcons.heart_fill,
+            title: l10n.onboardingAssistedCareTitle,
+            subtitle: l10n.onboardingAssistedCareSubtitle,
+            value: _settings.assistedCareEnabled,
+            onChanged: _settingsNotifier.setAssistedCareEnabled,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xxxl),
+
+        _PrimaryButton(
+          label: l10n.onboardingFinish,
+          onPressed: _settingsNotifier.completeOnboarding,
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+      ],
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.primaryFill,
+          foregroundColor: palette.primaryForeground,
+          minimumSize: const Size.fromHeight(AppSizes.minTapTarget),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          elevation: 0,
+        ),
+        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.xs,
+        bottom: AppSpacing.sm,
+      ),
+      child: Text(
+        text.toUpperCase(),
+        style: AppTextStyles.tabular(
+          Theme.of(context).textTheme.labelSmall!
+              .copyWith(color: context.palette.mutedForeground),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 32 px badge, a title with a subtitle, and a switch (merged into one
+/// accessibility node).
+class _PermissionRow extends StatelessWidget {
+  const _PermissionRow({
+    required this.badgeColor,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Color badgeColor;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: MergeSemantics(
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: _rowBadgeSize,
+                height: _rowBadgeSize,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      icon,
+                      size: _rowIconSize,
+                      color: palette.onAccent,
                     ),
-                    child: const Center(
-                      child: Icon(
-                        CupertinoIcons.heart_fill,
-                        size: 18,
-                        color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.foreground,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Assisted Care Mode',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: palette.foreground,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'High contrast & simplified view for family caregivers',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: palette.mutedForeground,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.mutedForeground,
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 44,
-                    child: CupertinoSwitch(
-                      value: _settings.assistedCareEnabled,
-                      activeTrackColor: palette.primaryFill,
-                      onChanged: _settingsNotifier.setAssistedCareEnabled,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              SizedBox(
+                height: _switchBoxHeight,
+                child: CupertinoSwitch(
+                  value: value,
+                  activeTrackColor: palette.primaryFill,
+                  onChanged: onChanged,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 28),
-
-        // Finish setup primary CTA
-        SizedBox(
-          height: 50,
-          child: FilledButton(
-            onPressed: () {
-              _settingsNotifier.completeOnboarding();
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.primaryFill,
-              foregroundColor: palette.primaryForeground,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Finish setup',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-      ],
+      ),
     );
   }
 }
@@ -880,53 +729,60 @@ class _FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(child: Icon(icon, size: 20, color: badgeColor)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                    color: palette.foreground,
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              width: _featureBadgeSize,
+              height: _featureBadgeSize,
+              decoration: BoxDecoration(
+                color: badgeColor,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Center(
+                child: ExcludeSemantics(
+                  child: Icon(
+                    icon,
+                    size: _featureIconSize,
+                    color: palette.onAccent,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: palette.mutedForeground,
-                    height: 1.35,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: palette.foreground,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    description,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.mutedForeground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -952,66 +808,85 @@ class _CalendarOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected ? palette.primary : palette.border,
-              width: isSelected ? 2 : 1,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Center(child: Icon(icon, size: 20, color: Colors.white)),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: isSelected ? palette.primary : palette.border,
+                width: isSelected ? AppStroke.selected : AppStroke.hairline,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: palette.foreground,
+            ),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: _featureBadgeSize,
+                  height: _featureBadgeSize,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        icon,
+                        size: _featureIconSize,
+                        color: palette.onAccent,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: palette.mutedForeground,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Icon(
-                isSelected
-                    ? CupertinoIcons.checkmark_circle_fill
-                    : CupertinoIcons.circle,
-                size: 22,
-                color: isSelected ? palette.primary : palette.mutedForeground,
-              ),
-            ],
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: palette.foreground,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        subtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.mutedForeground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Icon(
+                    isSelected
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.circle,
+                    size: _checkSize,
+                    color: isSelected
+                        ? palette.primary
+                        : palette.mutedForeground,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

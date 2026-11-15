@@ -43,14 +43,3 @@ extension SettingsLabels on AppLocalizations {
           calendarPickerPermissionNotDetermined,
       };
 }
-
-/// Temporary English label still read by `events_page.dart` (outside the
-/// Settings slice). Delete it when Events switches to
-/// [SettingsLabels.calendarSourceShortLabel].
-extension CalendarSourceLabel on CalendarSource {
-  String get shortLabel => switch (this) {
-    CalendarSource.apple => 'Apple',
-    CalendarSource.google => 'Google',
-    CalendarSource.microsoft => 'Microsoft',
-  };
-}

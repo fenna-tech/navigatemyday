@@ -13,6 +13,7 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
 /// Events screen presenting a 30-day chronological lookahead (S3).
 ///
@@ -122,7 +123,9 @@ class EventsPage extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            settings.activeSource.shortLabel,
+                            AppLocalizations.of(
+                              context,
+                            ).calendarSourceShortLabel(settings.activeSource),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

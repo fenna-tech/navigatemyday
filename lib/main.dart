@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -8,6 +9,7 @@ import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
+import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
@@ -53,6 +55,8 @@ class NavigateMyDayApp extends ConsumerStatefulWidget {
 
 class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -74,6 +78,17 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     }
   }
 
+  /// "Join a shared group" (S-R4): completes onboarding, then opens the Groups
+  /// hub, whose join section is the entry point, once the shell is in place.
+  void _joinGroupAfterOnboarding() {
+    ref.read(settingsNotifierProvider.notifier).completeOnboarding();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigatorKey.currentState?.push(
+        CupertinoPageRoute<void>(builder: (ctx) => const GroupsHubPage()),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsNotifierProvider);
@@ -84,6 +99,7 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     };
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -92,13 +108,7 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
       themeMode: themeMode,
       debugShowCheckedModeBanner: false,
       home: !settings.hasOnboarded
-          ? OnboardingFlow(
-              onJoinGroup: () {
-                ref
-                    .read(settingsNotifierProvider.notifier)
-                    .completeOnboarding();
-              },
-            )
+          ? OnboardingFlow(onJoinGroup: _joinGroupAfterOnboarding)
           : const AppShell(),
     );
   }
