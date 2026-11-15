@@ -9,15 +9,12 @@ No secrets in this file. Client IDs and tenant IDs are fine to record here.
 - Graph: Not implemented yet. No REST client for Graph. The only HTTP client in the app is `dart:io` `HttpClient` inside `lib/features/groups/data/nmd_api_client.dart:10`, which talks only to the NMD backend. (The template's "REST via dio" is not true: `dio` is not a dependency.)
 - Planned per legacy doc (not implemented): MSAL for auth and Microsoft Graph v1.0 for calendars (`docs/technical-architecture.md` §3).
 
-## Registration per flavor
-There are no flavors. IDs are read from compile-time defines and are empty in the repo (`.env.example:4-5` lists `MSAL_CLIENT_ID=` and `MSAL_TENANT_ID=` with no values; nothing loads that file).
+## Registration
+All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one redirect URI per signing key (debug, upload, Play app signing). IDs are read from compile-time defines and are empty in the repo (`.env.example:4-5` lists `MSAL_CLIENT_ID=` and `MSAL_TENANT_ID=` with no values; nothing loads that file).
 
-| Flavor | Bundle ID / package | Client ID | Authority (common / organizations / consumers / tenant) | iOS redirect | Android redirects (debug / upload / Play hash) |
+| Build | Bundle ID / package | Client ID | Authority (common / organizations / consumers / tenant) | iOS redirect | Android redirects (debug / upload / Play hash) |
 |---|---|---|---|---|---|
-| (single build, no flavors) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`) | `--dart-define=MSAL_CLIENT_ID` (`app_env.dart:18-21`); value not recorded in the repo | `--dart-define=MSAL_TENANT_ID` exists (`app_env.dart:23-26`) but is never read; the authority choice is Unknown — PRODUCT DECISION | None registered: `ios/Runner/Info.plist` has no URL types. Planned per legacy doc (not implemented): `msauth.tech.fenna.NavigateMyDay://auth` | None. `AndroidManifest.xml:23-26` has only MAIN/LAUNCHER; no redirect activity. Signature hashes unknown (release builds use the debug key, `android/app/build.gradle.kts:34-36`) |
-| dev | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
-| beta | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
-| prod | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
+| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`) | `--dart-define=MSAL_CLIENT_ID` (`app_env.dart:18-21`); value not recorded in the repo | `--dart-define=MSAL_TENANT_ID` exists (`app_env.dart:23-26`) but is never read; the authority choice is Unknown — PRODUCT DECISION | None registered: `ios/Runner/Info.plist` has no URL types. Planned per legacy doc (not implemented): `msauth.tech.fenna.NavigateMyDay://auth` | None. `AndroidManifest.xml:23-26` has only MAIN/LAUNCHER; no redirect activity. Signature hashes unknown (release builds use the debug key, `android/app/build.gradle.kts:34-36`) |
 
 Note for registration: the Android package and iOS bundle ID differ in case (`tech.fenna.navigatemyday` vs `tech.fenna.NavigateMyDay`); `docs/technical-architecture.md` §1 and the legacy README use the iOS form for both, which is wrong for Android. An Azure app registration must use the right value per platform. Registration changes need Marcus's approval (CLAUDE.md hard rules).
 

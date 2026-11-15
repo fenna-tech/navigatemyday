@@ -35,6 +35,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 - **Flow:** `api-integrator` (env/config) → `integration-verifier` → `code-reviewer` (focus: config correctness, security).
 - **Done when:** `flutter run --flavor dev --dart-define-from-file=env/dev.json` builds on both platforms; `flutter analyze` is clean and tests pass; `integration-verifier` returns `READY`; there is no change to app behavior.
 - **Out of scope:** moving sample data (that's M2 onward) and adding Google/Microsoft sign-in.
+- Revised 2026-11-15 (fix/single-bundle-id): native flavors removed; single app identity.
 
 ### M2: Events migration
 - **Goal:** migrate `lib/features/events/` per the five legacy steps. The key file is `lib/features/events/models/calendar_event.dart`, which mixes models, a controller, sample events and fixed ETAs.

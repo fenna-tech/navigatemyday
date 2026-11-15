@@ -174,7 +174,7 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
-| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15): flavors `dev`, `beta`, `prod`, `demo`; config via `--dart-define-from-file=env/<flavor>.json`; IDs get `.dev`/`.beta`/`.demo` suffixes, prod keeps the current IDs (M1) |
+| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15, revised): single bundle/application ID for all builds, no native flavors; runtime profile APP_FLAVOR dev/prod/demo via --dart-define-from-file=env/<name>.json; beta = prod via TestFlight/Play internal |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |

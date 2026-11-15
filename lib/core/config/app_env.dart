@@ -1,7 +1,6 @@
-/// Build flavor, set via `APP_FLAVOR` in `env/<flavor>.json`.
+/// Runtime configuration profile, set via `APP_FLAVOR` in `env/<name>.json`. Not a native build flavor: all profiles share one bundle/application ID.
 enum AppFlavor {
   dev,
-  beta,
   prod,
   demo;
 

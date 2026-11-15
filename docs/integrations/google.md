@@ -9,15 +9,12 @@ No secrets in this file. Client IDs are public identifiers and are fine to recor
 - API access: Not implemented yet. No `googleapis`, no REST client for Google. The only HTTP client in the app is `dart:io` `HttpClient` inside `lib/features/groups/data/nmd_api_client.dart:10`, and it talks only to the NMD backend.
 - Planned per legacy doc (not implemented): Google Calendar v3 (`docs/technical-architecture.md` §3).
 
-## Clients per flavor
-There are no flavors (no `productFlavors` in `android/app/build.gradle.kts`; iOS has only the default scheme). Client IDs are read from compile-time defines and are empty in the repo (`.env.example:1-3` lists the keys with no values; nothing loads that file).
+## Clients
+All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). Client IDs are read from compile-time defines and are empty in the repo (`.env.example:1-3` lists the keys with no values; nothing loads that file).
 
-| Flavor | Bundle ID / package | iOS client ID | Android client (SHA-1s registered: debug / upload / Play) | Web (server) client ID |
+| Build | Bundle ID / package | iOS client ID | Android client (SHA-1s registered: debug / upload / Play) | Web (server) client ID |
 |---|---|---|---|---|
-| (single build, no flavors) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`) | `--dart-define=GOOGLE_IOS_CLIENT_ID` (`app_env.dart:3-6`); value not recorded in the repo | Unknown. No Android client or SHA-1 appears in the repo; no `GOOGLE_ANDROID_CLIENT_ID` key exists in `app_env.dart`. PRODUCT DECISION whether one is needed (Android client IDs are normally matched by package + SHA-1) | `--dart-define=GOOGLE_WEB_CLIENT_ID` (`app_env.dart:8-11`); value not recorded in the repo |
-| dev | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
-| beta | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
-| prod | Not implemented yet | Not implemented yet | Not implemented yet | Not implemented yet |
+| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`) | `--dart-define=GOOGLE_IOS_CLIENT_ID` (`app_env.dart:3-6`); value not recorded in the repo | Unknown. No Android client or SHA-1 appears in the repo; no `GOOGLE_ANDROID_CLIENT_ID` key exists in `app_env.dart`. PRODUCT DECISION whether one is needed (Android client IDs are normally matched by package + SHA-1) | `--dart-define=GOOGLE_WEB_CLIENT_ID` (`app_env.dart:8-11`); value not recorded in the repo |
 
 Android release builds are signed with the debug key (`android/app/build.gradle.kts:34-36`). Any Android SHA-1 registered for Google today would be the debug key's; upload/Play keys do not exist in the repo. Signing is out of scope for agents (CLAUDE.md hard rules).
 
