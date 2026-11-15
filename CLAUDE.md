@@ -203,8 +203,8 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 - **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
 - **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
 - **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
-- **Flavors:** none. No `productFlavors` in `android/app/build.gradle.kts`, only the default `Runner` scheme on iOS. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `NMD_API_BASE_URL`); keys are listed in `.env.example`, but nothing currently loads a file of them
-- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release currently signs with the debug config
+- **Flavors:** `dev`, `beta`, `prod`, `demo`. Android: `productFlavors` (dimension `env`) in `android/app/build.gradle.kts`; iOS: per-flavor build configurations (`Debug-<flavor>`, `Release-<flavor>`, `Profile-<flavor>`) with `ios/Flutter/<Config>-<flavor>.xcconfig` setting the bundle ID, and shared schemes named after each flavor. IDs: `prod` keeps `tech.fenna.NavigateMyDay` / `tech.fenna.navigatemyday`; the others append `.dev` / `.beta` / `.demo`. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`APP_FLAVOR` plus the keys in `.env.example`), supplied by `--dart-define-from-file=env/<flavor>.json` (copy `env/<flavor>.example.json` to `env/<flavor>.json`; real files are gitignored). Android release signing reads untracked `android/key.properties` (template: `android/key.properties.example`) and falls back to debug signing when it is absent
+- **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release signs with `android/key.properties` when present, else the debug config
 - **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
 - **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
 - **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
@@ -221,14 +221,14 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
-| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | TARGET? ask Marcus |
+| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15): flavors `dev`, `beta`, `prod`, `demo`; config via `--dart-define-from-file=env/<flavor>.json`; IDs get `.dev`/`.beta`/`.demo` suffixes, prod keeps the current IDs (M1) |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
 | Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | TARGET? ask Marcus |
-| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | TARGET? ask Marcus |
+| Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |
 
 ## Commands
 
@@ -237,11 +237,17 @@ flutter pub get
 dart format .
 flutter analyze
 flutter test
-flutter run --dart-define=NMD_API_BASE_URL=https://fenna.tech/api/nmd   # add other keys from .env.example as needed
-flutter build ipa       /   flutter build appbundle
+
+# One-time: create real env files from the templates (gitignored), then fill in values
+for f in dev beta prod demo; do cp env/$f.example.json env/$f.json; done
+
+flutter run --flavor dev --dart-define-from-file=env/dev.json   # flavors: dev | beta | prod | demo
+flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
+flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
+# beta/demo/dev builds: same commands with --flavor <flavor> and env/<flavor>.json
 ```
 
-Not available yet: no flavors (`--flavor` fails), no `build_runner` (no codegen dependencies), no `integration_test/` directory, no `env/<flavor>.json` files. Update this section when they are added.
+Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
 
 A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
 

@@ -14,7 +14,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | TODO |
+| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | PR OPEN |
 | M2 | Events migration | `feature/events-migration` | M1 | TODO |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
@@ -31,7 +31,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 - **Goal:** add `dev`, `beta`, `prod` and `demo` flavors on iOS and Android, with config from `--dart-define-from-file=env/<flavor>.json` (`env/*.example.json` tracked; real files ignored). The demo flavor is how sample data and fakes get wired in from M2 onward.
 - **Scope:** `android/app/build.gradle.kts`, iOS schemes/xcconfigs, `env/*.example.json`, `lib/core/config/app_env.dart` (or its target location), and the CLAUDE.md "Flavors" and "Commands" sections.
 - **Decides:** the "Flavors / env" row and the "Android release signing" row.
-- **Needs Marcus first:** flavor names, per-flavor bundle ID / applicationId suffixes, and the release signing setup. CLAUDE.md requires approval for bundle IDs and signing.
+- **Needs Marcus first:** ~~flavor names, ID suffixes, release signing~~. Answered 2026-11-15: `dev`/`beta`/`prod`/`demo`; `.dev`/`.beta`/`.demo` suffixes on iOS bundle ID and Android applicationId, prod unchanged; release signing from untracked `android/key.properties`, debug fallback when absent.
 - **Flow:** `api-integrator` (env/config) → `integration-verifier` → `code-reviewer` (focus: config correctness, security).
 - **Done when:** `flutter run --flavor dev --dart-define-from-file=env/dev.json` builds on both platforms; `flutter analyze` is clean and tests pass; `integration-verifier` returns `READY`; there is no change to app behavior.
 - **Out of scope:** moving sample data (that's M2 onward) and adding Google/Microsoft sign-in.
@@ -119,3 +119,5 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 | Date | Task | Event | PR |
 |---|---|---|---|
+| 2026-11-15 | M1 | Started; decisions recorded | |
+| 2026-11-15 | M1 | Ready for review (code-reviewer APPROVE, integration-verifier READY; static only) | |
