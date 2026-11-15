@@ -13,6 +13,7 @@ import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/google_address_search.dart';
 import 'package:navigatemyday/data/places/google_app_identity.dart';
+import 'package:navigatemyday/data/places/method_channel_android_cert_lookup.dart';
 import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
 import 'package:navigatemyday/data/places/places_repository.dart';
 
@@ -97,10 +98,14 @@ final placesApiKeysProvider = Provider<PlacesApiKeys>(
   ),
 );
 
-/// Reads the Android signing-certificate SHA-1 for `X-Android-Cert`. Null
-/// until a lookup is wired (`package_info_plus` returns a SHA-256, which
-/// Google does not accept; see `docs/integrations/google-places.md`).
-final androidCertLookupProvider = Provider<AndroidCertLookup?>((ref) => null);
+/// Reads the Android signing-certificate SHA-1 for `X-Android-Cert` over the
+/// `navigatemyday/app_identity` method channel (`MainActivity.kt`). Returns
+/// null off Android. Tests override it.
+final androidCertLookupProvider = Provider<AndroidCertLookup?>(
+  (ref) => MethodChannelAndroidCertLookup(
+    platform: ref.watch(placesPlatformProvider),
+  ).call,
+);
 
 /// Address autocomplete for the current flavor and platform. Tests override it
 /// with `FakeAddressSearch`.
