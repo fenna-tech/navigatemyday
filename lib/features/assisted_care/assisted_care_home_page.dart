@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
@@ -76,6 +77,7 @@ class AssistedCareHomePage extends ConsumerWidget {
     final palette = context.palette;
     // Same stops as Home (H-R36).
     final stops = ref.watch(homeStopsProvider).stops;
+    final now = ref.watch(currentNowProvider);
 
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
@@ -178,6 +180,7 @@ class AssistedCareHomePage extends ConsumerWidget {
               _HeroCard(
                 stop: hasStops ? stops.first : null,
                 timeFormat: timeFormat,
+                now: now,
               ),
 
               // Later Today
@@ -226,10 +229,11 @@ class AssistedCareHomePage extends ConsumerWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({this.stop, required this.timeFormat});
+  const _HeroCard({this.stop, required this.timeFormat, required this.now});
 
   final HomeStop? stop;
   final EventTimeFormat timeFormat;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -249,7 +253,13 @@ class _HeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  HomeStrings.startsAt(timeFormat.time(activeStop.startsAt))
+                  (activeStop.startsAt.isAfter(now)
+                          ? HomeStrings.startsAt(
+                              timeFormat.time(activeStop.startsAt),
+                            )
+                          : HomeStrings.startedAt(
+                              timeFormat.time(activeStop.startsAt),
+                            ))
                       .toUpperCase(),
                   style: AppTextStyles.tabular(
                     TextStyle(

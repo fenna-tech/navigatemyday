@@ -69,8 +69,11 @@ class NextStopHeroCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 // Top row: Travel mode overline and ETA pill
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: <Widget>[
                     Text(
                       HomeStrings.nextStopOverline(stop.travelMode),

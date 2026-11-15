@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
-import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
 
 /// Keeps Home current while it is open (H-R13): schedules one timer for the
 /// next moment a stop starts or ends and refreshes [currentNowProvider] when
@@ -29,11 +28,9 @@ class _HomeRefresherState extends ConsumerState<HomeRefresher> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(
-      homeStopsProvider,
-      (_, next) => _schedule(next),
-      fireImmediately: true,
-    );
+    ref.listenManual(homeStopsProvider, (_, _) => _schedule());
+    ref.listenManual(currentNowProvider, (_, _) => _schedule());
+    _schedule();
   }
 
   @override
@@ -42,7 +39,8 @@ class _HomeRefresherState extends ConsumerState<HomeRefresher> {
     super.dispose();
   }
 
-  void _schedule(HomeStopsState state) {
+  void _schedule() {
+    final state = ref.read(homeStopsProvider);
     _timer?.cancel();
     _timer = null;
     // Boundaries after the "now" the stops were computed for; the delay is
@@ -63,6 +61,9 @@ class _HomeRefresherState extends ConsumerState<HomeRefresher> {
   void _fire() {
     if (!mounted) return;
     ref.read(currentNowProvider.notifier).refresh();
+    // The stops may be unchanged (e.g. after a start boundary), so no
+    // provider emits; schedule the next boundary explicitly.
+    _schedule();
   }
 
   @override

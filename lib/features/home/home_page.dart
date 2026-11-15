@@ -70,6 +70,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final palette = context.palette;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -77,7 +78,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       builder: (sheetContext) {
         return SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
