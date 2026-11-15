@@ -87,6 +87,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 - **Decides:** nothing new (uses M2's decisions).
 - **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in `docs/technical-architecture.md`).
 - **Flow:** same five legacy steps as M2.
+- **Decided (Marcus, 2026-11-15, during M2):** multi-day events (all-day spanning several days, or timed spanning 2+ nights) do **not** appear on Home, even though the Events tab repeats them on each day.
 - **Done when:** Home reads from the events repository or fake; no sample stops are left in production paths.
 
 ### M5: Theme tokens and l10n foundation
@@ -105,6 +106,8 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M7: Settings and onboarding migration
 - **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
+- **Carried from M2:** call `initializeDateFormatting` at startup once M5 adds locales (`lib/features/events/event_time_format.dart` throws for non-en_US locales without it).
 - **PRODUCT DECISIONs:**
   - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
   - Remove or gate the preview controls (Q4)?
