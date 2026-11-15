@@ -21,7 +21,7 @@ DateTime fixtureDay(
 ///
 /// [startsAt] and [endsAt] are given in local time (usually [fixtureDay]).
 /// Timed events are stored as the equivalent UTC instants (R42); all-day
-/// events keep their local representation until D3.
+/// events stay local calendar dates with an exclusive end (R16, D3).
 CalendarEvent fixtureEvent({
   required String id,
   String? title,

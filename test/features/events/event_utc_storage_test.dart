@@ -97,6 +97,17 @@ void main() {
       expect(e.startsAt.isUtc, isFalse);
       expect(e.isAllDay, isTrue);
     });
+
+    test('all-day event with UTC dates throws an AssertionError (R16)', () {
+      expect(
+        () => _raw(
+          startsAt: DateTime.utc(2026, 11, 20),
+          endsAt: DateTime.utc(2026, 11, 21),
+          isAllDay: true,
+        ),
+        throwsA(isA<AssertionError>()),
+      );
+    });
   });
 
   group('EventsController grouping (R42)', () {

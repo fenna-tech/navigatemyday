@@ -560,20 +560,14 @@ void main() {
   });
 
   group('All-day', () {
-    test(
-      'R16: all-day events use local start date and exclusive end date, one day ends next day',
-      () {
-        final h = _Harness(initial: null);
-        final holidays = _byId(h.events, 'sample-us-holidays');
-        expect(holidays.isAllDay, isTrue);
-        expect(holidays.startsAt, fixtureDay(1));
-        expect(holidays.endsAt, fixtureDay(2));
-        expect(h.events.formatTimeRange(holidays), 'All day');
-      },
-      skip:
-          'DECIDED CHANGE (D3): all-day end must be an exclusive end date '
-          '(next day 00:00), not 23:59:59 on the same day',
-    );
+    test('R16: all-day events use local start date and exclusive end date, one day ends next day', () {
+      final h = _Harness(initial: null);
+      final holidays = _byId(h.events, 'sample-us-holidays');
+      expect(holidays.isAllDay, isTrue);
+      expect(holidays.startsAt, fixtureDay(1));
+      expect(holidays.endsAt, fixtureDay(2));
+      expect(h.events.formatTimeRange(holidays), 'All day');
+    });
 
     testWidgets(
       'R17: editor for an existing all-day event shows date-only pickers, no toggle, and stays all-day',
@@ -1437,15 +1431,6 @@ void main() {
       ]);
       expect(groups[0].events.map((e) => e.id), ['overnight']);
       expect(groups[1].events.map((e) => e.id), ['multi-day-future']);
-    });
-
-    test('R16 legacy: sample all-day event ends 23:59:59 on the same day', () {
-      final h = _Harness(initial: null);
-      final holidays = _byId(h.events, 'sample-us-holidays');
-      expect(holidays.isAllDay, isTrue);
-      expect(holidays.startsAt, fixtureDay(1));
-      expect(holidays.endsAt, fixtureDay(1, 23, 59, 59));
-      expect(h.events.formatTimeRange(holidays), 'All day');
     });
 
     test('R19 legacy: setTravelModeOverride stores mode and ETA from table, null clears, unknown id is a no-op', () {

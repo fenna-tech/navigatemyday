@@ -60,8 +60,8 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     final defaultEnd = defaultStart.add(const Duration(minutes: 45));
 
     // Edited in local time (the picker works in local time); timed events
-    // go back to UTC on save (R42). All-day events keep their current local
-    // representation until D3.
+    // go back to UTC on save (R42). All-day events stay local calendar dates
+    // (R16, D3).
     _startsAt = event?.startsAt.toLocal() ?? defaultStart;
     _endsAt = event?.endsAt.toLocal() ?? defaultEnd;
     _travelModeOverride = event?.travelModeOverride;

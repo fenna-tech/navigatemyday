@@ -3,7 +3,7 @@ import 'package:navigatemyday/data/events/models/calendar_event.dart';
 /// Storyboard sample events, built relative to [now]'s local date.
 ///
 /// Timed events are UTC instants equal to the local wall-clock times (R42);
-/// the all-day event keeps its local representation until D3.
+/// the all-day event is a local date with an exclusive end (R16, D3).
 ///
 /// Demo flavor and tests only (spec section 4). The ETAs 18/12/20 are pinned
 /// as-is (R21 KNOWN BUG): they do not all match the fixed ETA table.
@@ -42,8 +42,8 @@ List<CalendarEvent> buildSampleEvents(DateTime now) {
       id: 'sample-us-holidays',
       title: 'US Holidays',
       location: null,
-      startsAt: DateTime(today.year, today.month, today.day + 1, 0, 0),
-      endsAt: DateTime(today.year, today.month, today.day + 1, 23, 59, 59),
+      startsAt: DateTime(today.year, today.month, today.day + 1),
+      endsAt: DateTime(today.year, today.month, today.day + 2),
       isAllDay: true,
       calendarId: 'google_holidays',
       calendarName: 'US Holidays',

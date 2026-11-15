@@ -218,7 +218,7 @@ return $default(_that.id,_that.title,_that.location,_that.startsAt,_that.endsAt,
 
 
 class _CalendarEvent implements CalendarEvent {
-   _CalendarEvent({required this.id, required this.title, this.location, required this.startsAt, required this.endsAt, this.isAllDay = false, required this.calendarId, required this.calendarName, required this.colorValue, this.isWritable = true, this.groupName, this.etaMinutes, this.travelModeOverride}): assert(isAllDay || (startsAt.isUtc && endsAt.isUtc), 'Timed events must store startsAt and endsAt in UTC (R42).');
+   _CalendarEvent({required this.id, required this.title, this.location, required this.startsAt, required this.endsAt, this.isAllDay = false, required this.calendarId, required this.calendarName, required this.colorValue, this.isWritable = true, this.groupName, this.etaMinutes, this.travelModeOverride}): assert(isAllDay || (startsAt.isUtc && endsAt.isUtc), 'Timed events must store startsAt and endsAt in UTC (R42).'),assert(!isAllDay || (!startsAt.isUtc && !endsAt.isUtc), 'All-day events must store local calendar dates, not UTC (R16).');
   
 
 @override final  String id;
