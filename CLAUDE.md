@@ -120,7 +120,7 @@ Status is one of `LEGACY`, `MIGRATING`, or `MIGRATED`. Live code is never moved 
 ### Migrating legacy code, one feature at a time (when that feature is next touched)
 1. **Extract.** `app-bridge` (extract mode) drafts `spec.md` → Behavior rules from the live code. Gaps become `PRODUCT DECISION`.
 2. **Pin current behavior.** `test-writer` writes the rule tests against the **existing** code first, so the refactor has a safety net. Tests for rules that the existing code gets wrong are marked `skip: 'KNOWN BUG: …'`.
-3. **Pull out the scaffolding.** Sample data moves to `test/fixtures/` and `lib/data/fakes/`, wired in only through the dev/demo flavor. Stubbed services (fixed ETAs) become an interface plus a fake, with the real implementation owned by `api-integrator`.
+3. **Pull out the scaffolding.** Sample data moves to `test/fixtures/` and `lib/data/fakes/`, wired in only through the dev/demo profile (`APP_FLAVOR`). Stubbed services (fixed ETAs) become an interface plus a fake, with the real implementation owned by `api-integrator`.
 4. **Refactor in place** (`feature-builder`, or `api-integrator` for the data layer). Bring the code to the project conventions (state management, freezed, `intl`, l10n, tokens, repositories) behind the same public surface, so callers keep working. Use small diffs, each passing `code-reviewer` with the rule tests green.
 5. **Mark it** `MIGRATED` in the inventory once its rules are all `DECIDED`, tested, and implemented, and no scaffolding remains in production paths.
 
@@ -174,7 +174,7 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | HTTP | `dart:io` `HttpClient` in `lib/features/groups/data/` | Not specified (template example: dio + interceptors in `lib/data/http/`) | TARGET? ask Marcus |
 | Errors | Throws `NmdApiException` to controllers | Repositories return a Result type; no transport exceptions reach the UI | TARGET? ask Marcus |
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
-| Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | DECIDED (2026-11-15, revised): single bundle/application ID for all builds, no native flavors; runtime profile APP_FLAVOR dev/prod/demo via --dart-define-from-file=env/<name>.json; beta = prod via TestFlight/Play internal |
+| Flavors / env | None; `String.fromEnvironment` with defaults | Runtime profiles dev / prod / demo via `--dart-define-from-file=env/<name>.json`; one app identity | DECIDED (2026-11-15, revised): single bundle/application ID for all builds, no native flavors; runtime profile APP_FLAVOR dev/prod/demo via --dart-define-from-file=env/<name>.json; beta = prod via TestFlight/Play internal |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
 | Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
