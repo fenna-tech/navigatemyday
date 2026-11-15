@@ -8,6 +8,7 @@ import 'package:navigatemyday/features/events/providers/settings_controller_prov
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
+import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
@@ -15,7 +16,8 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 /// Events screen presenting a 30-day chronological lookahead (S3).
 ///
 /// Rebuilds on [eventsProvider], which also notifies on every settings
-/// change (banner and source badge).
+/// change (banner and source badge). [NowRefresher] keeps "now" current on
+/// app resume and at local midnight (R28).
 class EventsPage extends ConsumerWidget {
   const EventsPage({super.key, required this.placesController});
 
@@ -58,7 +60,7 @@ class EventsPage extends ConsumerWidget {
         settingsController.permissionState !=
         CalendarPermissionState.fullAccess;
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
         child: CustomScrollView(
@@ -280,5 +282,6 @@ class EventsPage extends ConsumerWidget {
         ),
       ),
     );
+    return NowRefresher(child: page);
   }
 }

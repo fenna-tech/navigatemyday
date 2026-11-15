@@ -17,7 +17,8 @@ part 'events_provider.g.dart';
 /// derived views and mutations the Events screens use.
 ///
 /// Events come from [eventsRepositoryProvider]. "Now" comes from
-/// [sessionNowProvider], read once (R28, pinned as-is). ETAs are derived on
+/// [currentNowProvider], refreshed on app resume and at local midnight
+/// (R28); the notifier rebuilds when it changes. ETAs are derived on
 /// read from [etaEstimatorProvider] ([etaMinutes]), never stored.
 ///
 /// Listeners are notified on every successful mutation and on every
@@ -35,7 +36,7 @@ class Events extends _$Events {
     _settings = ref.watch(settingsControllerProvider);
     _repository = ref.watch(eventsRepositoryProvider);
     _eta = ref.watch(etaEstimatorProvider);
-    _now = ref.watch(sessionNowProvider);
+    _now = ref.watch(currentNowProvider);
 
     final settings = _settings;
     settings.addListener(_onSettingsChanged);

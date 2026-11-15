@@ -1223,11 +1223,10 @@ void main() {
     });
   });
 
-  // Target behavior decided on 2026-11-15 (D9 ETA, R28 clock), not built yet.
-  // They assert through the Riverpod surface (provider overrides) and the page,
-  // so they stay valid when the stored `etaMinutes` field goes away. Today's
-  // behavior is pinned in the "current behavior (legacy)" group.
-  group('decided changes (target, skipped until diff 4)', () {
+  // Behavior decided on 2026-11-15 (D9 ETA, R28 clock), built in diff 4.
+  // They assert through the Riverpod surface (provider overrides) and the
+  // page, not through stored fields.
+  group('decided changes (D9 ETA, R28 clock)', () {
     CalendarEvent located(String id, String title, {int day = 0}) =>
         fixtureEvent(
           id: id,
@@ -1400,8 +1399,6 @@ void main() {
         await _tapIcon(tester, CupertinoIcons.add);
         expect(find.text('Nov 16, 10:00 AM'), findsOneWidget);
       },
-      // DECIDED CHANGE (R28, PM decision 2026-11-15): refresh on resume
-      skip: true,
     );
 
     testWidgets(
@@ -1425,8 +1422,28 @@ void main() {
         expect(find.text('Today · Mon, Nov 16'), findsOneWidget);
         expect(find.text('Today ev'), findsNothing);
       },
-      // DECIDED CHANGE (R28, PM decision 2026-11-15): refresh at local midnight
-      skip: true,
+    );
+
+    test(
+      'R28: without a resume or local midnight, now does not change',
+      () async {
+        final settings = SettingsController();
+        addTearDown(settings.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            settingsControllerProvider.overrideWithValue(settings),
+            eventsRepositoryProvider.overrideWithValue(
+              InMemoryEventsRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(eventsProvider, (_, _) {});
+        final controller = container.read(eventsProvider.notifier);
+        final first = controller.now;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(controller.now, first);
+      },
     );
   });
 
@@ -1499,28 +1516,6 @@ void main() {
         await tester.tap(find.text('Fix'));
         await tester.pumpAndSettle();
         expect(find.byType(PermissionRecoverySheet), findsOneWidget);
-      },
-    );
-
-    test(
-      'R28 legacy: now is captured once and returns the same value',
-      () async {
-        final settings = SettingsController();
-        addTearDown(settings.dispose);
-        final container = ProviderContainer(
-          overrides: [
-            settingsControllerProvider.overrideWithValue(settings),
-            eventsRepositoryProvider.overrideWithValue(
-              InMemoryEventsRepository(),
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-        container.listen(eventsProvider, (_, _) {});
-        final controller = container.read(eventsProvider.notifier);
-        final first = controller.now;
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        expect(controller.now, first);
       },
     );
 
