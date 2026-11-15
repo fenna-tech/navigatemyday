@@ -7,14 +7,40 @@
 // `toLocal()`: it is meaningful under any non-UTC TZ (for example
 // `TZ=America/Los_Angeles flutter test`) and still passes under UTC.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
+
+/// Events state at [eventsFixtureNow] over [initial], kept alive (as AppShell
+/// does) until the container is disposed.
+ProviderContainer _container(
+  SettingsController settings,
+  List<CalendarEvent> initial,
+) {
+  final container = ProviderContainer(
+    overrides: [
+      settingsControllerProvider.overrideWithValue(settings),
+      clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
+      eventsRepositoryProvider.overrideWithValue(
+        InMemoryEventsRepository(initial),
+      ),
+    ],
+  );
+  container.listen(eventsProvider, (_, _) {});
+  return container;
+}
 
 CalendarEvent _raw({
   required DateTime startsAt,
@@ -90,13 +116,10 @@ void main() {
           endsAt: DateTime.utc(2026, 11, 17, 1, 0),
         );
         final settings = SettingsController();
-        final controller = EventsController(
-          settingsController: settings,
-          now: eventsFixtureNow,
-          initialEvents: [late, early],
-        );
+        final container = _container(settings, [late, early]);
+        final controller = container.read(eventsProvider.notifier);
         addTearDown(() {
-          controller.dispose();
+          container.dispose();
           settings.dispose();
         });
 
@@ -123,20 +146,16 @@ void main() {
   });
 
   group('EventEditorSheet save (R42)', () {
-    Future<EventsController> pumpWith(
+    Future<Events> pumpWith(
       WidgetTester tester,
       List<CalendarEvent> initial,
     ) async {
       final settings = SettingsController();
       final places = PlacesController();
-      final controller = EventsController(
-        settingsController: settings,
-        now: eventsFixtureNow,
-        initialEvents: initial,
-        repository: null,
-      );
+      final container = _container(settings, initial);
+      final controller = container.read(eventsProvider.notifier);
       addTearDown(() {
-        controller.dispose();
+        container.dispose();
         places.dispose();
         settings.dispose();
       });
@@ -145,12 +164,11 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: EventsPage(
-            controller: controller,
-            placesController: places,
-            settingsController: settings,
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: EventsPage(placesController: places),
           ),
         ),
       );

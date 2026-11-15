@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 
 void main() {

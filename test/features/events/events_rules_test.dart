@@ -6,12 +6,18 @@
 // "current behavior (legacy)" group so the refactor shows when it changes.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
@@ -26,17 +32,23 @@ class _Harness {
   _Harness({List<CalendarEvent>? initial, DateTime? now}) {
     settings = SettingsController();
     places = PlacesController();
-    events = EventsController(
-      settingsController: settings,
-      now: now ?? eventsFixtureNow,
-      initialEvents: initial,
-      // No initial list: the storyboard sample events, as before.
-      repository: initial == null
-          ? FakeEventsRepository(clock: FixedClock(now ?? eventsFixtureNow))
-          : null,
+    final clock = FixedClock(now ?? eventsFixtureNow);
+    container = ProviderContainer(
+      overrides: [
+        settingsControllerProvider.overrideWithValue(settings),
+        clockProvider.overrideWithValue(clock),
+        eventsRepositoryProvider.overrideWithValue(
+          // No initial list: the storyboard sample events, as before.
+          initial == null
+              ? FakeEventsRepository(clock: clock)
+              : InMemoryEventsRepository(initial),
+        ),
+      ],
     );
+    // Keeps the events state alive for the test, as AppShell does.
+    container.listen(eventsProvider, (_, _) {});
     addTearDown(() {
-      events.dispose();
+      container.dispose();
       places.dispose();
       settings.dispose();
     });
@@ -44,7 +56,15 @@ class _Harness {
 
   late final SettingsController settings;
   late final PlacesController places;
-  late final EventsController events;
+  late final ProviderContainer container;
+
+  Events get events => container.read(eventsProvider.notifier);
+
+  /// Calls [onChange] on every events notification (the old
+  /// controller's `addListener`).
+  void listen(void Function() onChange) {
+    container.listen(eventsProvider, (_, _) => onChange());
+  }
 }
 
 final AppPalette _palette = AppTheme.light.extension<AppPalette>()!;
@@ -64,13 +84,12 @@ Future<void> _pumpPage(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    MaterialApp(
-      key: UniqueKey(),
-      theme: AppTheme.light,
-      home: EventsPage(
-        controller: h.events,
-        placesController: h.places,
-        settingsController: h.settings,
+    UncontrolledProviderScope(
+      container: h.container,
+      child: MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.light,
+        home: EventsPage(placesController: h.places),
       ),
     ),
   );
@@ -131,10 +150,10 @@ Color _chipBorderColor(WidgetTester tester, String label) {
   return (deco.border! as Border).top.color;
 }
 
-List<String> _ids(EventsController c) =>
+List<String> _ids(Events c) =>
     c.groupedEvents.expand((g) => g.events).map((e) => e.id).toList();
 
-CalendarEvent _byId(EventsController c, String id) =>
+CalendarEvent _byId(Events c, String id) =>
     c.events.firstWhere((e) => e.id == id);
 
 Future<void> _pumpRow(
@@ -310,7 +329,7 @@ void main() {
         );
 
         var notifications = 0;
-        h.events.addListener(() => notifications++);
+        h.listen(() => notifications++);
         h.events.addEvent(noLocationEvent);
         expect(notifications, 1);
         h.events.updateEvent(noLocationEvent.copyWith(title: 'x'));
@@ -564,7 +583,7 @@ void main() {
         ],
       );
       var notifications = 0;
-      h.events.addListener(() => notifications++);
+      h.listen(() => notifications++);
 
       h.events.setTravelModeOverride('nope', TravelMode.walking);
       expect(notifications, 0);
@@ -818,8 +837,17 @@ void main() {
       () async {
         final settings = SettingsController();
         addTearDown(settings.dispose);
-        final controller = EventsController(settingsController: settings);
-        addTearDown(controller.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            settingsControllerProvider.overrideWithValue(settings),
+            eventsRepositoryProvider.overrideWithValue(
+              InMemoryEventsRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(eventsProvider, (_, _) {});
+        final controller = container.read(eventsProvider.notifier);
         final first = controller.now;
         await Future<void>.delayed(const Duration(milliseconds: 20));
         expect(controller.now.isAfter(first), isTrue);
@@ -1067,7 +1095,7 @@ void main() {
 
         // updateEvent with an unknown id does nothing and does not notify.
         var notified = false;
-        h.events.addListener(() => notified = true);
+        h.listen(() => notified = true);
         h.events.updateEvent(locatedEvent);
         expect(notified, isFalse);
         expect(h.events.events.where((x) => x.id == 'located'), isEmpty);
@@ -1110,13 +1138,15 @@ void main() {
       (tester) async {
         final h = _Harness(initial: [locatedEvent]);
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            home: Scaffold(
-              body: EventDetailSheet(
-                controller: h.events,
-                placesController: h.places,
-                eventId: 'nope',
+          UncontrolledProviderScope(
+            container: h.container,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: Scaffold(
+                body: EventDetailSheet(
+                  placesController: h.places,
+                  eventId: 'nope',
+                ),
               ),
             ),
           ),
@@ -1126,13 +1156,15 @@ void main() {
 
         // Deleted while open.
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            home: Scaffold(
-              body: EventDetailSheet(
-                controller: h.events,
-                placesController: h.places,
-                eventId: 'located',
+          UncontrolledProviderScope(
+            container: h.container,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: Scaffold(
+                body: EventDetailSheet(
+                  placesController: h.places,
+                  eventId: 'located',
+                ),
               ),
             ),
           ),
@@ -1148,7 +1180,7 @@ void main() {
     testWidgets(
       'R40: group-destination events are a local-only tag stored in the controller',
       (tester) async {
-        // Only the local half is observable: EventsController/EventEditorSheet
+        // Only the local half is observable: the events notifier/EventEditorSheet
         // take no GroupsController or client, so "nothing is sent" has no seam.
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
@@ -1339,8 +1371,17 @@ void main() {
       () async {
         final settings = SettingsController();
         addTearDown(settings.dispose);
-        final controller = EventsController(settingsController: settings);
-        addTearDown(controller.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            settingsControllerProvider.overrideWithValue(settings),
+            eventsRepositoryProvider.overrideWithValue(
+              InMemoryEventsRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(eventsProvider, (_, _) {});
+        final controller = container.read(eventsProvider.notifier);
         final first = controller.now;
         await Future<void>.delayed(const Duration(milliseconds: 20));
         expect(controller.now, first);
@@ -1424,7 +1465,7 @@ void main() {
       () {
         final h = _Harness(initial: [locatedEvent, readOnlyLocatedEvent]);
         var notifications = 0;
-        h.events.addListener(() => notifications++);
+        h.listen(() => notifications++);
 
         expect(h.events.deleteEvent('nope'), isFalse);
         expect(h.events.deleteEvent('read-only-located'), isFalse);

@@ -1,28 +1,37 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 
 /// Modal sheet for creating a new calendar event or editing an existing one (S5).
-class EventEditorSheet extends StatefulWidget {
+///
+/// Reads [eventsProvider] and the settings without watching them: like
+/// before, the sheet rebuilds only on its own state changes.
+class EventEditorSheet extends ConsumerStatefulWidget {
   const EventEditorSheet({
     super.key,
-    required this.controller,
     required this.placesController,
     this.existingEvent,
   });
 
-  final EventsController controller;
   final PlacesController placesController;
   final CalendarEvent? existingEvent;
 
   @override
-  State<EventEditorSheet> createState() => _EventEditorSheetState();
+  ConsumerState<EventEditorSheet> createState() => _EventEditorSheetState();
 }
 
-class _EventEditorSheetState extends State<EventEditorSheet> {
+class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
+  Events get _events => ref.read(eventsProvider.notifier);
+
+  SettingsController get _settings => ref.read(settingsControllerProvider);
+
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
 
@@ -40,7 +49,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     _titleController = TextEditingController(text: event?.title ?? '');
     _locationController = TextEditingController(text: event?.location ?? '');
 
-    final baseTime = widget.controller.now.toLocal();
+    final baseTime = _events.now.toLocal();
     final defaultStart = DateTime(
       baseTime.year,
       baseTime.month,
@@ -57,7 +66,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     _endsAt = event?.endsAt.toLocal() ?? defaultEnd;
     _travelModeOverride = event?.travelModeOverride;
 
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     if (event != null) {
       final matching = destinations.where((d) => d.id == event.calendarId);
       if (matching.isNotEmpty) {
@@ -88,7 +97,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       return;
     }
 
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     final destination = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty
@@ -105,18 +114,16 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     if (destination.isGroup) {
       colorValue = 0xFF0D9488;
     } else {
-      final active = widget.controller.settingsController.activeCalendars;
+      final active = _settings.activeCalendars;
       final match = active.where((c) => c.id == destination.id);
       if (match.isNotEmpty) {
         colorValue = match.first.colorValue;
       }
     }
 
-    final effectiveMode =
-        _travelModeOverride ??
-        widget.controller.settingsController.defaultTravelMode;
+    final effectiveMode = _travelModeOverride ?? _settings.defaultTravelMode;
 
-    final etaMinutes = widget.controller.etaMinutesFor(
+    final etaMinutes = _events.etaMinutesFor(
       location: location,
       mode: effectiveMode,
     );
@@ -145,7 +152,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
         etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
-      widget.controller.addEvent(newEvent);
+      _events.addEvent(newEvent);
     } else {
       final updated = widget.existingEvent!.copyWith(
         title: title,
@@ -159,7 +166,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
         etaMinutes: etaMinutes,
         travelModeOverride: _travelModeOverride,
       );
-      widget.controller.updateEvent(updated);
+      _events.updateEvent(updated);
     }
 
     Navigator.of(context).pop();
@@ -203,8 +210,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                   child: CupertinoDatePicker(
                     mode: CupertinoDatePickerMode.dateAndTime,
                     initialDateTime: initial,
-                    use24hFormat:
-                        widget.controller.settingsController.use24HourTime,
+                    use24hFormat: _settings.use24HourTime,
                     onDateTimeChanged: (DateTime newDate) {
                       setState(() {
                         if (isStart) {
@@ -238,7 +244,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
   }
 
   void _pickDestination() {
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) {
@@ -275,12 +281,12 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
   }
 
   String _formatDateTimeLabel(DateTime dt) =>
-      widget.controller.timeFormat.editorDateTime(dt);
+      _events.timeFormat.editorDateTime(dt);
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final destinations = widget.controller.writableDestinations;
+    final destinations = _events.writableDestinations;
     final currentDest = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty

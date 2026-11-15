@@ -2,7 +2,7 @@ import 'package:navigatemyday/data/events/models/calendar_event.dart';
 
 /// Source of calendar events for the Events feature.
 ///
-/// Synchronous for now so `EventsController` keeps its current synchronous
+/// Synchronous for now so the events notifier keeps its current synchronous
 /// behavior; provider-backed implementations come later.
 abstract interface class EventsRepository {
   /// All stored events, in insertion order. The returned list is unmodifiable.

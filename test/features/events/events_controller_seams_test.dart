@@ -1,6 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
@@ -14,15 +20,40 @@ CalendarEvent _event(String id) => CalendarEvent(
   colorValue: 0xFF000000,
 );
 
-EventsController _controller({
+final _containers = Expando<ProviderContainer>();
+
+/// The events notifier over [repository], or over an in-memory repository
+/// seeded with [initialEvents], at a fixed "now". Kept alive (as AppShell
+/// does) until the test ends.
+Events _controller({
   List<CalendarEvent>? initialEvents,
   InMemoryEventsRepository? repository,
-}) => EventsController(
-  settingsController: SettingsController(),
-  now: DateTime(2026, 11, 15, 8),
-  initialEvents: initialEvents,
-  repository: repository,
-);
+}) {
+  final settings = SettingsController();
+  final container = ProviderContainer(
+    overrides: [
+      settingsControllerProvider.overrideWithValue(settings),
+      clockProvider.overrideWithValue(FixedClock(DateTime(2026, 11, 15, 8))),
+      eventsRepositoryProvider.overrideWithValue(
+        repository ?? InMemoryEventsRepository(initialEvents ?? const []),
+      ),
+    ],
+  );
+  container.listen(eventsProvider, (_, _) {});
+  addTearDown(() {
+    container.dispose();
+    settings.dispose();
+  });
+  final events = container.read(eventsProvider.notifier);
+  _containers[events] = container;
+  return events;
+}
+
+/// Calls [onChange] on every notification from [events] (the old
+/// controller's `addListener`).
+void _listen(Events events, void Function() onChange) {
+  _containers[events]!.listen(eventsProvider, (_, _) => onChange());
+}
 
 void main() {
   group('EventsController.etaMinutesFor', () {
@@ -59,15 +90,22 @@ void main() {
   });
 
   group('EventsController constructor', () {
-    test('passing both initialEvents and repository trips the assert', () {
-      expect(
-        () => _controller(
-          initialEvents: [_event('a')],
-          repository: InMemoryEventsRepository(),
-        ),
-        throwsA(isA<AssertionError>()),
-      );
-    });
+    test(
+      'passing both initialEvents and repository trips the assert',
+      () {
+        expect(
+          () => _controller(
+            initialEvents: [_event('a')],
+            repository: InMemoryEventsRepository(),
+          ),
+          throwsA(isA<AssertionError>()),
+        );
+      },
+      skip:
+          'PENDING PM: the EventsController constructor (and its '
+          'initialEvents/repository assert) was removed in the Riverpod move; '
+          'the data source is now the eventsRepositoryProvider override.',
+    );
 
     test('initialEvents alone seeds the events', () {
       expect(_controller(initialEvents: [_event('a')]).events, [_event('a')]);
@@ -95,7 +133,7 @@ void main() {
     test('notifies listeners', () {
       final c = _controller(initialEvents: [_event('a')]);
       var count = 0;
-      c.addListener(() => count++);
+      _listen(c, () => count++);
       c.setEvents([_event('b')]);
       expect(count, 1);
     });

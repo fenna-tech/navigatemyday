@@ -2,7 +2,7 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Estimates travel time to an event location.
 ///
-/// Synchronous for now so the Events controller keeps its current
+/// Synchronous for now so the events notifier keeps its current
 /// synchronous behavior (spec R19, R35). A real, network-backed estimator is
 /// owned by `api-integrator` and out of scope for M2.
 abstract interface class EtaEstimator {

@@ -1,11 +1,14 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
@@ -15,33 +18,35 @@ void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
     late SettingsController settingsController;
     late PlacesController placesController;
-    late EventsController eventsController;
+    late ProviderContainer container;
 
     setUp(() {
       settingsController = SettingsController();
       placesController = PlacesController();
-      eventsController = EventsController(
-        settingsController: settingsController,
-        now: DateTime(2026, 11, 15, 9, 0),
-        repository: FakeEventsRepository(
-          clock: FixedClock(DateTime(2026, 11, 15, 9, 0)),
-        ),
+      final clock = FixedClock(DateTime(2026, 11, 15, 9, 0));
+      container = ProviderContainer(
+        overrides: [
+          settingsControllerProvider.overrideWithValue(settingsController),
+          clockProvider.overrideWithValue(clock),
+          eventsRepositoryProvider.overrideWithValue(
+            FakeEventsRepository(clock: clock),
+          ),
+        ],
       );
     });
 
     tearDown(() {
-      eventsController.dispose();
+      container.dispose();
       placesController.dispose();
       settingsController.dispose();
     });
 
     Widget buildTestWidget() {
-      return MaterialApp(
-        theme: AppTheme.light,
-        home: EventsPage(
-          controller: eventsController,
-          placesController: placesController,
-          settingsController: settingsController,
+      return UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: EventsPage(placesController: placesController),
         ),
       );
     }
