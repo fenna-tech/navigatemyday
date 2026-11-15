@@ -434,40 +434,41 @@ class EventDetailSheet extends ConsumerWidget {
                     const SizedBox(height: 20),
 
                     // Bottom Action Buttons
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: CupertinoButton(
-                        color: palette.primary,
-                        borderRadius: BorderRadius.circular(14),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => _startDirections(
-                          context,
-                          ref,
-                          event,
-                          effectiveMode,
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              CupertinoIcons.location_fill,
-                              size: 18,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'Start directions',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                    if (event.location?.trim().isNotEmpty ?? false)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: CupertinoButton(
+                          color: palette.primary,
+                          borderRadius: BorderRadius.circular(14),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => _startDirections(
+                            context,
+                            ref,
+                            event,
+                            effectiveMode,
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                CupertinoIcons.location_fill,
+                                size: 18,
                                 color: Colors.white,
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 8),
+                              Text(
+                                'Start directions',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
 
                     if (event.isWritable) ...[
                       const SizedBox(height: 10),
