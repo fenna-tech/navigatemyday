@@ -108,6 +108,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 
 ### M7: Settings and onboarding migration
 - **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **Carried from M4 (Marcus, 2026-11-15):** Home uses the platform Maps app; reconcile or remove the unused `SettingsController.mapsApp` picker in Settings and onboarding.
 - **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
 - **PRODUCT DECISIONs:**
   - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
