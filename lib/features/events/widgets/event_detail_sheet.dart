@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
@@ -42,6 +43,41 @@ class EventDetailSheet extends ConsumerWidget {
         existingEvent: event,
       ),
     );
+  }
+
+  /// Asks for confirmation, then deletes [event] and closes the sheet
+  /// (R38, D7). Cancelling or dismissing keeps the event and the sheet.
+  Future<void> _confirmAndDelete(
+    BuildContext context,
+    Events controller,
+    CalendarEvent event,
+  ) async {
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        final palette = dialogContext.palette;
+        return CupertinoAlertDialog(
+          title: const Text(EventsStrings.deleteConfirmTitle),
+          content: Text(EventsStrings.deleteConfirmBody(event.title)),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(EventsStrings.deleteConfirmCancel),
+            ),
+            CupertinoDialogAction(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              textStyle: TextStyle(color: palette.error),
+              child: const Text(EventsStrings.deleteConfirmDelete),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) return;
+    controller.deleteEvent(event.id);
+    Navigator.of(context).pop();
   }
 
   @override
@@ -417,10 +453,8 @@ class EventDetailSheet extends ConsumerWidget {
                         child: CupertinoButton(
                           padding: EdgeInsets.zero,
                           minimumSize: const Size(44, 44),
-                          onPressed: () {
-                            controller.deleteEvent(event.id);
-                            Navigator.of(context).pop();
-                          },
+                          onPressed: () =>
+                              _confirmAndDelete(context, controller, event),
                           child: Text(
                             'Delete event',
                             style: TextStyle(

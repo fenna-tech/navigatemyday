@@ -14,4 +14,17 @@ abstract final class EventsStrings {
 
   /// Permission empty state action when access was never asked (R26, D5).
   static const permissionAllowAction = 'Allow';
+
+  /// Delete confirmation title (R38, D7).
+  static const deleteConfirmTitle = 'Delete event?';
+
+  /// Delete confirmation body for the event titled [title] (R38, D7).
+  static String deleteConfirmBody(String title) =>
+      'This removes "$title" from your calendar.';
+
+  /// Delete confirmation: keep the event (R38, D7).
+  static const deleteConfirmCancel = 'Cancel';
+
+  /// Delete confirmation: delete the event (R38, D7).
+  static const deleteConfirmDelete = 'Delete';
 }

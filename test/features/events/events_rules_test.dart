@@ -1279,9 +1279,41 @@ void main() {
         // Not deleted yet: a confirmation is pending.
         expect(h.events.events.any((e) => e.id == 'sample-dentist'), isTrue);
       },
-      // skip reason: DECIDED CHANGE (D7): deleting must ask for confirmation
-      // first. (testWidgets only accepts a bool for skip.)
-      skip: true,
+    );
+
+    testWidgets(
+      'R38: the confirmation names the event; Cancel keeps it, Delete removes it and closes the sheet',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+        await _tapText(tester, 'Delete event');
+
+        expect(find.text('Delete event?'), findsOneWidget);
+        expect(
+          find.text('This removes "Dentist Appointment" from your calendar.'),
+          findsOneWidget,
+        );
+        final deleteText = tester.widget<DefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.text('Delete'),
+                matching: find.byType(DefaultTextStyle),
+              )
+              .first,
+        );
+        expect(deleteText.style.color, _palette.error);
+
+        await _tapText(tester, 'Cancel');
+        expect(find.text('Delete event?'), findsNothing);
+        expect(find.byType(EventDetailSheet), findsOneWidget);
+        expect(h.events.events, hasLength(1));
+
+        await _tapText(tester, 'Delete event');
+        await _tapText(tester, 'Delete');
+        expect(h.events.events, isEmpty);
+        expect(find.byType(EventDetailSheet), findsNothing);
+      },
     );
 
     testWidgets(
@@ -1635,21 +1667,6 @@ void main() {
       expect(_inDetail(find.text('Edit')), findsNothing);
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
-
-    testWidgets(
-      'R38 legacy: Delete removes the event and pops the sheet without confirmation',
-      (tester) async {
-        final h = _Harness(initial: [storyboardSampleEvents().first]);
-        await _pumpPage(tester, h);
-        await _tapText(tester, 'Dentist Appointment');
-        await _tapText(tester, 'Delete event');
-        expect(h.events.events, isEmpty);
-        expect(find.byType(EventDetailSheet), findsNothing);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
-        expect(find.byType(CupertinoActionSheet), findsNothing);
-      },
-    );
 
     test(
       'R38 legacy: deleteEvent refuses unknown and read-only, removes writable',
