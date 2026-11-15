@@ -623,10 +623,55 @@ void main() {
         expect(saved.startsAt, writableAllDayEvent.startsAt);
         expect(saved.endsAt, writableAllDayEvent.endsAt);
       },
-      // skip reason: DECIDED CHANGE (R17): existing all-day events get
-      // date-only pickers (2026-11-15); end date stored exclusive (D3).
-      // (testWidgets only accepts a bool for skip.)
-      skip: true,
+    );
+    testWidgets(
+      'R17: all-day pickers are date-only and moving the start past the end keeps whole days',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h, wide: true);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        await _tapText(tester, 'Starts');
+        final picker = tester.widget<CupertinoDatePicker>(
+          find.byType(CupertinoDatePicker),
+        );
+        expect(picker.mode, CupertinoDatePickerMode.date);
+        picker.onDateTimeChanged(DateTime(2026, 11, 26, 13, 0));
+        await tester.pump();
+        await _tapText(tester, 'Done');
+        // One-day span kept: end (exclusive) is the day after the new start.
+        expect(find.text('Nov 26'), findsOneWidget);
+        expect(find.text('Nov 27'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.isAllDay, isTrue);
+        expect(saved.startsAt, DateTime(2026, 11, 26));
+        expect(saved.endsAt, DateTime(2026, 11, 27));
+      },
+    );
+
+    testWidgets(
+      'R17/R31: saving an all-day event whose end is before its start ends it the next day at midnight',
+      (tester) async {
+        final h = _Harness(
+          initial: [
+            fixtureEvent(
+              id: 'all-day-end-before-start',
+              title: 'Backwards All Day',
+              startsAt: fixtureDay(8),
+              endsAt: fixtureDay(7),
+              isAllDay: true,
+            ),
+          ],
+        );
+        await _pumpPage(tester, h);
+        await _openEditorFor(tester, 'Backwards All Day');
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'all-day-end-before-start');
+        expect(saved.startsAt, fixtureDay(8));
+        expect(saved.endsAt, fixtureDay(9));
+      },
     );
   });
 
@@ -1522,27 +1567,6 @@ void main() {
       expect(_inDetail(find.text('Edit')), findsNothing);
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
-
-    testWidgets(
-      'R17 legacy: editor shows date+time pickers for an all-day event, no toggle, keeps isAllDay and times',
-      (tester) async {
-        final h = _Harness(initial: [writableAllDayEvent]);
-        await _pumpPage(tester, h);
-        await _openEditorFor(tester, 'Writable All Day');
-
-        expect(_inEditor(find.text('All day')), findsNothing);
-        expect(_inEditor(find.byType(Switch)), findsNothing);
-        expect(_inEditor(find.byType(CupertinoSwitch)), findsNothing);
-        expect(find.text('Nov 23, 12:00 AM'), findsOneWidget);
-        expect(find.text('Nov 24, 12:00 AM'), findsOneWidget);
-
-        await _tapText(tester, 'Save');
-        final saved = _byId(h.events, 'writable-all-day');
-        expect(saved.isAllDay, isTrue);
-        expect(saved.startsAt, writableAllDayEvent.startsAt);
-        expect(saved.endsAt, writableAllDayEvent.endsAt);
-      },
-    );
 
     testWidgets(
       'R26 legacy: banner above the list, events still listed, notDetermined shows denied text, Fix opens recovery sheet',

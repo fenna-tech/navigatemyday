@@ -60,6 +60,11 @@ class EventTimeFormat {
   String editorDateTime(DateTime instant) =>
       '${DateFormat.MMMd(locale).format(instant.toLocal())}, ${time(instant)}';
 
+  /// Editor label for an all-day date: `MMM d`, e.g. `Nov 23`, with no time
+  /// (R17).
+  String editorDate(DateTime date) =>
+      DateFormat.MMMd(locale).format(date.toLocal());
+
   String _hourMinute12(DateTime local) =>
       DateFormat('h:mm', locale).format(local);
 

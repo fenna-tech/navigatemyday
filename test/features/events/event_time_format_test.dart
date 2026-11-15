@@ -79,6 +79,11 @@ void main() {
       expect(f24.editorDateTime(_at(22, 15)), 'Nov 15, 22:15');
     });
 
+    test('editorDate is month-day only, without a time (R17)', () {
+      expect(f12.editorDate(DateTime(2026, 11, 23)), 'Nov 23');
+      expect(f24.editorDate(DateTime(2026, 11, 23)), 'Nov 23');
+    });
+
     test('dateKey formats the local day as yyyy-MM-dd', () {
       expect(EventTimeFormat.dateKey(_at(23, 30, day: 9)), '2026-11-09');
     });

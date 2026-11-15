@@ -83,6 +83,23 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     }
   }
 
+  /// Whether the edited event is all-day. Only existing events can be:
+  /// there is no All-day toggle (R17).
+  bool get _isAllDay => widget.existingEvent?.isAllDay ?? false;
+
+  /// Local midnight of [date] moved by [days] calendar days (all-day dates;
+  /// calendar arithmetic, so DST changes keep midnight alignment).
+  static DateTime _plusDays(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
+
+  /// Whole calendar days from [from] to [to] (negative when [to] is
+  /// earlier), ignoring time of day and DST.
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -121,12 +138,16 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       }
     }
 
+    // End before start (R31): a timed event gets start + 45 min; an all-day
+    // event keeps midnight alignment with an exclusive end of start + 1 day.
     var endsAt = _endsAt;
     if (endsAt.isBefore(_startsAt)) {
-      endsAt = _startsAt.add(const Duration(minutes: 45));
+      endsAt = _isAllDay
+          ? _plusDays(_startsAt, 1)
+          : _startsAt.add(const Duration(minutes: 45));
     }
 
-    final isAllDay = widget.existingEvent?.isAllDay ?? false;
+    final isAllDay = _isAllDay;
     final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
     endsAt = isAllDay ? endsAt : endsAt.toUtc();
 
@@ -199,11 +220,19 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                 ),
                 Expanded(
                   child: CupertinoDatePicker(
-                    mode: CupertinoDatePickerMode.dateAndTime,
+                    // All-day events pick dates only (R17).
+                    mode: _isAllDay
+                        ? CupertinoDatePickerMode.date
+                        : CupertinoDatePickerMode.dateAndTime,
                     initialDateTime: initial,
                     use24hFormat: _settings.use24HourTime,
-                    onDateTimeChanged: (DateTime newDate) {
+                    onDateTimeChanged: (DateTime picked) {
                       setState(() {
+                        if (_isAllDay) {
+                          _applyAllDayPick(picked, isStart: isStart);
+                          return;
+                        }
+                        final newDate = picked;
                         if (isStart) {
                           final diff = _endsAt.difference(_startsAt);
                           _startsAt = newDate;
@@ -232,6 +261,26 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         );
       },
     );
+  }
+
+  /// R32 coupling for an all-day event, in whole days at local midnight: a
+  /// start moved past the end moves the end by the previous span (1 day if
+  /// it was negative); an end moved before the start moves the start to
+  /// end - 1 day. The end stays exclusive (R16, R17).
+  void _applyAllDayPick(DateTime picked, {required bool isStart}) {
+    final date = _plusDays(picked, 0);
+    if (isStart) {
+      final span = _daysBetween(_startsAt, _endsAt);
+      _startsAt = date;
+      if (_endsAt.isBefore(_startsAt)) {
+        _endsAt = _plusDays(_startsAt, span < 0 ? 1 : span);
+      }
+    } else {
+      _endsAt = date;
+      if (_endsAt.isBefore(_startsAt)) {
+        _startsAt = _plusDays(_endsAt, -1);
+      }
+    }
   }
 
   void _pickDestination() {
@@ -271,8 +320,11 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     );
   }
 
-  String _formatDateTimeLabel(DateTime dt) =>
-      _events.timeFormat.editorDateTime(dt);
+  /// Start/end label: date only for all-day events (R17), else date and time
+  /// (R14).
+  String _formatDateTimeLabel(DateTime dt) => _isAllDay
+      ? _events.timeFormat.editorDate(dt)
+      : _events.timeFormat.editorDateTime(dt);
 
   @override
   Widget build(BuildContext context) {
