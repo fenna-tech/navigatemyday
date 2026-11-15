@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
@@ -21,6 +23,9 @@ void main() {
       eventsController = EventsController(
         settingsController: settingsController,
         now: DateTime(2026, 11, 15, 9, 0),
+        repository: FakeEventsRepository(
+          clock: FixedClock(DateTime(2026, 11, 15, 9, 0)),
+        ),
       );
     });
 
@@ -135,10 +140,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Enter title "Family Dinner"
-        await tester.enterText(
-          find.byType(TextField).first,
-          'Family Dinner',
-        );
+        await tester.enterText(find.byType(TextField).first, 'Family Dinner');
         await tester.pumpAndSettle();
 
         // Tap Save

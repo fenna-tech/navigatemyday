@@ -1,6 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/clock.dart';
+import 'package:navigatemyday/data/events/events_repository.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -12,12 +17,18 @@ import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
+/// Picks the events data source for [flavor]: the storyboard sample events
+/// in the demo flavor only, an empty in-memory repository otherwise.
+@visibleForTesting
+EventsRepository eventsRepositoryForFlavor(AppFlavor flavor, Clock clock) {
+  return flavor == AppFlavor.demo
+      ? FakeEventsRepository(clock: clock)
+      : InMemoryEventsRepository();
+}
+
 /// Primary root shell holding the 4-tab itinerary navigation experience.
 class AppShell extends StatefulWidget {
-  const AppShell({
-    super.key,
-    this.settingsController,
-  });
+  const AppShell({super.key, this.settingsController});
 
   final SettingsController? settingsController;
 
@@ -46,8 +57,12 @@ class _AppShellState extends State<AppShell> {
       _settingsController = SettingsController();
       _ownsSettingsController = true;
     }
-    _eventsController =
-        EventsController(settingsController: _settingsController);
+    const clock = SystemClock();
+    _eventsController = EventsController(
+      settingsController: _settingsController,
+      repository: eventsRepositoryForFlavor(AppEnv.flavor, clock),
+      clock: clock,
+    );
   }
 
   @override
@@ -92,10 +107,7 @@ class _AppShellState extends State<AppShell> {
                 placesController: _placesController,
                 groupsController: _groupsController,
               )
-            : HomePage(
-                controller: _homeController,
-                onSwitchTab: _onSwitchTab,
-              );
+            : HomePage(controller: _homeController, onSwitchTab: _onSwitchTab);
 
         return Scaffold(
           body: IndexedStack(
@@ -107,9 +119,7 @@ class _AppShellState extends State<AppShell> {
                 placesController: _placesController,
                 settingsController: _settingsController,
               ),
-              PlacesPage(
-                controller: _placesController,
-              ),
+              PlacesPage(controller: _placesController),
               SettingsPage(
                 settingsController: _settingsController,
                 groupsController: _groupsController,
@@ -128,12 +138,7 @@ class _AppShellState extends State<AppShell> {
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(
-          top: BorderSide(
-            color: palette.border,
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: palette.border, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -206,11 +211,7 @@ class _NavBarItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: 22,
-              color: color,
-            ),
+            Icon(isSelected ? activeIcon : icon, size: 22, color: color),
             const SizedBox(height: 3),
             Text(
               label,

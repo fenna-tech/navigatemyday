@@ -1,5 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:navigatemyday/data/clock.dart';
+import 'package:navigatemyday/data/eta/eta_estimator.dart';
+import 'package:navigatemyday/data/events/events_repository.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
@@ -100,20 +105,20 @@ class CalendarEvent {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        location,
-        startsAt,
-        endsAt,
-        isAllDay,
-        calendarId,
-        calendarName,
-        colorValue,
-        isWritable,
-        groupName,
-        etaMinutes,
-        travelModeOverride,
-      );
+    id,
+    title,
+    location,
+    startsAt,
+    endsAt,
+    isAllDay,
+    calendarId,
+    calendarName,
+    colorValue,
+    isWritable,
+    groupName,
+    etaMinutes,
+    travelModeOverride,
+  );
 
   @override
   String toString() {
@@ -158,8 +163,7 @@ class EventDayGroup {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(dateKey, headerLabel, Object.hashAll(events));
+  int get hashCode => Object.hash(dateKey, headerLabel, Object.hashAll(events));
 
   @override
   String toString() {
@@ -168,24 +172,36 @@ class EventDayGroup {
 }
 
 /// Controller managing calendar events, day groupings, and itinerary mutations.
+///
+/// Events come from [EventsRepository] (default: an empty
+/// [InMemoryEventsRepository], or one seeded with [initialEvents]). "Now" is
+/// read once from [Clock] at construction unless [now] is given (R28, pinned
+/// as-is). ETAs come from [EtaEstimator] (default: [FixedEtaEstimator]).
 class EventsController extends ChangeNotifier {
   EventsController({
     required this.settingsController,
     DateTime? now,
     List<CalendarEvent>? initialEvents,
-  })  : _now = now ?? DateTime.now() {
-    _events = initialEvents != null
-        ? List<CalendarEvent>.from(initialEvents)
-        : _buildSampleEvents(_now);
+    EventsRepository? repository,
+    Clock clock = const SystemClock(),
+    this._eta = const FixedEtaEstimator(),
+  }) : assert(
+         initialEvents == null || repository == null,
+         'Pass either initialEvents or repository, not both.',
+       ),
+       _repository =
+           repository ?? InMemoryEventsRepository(initialEvents ?? const []),
+       _now = now ?? clock.now() {
     settingsController.addListener(_onSettingsChanged);
   }
 
   final SettingsController settingsController;
+  final EventsRepository _repository;
+  final EtaEstimator _eta;
   final DateTime _now;
-  late List<CalendarEvent> _events;
 
   DateTime get now => _now;
-  List<CalendarEvent> get events => List<CalendarEvent>.unmodifiable(_events);
+  List<CalendarEvent> get events => _repository.loadEvents();
 
   void _onSettingsChanged() {
     notifyListeners();
@@ -197,82 +213,37 @@ class EventsController extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Builds storyboard sample events relative to the specified date.
-  static List<CalendarEvent> _buildSampleEvents(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    return [
-      CalendarEvent(
-        id: 'sample-dentist',
-        title: 'Dentist Appointment',
-        location: '123 Main St, Suite 400',
-        startsAt: DateTime(today.year, today.month, today.day, 14, 0),
-        endsAt: DateTime(today.year, today.month, today.day, 14, 45),
-        isAllDay: false,
-        calendarId: 'google_primary',
-        calendarName: 'Primary calendar',
-        colorValue: 0xFF2563EB,
-        isWritable: true,
-        etaMinutes: 18,
-      ),
-      CalendarEvent(
-        id: 'sample-care-team',
-        title: 'Care Team Check-in',
-        location: 'Oak Clinic',
-        startsAt: DateTime(today.year, today.month, today.day, 16, 0),
-        endsAt: DateTime(today.year, today.month, today.day, 16, 30),
-        isAllDay: false,
-        calendarId: 'group_family_care',
-        calendarName: 'Family Care',
-        groupName: 'Family Care',
-        colorValue: 0xFF0D9488,
-        isWritable: true,
-        etaMinutes: 12,
-      ),
-      CalendarEvent(
-        id: 'sample-us-holidays',
-        title: 'US Holidays',
-        location: null,
-        startsAt: DateTime(today.year, today.month, today.day + 1, 0, 0),
-        endsAt: DateTime(today.year, today.month, today.day + 1, 23, 59, 59),
-        isAllDay: true,
-        calendarId: 'google_holidays',
-        calendarName: 'US Holidays',
-        colorValue: 0xFF7C3AED,
-        isWritable: false,
-      ),
-      CalendarEvent(
-        id: 'sample-pt',
-        title: 'Physical Therapy',
-        location: '123 Main St, Boston',
-        startsAt: DateTime(today.year, today.month, today.day + 2, 10, 0),
-        endsAt: DateTime(today.year, today.month, today.day + 2, 11, 0),
-        isAllDay: false,
-        calendarId: 'google_primary',
-        calendarName: 'Primary calendar',
-        colorValue: 0xFF2563EB,
-        isWritable: true,
-        etaMinutes: 20,
-      ),
-    ];
+  /// ETA in minutes to [location] using [mode]; null when the location is
+  /// missing or blank (R19, R35).
+  int? etaMinutesFor({required String? location, required TravelMode mode}) {
+    if (location == null || location.trim().isEmpty) return null;
+    return _eta.estimateMinutes(destination: location, mode: mode);
   }
 
   /// Chronological events grouped by day within [today 00:00, today + 30 days].
   List<EventDayGroup> get groupedEvents {
     final today = DateTime(_now.year, _now.month, _now.day);
     final rangeStart = today;
-    final rangeEnd =
-        DateTime(today.year, today.month, today.day + 30, 23, 59, 59, 999);
+    final rangeEnd = DateTime(
+      today.year,
+      today.month,
+      today.day + 30,
+      23,
+      59,
+      59,
+      999,
+    );
 
-    final filteredEvents = _events.where((event) {
-      return !event.startsAt.isBefore(rangeStart) &&
-          !event.startsAt.isAfter(rangeEnd);
-    }).toList()
-      ..sort((a, b) {
-        final startComparison = a.startsAt.compareTo(b.startsAt);
-        if (startComparison != 0) return startComparison;
-        if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
-        return a.endsAt.compareTo(b.endsAt);
-      });
+    final filteredEvents =
+        _repository.loadEvents().where((event) {
+          return !event.startsAt.isBefore(rangeStart) &&
+              !event.startsAt.isAfter(rangeEnd);
+        }).toList()..sort((a, b) {
+          final startComparison = a.startsAt.compareTo(b.startsAt);
+          if (startComparison != 0) return startComparison;
+          if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
+          return a.endsAt.compareTo(b.endsAt);
+        });
 
     final groupsMap = <String, List<CalendarEvent>>{};
     for (final event in filteredEvents) {
@@ -284,11 +255,13 @@ class EventsController extends ChangeNotifier {
     for (final entry in groupsMap.entries) {
       final firstDate = entry.value.first.startsAt;
       final headerLabel = _formatHeaderLabel(firstDate, today);
-      groups.add(EventDayGroup(
-        dateKey: entry.key,
-        headerLabel: headerLabel,
-        events: List<CalendarEvent>.unmodifiable(entry.value),
-      ));
+      groups.add(
+        EventDayGroup(
+          dateKey: entry.key,
+          headerLabel: headerLabel,
+          events: List<CalendarEvent>.unmodifiable(entry.value),
+        ),
+      );
     }
 
     return List<EventDayGroup>.unmodifiable(groups);
@@ -301,74 +274,60 @@ class EventsController extends ChangeNotifier {
 
   /// Sets or clears travel mode override and recalculates ETA based on location.
   void setTravelModeOverride(String eventId, TravelMode? mode) {
-    final index = _events.indexWhere((e) => e.id == eventId);
-    if (index == -1) return;
+    final matches = _repository.loadEvents().where((e) => e.id == eventId);
+    if (matches.isEmpty) return;
 
-    final event = _events[index];
+    final event = matches.first;
     final effectiveMode = mode ?? settingsController.defaultTravelMode;
-    final int? calculatedEta;
-
-    if (event.location == null || event.location!.trim().isEmpty) {
-      calculatedEta = null;
-    } else {
-      switch (effectiveMode) {
-        case TravelMode.driving:
-          calculatedEta = 18;
-        case TravelMode.walking:
-          calculatedEta = 38;
-        case TravelMode.transit:
-          calculatedEta = 24;
-        case TravelMode.cycling:
-          calculatedEta = 22;
-      }
-    }
-
-    _events[index] = event.copyWith(
-      travelModeOverride: mode,
-      etaMinutes: calculatedEta,
+    _repository.updateEvent(
+      event.copyWith(
+        travelModeOverride: mode,
+        etaMinutes: etaMinutesFor(
+          location: event.location,
+          mode: effectiveMode,
+        ),
+      ),
     );
     notifyListeners();
   }
 
   /// Adds a new calendar event and notifies listeners.
   void addEvent(CalendarEvent event) {
-    _events.add(event);
+    _repository.addEvent(event);
     notifyListeners();
   }
 
   /// Updates an existing calendar event matching by id.
   void updateEvent(CalendarEvent updated) {
-    final index = _events.indexWhere((e) => e.id == updated.id);
-    if (index != -1) {
-      _events[index] = updated;
+    if (_repository.updateEvent(updated)) {
       notifyListeners();
     }
   }
 
   /// Deletes an event by id. Returns false if event does not exist or !isWritable.
   bool deleteEvent(String id) {
-    final index = _events.indexWhere((e) => e.id == id);
-    if (index == -1) {
+    final matches = _repository.loadEvents().where((e) => e.id == id);
+    if (matches.isEmpty || !matches.first.isWritable) {
       return false;
     }
-    final event = _events[index];
-    if (!event.isWritable) {
-      return false;
-    }
-    _events.removeAt(index);
+    _repository.deleteEvent(id);
     notifyListeners();
     return true;
   }
 
   /// Replaces the entire list of events.
   void setEvents(List<CalendarEvent> events) {
-    _events = List<CalendarEvent>.from(events);
+    for (final event in _repository.loadEvents()) {
+      _repository.deleteEvent(event.id);
+    }
+    events.forEach(_repository.addEvent);
     notifyListeners();
   }
 
-  /// Restores default sample events anchored relative to current now date.
+  /// No callers (dead API, pending deletion approval). Sample events now live
+  /// in `lib/data/fakes/` only, so this just re-reads the repository and
+  /// notifies.
   void restoreSampleEvents() {
-    _events = _buildSampleEvents(_now);
     notifyListeners();
   }
 

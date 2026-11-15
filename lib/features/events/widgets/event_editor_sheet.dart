@@ -60,12 +60,14 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       if (matching.isNotEmpty) {
         _selectedDestinationId = matching.first.id;
       } else {
-        _selectedDestinationId =
-            destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+        _selectedDestinationId = destinations.isNotEmpty
+            ? destinations.first.id
+            : 'google_primary';
       }
     } else {
-      _selectedDestinationId =
-          destinations.isNotEmpty ? destinations.first.id : 'google_primary';
+      _selectedDestinationId = destinations.isNotEmpty
+          ? destinations.first.id
+          : 'google_primary';
     }
   }
 
@@ -107,22 +109,14 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
       }
     }
 
-    final effectiveMode = _travelModeOverride ??
+    final effectiveMode =
+        _travelModeOverride ??
         widget.controller.settingsController.defaultTravelMode;
 
-    int? etaMinutes;
-    if (location != null && location.isNotEmpty) {
-      switch (effectiveMode) {
-        case TravelMode.driving:
-          etaMinutes = 18;
-        case TravelMode.walking:
-          etaMinutes = 38;
-        case TravelMode.transit:
-          etaMinutes = 24;
-        case TravelMode.cycling:
-          etaMinutes = 22;
-      }
-    }
+    final etaMinutes = widget.controller.etaMinutesFor(
+      location: location,
+      mode: effectiveMode,
+    );
 
     var endsAt = _endsAt;
     if (endsAt.isBefore(_startsAt)) {
@@ -219,8 +213,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                         } else {
                           _endsAt = newDate;
                           if (_endsAt.isBefore(_startsAt)) {
-                            _startsAt =
-                                _endsAt.subtract(const Duration(minutes: 45));
+                            _startsAt = _endsAt.subtract(
+                              const Duration(minutes: 45),
+                            );
                           }
                         }
                       });
@@ -309,8 +304,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
           : (id: 'primary', name: 'Primary calendar', isGroup: false),
     );
 
-    final suggestions =
-        widget.placesController.suggestAddresses(_locationController.text);
+    final suggestions = widget.placesController.suggestAddresses(
+      _locationController.text,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -344,10 +340,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       'Cancel',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: palette.foreground,
-                      ),
+                      style: TextStyle(fontSize: 16, color: palette.foreground),
                     ),
                   ),
                   Text(
@@ -587,8 +580,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                   width: 1,
                                 ),
                               ),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                               child: Row(
                                 children: [
                                   Icon(
@@ -615,8 +609,8 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                         isDense: true,
                                         contentPadding:
                                             const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                        ),
+                                              vertical: 10,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -696,11 +690,12 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children:
-                                  widget.placesController.places.map((place) {
+                              children: widget.placesController.places.map((
+                                place,
+                              ) {
                                 final isSelected =
                                     _locationController.text.trim() ==
-                                        place.address.trim();
+                                    place.address.trim();
                                 return InkWell(
                                   onTap: () {
                                     setState(() {
@@ -814,8 +809,9 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: palette.primarySoft,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: Text(
                                           'Group',
@@ -885,47 +881,52 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                                   icon: CupertinoIcons.sparkles,
                                   isSelected: _travelModeOverride == null,
                                   onTap: () => setState(
-                                      () => _travelModeOverride = null),
+                                    () => _travelModeOverride = null,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Driving',
                                   icon: CupertinoIcons.car,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.driving,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.driving),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.driving,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.driving,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Walking',
                                   icon: CupertinoIcons.person,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.walking,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.walking),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.walking,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.walking,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Transit',
                                   icon: CupertinoIcons.tram_fill,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.transit,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.transit),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.transit,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.transit,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Cycling',
                                   icon: CupertinoIcons.arrow_right_circle,
-                                  isSelected: _travelModeOverride ==
-                                      TravelMode.cycling,
-                                  onTap: () => setState(() =>
-                                      _travelModeOverride =
-                                          TravelMode.cycling),
+                                  isSelected:
+                                      _travelModeOverride == TravelMode.cycling,
+                                  onTap: () => setState(
+                                    () => _travelModeOverride =
+                                        TravelMode.cycling,
+                                  ),
                                 ),
                               ],
                             ),

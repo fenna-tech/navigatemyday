@@ -8,6 +8,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
@@ -28,6 +30,10 @@ class _Harness {
       settingsController: settings,
       now: now ?? eventsFixtureNow,
       initialEvents: initial,
+      // No initial list: the storyboard sample events, as before.
+      repository: initial == null
+          ? FakeEventsRepository(clock: FixedClock(now ?? eventsFixtureNow))
+          : null,
     );
     addTearDown(() {
       events.dispose();

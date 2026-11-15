@@ -1,3 +1,4 @@
+import 'package:navigatemyday/data/fakes/sample_events.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
@@ -266,47 +267,7 @@ CalendarEvent get googlePrimaryEvent => fixtureEvent(
   endsAt: fixtureDay(1, 13, 0),
 );
 
-/// Dentist-like sample events relative to [eventsFixtureNow].
-List<CalendarEvent> storyboardSampleEvents() => [
-  fixtureEvent(
-    id: 'sample-dentist',
-    title: 'Dentist Appointment',
-    location: '123 Main St, Suite 400',
-    startsAt: fixtureDay(0, 14, 0),
-    endsAt: fixtureDay(0, 14, 45),
-    calendarName: 'Primary calendar',
-    etaMinutes: 18,
-  ),
-  fixtureEvent(
-    id: 'sample-care-team',
-    title: 'Care Team Check-in',
-    location: 'Oak Clinic',
-    startsAt: fixtureDay(0, 16, 0),
-    endsAt: fixtureDay(0, 16, 30),
-    calendarId: 'group_family_care',
-    calendarName: 'Family Care',
-    groupName: 'Family Care',
-    colorValue: 0xFF0D9488,
-    etaMinutes: 12,
-  ),
-  fixtureEvent(
-    id: 'sample-us-holidays',
-    title: 'US Holidays',
-    startsAt: fixtureDay(1),
-    endsAt: fixtureDay(1, 23, 59, 59),
-    isAllDay: true,
-    calendarId: 'google_holidays',
-    calendarName: 'US Holidays',
-    colorValue: 0xFF7C3AED,
-    isWritable: false,
-  ),
-  fixtureEvent(
-    id: 'sample-pt',
-    title: 'Physical Therapy',
-    location: '123 Main St, Boston',
-    startsAt: fixtureDay(2, 10, 0),
-    endsAt: fixtureDay(2, 11, 0),
-    calendarName: 'Primary calendar',
-    etaMinutes: 20,
-  ),
-];
+/// The storyboard sample events (from `lib/data/fakes/`) relative to
+/// [eventsFixtureNow].
+List<CalendarEvent> storyboardSampleEvents() =>
+    buildSampleEvents(eventsFixtureNow);
