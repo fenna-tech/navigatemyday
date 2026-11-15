@@ -53,6 +53,7 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 - **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
 - **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
 - **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`. Events (M2) uses the decided target; see Current vs target.
+- **Tap targets:** Tap targets are at least 48×48 dp (48 dp Android guideline, used on iOS too).
 - **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, plus `test/widget_test.dart`; fake HTTP in `test/features/groups/nmd_api_client_test.dart`. No fixtures dir, fakes, goldens, or `integration_test/`
 
 ## Commands
