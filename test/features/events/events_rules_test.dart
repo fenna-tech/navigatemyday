@@ -1,0 +1,1409 @@
+// Rule tests for the Events feature (docs/design/events/spec.md, section 2).
+//
+// These pin the CURRENT behavior of the legacy implementation (M2 step 2).
+// Rules whose spec says "CURRENT CODE DIFFERS" are tested for the decided
+// target behavior and skipped; today's behavior is pinned separately in the
+// "current behavior (legacy)" group so the refactor shows when it changes.
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
+import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
+import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/places/models/place.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+
+import '../../fixtures/events_fixtures.dart';
+
+class _Harness {
+  _Harness({List<CalendarEvent>? initial, DateTime? now}) {
+    settings = SettingsController();
+    places = PlacesController();
+    events = EventsController(
+      settingsController: settings,
+      now: now ?? eventsFixtureNow,
+      initialEvents: initial,
+    );
+    addTearDown(() {
+      events.dispose();
+      places.dispose();
+      settings.dispose();
+    });
+  }
+
+  late final SettingsController settings;
+  late final PlacesController places;
+  late final EventsController events;
+}
+
+final AppPalette _palette = AppTheme.light.extension<AppPalette>()!;
+
+/// [wide] widens the surface: the editor's date picker header Row overflows
+/// 390 logical px under the test font (Ahem is far wider than the real font),
+/// which pushes its Done button off screen. A test-environment artifact.
+Future<void> _pumpPage(
+  WidgetTester tester,
+  _Harness h, {
+  bool wide = false,
+}) async {
+  tester.view.physicalSize = wide
+      ? const Size(2400, 2532)
+      : const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(
+      key: UniqueKey(),
+      theme: AppTheme.light,
+      home: EventsPage(
+        controller: h.events,
+        placesController: h.places,
+        settingsController: h.settings,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapText(WidgetTester tester, String text) async {
+  final finder = find.text(text).first;
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapIcon(WidgetTester tester, IconData icon) async {
+  await tester.tap(find.byIcon(icon));
+  await tester.pumpAndSettle();
+}
+
+Finder _inEditor(Finder f) =>
+    find.descendant(of: find.byType(EventEditorSheet), matching: f);
+
+Finder _inDetail(Finder f) =>
+    find.descendant(of: find.byType(EventDetailSheet), matching: f);
+
+Future<void> _openEditorFor(WidgetTester tester, String rowTitle) async {
+  await _tapText(tester, rowTitle);
+  await _tapText(tester, 'Edit');
+}
+
+Future<void> _createViaUi(
+  WidgetTester tester, {
+  required String title,
+  String? location,
+  String? destination,
+  String? mode,
+}) async {
+  await _tapIcon(tester, CupertinoIcons.add);
+  await tester.enterText(find.byType(TextField).first, title);
+  if (location != null) {
+    await tester.enterText(find.byType(TextField).at(1), location);
+  }
+  await tester.pumpAndSettle();
+  if (destination != null) {
+    await _tapText(tester, 'Destination');
+    await _tapText(tester, destination);
+  }
+  if (mode != null) {
+    await _tapText(tester, mode);
+  }
+  await _tapText(tester, 'Save');
+}
+
+Color _chipBorderColor(WidgetTester tester, String label) {
+  final container = tester.widget<Container>(
+    find.ancestor(of: find.text(label), matching: find.byType(Container)).first,
+  );
+  final deco = container.decoration! as BoxDecoration;
+  return (deco.border! as Border).top.color;
+}
+
+List<String> _ids(EventsController c) =>
+    c.groupedEvents.expand((g) => g.events).map((e) => e.id).toList();
+
+CalendarEvent _byId(EventsController c, String id) =>
+    c.events.firstWhere((e) => e.id == id);
+
+Future<void> _pumpRow(
+  WidgetTester tester,
+  CalendarEvent event, {
+  TravelMode mode = TravelMode.driving,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: EventRowCard(
+          event: event,
+          effectiveMode: mode,
+          timeRangeText: '10:00 – 11:00 AM',
+          onTap: () {},
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  group('Window, grouping, sorting', () {
+    test(
+      'R1: lists events starting in [today 00:00, today+30 23:59:59.999]',
+      () {
+        final h = _Harness(
+          initial: [
+            todayMidnightEvent,
+            finishedEarlierTodayEvent,
+            windowEndEvent,
+            afterWindowEvent,
+          ],
+        );
+        expect(_ids(h.events), [
+          'today-midnight',
+          'finished-earlier-today',
+          'window-end',
+        ]);
+      },
+    );
+
+    test(
+      'R2: lists events overlapping the window, spanning events started before today',
+      () {
+        final h = _Harness(
+          initial: [
+            multiDayStartedYesterdayEvent,
+            beforeWindowEvent,
+            overnightEvent,
+          ],
+        );
+        final ids = _ids(h.events);
+        expect(ids, contains('multi-day-started-yesterday'));
+        expect(ids, contains('before-window'));
+        expect(ids.where((i) => i == 'overnight'), hasLength(1));
+      },
+      skip:
+          'DECIDED CHANGE (D2): events that overlap the window but started '
+          'before today 00:00 must be listed',
+    );
+
+    test('R3: sorts by start, then all-day first, then end', () {
+      final early = fixtureEvent(
+        id: 'early',
+        startsAt: fixtureDay(3, 8, 0),
+        endsAt: fixtureDay(3, 8, 30),
+      );
+      final h = _Harness(
+        initial: [
+          timedSameStartEvent,
+          sameStartLongEvent,
+          allDaySameStartEvent,
+          sameStartShortEvent,
+          early,
+        ],
+      );
+      expect(_ids(h.events), [
+        'early',
+        'all-day-same-start',
+        'timed-same-start',
+        'same-start-short',
+        'same-start-long',
+      ]);
+    });
+
+    test(
+      'R4: groups by local date, repeating all-day and multi-day events on every spanned day',
+      () {
+        final h = _Harness(
+          initial: [multiDayFutureAllDayEvent, overnightEvent],
+        );
+        final keys = {
+          for (final g in h.events.groupedEvents)
+            g.dateKey: g.events.map((e) => e.id).toList(),
+        };
+        expect(keys['2026-11-16'], contains('multi-day-future'));
+        expect(keys['2026-11-17'], contains('multi-day-future'));
+        expect(keys['2026-11-18'], contains('multi-day-future'));
+        // Timed event crossing midnight is listed once, on its start day.
+        expect(keys['2026-11-15'], ['overnight']);
+        expect(keys['2026-11-16'], isNot(contains('overnight')));
+      },
+      skip:
+          'DECIDED CHANGE (D2): all-day/multi-day events must appear on '
+          'every day they span, not only the start day',
+    );
+
+    test(
+      'R5: header label is Today/Tomorrow plus EEE, MMM d, else EEE, MMM d',
+      () {
+        final h = _Harness(
+          initial: [
+            fixtureEvent(
+              id: 'a',
+              startsAt: fixtureDay(0, 14, 0),
+              endsAt: fixtureDay(0, 15, 0),
+            ),
+            fixtureEvent(
+              id: 'b',
+              startsAt: fixtureDay(1, 14, 0),
+              endsAt: fixtureDay(1, 15, 0),
+            ),
+            fixtureEvent(
+              id: 'c',
+              startsAt: fixtureDay(2, 14, 0),
+              endsAt: fixtureDay(2, 15, 0),
+            ),
+            fixtureEvent(
+              id: 'd',
+              startsAt: fixtureDay(30, 14, 0),
+              endsAt: fixtureDay(30, 15, 0),
+            ),
+          ],
+        );
+        expect(h.events.groupedEvents.map((g) => g.headerLabel), [
+          'Today · Sun, Nov 15',
+          'Tomorrow · Mon, Nov 16',
+          'Tue, Nov 17',
+          'Tue, Dec 15',
+        ]);
+      },
+    );
+
+    testWidgets(
+      'R6: with no events shows the empty state with icon and both messages',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        expect(h.events.groupedEvents, isEmpty);
+        await _pumpPage(tester, h);
+        expect(find.byIcon(CupertinoIcons.calendar), findsOneWidget);
+        expect(find.text('No events scheduled'), findsOneWidget);
+        expect(
+          find.text(
+            'Your upcoming appointments for the next 30 days will appear here.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    test(
+      'R7: returns unmodifiable lists and notifies on mutations and settings',
+      () {
+        final h = _Harness(initial: [locatedEvent]);
+        expect(() => h.events.events.add(locatedEvent), throwsUnsupportedError);
+        final groups = h.events.groupedEvents;
+        expect(() => groups.add(groups.first), throwsUnsupportedError);
+        expect(
+          () => groups.first.events.add(locatedEvent),
+          throwsUnsupportedError,
+        );
+
+        var notifications = 0;
+        h.events.addListener(() => notifications++);
+        h.events.addEvent(noLocationEvent);
+        expect(notifications, 1);
+        h.events.updateEvent(noLocationEvent.copyWith(title: 'x'));
+        expect(notifications, 2);
+        h.events.setTravelModeOverride('located', TravelMode.walking);
+        expect(notifications, 3);
+        h.events.deleteEvent('no-location');
+        expect(notifications, 4);
+        h.settings.setUse24HourTime(true);
+        expect(notifications, 5);
+      },
+    );
+  });
+
+  group('Calendar source and selection', () {
+    testWidgets('R8: header shows the active source short label as a badge', (
+      tester,
+    ) async {
+      final h = _Harness(initial: const []);
+      await _pumpPage(tester, h);
+      expect(find.text('Google'), findsOneWidget);
+      h.settings.setCalendarSource(CalendarSource.apple);
+      await tester.pumpAndSettle();
+      expect(find.text('Apple'), findsOneWidget);
+      expect(find.text('Google'), findsNothing);
+    });
+
+    test(
+      'R9: lists only active source primary/extra calendars plus all group events',
+      () {
+        final h = _Harness(
+          initial: [
+            appleEvent,
+            googleHolidaysEvent,
+            googlePrimaryEvent,
+            groupLocatedEvent,
+          ],
+        );
+        expect(_ids(h.events), ['google-primary-event', 'group-located']);
+        h.settings.setCalendarSource(CalendarSource.apple);
+        expect(_ids(h.events), ['apple-event', 'group-located']);
+        h.settings.setCalendarSource(CalendarSource.google);
+        h.settings.toggleExtraCalendar('google_family', enabled: false);
+        h.settings.setPrimaryCalendar('google_family');
+        expect(_ids(h.events), ['group-located']);
+      },
+      skip:
+          'DECIDED CHANGE (D1): list must honor the active source and '
+          'primary/extra calendar choice (group events always shown)',
+    );
+  });
+
+  group('Time formatting', () {
+    test('R10: formatTimeRange returns All day for any all-day event', () {
+      final h = _Harness(initial: const []);
+      expect(h.events.formatTimeRange(allDayExclusiveEndEvent), 'All day');
+      expect(h.events.formatTimeRange(allDaySameStartEvent), 'All day');
+      h.settings.setUse24HourTime(true);
+      expect(h.events.formatTimeRange(allDaySameStartEvent), 'All day');
+    });
+
+    test(
+      'R11: 12-hour range shows the meridiem once when shared, else twice',
+      () {
+        final h = _Harness(initial: const []);
+        CalendarEvent at(int sh, int sm, int eh, int em, {int endDay = 0}) =>
+            fixtureEvent(
+              id: 'x',
+              startsAt: fixtureDay(1, sh, sm),
+              endsAt: fixtureDay(1 + endDay, eh, em),
+            );
+        expect(h.events.formatTimeRange(at(9, 0, 9, 45)), '9:00 – 9:45 AM');
+        expect(
+          h.events.formatTimeRange(at(11, 30, 12, 15)),
+          '11:30 AM – 12:15 PM',
+        );
+        expect(h.events.formatTimeRange(at(0, 0, 0, 30)), '12:00 – 12:30 AM');
+        expect(h.events.formatTimeRange(at(12, 0, 13, 0)), '12:00 – 1:00 PM');
+        expect(h.events.formatTimeRange(at(14, 5, 15, 5)), '2:05 – 3:05 PM');
+        // Overnight: the end date is not indicated.
+        expect(h.events.formatTimeRange(overnightEvent), '10:00 PM – 1:00 AM');
+      },
+    );
+
+    test('R12: 24-hour range is zero-padded HH:mm – HH:mm', () {
+      final h = _Harness(initial: const []);
+      h.settings.setUse24HourTime(true);
+      expect(
+        h.events.formatTimeRange(
+          fixtureEvent(
+            id: 'x',
+            startsAt: fixtureDay(1, 9, 5),
+            endsAt: fixtureDay(1, 14, 45),
+          ),
+        ),
+        '09:05 – 14:45',
+      );
+      expect(h.events.formatTimeRange(overnightEvent), '22:00 – 01:00');
+    });
+
+    testWidgets(
+      'R13: detail sheet shows EEE, MMM d, yyyy of start date plus time range',
+      (tester) async {
+        final h = _Harness(
+          initial: [...storyboardSampleEvents().take(1), multiDayTimedEvent],
+        );
+        await _pumpPage(tester, h);
+
+        await _tapText(tester, 'Dentist Appointment');
+        expect(find.text('Sun, Nov 15, 2026 · 2:00 – 2:45 PM'), findsOneWidget);
+        await _tapText(tester, 'Close');
+
+        await _tapText(tester, 'Trip');
+        // Multi-day event: only the start date is shown.
+        expect(
+          find.text('Mon, Nov 16, 2026 · 10:00 – 11:00 AM'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'R14: editor shows MMM d, time per 24-hour setting and picker uses the same',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h, wide: true);
+
+        await _tapIcon(tester, CupertinoIcons.add);
+        expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
+        expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
+        await _tapText(tester, 'Starts');
+        expect(
+          tester
+              .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+              .use24hFormat,
+          isFalse,
+        );
+        await _tapText(tester, 'Done');
+        await _tapText(tester, 'Cancel');
+
+        h.settings.setUse24HourTime(true);
+        await tester.pumpAndSettle();
+        await _tapIcon(tester, CupertinoIcons.add);
+        expect(find.text('Nov 15, 10:00'), findsOneWidget);
+        expect(find.text('Nov 15, 10:45'), findsOneWidget);
+        await _tapText(tester, 'Ends');
+        expect(
+          tester
+              .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+              .use24hFormat,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'R15: row subtitle is time range plus location when non-blank, else time range only, one line',
+      (tester) async {
+        final h = _Harness(
+          initial: [storyboardSampleEvents().first, blankLocationEvent],
+        );
+        await _pumpPage(tester, h);
+        final withLocation = find.text(
+          '2:00 – 2:45 PM · 123 Main St, Suite 400',
+        );
+        expect(withLocation, findsOneWidget);
+        final text = tester.widget<Text>(withLocation);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        expect(find.text('10:00 – 11:00 AM'), findsOneWidget);
+      },
+    );
+  });
+
+  group('All-day', () {
+    test(
+      'R16: all-day events use local start date and exclusive end date, one day ends next day',
+      () {
+        final h = _Harness(initial: null);
+        final holidays = _byId(h.events, 'sample-us-holidays');
+        expect(holidays.isAllDay, isTrue);
+        expect(holidays.startsAt, fixtureDay(1));
+        expect(holidays.endsAt, fixtureDay(2));
+        expect(h.events.formatTimeRange(holidays), 'All day');
+      },
+      skip:
+          'DECIDED CHANGE (D3): all-day end must be an exclusive end date '
+          '(next day 00:00), not 23:59:59 on the same day',
+    );
+
+    testWidgets(
+      'R17: editor has no All-day toggle and editing keeps isAllDay and times',
+      (tester) async {
+        final h = _Harness(initial: [writableAllDayEvent]);
+        await _pumpPage(tester, h);
+        await _openEditorFor(tester, 'Writable All Day');
+
+        expect(_inEditor(find.text('All day')), findsNothing);
+        expect(_inEditor(find.byType(Switch)), findsNothing);
+        expect(_inEditor(find.byType(CupertinoSwitch)), findsNothing);
+        expect(find.text('Nov 23, 12:00 AM'), findsOneWidget);
+        expect(find.text('Nov 24, 12:00 AM'), findsOneWidget);
+
+        await _tapText(tester, 'Save');
+        final saved = _byId(h.events, 'writable-all-day');
+        expect(saved.isAllDay, isTrue);
+        expect(saved.startsAt, writableAllDayEvent.startsAt);
+        expect(saved.endsAt, writableAllDayEvent.endsAt);
+      },
+    );
+  });
+
+  group('Travel mode and ETA', () {
+    test('R18: effective mode is the override, else the default setting', () {
+      final h = _Harness(
+        initial: [
+          locatedEvent,
+          locatedEvent.copyWith(
+            id: 'cycling',
+            travelModeOverride: TravelMode.cycling,
+          ),
+        ],
+      );
+      expect(
+        h.events.effectiveTravelMode(_byId(h.events, 'located')),
+        TravelMode.driving,
+      );
+      h.settings.setTravelMode(TravelMode.walking);
+      expect(
+        h.events.effectiveTravelMode(_byId(h.events, 'located')),
+        TravelMode.walking,
+      );
+      expect(
+        h.events.effectiveTravelMode(_byId(h.events, 'cycling')),
+        TravelMode.cycling,
+      );
+    });
+
+    test('R19: setTravelModeOverride stores mode and ETA from table, null clears, unknown id is a no-op', () {
+      final h = _Harness(
+        initial: [
+          locatedEvent,
+          noLocationEvent,
+          blankLocationEvent,
+          readOnlyLocatedEvent,
+        ],
+      );
+      var notifications = 0;
+      h.events.addListener(() => notifications++);
+
+      h.events.setTravelModeOverride('nope', TravelMode.walking);
+      expect(notifications, 0);
+
+      for (final entry in {
+        TravelMode.driving: 18,
+        TravelMode.walking: 38,
+        TravelMode.transit: 24,
+        TravelMode.cycling: 22,
+      }.entries) {
+        h.events.setTravelModeOverride('located', entry.key);
+        final e = _byId(h.events, 'located');
+        expect(e.travelModeOverride, entry.key);
+        expect(e.etaMinutes, entry.value, reason: entry.key.name);
+      }
+      expect(notifications, 4);
+
+      // Null clears the override; ETA is for the default mode.
+      h.settings.setTravelMode(TravelMode.walking);
+      h.events.setTravelModeOverride('located', null);
+      var e = _byId(h.events, 'located');
+      expect(e.travelModeOverride, isNull);
+      expect(e.etaMinutes, 38);
+
+      // Blank or missing location: ETA is null.
+      h.events.setTravelModeOverride('no-location', TravelMode.transit);
+      expect(_byId(h.events, 'no-location').etaMinutes, isNull);
+      h.events.setTravelModeOverride('blank-location', TravelMode.transit);
+      expect(_byId(h.events, 'blank-location').etaMinutes, isNull);
+
+      // Works on read-only events.
+      h.events.setTravelModeOverride('read-only-located', TravelMode.transit);
+      e = _byId(h.events, 'read-only-located');
+      expect(e.travelModeOverride, TravelMode.transit);
+      expect(e.etaMinutes, 24);
+    });
+
+    test(
+      'R20: ETA follows the effective mode and is not stale after the default mode changes',
+      () {
+        final h = _Harness(initial: [locatedEvent]);
+        h.settings.setTravelMode(TravelMode.walking);
+        final e = _byId(h.events, 'located');
+        expect(h.events.effectiveTravelMode(e), TravelMode.walking);
+        expect(e.etaMinutes, 38);
+      },
+      skip:
+          'KNOWN BUG: etaMinutes is stored and not recomputed when the '
+          'default travel mode changes (icon and minutes disagree)',
+    );
+
+    test(
+      'R21: sample events carry ETAs consistent with the ETA table for the default mode',
+      () {
+        final h = _Harness(initial: null);
+        final located = h.events.events.where(
+          (e) => e.location != null && e.location!.trim().isNotEmpty,
+        );
+        expect(located, isNotEmpty);
+        for (final e in located) {
+          expect(e.etaMinutes, 18, reason: e.id);
+        }
+      },
+      skip:
+          'KNOWN BUG: sample ETAs 12 and 20 do not match the stub table '
+          '(driving = 18); goes away with fixtures extraction',
+    );
+
+    testWidgets(
+      'R22: row badge priority is read-only, then group, then ETA, else none',
+      (tester) async {
+        await _pumpRow(tester, readOnlyLocatedEvent);
+        expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
+        expect(find.text('Read-only'), findsOneWidget);
+        expect(find.text('18m'), findsNothing);
+        expect(find.text('Group'), findsNothing);
+
+        await _pumpRow(tester, groupLocatedEvent);
+        expect(find.text('Group'), findsOneWidget);
+        expect(find.text('12m'), findsNothing);
+        expect(find.text('Read-only'), findsNothing);
+
+        await _pumpRow(tester, locatedEvent, mode: TravelMode.walking);
+        expect(find.text('18m'), findsOneWidget);
+        expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
+        expect(find.text('Group'), findsNothing);
+        await _pumpRow(tester, locatedEvent);
+        expect(find.byIcon(CupertinoIcons.car), findsOneWidget);
+
+        await _pumpRow(tester, noLocationEvent);
+        expect(find.text('Read-only'), findsNothing);
+        expect(find.text('Group'), findsNothing);
+        expect(find.textContaining(RegExp(r'^\d+m$')), findsNothing);
+        expect(find.byIcon(CupertinoIcons.lock), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'R23: detail shows location or No location, and ETA with effective mode label',
+      (tester) async {
+        final h = _Harness(
+          initial: [storyboardSampleEvents().first, noLocationEvent],
+        );
+        await _pumpPage(tester, h);
+
+        await _tapText(tester, 'Dentist Appointment');
+        expect(find.text('123 Main St, Suite 400'), findsOneWidget);
+        expect(find.text('18 min driving'), findsOneWidget);
+        await _tapText(tester, 'Walking');
+        expect(find.text('38 min walking'), findsOneWidget);
+        await _tapText(tester, 'Close');
+
+        await _tapText(tester, 'No Location Event');
+        final noLocation = tester.widget<Text>(find.text('No location'));
+        expect(noLocation.style!.color, _palette.mutedForeground);
+        expect(find.textContaining(' min '), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'R24: mode picker selects override or default, tapping sets override, Reset clears it',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+
+        for (final mode in TravelMode.values) {
+          expect(find.text(mode.label), findsOneWidget);
+        }
+        // No override: the effective default (Driving) is selected.
+        expect(_chipBorderColor(tester, 'Driving'), _palette.primary);
+        expect(_chipBorderColor(tester, 'Walking'), _palette.border);
+        expect(find.text('Reset to default'), findsNothing);
+
+        await _tapText(tester, 'Walking');
+        expect(_chipBorderColor(tester, 'Walking'), _palette.primary);
+        expect(_chipBorderColor(tester, 'Driving'), _palette.border);
+        expect(find.text('Reset to default'), findsOneWidget);
+
+        // Choosing the default explicitly still creates an override.
+        await _tapText(tester, 'Driving');
+        expect(
+          _byId(h.events, 'sample-dentist').travelModeOverride,
+          TravelMode.driving,
+        );
+        expect(find.text('Reset to default'), findsOneWidget);
+
+        await _tapText(tester, 'Reset to default');
+        expect(_byId(h.events, 'sample-dentist').travelModeOverride, isNull);
+        expect(find.text('Reset to default'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'R25: Start directions shows a SnackBar and nothing else happens',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+        final before = h.events.events;
+
+        await tester.tap(find.text('Start directions'));
+        await tester.pump();
+
+        expect(
+          find.text('Starting directions to Dentist Appointment...'),
+          findsOneWidget,
+        );
+        expect(find.byType(EventDetailSheet), findsOneWidget);
+        expect(h.events.events, before);
+      },
+    );
+  });
+
+  group('Permissions and banner', () {
+    testWidgets(
+      'R26: non-full access shows a permission empty state instead of the list, with Fix',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        h.settings.setPermissionState(CalendarPermissionState.writeOnly);
+        await _pumpPage(tester, h);
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text('Write-only calendar access. Cannot read upcoming events.'),
+          findsOneWidget,
+        );
+        expect(find.text('Fix'), findsOneWidget);
+
+        h.settings.setPermissionState(CalendarPermissionState.denied);
+        await tester.pumpAndSettle();
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text('Calendar access denied. Tap Fix to enable access.'),
+          findsOneWidget,
+        );
+
+        h.settings.setPermissionState(CalendarPermissionState.notDetermined);
+        await tester.pumpAndSettle();
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text('Calendar access denied. Tap Fix to enable access.'),
+          findsNothing,
+        );
+        expect(find.text('Fix'), findsOneWidget);
+      },
+      // skip reason: DECIDED CHANGE (D5): list is replaced by a permission
+      // empty state, notDetermined gets its own copy. (testWidgets only
+      // accepts a bool for skip, so the reason lives here.)
+      skip: true,
+    );
+  });
+
+  group('Create, edit, delete', () {
+    testWidgets(
+      'R27: new event defaults to next whole hour of now with 45 minutes duration',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h);
+        await _tapIcon(tester, CupertinoIcons.add);
+        expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
+        expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
+
+        // 23:xx rolls over to the next day 00:00.
+        final late = _Harness(
+          initial: const [],
+          now: DateTime(2026, 11, 15, 23, 30),
+        );
+        await _pumpPage(tester, late);
+        await _tapIcon(tester, CupertinoIcons.add);
+        expect(find.text('Nov 16, 12:00 AM'), findsOneWidget);
+        expect(find.text('Nov 16, 12:45 AM'), findsOneWidget);
+      },
+    );
+
+    test(
+      'R28: now advances with the clock instead of being captured once',
+      () async {
+        final settings = SettingsController();
+        addTearDown(settings.dispose);
+        final controller = EventsController(settingsController: settings);
+        addTearDown(controller.dispose);
+        final first = controller.now;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(controller.now.isAfter(first), isTrue);
+      },
+      skip:
+          'KNOWN BUG: EventsController.now is captured once at construction '
+          'and never refreshed (window and labels go stale)',
+    );
+
+    testWidgets(
+      'R29: save requires a trimmed non-blank title, shows error, clears on keystroke',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h);
+        await _tapIcon(tester, CupertinoIcons.add);
+
+        Color titleBorder() {
+          final container = tester.widget<Container>(
+            find
+                .ancestor(
+                  of: find.byType(TextField).first,
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          return ((container.decoration! as BoxDecoration).border! as Border)
+              .top
+              .color;
+        }
+
+        expect(titleBorder(), _palette.border);
+        await _tapText(tester, 'Save');
+        expect(find.text('Event title is required'), findsOneWidget);
+        expect(titleBorder(), _palette.error);
+        expect(find.byType(EventEditorSheet), findsOneWidget);
+        expect(h.events.events, isEmpty);
+
+        await tester.enterText(find.byType(TextField).first, 'a');
+        await tester.pump();
+        expect(find.text('Event title is required'), findsNothing);
+
+        await tester.enterText(find.byType(TextField).first, '   ');
+        await _tapText(tester, 'Save');
+        expect(find.text('Event title is required'), findsOneWidget);
+        expect(h.events.events, isEmpty);
+
+        await tester.enterText(find.byType(TextField).first, '  Lunch  ');
+        await _tapText(tester, 'Save');
+        expect(find.byType(EventEditorSheet), findsNothing);
+        expect(h.events.events.single.title, 'Lunch');
+      },
+    );
+
+    testWidgets('R30: location is stored null when blank, trimmed otherwise', (
+      tester,
+    ) async {
+      final h = _Harness(initial: const []);
+      await _pumpPage(tester, h);
+      await _createViaUi(tester, title: 'Blank', location: '   ');
+      await _createViaUi(tester, title: 'Real', location: ' 12 Elm St ');
+      await _createViaUi(tester, title: 'None');
+      expect(_titleLookup(h, 'Blank').location, isNull);
+      expect(_titleLookup(h, 'Real').location, '12 Elm St');
+      expect(_titleLookup(h, 'None').location, isNull);
+    });
+
+    testWidgets(
+      'R31: save moves an end before start to start + 45 min, equal start and end allowed',
+      (tester) async {
+        final h = _Harness(initial: [endBeforeStartEvent, zeroDurationEvent]);
+        await _pumpPage(tester, h);
+
+        await _openEditorFor(tester, 'End Before Start');
+        await _tapText(tester, 'Save');
+        expect(
+          _byId(h.events, 'end-before-start').endsAt,
+          endBeforeStartEvent.startsAt.add(const Duration(minutes: 45)),
+        );
+        await _tapText(tester, 'Close');
+
+        await _openEditorFor(tester, 'Zero Duration');
+        await _tapText(tester, 'Save');
+        final zero = _byId(h.events, 'zero-duration');
+        expect(zero.endsAt, zero.startsAt);
+      },
+    );
+
+    testWidgets(
+      'R32: picker changes apply on save only and Cancel reverts them',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h, wide: true);
+        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapText(tester, 'Starts');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 15, 11, 0));
+        await tester.pump();
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
+        expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
+      },
+      // skip reason: DECIDED CHANGE (D6): picker Cancel must revert the
+      // change; changes apply on save only. (testWidgets only accepts a bool.)
+      skip: true,
+    );
+
+    test(
+      'R33: destinations are the primary and extra writable calendars then the group',
+      () {
+        final h = _Harness(initial: const []);
+        h.settings.toggleExtraCalendar('google_family', enabled: false);
+        var d = h.events.writableDestinations;
+        expect(d.map((e) => e.id), ['google_primary', 'group_family_care']);
+        expect(d.last.isGroup, isTrue);
+        expect(d.last.name, 'Family Care');
+
+        h.settings.setAssistedGroupId('group-42');
+        d = h.events.writableDestinations;
+        expect(d.last.id, 'group-42');
+      },
+      skip:
+          'DECIDED CHANGE (D1): destinations must be limited to the active '
+          "source's primary and extra calendars",
+    );
+
+    testWidgets(
+      'R34: initial destination is the event calendar if listed, else the first',
+      (tester) async {
+        final familyEvent = fixtureEvent(
+          id: 'family',
+          title: 'Family Event',
+          startsAt: fixtureDay(1, 10, 0),
+          endsAt: fixtureDay(1, 11, 0),
+          calendarId: 'google_family',
+          calendarName: 'Family',
+        );
+        final unlistedEvent = fixtureEvent(
+          id: 'unlisted',
+          title: 'Unlisted Event',
+          startsAt: fixtureDay(2, 10, 0),
+          endsAt: fixtureDay(2, 11, 0),
+          calendarId: 'google_holidays',
+          calendarName: 'Holidays',
+        );
+        final h = _Harness(
+          initial: [groupLocatedEvent, familyEvent, unlistedEvent],
+        );
+        await _pumpPage(tester, h);
+
+        Future<void> expectDestination(String row, String name) async {
+          await _openEditorFor(tester, row);
+          expect(_inEditor(find.text(name)), findsOneWidget, reason: row);
+          await _tapText(tester, 'Cancel');
+          await _tapText(tester, 'Close');
+        }
+
+        await expectDestination('Group Located', 'Family Care');
+        await _openEditorFor(tester, 'Group Located');
+        expect(_inEditor(find.text('Group')), findsOneWidget);
+        await _tapText(tester, 'Cancel');
+        await _tapText(tester, 'Close');
+        await expectDestination('Family Event', 'Family');
+        await expectDestination('Unlisted Event', 'Primary');
+
+        // New event: first destination.
+        await _tapIcon(tester, CupertinoIcons.add);
+        expect(_inEditor(find.text('Primary')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'R35: new event gets generated id, writable, destination color/group, and ETA from table',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h);
+
+        await _createViaUi(tester, title: 'Plain');
+        var e = _titleLookup(h, 'Plain');
+        expect(e.id, startsWith('event-'));
+        expect(e.isWritable, isTrue);
+        expect(e.calendarId, 'google_primary');
+        expect(e.calendarName, 'Primary');
+        expect(e.colorValue, 0xFF2563EB);
+        expect(e.groupName, isNull);
+        expect(e.etaMinutes, isNull);
+        expect(e.travelModeOverride, isNull);
+
+        await _createViaUi(
+          tester,
+          title: 'Family cal',
+          location: '5 Elm St',
+          destination: 'Family',
+          mode: 'Walking',
+        );
+        e = _titleLookup(h, 'Family cal');
+        expect(e.calendarId, 'google_family');
+        expect(e.colorValue, 0xFF8B5CF6);
+        expect(e.etaMinutes, 38);
+        expect(e.travelModeOverride, TravelMode.walking);
+        expect(e.groupName, isNull);
+
+        await _createViaUi(
+          tester,
+          title: 'Group ev',
+          location: '5 Elm St',
+          destination: 'Family Care',
+        );
+        e = _titleLookup(h, 'Group ev');
+        expect(e.calendarId, 'group_family_care');
+        expect(e.groupName, 'Family Care');
+        expect(e.colorValue, 0xFF0D9488);
+        expect(e.etaMinutes, 18);
+      },
+    );
+
+    testWidgets(
+      'R36: editing keeps id, isAllDay and isWritable, recomputes ETA, clears group when leaving it',
+      (tester) async {
+        final h = _Harness(initial: [groupLocatedEvent]);
+        await _pumpPage(tester, h);
+
+        await _openEditorFor(tester, 'Group Located');
+        await tester.enterText(find.byType(TextField).first, 'Renamed');
+        await _tapText(tester, 'Save');
+        var e = _byId(h.events, 'group-located');
+        expect(e.title, 'Renamed');
+        expect(e.id, 'group-located');
+        expect(e.isAllDay, isFalse);
+        expect(e.isWritable, isTrue);
+        expect(e.etaMinutes, 18); // was 12; recomputed from the stub table
+        expect(e.groupName, 'Family Care');
+        await _tapText(tester, 'Close');
+
+        await _openEditorFor(tester, 'Renamed');
+        await _tapText(tester, 'Destination');
+        await _tapText(tester, 'Primary');
+        await _tapText(tester, 'Save');
+        e = _byId(h.events, 'group-located');
+        expect(e.groupName, isNull);
+        expect(e.calendarId, 'google_primary');
+        expect(e.calendarName, 'Primary');
+        expect(e.colorValue, 0xFF2563EB);
+
+        // updateEvent with an unknown id does nothing and does not notify.
+        var notified = false;
+        h.events.addListener(() => notified = true);
+        h.events.updateEvent(locatedEvent);
+        expect(notified, isFalse);
+        expect(h.events.events.where((x) => x.id == 'located'), isEmpty);
+      },
+    );
+
+    testWidgets('R37: Edit shows only for writable events, else Read-only', (
+      tester,
+    ) async {
+      final h = _Harness(initial: storyboardSampleEvents());
+      await _pumpPage(tester, h);
+
+      await _tapText(tester, 'Dentist Appointment');
+      expect(_inDetail(find.text('Edit')), findsOneWidget);
+      expect(_inDetail(find.text('Read-only')), findsNothing);
+      await _tapText(tester, 'Close');
+
+      await _tapText(tester, 'US Holidays');
+      expect(_inDetail(find.text('Edit')), findsNothing);
+      expect(_inDetail(find.text('Read-only')), findsOneWidget);
+    });
+
+    testWidgets(
+      'R38: delete refuses unknown and read-only events, and asks for confirmation first',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+        await _tapText(tester, 'Delete event');
+        // Not deleted yet: a confirmation is pending.
+        expect(h.events.events.any((e) => e.id == 'sample-dentist'), isTrue);
+      },
+      // skip reason: DECIDED CHANGE (D7): deleting must ask for confirmation
+      // first. (testWidgets only accepts a bool for skip.)
+      skip: true,
+    );
+
+    testWidgets(
+      'R39: detail sheet renders nothing when its event no longer exists',
+      (tester) async {
+        final h = _Harness(initial: [locatedEvent]);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: EventDetailSheet(
+                controller: h.events,
+                placesController: h.places,
+                eventId: 'nope',
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Close'), findsNothing);
+        expect(find.text('Start directions'), findsNothing);
+
+        // Deleted while open.
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: EventDetailSheet(
+                controller: h.events,
+                placesController: h.places,
+                eventId: 'located',
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Close'), findsOneWidget);
+        h.events.deleteEvent('located');
+        await tester.pump();
+        expect(find.text('Close'), findsNothing);
+        expect(find.text('Start directions'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'R40: group-destination events are a local-only tag stored in the controller',
+      (tester) async {
+        // Only the local half is observable: EventsController/EventEditorSheet
+        // take no GroupsController or client, so "nothing is sent" has no seam.
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h);
+        await _createViaUi(tester, title: 'Shared', destination: 'Family Care');
+        final e = _titleLookup(h, 'Shared');
+        expect(e.groupName, 'Family Care');
+        expect(e.calendarId, 'group_family_care');
+        expect(find.text('Group'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'R41: saved place fills location and is selected, search suggests from 2 chars',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h);
+        await _tapIcon(tester, CupertinoIcons.add);
+
+        await _tapText(tester, 'Saved places');
+        expect(_chipBorderColor(tester, 'Home'), _palette.border);
+        await _tapText(tester, 'Home');
+        expect(_chipBorderColor(tester, 'Home'), _palette.primary);
+        expect(_chipBorderColor(tester, 'Gym'), _palette.border);
+        expect(find.text('Address: 742 Evergreen Ter'), findsOneWidget);
+
+        await _tapText(tester, 'Search');
+        final field = tester.widget<TextField>(find.byType(TextField).at(1));
+        expect(field.controller!.text, '742 Evergreen Ter');
+
+        await tester.enterText(find.byType(TextField).at(1), 'o');
+        await tester.pump();
+        expect(find.byIcon(CupertinoIcons.placemark), findsNothing);
+        await tester.enterText(find.byType(TextField).at(1), 'Oak');
+        await tester.pump();
+        expect(find.text('450 Oak Ave'), findsOneWidget);
+        expect(find.text('450 Oak Ave, Boston, MA'), findsOneWidget);
+        await tester.tap(find.text('450 Oak Ave, Boston, MA'));
+        await tester.pump();
+        expect(
+          tester
+              .widget<TextField>(find.byType(TextField).at(1))
+              .controller!
+              .text,
+          '450 Oak Ave, Boston, MA',
+        );
+      },
+    );
+  });
+
+  group('Cross-cutting date handling', () {
+    test(
+      'R42: startsAt/endsAt are stored as UTC',
+      () {
+        final h = _Harness(initial: null);
+        for (final e in h.events.events) {
+          expect(e.startsAt.isUtc, isTrue, reason: e.id);
+          expect(e.endsAt.isUtc, isTrue, reason: e.id);
+        }
+      },
+      skip:
+          'KNOWN BUG: all dates are local DateTimes; Dates hard rule '
+          'requires UTC storage with device-local display',
+    );
+  });
+
+  group('current behavior (legacy)', () {
+    test('R2 legacy: events starting before today 00:00 are dropped', () {
+      final h = _Harness(
+        initial: [
+          multiDayStartedYesterdayEvent,
+          beforeWindowEvent,
+          overnightEvent,
+        ],
+      );
+      expect(_ids(h.events), ['overnight']);
+    });
+
+    test('R4 legacy: keys are yyyy-MM-dd in order and multi-day events appear only on their start day', () {
+      final h = _Harness(
+        initial: [multiDayFutureAllDayEvent, overnightEvent, windowEndEvent],
+      );
+      final groups = h.events.groupedEvents;
+      expect(groups.map((g) => g.dateKey), [
+        '2026-11-15',
+        '2026-11-16',
+        '2026-12-15',
+      ]);
+      expect(groups[0].events.map((e) => e.id), ['overnight']);
+      expect(groups[1].events.map((e) => e.id), ['multi-day-future']);
+    });
+
+    test('R9 legacy: list ignores the active source and primary/extra choice, group events included', () {
+      final h = _Harness(
+        initial: [
+          appleEvent,
+          googleHolidaysEvent,
+          googlePrimaryEvent,
+          groupLocatedEvent,
+        ],
+      );
+      expect(_ids(h.events), hasLength(4));
+      h.settings.setCalendarSource(CalendarSource.apple);
+      expect(_ids(h.events), hasLength(4));
+    });
+
+    test('R16 legacy: sample all-day event ends 23:59:59 on the same day', () {
+      final h = _Harness(initial: null);
+      final holidays = _byId(h.events, 'sample-us-holidays');
+      expect(holidays.isAllDay, isTrue);
+      expect(holidays.startsAt, fixtureDay(1));
+      expect(holidays.endsAt, fixtureDay(1, 23, 59, 59));
+      expect(h.events.formatTimeRange(holidays), 'All day');
+    });
+
+    test(
+      'R20 legacy: ETA stays at the old mode value after the default changes',
+      () {
+        final h = _Harness(initial: [locatedEvent]);
+        h.settings.setTravelMode(TravelMode.walking);
+        final e = _byId(h.events, 'located');
+        expect(h.events.effectiveTravelMode(e), TravelMode.walking);
+        expect(e.etaMinutes, 18);
+      },
+    );
+
+    test(
+      'R21 legacy: sample events carry ETAs 18, 12, 20 and none for holidays',
+      () {
+        final h = _Harness(initial: null);
+        expect(_byId(h.events, 'sample-dentist').etaMinutes, 18);
+        expect(_byId(h.events, 'sample-care-team').etaMinutes, 12);
+        expect(_byId(h.events, 'sample-pt').etaMinutes, 20);
+        expect(_byId(h.events, 'sample-us-holidays').etaMinutes, isNull);
+      },
+    );
+
+    testWidgets(
+      'R26 legacy: banner above the list, events still listed, notDetermined shows denied text, Fix opens recovery sheet',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        h.settings.setPermissionState(CalendarPermissionState.writeOnly);
+        await _pumpPage(tester, h);
+        expect(find.text('Dentist Appointment'), findsOneWidget);
+        expect(
+          find.text('Write-only calendar access. Cannot read upcoming events.'),
+          findsOneWidget,
+        );
+
+        h.settings.setPermissionState(CalendarPermissionState.notDetermined);
+        await tester.pumpAndSettle();
+        expect(find.text('Dentist Appointment'), findsOneWidget);
+        expect(
+          find.text('Calendar access denied. Tap Fix to enable access.'),
+          findsOneWidget,
+        );
+
+        h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+        await tester.pumpAndSettle();
+        expect(find.text('Fix'), findsNothing);
+
+        h.settings.setPermissionState(CalendarPermissionState.denied);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Fix'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+      },
+    );
+
+    test(
+      'R28 legacy: now is captured once and returns the same value',
+      () async {
+        final settings = SettingsController();
+        addTearDown(settings.dispose);
+        final controller = EventsController(settingsController: settings);
+        addTearDown(controller.dispose);
+        final first = controller.now;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(controller.now, first);
+      },
+    );
+
+    testWidgets(
+      'R32 legacy: picker couples start and end live and Cancel does not revert',
+      (tester) async {
+        final h = _Harness(initial: const []);
+        await _pumpPage(tester, h, wide: true);
+        await _tapIcon(tester, CupertinoIcons.add);
+
+        await _tapText(tester, 'Starts');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 15, 11, 0));
+        await tester.pump();
+        // Start moved past end: end keeps the previous 45 minute duration.
+        expect(find.text('Nov 15, 11:00 AM'), findsOneWidget);
+        expect(find.text('Nov 15, 11:45 AM'), findsOneWidget);
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Nov 15, 11:00 AM'), findsOneWidget);
+
+        await _tapText(tester, 'Ends');
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .onDateTimeChanged(DateTime(2026, 11, 15, 10, 0));
+        await tester.pump();
+        // End moved before start: start becomes end - 45 minutes.
+        expect(find.text('Nov 15, 9:15 AM'), findsOneWidget);
+        expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
+      },
+    );
+
+    test('R33 legacy: destinations list all writable calendars of the source then the group', () {
+      final h = _Harness(initial: const []);
+      var d = h.events.writableDestinations;
+      expect(d.map((e) => e.id), [
+        'google_primary',
+        'google_family',
+        'group_family_care',
+      ]);
+      expect(d.map((e) => e.isGroup), [false, false, true]);
+      expect(d.last.name, 'Family Care');
+      expect(() => d.add(d.first), throwsUnsupportedError);
+
+      h.settings.toggleExtraCalendar('google_family', enabled: false);
+      expect(h.events.writableDestinations.map((e) => e.id), [
+        'google_primary',
+        'google_family',
+        'group_family_care',
+      ]);
+
+      h.settings.setAssistedGroupId('group-42');
+      expect(h.events.writableDestinations.last.id, 'group-42');
+
+      h.settings.setCalendarSource(CalendarSource.apple);
+      d = h.events.writableDestinations;
+      expect(d.map((e) => e.id), ['apple_work', 'apple_personal', 'group-42']);
+    });
+
+    testWidgets(
+      'R38 legacy: Delete removes the event and pops the sheet without confirmation',
+      (tester) async {
+        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        await _pumpPage(tester, h);
+        await _tapText(tester, 'Dentist Appointment');
+        await _tapText(tester, 'Delete event');
+        expect(h.events.events, isEmpty);
+        expect(find.byType(EventDetailSheet), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(find.byType(CupertinoActionSheet), findsNothing);
+      },
+    );
+
+    test(
+      'R38 legacy: deleteEvent refuses unknown and read-only, removes writable',
+      () {
+        final h = _Harness(initial: [locatedEvent, readOnlyLocatedEvent]);
+        var notifications = 0;
+        h.events.addListener(() => notifications++);
+
+        expect(h.events.deleteEvent('nope'), isFalse);
+        expect(h.events.deleteEvent('read-only-located'), isFalse);
+        expect(h.events.events, hasLength(2));
+        expect(notifications, 0);
+
+        expect(h.events.deleteEvent('located'), isTrue);
+        expect(h.events.events.map((e) => e.id), ['read-only-located']);
+        expect(notifications, 1);
+      },
+    );
+
+    test('R42 legacy: all stored dates are local DateTimes', () {
+      final h = _Harness(initial: null);
+      for (final e in h.events.events) {
+        expect(e.startsAt.isUtc, isFalse, reason: e.id);
+        expect(e.endsAt.isUtc, isFalse, reason: e.id);
+      }
+    });
+  });
+}
+
+CalendarEvent _titleLookup(_Harness h, String title) =>
+    h.events.events.firstWhere((e) => e.title == title);
