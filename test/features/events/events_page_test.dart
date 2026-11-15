@@ -10,11 +10,13 @@ import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
@@ -164,6 +166,63 @@ void main() {
         // Verify sheet is closed and event is in the list
         expect(find.byType(EventEditorSheet), findsNothing);
         expect(find.text('Family Dinner'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'notDetermined permission shows the Allow empty state instead of the list, and Allow opens the recovery sheet (R26)',
+      (WidgetTester tester) async {
+        settingsController.setPermissionState(
+          CalendarPermissionState.notDetermined,
+        );
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedTitle),
+          findsOneWidget,
+        );
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedBody),
+          findsOneWidget,
+        );
+        expect(find.text(EventsStrings.permissionDeniedMessage), findsNothing);
+        expect(find.text(EventsStrings.permissionFixAction), findsNothing);
+        final allow = find.text(EventsStrings.permissionAllowAction);
+        expect(allow, findsOneWidget);
+
+        await tester.tap(allow);
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'writeOnly permission shows the write-only empty state instead of the list, and Fix opens the recovery sheet (R26)',
+      (WidgetTester tester) async {
+        settingsController.setPermissionState(
+          CalendarPermissionState.writeOnly,
+        );
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dentist Appointment'), findsNothing);
+        expect(
+          find.text(EventsStrings.permissionWriteOnlyMessage),
+          findsOneWidget,
+        );
+        expect(
+          find.text(EventsStrings.permissionNotDeterminedTitle),
+          findsNothing,
+        );
+        expect(find.text(EventsStrings.permissionAllowAction), findsNothing);
+        final fix = find.text(EventsStrings.permissionFixAction);
+        expect(fix, findsOneWidget);
+
+        await tester.tap(fix);
+        await tester.pumpAndSettle();
+        expect(find.byType(PermissionRecoverySheet), findsOneWidget);
       },
     );
   });
