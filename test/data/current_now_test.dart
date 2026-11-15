@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+
+import '../fixtures/events_fixtures.dart';
 
 class _MutableClock implements Clock {
   _MutableClock(this.current);
@@ -37,6 +41,37 @@ void main() {
       expect(container.read(sessionNowProvider), DateTime(2026, 11, 15, 9));
       expect(container.read(eventsRepositoryProvider), same(seed));
       expect(seed.loadEvents().map((e) => e.id), seededIds);
+    });
+
+    test('keeps events added through the events notifier and the same '
+        'repository instance', () {
+      final clock = _MutableClock(fixtureDay(0, 9));
+      final repository = InMemoryEventsRepository();
+      final container = ProviderContainer(
+        overrides: [
+          clockProvider.overrideWithValue(clock),
+          eventsRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(eventsProvider, (_, _) {});
+
+      final added = fixtureEvent(
+        id: 'added-in-session',
+        startsAt: fixtureDay(3, 10),
+        endsAt: fixtureDay(3, 11),
+      );
+      container.read(eventsProvider.notifier).addEvent(added);
+
+      clock.current = fixtureDay(1, 0, 0, 1);
+      container.read(currentNowProvider.notifier).refresh();
+
+      final notifier = container.read(eventsProvider.notifier);
+      expect(notifier.now, fixtureDay(1, 0, 0, 1));
+      expect(container.read(eventsRepositoryProvider), same(repository));
+      expect(repository.loadEvents(), [added]);
+      expect(notifier.events, [added]);
+      expect(notifier.groupedEvents.expand((g) => g.events), contains(added));
     });
   });
 }
