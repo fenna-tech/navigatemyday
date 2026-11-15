@@ -3,6 +3,9 @@
 // Tests go through the public surfaces (GroupsController, NmdApiClient) over a
 // loopback HTTP server so they can be repointed at the new repository.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
 import 'package:navigatemyday/features/groups/data/nmd_api_client.dart';
 import 'package:navigatemyday/features/groups/models/group_models.dart';
@@ -33,6 +36,13 @@ void main() {
     server.requests.clear();
     return c;
   }
+
+  /// Repository whose secure store holds the sample group's token.
+  NmdGroupsRepository seededRepository() => server.newRepository(
+    store: FakeSecureStore({
+      'nmd.token.group_family_care': 'token_family_care_sample',
+    }),
+  );
 
   Map<String, dynamic> page({
     String? cursor,
@@ -150,18 +160,17 @@ void main() {
       expect(c.groups, isEmpty);
     });
 
-    test(
-      'G-R14: missing token in a create answer is a failure and nothing is stored',
-      () async {
-        final c = await emptyController();
-        server.handler = (r, i) =>
-            FakeResponse(200, {'group': groupJson('g1')});
-        await expectLater(c.createGroup(name: 'x'), throwsA(anything));
-        expect(c.groups, isEmpty);
-        expect(c.tokens, isEmpty);
-      },
-      skip: 'KNOWN BUG: G-R14 missing token must be invalidResponse (fixed in M3)',
-    );
+    test('G-R14: missing token in a create answer is invalidResponse and nothing is stored (repository)', () async {
+      final store = FakeSecureStore();
+      final repo = server.newRepository(store: store);
+      server.handler = (r, i) => FakeResponse(200, {'group': groupJson('g1')});
+      final result = await repo.createGroup(name: 'x');
+      expect(result.errorOrNull, isA<InvalidResponseFailure>());
+      expect(
+        store.values.keys.where((k) => k.startsWith('nmd.token.')),
+        isEmpty,
+      );
+    });
   });
 
   group('client parsing and requests', () {
@@ -212,22 +221,47 @@ void main() {
       expect(server.requests.single.body!['startsAt'], endsWith('Z'));
     });
 
+    test('G-R20: createEvent always sends UTC even for a local DateTime (repository)', () async {
+      final repo = seededRepository();
+      server.handler = (r, i) => FakeResponse(200, {
+        'event': {
+          'id': 'e1',
+          'groupId': 'g1',
+          'startsAt': '2026-11-15T10:00:00Z',
+          'endsAt': '2026-11-15T11:00:00Z',
+        },
+      });
+      await repo.createEvent(
+        'group_family_care',
+        title: 't',
+        address: 'a',
+        startsAt: DateTime(2026, 11, 15, 10),
+        endsAt: DateTime(2026, 11, 15, 11),
+      );
+      final body = server.requests.single.body!;
+      expect(body['startsAt'], endsWith('Z'));
+      expect(
+        body['startsAt'],
+        DateTime(2026, 11, 15, 10).toUtc().toIso8601String(),
+      );
+    });
+
     test(
-      'G-R20: createEvent always sends UTC even for a local DateTime',
+      'G-R19: a missing event time is never defaulted to 1970 (repository)',
       () async {
-        server.handler = (r, i) =>
-            FakeResponse(200, {'event': <String, dynamic>{}});
-        await client.createEvent(
-          'g1',
-          'tok',
+        final repo = seededRepository();
+        server.handler = (r, i) => FakeResponse(200, {
+          'event': {'id': 'e'},
+        });
+        final result = await repo.createEvent(
+          'group_family_care',
           title: 't',
           address: 'a',
-          startsAt: DateTime(2026, 11, 15, 10),
-          endsAt: DateTime(2026, 11, 15, 11),
+          startsAt: DateTime.utc(2026),
+          endsAt: DateTime.utc(2026),
         );
-        expect(server.requests.single.body!['startsAt'], endsWith('Z'));
+        expect(result.errorOrNull, isA<InvalidResponseFailure>());
       },
-      skip: 'KNOWN BUG: G-R20 local time sent without offset (fixed in M3)',
     );
 
     test('G-R19: event time with Z parses to a UTC instant', () {
@@ -546,14 +580,14 @@ void main() {
       expect(c.cursor, 'c3');
     });
 
-    test('G-R43: a server that always answers hasMore stops after 50 pages with a failure', () async {
-      final c = GroupsController(apiClient: client);
-      addTearDown(c.dispose);
+    test('G-R43: a server that always answers hasMore stops after 50 pages with a failure (repository)', () async {
+      final repo = seededRepository();
       server.handler = (r, i) =>
           FakeResponse(200, page(cursor: 'c$i', hasMore: true));
-      await c.syncAll();
+      final outcome = (await repo.syncAll()).valueOrNull!;
       expect(server.requests.length, lessThanOrEqualTo(50));
-    }, skip: 'KNOWN BUG: G-R43 no page cap (fixed in M3)');
+      expect(outcome.failure, isA<ServerFailure>());
+    });
 
     test(
       'G-R44: 410 resets the cursor to null and the sync continues',
@@ -578,15 +612,15 @@ void main() {
       },
     );
 
-    test('G-R44: a second 410 in the same syncAll stops with a gone failure and a null cursor', () async {
-      final c = GroupsController(apiClient: client);
-      addTearDown(c.dispose);
+    test('G-R44: a second 410 in the same syncAll stops with a gone failure and a null cursor (repository)', () async {
+      final repo = seededRepository();
       server.handler = (r, i) =>
           const FakeResponse(410, {'error': 'cursor expired', 'code': 'gone'});
-      await c.syncAll();
+      final outcome = (await repo.syncAll(cursor: 'old')).valueOrNull!;
       expect(server.requests, hasLength(2));
-      expect(c.cursor, isNull);
-    }, skip: 'KNOWN BUG: G-R44 uncapped 410 loop (fixed in M3)');
+      expect(outcome.failure, isA<GoneFailure>());
+      expect(outcome.cursor, isNull);
+    });
 
     test('G-R45: 401 on /sync restores tokens once, overwrites tokens, upserts groups, then retries', () async {
       final c = GroupsController(apiClient: client);
@@ -707,17 +741,12 @@ void main() {
       expect(server.requests, hasLength(1));
     });
 
-    test(
-      'G-R46: syncAll reports failure to the caller instead of swallowing it',
-      () async {
-        final c = GroupsController(apiClient: client);
-        addTearDown(c.dispose);
-        server.handler = (r, i) => const FakeResponse(500, {'error': 'down'});
-        final result = await (c.syncAll() as Future<dynamic>);
-        expect(result, isNotNull);
-      },
-      skip: 'KNOWN BUG: G-R46 swallowed sync errors, no Result (fixed in M3)',
-    );
+    test('G-R46: syncAll reports failure to the caller instead of swallowing it (repository)', () async {
+      final repo = seededRepository();
+      server.handler = (r, i) => const FakeResponse(500, {'error': 'down'});
+      final result = await repo.syncAll();
+      expect(result.errorOrNull, isA<ServerFailure>());
+    });
 
     test('G-R47: a sync page upserts groups/places/events/day sheets and applies tombstones', () async {
       final c = await emptyController();
@@ -866,17 +895,16 @@ void main() {
     );
 
     test(
-      'G-R48: a response without cursor keeps the previous cursor',
+      'G-R48: a response without cursor keeps the previous cursor (repository)',
       () async {
-        final c = GroupsController(apiClient: client);
-        addTearDown(c.dispose);
+        final repo = seededRepository();
         server.handler = (r, i) =>
             FakeResponse(200, page(cursor: i == 0 ? 'keep' : null));
-        await c.syncAll();
-        await c.syncAll();
-        expect(c.cursor, 'keep');
+        final first = (await repo.syncAll()).valueOrNull!;
+        final second = (await repo.syncAll(cursor: first.cursor)).valueOrNull!;
+        expect(first.cursor, 'keep');
+        expect(second.cursor, 'keep');
       },
-      skip: 'KNOWN BUG: G-R48 cursor overwritten with null (fixed in M3)',
     );
 
     test('G-R49: sync does not populate member lists', () async {
@@ -890,13 +918,15 @@ void main() {
       expect(c.groups.single.memberCount, 3);
     });
 
-    test('G-R51: concurrent syncAll calls share one in-flight sync', () async {
-      final c = GroupsController(apiClient: client);
-      addTearDown(c.dispose);
-      server.handler = (r, i) => FakeResponse(200, page(cursor: 'c'));
-      await Future.wait([c.syncAll(), c.syncAll()]);
-      expect(server.requests, hasLength(1));
-    }, skip: 'KNOWN BUG: G-R51 no single-flight (fixed in M3)');
+    test(
+      'G-R51: concurrent syncAll calls share one in-flight sync (repository)',
+      () async {
+        final repo = seededRepository();
+        server.handler = (r, i) => FakeResponse(200, page(cursor: 'c'));
+        await Future.wait([repo.syncAll(), repo.syncAll()]);
+        expect(server.requests, hasLength(1));
+      },
+    );
 
     test('G-R53: tokens live only in the controller memory (a new controller starts without them)', () async {
       final c = await emptyController();
