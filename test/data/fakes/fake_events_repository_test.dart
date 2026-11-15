@@ -46,12 +46,27 @@ void main() {
       final events = buildSampleEvents(DateTime(2026, 11, 30, 23));
       expect(events[2].startsAt, DateTime(2026, 12, 1));
       expect(events[2].endsAt, DateTime(2026, 12, 2));
-      // Timed samples follow now past midnight.
-      expect(
-        events[0].startsAt,
-        DateTime(2026, 11, 30, 23).toUtc().add(const Duration(minutes: 45)),
-      );
     });
+
+    for (final late in [
+      DateTime(2026, 11, 15, 23, 30),
+      DateTime(2026, 11, 15, 23, 55),
+    ]) {
+      test('keeps timed samples within today and not ended at $late', () {
+        final timed = buildSampleEvents(late)
+            .where((e) => !e.isAllDay)
+            .toList();
+        final eod = DateTime(2026, 11, 15, 23, 59);
+        expect(timed, hasLength(3));
+        for (final e in timed) {
+          expect(e.startsAt.toLocal().day, 15);
+          expect(e.endsAt.toLocal().isAfter(eod), isFalse);
+          expect(e.endsAt.isAfter(late.toUtc()), isTrue);
+        }
+        expect(timed[0].startsAt.isAfter(timed[1].startsAt), isFalse);
+        expect(timed[1].startsAt.isAfter(timed[2].startsAt), isFalse);
+      });
+    }
 
     test('holiday event is all-day and read-only', () {
       final holiday = buildSampleEvents(now)
