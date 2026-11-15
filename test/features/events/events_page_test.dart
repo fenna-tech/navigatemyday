@@ -55,7 +55,7 @@ void main() {
       );
     });
 
-    tearDown(container.dispose);
+    tearDown(() => container.dispose());
 
     SettingsNotifier settingsNotifier() =>
         container.read(settingsNotifierProvider.notifier);
