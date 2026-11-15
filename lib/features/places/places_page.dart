@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
-import 'package:navigatemyday/features/places/models/place.dart' as legacy;
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/places_selection.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
@@ -32,36 +34,39 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   final TextEditingController _search = TextEditingController();
   PlacesFilter _filter = PlacesFilter.all;
 
-  // TODO(M6 slice 3): the editor still edits the legacy controller. Remove
-  // this adapter, `_toLegacy` and the legacy import when the editor is rebuilt
-  // on `placesActionsProvider`.
-  final legacy.PlacesController _legacyEditorController =
-      legacy.PlacesController(initialPlaces: const <legacy.SavedPlace>[]);
+  bool _syncRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // One Groups sync the first time the tab is shown after launch (Q14,
+    // P-R43). The shell builds every tab at launch, so wait until visible.
+    if (!_syncRequested && Visibility.of(context)) {
+      _syncRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          ref.read(groupsNotifierProvider.notifier).restoreIfEmptyThenSync(),
+        );
+      });
+    }
+  }
 
   @override
   void dispose() {
     _search.dispose();
-    _legacyEditorController.dispose();
     super.dispose();
   }
 
-  // TODO(M6 slice 3): temporary adapter to the legacy editor model.
-  legacy.SavedPlace _toLegacy(PlaceEntry entry) => legacy.SavedPlace(
-    id: entry.id,
-    name: entry.name,
-    address: entry.address,
-    isPinned: entry.isPinned,
-    siriPhrase: entry.siriPhrase,
-    groupName: entry.groupName,
-    category: legacy.PlaceCategory.values.byName(entry.category.name),
-  );
+  Future<void> _openEditor(PlaceEntry? entry) async {
+    final result = await PlaceEditorSheet.show(context, entry: entry);
+    if (!mounted || result != PlaceEditorResult.movedCopyRemains) return;
+    _showSnackBar(AppLocalizations.of(context).placesMovedCopyRemains);
+  }
 
-  void _openEditor(PlaceEntry? entry) {
-    PlaceEditorSheet.show(
-      context,
-      controller: _legacyEditorController,
-      existingPlace: entry == null ? null : _toLegacy(entry),
-    );
+  /// Pull-to-refresh runs the Groups sync (Q14); failures show no banner.
+  Future<void> _refresh() async {
+    await ref.read(groupsNotifierProvider.notifier).syncAll();
   }
 
   void _showSnackBar(String message) {
@@ -112,46 +117,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   }
 
   Future<void> _confirmDelete(PlaceEntry entry) async {
-    final l10n = AppLocalizations.of(context);
-    final palette = context.palette;
-    final textTheme = Theme.of(context).textTheme;
-    final body = entry is SharedPlaceEntry
-        ? l10n.placeEditorDeleteSharedBody(entry.groupName)
-        : l10n.placeEditorDeleteBody;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: palette.surface,
-        title: Text(
-          l10n.placeEditorDeleteTitle,
-          style: textTheme.titleLarge?.copyWith(color: palette.foreground),
-        ),
-        content: Text(
-          body,
-          style: textTheme.bodyMedium?.copyWith(color: palette.foreground),
-        ),
-        actions: <Widget>[
-          TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, AppSizes.minTapTarget),
-              foregroundColor: palette.mutedForeground,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, AppSizes.minTapTarget),
-              foregroundColor: palette.error,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await confirmPlaceDelete(context, entry);
+    if (!confirmed || !mounted) return;
 
     final result = await ref.read(placesActionsProvider.notifier).delete(entry);
     if (!mounted) return;
@@ -185,74 +152,83 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
         : _filter;
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.placesTitle,
-                    style: textTheme.headlineLarge?.copyWith(
-                      color: palette.foreground,
+      child: RefreshIndicator(
+        color: palette.primary,
+        backgroundColor: palette.surface,
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.placesTitle,
+                      style: textTheme.headlineLarge?.copyWith(
+                        color: palette.foreground,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Semantics(
-                button: true,
-                label: l10n.placesAddTooltip,
-                excludeSemantics: true,
-                child: SizedBox.square(
-                  dimension: AppSizes.minTapTarget,
-                  child: Material(
-                    color: palette.primaryFill,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => _openEditor(null),
-                      child: Icon(CupertinoIcons.add, color: palette.onAccent),
+                Semantics(
+                  button: true,
+                  label: l10n.placesAddTooltip,
+                  excludeSemantics: true,
+                  child: SizedBox.square(
+                    dimension: AppSizes.minTapTarget,
+                    child: Material(
+                      color: palette.primaryFill,
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _openEditor(null),
+                        child: Icon(
+                          CupertinoIcons.add,
+                          color: palette.onAccent,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _SearchBar(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            onClear: () {
-              _search.clear();
-              setState(() {});
-            },
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _FilterChipsRow(
-            selected: filter,
-            showGroups: hasGroups,
-            onSelect: (f) => setState(() => _filter = f),
-          ),
-          entries.when(
-            loading: () => const _SkeletonRows(),
-            error: (_, _) => _MessageCard(
-              icon: CupertinoIcons.exclamationmark_circle,
-              title: l10n.placesLoadFailed,
-              actionLabel: l10n.placesRetry,
-              onAction: () => ref.invalidate(savedPlacesProvider),
+              ],
             ),
-            data: (list) => _buildSections(list, filter),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            _SearchBar(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              onClear: () {
+                _search.clear();
+                setState(() {});
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _FilterChipsRow(
+              selected: filter,
+              showGroups: hasGroups,
+              onSelect: (f) => setState(() => _filter = f),
+            ),
+            entries.when(
+              loading: () => const _SkeletonRows(),
+              error: (_, _) => _MessageCard(
+                icon: CupertinoIcons.exclamationmark_circle,
+                title: l10n.placesLoadFailed,
+                actionLabel: l10n.placesRetry,
+                onAction: () => ref.invalidate(savedPlacesProvider),
+              ),
+              data: (list) => _buildSections(list, filter),
+            ),
+          ],
+        ),
       ),
     );
   }
