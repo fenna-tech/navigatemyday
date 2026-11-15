@@ -101,7 +101,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
             autofocus: true,
             placeholder: 'e.g. Care Team, Vacation, Family',
             textCapitalization: TextCapitalization.words,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           ),
         ),
         actions: <Widget>[
@@ -666,7 +666,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 12,
+                          vertical: 14,
                         ),
                         decoration: BoxDecoration(
                           color: palette.background,
