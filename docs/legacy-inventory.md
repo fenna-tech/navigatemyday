@@ -36,11 +36,11 @@ Status is `LEGACY` for every row. "Spec exists?" is `No` for every row: `docs/de
 | `lib/features/home/home_page.dart` | Live (`app_shell.dart:95`) | UI; stubs (Route all and Start directions are SnackBars, :19-57) | No | LEGACY |
 | `lib/features/home/widgets/next_stop_hero_card.dart` | Live (`home_page.dart:226`) | UI | No | LEGACY |
 | `lib/features/home/widgets/later_today_stop_card.dart` | Live (`home_page.dart:246`) | UI | No | LEGACY |
-| `lib/features/events/models/calendar_event.dart` | Live (`app_shell.dart:6`) | Model (`CalendarEvent`, `EventDayGroup`), controller (`EventsController`), **sample data** (:201-257), **stub ETAs** (:314-324), hand-rolled date formatting (:413-479) | No | LEGACY |
-| `lib/features/events/events_page.dart` | Live (`app_shell.dart:105`) | UI | No | LEGACY |
-| `lib/features/events/widgets/event_row_card.dart` | Live (`events_page.dart:266`) | UI | No | LEGACY |
-| `lib/features/events/widgets/event_detail_sheet.dart` | Live (`events_page.dart:30`) | UI; stub (Start directions SnackBar, :414-423); duplicate English date arrays (:22-42) | No | LEGACY |
-| `lib/features/events/widgets/event_editor_sheet.dart` | Live (`events_page.dart:43`, `event_detail_sheet.dart:62`) | UI; stub ETAs duplicated (:113-125); hand-rolled date label (:275-299) | No | LEGACY |
+| `lib/features/events/models/calendar_event.dart` | Live (`app_shell.dart:6`) | Model (`CalendarEvent`, `EventDayGroup`), controller (`EventsController`), **sample data** (:201-257), **stub ETAs** (:314-324), hand-rolled date formatting (:413-479) | Draft: `docs/design/events/spec.md` | MIGRATING |
+| `lib/features/events/events_page.dart` | Live (`app_shell.dart:105`) | UI | Draft: `docs/design/events/spec.md` | MIGRATING |
+| `lib/features/events/widgets/event_row_card.dart` | Live (`events_page.dart:266`) | UI | Draft: `docs/design/events/spec.md` | MIGRATING |
+| `lib/features/events/widgets/event_detail_sheet.dart` | Live (`events_page.dart:30`) | UI; stub (Start directions SnackBar, :414-423); duplicate English date arrays (:22-42) | Draft: `docs/design/events/spec.md` | MIGRATING |
+| `lib/features/events/widgets/event_editor_sheet.dart` | Live (`events_page.dart:43`, `event_detail_sheet.dart:62`) | UI; stub ETAs duplicated (:113-125); hand-rolled date label (:275-299) | Draft: `docs/design/events/spec.md` | MIGRATING |
 | `lib/features/places/models/place.dart` | Live (`app_shell.dart:10`) | Model (`SavedPlace`), controller (`PlacesController`), **sample data** (4 places :113-145; address pool :152-165; hard-coded groups :168), stub autocomplete (:322-347) | No | LEGACY |
 | `lib/features/places/places_page.dart` | Live (`app_shell.dart:110`) | UI; stub (Go SnackBar, :18-27) | No | LEGACY |
 | `lib/features/places/widgets/place_row_card.dart` | Live (`places_page.dart:111`) | UI | No | LEGACY |
