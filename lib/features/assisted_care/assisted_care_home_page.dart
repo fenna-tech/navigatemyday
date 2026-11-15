@@ -7,20 +7,18 @@ import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/features/places/places_selection.dart';
+import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// High-contrast, simplified care dashboard for Assisted Care Mode (S2).
 class AssistedCareHomePage extends ConsumerWidget {
-  const AssistedCareHomePage({
-    super.key,
-    required this.settingsController,
-    required this.placesController,
-  });
+  const AssistedCareHomePage({super.key, required this.settingsController});
 
   final SettingsController settingsController;
-  final PlacesController placesController;
 
   static const List<String> _weekdays = <String>[
     'Monday',
@@ -53,7 +51,7 @@ class AssistedCareHomePage extends ConsumerWidget {
     return '$weekday, $month ${dt.day}';
   }
 
-  IconData _iconForPlace(SavedPlace place) {
+  IconData _iconForPlace(PlaceEntry place) {
     if (place.category == PlaceCategory.home ||
         place.name.toLowerCase().contains('home')) {
       return CupertinoIcons.house_fill;
@@ -79,23 +77,32 @@ class AssistedCareHomePage extends ConsumerWidget {
     final stops = ref.watch(homeStopsProvider).stops;
     final now = ref.watch(currentNowProvider);
 
+    // Places page order: pinned, then private A-Z, then shared (P-R54).
+    final sections = buildPlacesSections(
+      ref.watch(placeEntriesProvider).value ?? const <PlaceEntry>[],
+      query: '',
+      filter: PlacesFilter.all,
+    );
+    final allPlaces = <PlaceEntry>[
+      ...sections.pinned,
+      ...sections.mine,
+      for (final section in sections.shared) ...section.places,
+    ];
+
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        settingsController,
-        placesController,
-      ]),
+      listenable: settingsController,
       builder: (context, _) {
         final timeFormat = EventTimeFormat(
           use24HourTime: settingsController.use24HourTime,
         );
         final hasStops = stops.isNotEmpty;
-        final carePlaces = placesController.places
+        final carePlaces = allPlaces
             .where((p) => p.isShared || p.isPinned)
             .take(4)
             .toList();
         final displayPlaces = carePlaces.isNotEmpty
             ? carePlaces
-            : placesController.places.take(4).toList();
+            : allPlaces.take(4).toList();
 
         return SafeArea(
           child: ListView(
@@ -455,7 +462,7 @@ class _LaterTodayCard extends StatelessWidget {
 class _CarePlaceCard extends StatelessWidget {
   const _CarePlaceCard({required this.place, required this.icon});
 
-  final SavedPlace place;
+  final PlaceEntry place;
   final IconData icon;
 
   @override

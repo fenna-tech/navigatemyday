@@ -10,7 +10,6 @@ import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
-import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
@@ -20,19 +19,14 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 /// change (permission empty state and source badge). `AppShell` mounts
 /// `NowRefresher`, which keeps "now" current (R28).
 class EventsPage extends ConsumerWidget {
-  const EventsPage({super.key, required this.placesController});
-
-  final PlacesController placesController;
+  const EventsPage({super.key});
 
   void _openDetail(BuildContext context, String eventId) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => EventDetailSheet(
-        placesController: placesController,
-        eventId: eventId,
-      ),
+      builder: (sheetContext) => EventDetailSheet(eventId: eventId),
     );
   }
 
@@ -41,10 +35,7 @@ class EventsPage extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => EventEditorSheet(
-        placesController: placesController,
-        existingEvent: existingEvent,
-      ),
+      builder: (sheetContext) => EventEditorSheet(existingEvent: existingEvent),
     );
   }
 
