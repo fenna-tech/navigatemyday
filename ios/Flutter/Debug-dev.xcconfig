@@ -1,4 +1,0 @@
-#include "Debug.xcconfig"
-
-// Flavor: dev
-PRODUCT_BUNDLE_IDENTIFIER = tech.fenna.NavigateMyDay.dev

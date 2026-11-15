@@ -9,7 +9,7 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 - Do not upgrade dependencies or the Flutter SDK unless that is the task.
 - Do not touch signing config, bundle IDs, or OAuth registrations without Marcus's approval.
 - Beta builds: every user-visible change gets a `CHANGELOG.md` entry under `## [Unreleased]`.
-- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo flavor or tests.
+- No sample or storyboard data in production code paths. It lives in `test/fixtures/` and `lib/data/fakes/` only, wired in through the dev/demo profile or tests.
 - Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
 - Do not treat `docs/legacy/` as current context. Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
 
@@ -48,7 +48,7 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 - **Models:** hand-written immutable classes with manual `copyWith` and `fromJson`/`toJson` (`lib/features/groups/models/group_models.dart`, `lib/features/places/models/place.dart`). Model files also hold controllers and sample data (e.g. `lib/features/events/models/calendar_event.dart`)
 - **HTTP:** `dart:io` `HttpClient` wrapped in `NmdApiClient` (`lib/features/groups/data/nmd_api_client.dart`), base URL `https://fenna.tech/api/nmd` (default in both `lib/core/config/app_env.dart` and the client constructor), bearer token per group
 - **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
-- **Flavors:** `dev`, `beta`, `prod`, `demo`. Android: `productFlavors` (dimension `env`) in `android/app/build.gradle.kts`; iOS: per-flavor build configurations (`Debug-<flavor>`, `Release-<flavor>`, `Profile-<flavor>`) with `ios/Flutter/<Config>-<flavor>.xcconfig` setting the bundle ID, and shared schemes named after each flavor. IDs: `prod` keeps `tech.fenna.NavigateMyDay` / `tech.fenna.navigatemyday`; the others append `.dev` / `.beta` / `.demo`. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`APP_FLAVOR` plus the keys in `.env.example`), supplied by `--dart-define-from-file=env/<flavor>.json` (copy `env/<flavor>.example.json` to `env/<flavor>.json`; real files are gitignored). Android release signing reads untracked `android/key.properties` (template: `android/key.properties.example`) and falls back to debug signing when it is absent
+- **Build config:** one app identity per platform (iOS `tech.fenna.NavigateMyDay`, Android `tech.fenna.navigatemyday`); no native flavors or extra schemes. Runtime profile `APP_FLAVOR` = `dev` | `prod` | `demo` plus the keys in `.env.example`, read via `String.fromEnvironment` in `lib/core/config/app_env.dart` and supplied by `--dart-define-from-file=env/<name>.json` (copy `env/<name>.example.json`; real files are gitignored). Beta testers get the prod build via TestFlight / Play internal testing. Android release signing reads untracked `android/key.properties` (template `android/key.properties.example`), else debug signing
 - **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release signs with `android/key.properties` when present, else the debug config
 - **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
 - **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
@@ -64,15 +64,14 @@ flutter analyze
 flutter test
 
 # One-time: create real env files from the templates (gitignored), then fill in values
-for f in dev beta prod demo; do cp env/$f.example.json env/$f.json; done
+for f in dev prod demo; do cp env/$f.example.json env/$f.json; done
 
-flutter run --flavor dev --dart-define-from-file=env/dev.json   # flavors: dev | beta | prod | demo
-flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
-flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
-# beta/demo/dev builds: same commands with --flavor <flavor> and env/<flavor>.json
+flutter run --dart-define-from-file=env/dev.json   # or env/prod.json / env/demo.json
+flutter build appbundle --dart-define-from-file=env/prod.json
+flutter build ipa --dart-define-from-file=env/prod.json
 ```
 
-Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<flavor>.json` files are local and untracked). Update this section when they are added.
+Not available yet: no `build_runner` (no codegen dependencies), no `integration_test/` directory (real `env/<name>.json` files are local and untracked). Update this section when they are added.
 
 A change is "done" only when `flutter analyze` is clean and the relevant tests pass.
 
@@ -115,10 +114,10 @@ docs/
   legacy-inventory.md         # app-bridge; status of former Gemini code
   legacy/                     # superseded Gemini docs
   integrations/
-    google.md microsoft.md    # this project's actual scopes, client IDs per flavor (no secrets), endpoints used
+    google.md microsoft.md    # this project's actual scopes, client IDs (no secrets), endpoints used
 test/
   features/<feature>/<feature>_rules_test.dart   # one test per behavior rule
   fixtures/<feature>_fixtures.dart               # sample data (storyboard events etc.)
-lib/data/fakes/               # Fake*Repository / Fake*Estimator backed by fixtures (tests, Widgetbook, demo flavor)
+lib/data/fakes/               # Fake*Repository / Fake*Estimator backed by fixtures (tests, Widgetbook, demo profile)
 CHANGELOG.md
 ```

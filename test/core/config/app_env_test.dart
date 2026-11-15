@@ -5,7 +5,6 @@ void main() {
   group('AppFlavor.parse', () {
     test('parses each known flavor name', () {
       expect(AppFlavor.parse('dev'), AppFlavor.dev);
-      expect(AppFlavor.parse('beta'), AppFlavor.beta);
       expect(AppFlavor.parse('prod'), AppFlavor.prod);
       expect(AppFlavor.parse('demo'), AppFlavor.demo);
     });
@@ -14,6 +13,7 @@ void main() {
       expect(AppFlavor.parse(null), AppFlavor.dev);
       expect(AppFlavor.parse(''), AppFlavor.dev);
       expect(AppFlavor.parse('staging'), AppFlavor.dev);
+      expect(AppFlavor.parse('beta'), AppFlavor.dev);
       expect(AppFlavor.parse('PROD'), AppFlavor.dev);
     });
   });
