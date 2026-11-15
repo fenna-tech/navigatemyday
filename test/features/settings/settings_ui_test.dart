@@ -12,10 +12,7 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import 'package:navigatemyday/main.dart';
 
 Widget createTestApp(Widget child) {
-  return MaterialApp(
-    theme: AppTheme.light,
-    home: child,
-  );
+  return MaterialApp(theme: AppTheme.light, home: child);
 }
 
 void main() {
@@ -31,16 +28,15 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('renders warning card, 3-step guide, and action buttons',
-        (tester) async {
+    testWidgets('renders warning card, 3-step guide, and action buttons', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         createTestApp(
-          Scaffold(
-            body: PermissionRecoverySheet(controller: controller),
-          ),
+          Scaffold(body: PermissionRecoverySheet(controller: controller)),
         ),
       );
 
@@ -59,9 +55,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestApp(
-          Scaffold(
-            body: PermissionRecoverySheet(controller: controller),
-          ),
+          Scaffold(body: PermissionRecoverySheet(controller: controller)),
         ),
       );
 
@@ -71,8 +65,9 @@ void main() {
       expect(find.text('Opening iOS Settings...'), findsOneWidget);
     });
 
-    testWidgets('tapping Grant Full Access updates controller and pops',
-        (tester) async {
+    testWidgets('tapping Grant Full Access updates controller and pops', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -97,12 +92,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Grant Full Access (Preview)'), findsOneWidget);
-      expect(controller.permissionState, equals(CalendarPermissionState.writeOnly));
+      expect(
+        controller.permissionState,
+        equals(CalendarPermissionState.writeOnly),
+      );
 
       await tester.tap(find.text('Grant Full Access (Preview)'));
       await tester.pumpAndSettle();
 
-      expect(controller.permissionState, equals(CalendarPermissionState.fullAccess));
+      expect(
+        controller.permissionState,
+        equals(CalendarPermissionState.fullAccess),
+      );
       expect(find.text('Grant Full Access (Preview)'), findsNothing);
     });
   });
@@ -119,56 +120,54 @@ void main() {
     });
 
     testWidgets(
-        'renders provider segments, primary & extra calendars, and handles selection',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1000));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      'renders provider segments, primary & extra calendars, and handles selection',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createTestApp(
-          CalendarPickerPage(controller: controller),
-        ),
-      );
+        await tester.pumpWidget(
+          createTestApp(CalendarPickerPage(controller: controller)),
+        );
 
-      expect(find.text('Calendar Source'), findsOneWidget);
-      expect(find.text('Apple'), findsOneWidget);
-      expect(find.text('Google'), findsOneWidget);
-      expect(find.text('Microsoft'), findsOneWidget);
-      expect(find.text('PRIMARY CALENDAR'), findsOneWidget);
-      expect(find.text('EXTRA CALENDARS'), findsOneWidget);
+        expect(find.text('Calendar Source'), findsOneWidget);
+        expect(find.text('Apple'), findsOneWidget);
+        expect(find.text('Google'), findsOneWidget);
+        expect(find.text('Microsoft'), findsOneWidget);
+        expect(find.text('PRIMARY CALENDAR'), findsOneWidget);
+        expect(find.text('EXTRA CALENDARS'), findsOneWidget);
 
-      // Verify Google default calendars
-      expect(find.text('Primary'), findsOneWidget);
-      expect(find.text('Family'), findsWidgets);
+        // Verify Google default calendars
+        expect(find.text('Primary'), findsOneWidget);
+        expect(find.text('Family'), findsWidgets);
 
-      // Tap an extra calendar row to toggle it
-      final switchFinder = find.byType(CupertinoSwitch);
-      expect(switchFinder, findsWidgets);
-      await tester.tap(switchFinder.first);
-      await tester.pumpAndSettle();
+        // Tap an extra calendar row to toggle it
+        final switchFinder = find.byType(CupertinoSwitch);
+        expect(switchFinder, findsWidgets);
+        await tester.tap(switchFinder.first);
+        await tester.pumpAndSettle();
 
-      // Switch to Apple Calendar
-      await tester.tap(find.text('Apple'));
-      await tester.pumpAndSettle();
-      expect(controller.activeSource, equals(CalendarSource.apple));
-      expect(find.text('Work'), findsWidgets);
-      expect(find.text('Personal'), findsOneWidget);
-      expect(find.text('US Holidays'), findsWidgets);
-      // Non-writable calendar has lock icon
-      expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
-    });
+        // Switch to Apple Calendar
+        await tester.tap(find.text('Apple'));
+        await tester.pumpAndSettle();
+        expect(controller.activeSource, equals(CalendarSource.apple));
+        expect(find.text('Work'), findsWidgets);
+        expect(find.text('Personal'), findsOneWidget);
+        expect(find.text('US Holidays'), findsWidgets);
+        // Non-writable calendar has lock icon
+        expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
+      },
+    );
 
-    testWidgets('shows warning banner when permission is restricted',
-        (tester) async {
+    testWidgets('shows warning banner when permission is restricted', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       controller.setPermissionState(CalendarPermissionState.writeOnly);
 
       await tester.pumpWidget(
-        createTestApp(
-          CalendarPickerPage(controller: controller),
-        ),
+        createTestApp(CalendarPickerPage(controller: controller)),
       );
 
       expect(
@@ -195,15 +194,14 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('renders theme, contrast, density, display, and icon options',
-        (tester) async {
+    testWidgets('renders theme, contrast, density, display, and icon options', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          AppearancePage(controller: controller),
-        ),
+        createTestApp(AppearancePage(controller: controller)),
       );
 
       expect(find.text('Appearance'), findsOneWidget);
@@ -251,8 +249,7 @@ void main() {
       groupsController.dispose();
     });
 
-    testWidgets('renders all grouped settings rows and badges',
-        (tester) async {
+    testWidgets('renders all grouped settings rows and badges', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -304,8 +301,9 @@ void main() {
       expect(settingsController.hasOnboarded, isFalse);
     });
 
-    testWidgets('tapping Permission recovery preview opens sheet',
-        (tester) async {
+    testWidgets('tapping Permission recovery preview opens sheet', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -340,9 +338,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          OnboardingFlow(controller: controller),
-        ),
+        createTestApp(OnboardingFlow(controller: controller)),
       );
 
       // Step 1: Welcome

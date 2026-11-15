@@ -15,12 +15,12 @@ class NmdApiClient {
     this.baseUrl = 'https://fenna.tech/api/nmd',
     this.healthUrl = 'https://fenna.tech/api/health',
     HttpClient? httpClient,
-  })  : assert(
-          deviceId.length >= 8 && deviceId.length <= 128,
-          'deviceId must be between 8 and 128 characters',
-        ),
-        _client = httpClient ?? HttpClient(),
-        _ownsClient = httpClient == null;
+  }) : assert(
+         deviceId.length >= 8 && deviceId.length <= 128,
+         'deviceId must be between 8 and 128 characters',
+       ),
+       _client = httpClient ?? HttpClient(),
+       _ownsClient = httpClient == null;
 
   void close({bool force = false}) {
     if (_ownsClient) {
@@ -142,8 +142,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final groupJson = map['group'] is Map<String, dynamic>
         ? map['group'] as Map<String, dynamic>
         : map;
@@ -162,10 +163,7 @@ class NmdApiClient {
     String? idToken,
     String? idempotencyKey,
   }) async {
-    final body = <String, dynamic>{
-      'code': code,
-      'asViewer': asViewer,
-    };
+    final body = <String, dynamic>{'code': code, 'asViewer': asViewer};
     if (deviceName != null) body['deviceName'] = deviceName;
     if (provider != null) body['provider'] = provider;
     if (idToken != null) body['idToken'] = idToken;
@@ -177,8 +175,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final groupJson = map['group'] is Map<String, dynamic>
         ? map['group'] as Map<String, dynamic>
         : map;
@@ -200,16 +199,17 @@ class NmdApiClient {
     if (response is List) {
       list = response;
     } else if (response is Map<String, dynamic>) {
-      list = (response['groups'] ?? response['items'] ?? const <dynamic>[])
-          as List<dynamic>;
+      list =
+          (response['groups'] ?? response['items'] ?? const <dynamic>[])
+              as List<dynamic>;
     } else {
       list = const [];
     }
 
     return list.whereType<Map<String, dynamic>>().map((item) {
       final groupJson = item['group'] is Map<String, dynamic>
-        ? item['group'] as Map<String, dynamic>
-        : item;
+          ? item['group'] as Map<String, dynamic>
+          : item;
       final group = SharedGroup.fromJson(groupJson);
       final token = (item['token'] as String?) ?? '';
       return (group: group, token: token);
@@ -223,11 +223,7 @@ class NmdApiClient {
     final body = <String, dynamic>{'tokens': tokens};
     if (cursor != null) body['cursor'] = cursor;
 
-    final response = await _send(
-      method: 'POST',
-      path: '/sync',
-      body: body,
-    );
+    final response = await _send(method: 'POST', path: '/sync', body: body);
 
     if (response is Map<String, dynamic>) {
       return SyncResponse.fromJson(response);
@@ -254,8 +250,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final groupJson = map['group'] is Map<String, dynamic>
         ? map['group'] as Map<String, dynamic>
         : map;
@@ -312,18 +309,16 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final memberJson = map['member'] is Map<String, dynamic>
         ? map['member'] as Map<String, dynamic>
         : map;
     return GroupMember.fromJson(memberJson);
   }
 
-  Future<List<GroupMember>> listMembers(
-    String groupId,
-    String token,
-  ) async {
+  Future<List<GroupMember>> listMembers(String groupId, String token) async {
     final response = await _send(
       method: 'GET',
       path: '/groups/$groupId/members',
@@ -334,8 +329,9 @@ class NmdApiClient {
     if (response is List) {
       list = response;
     } else if (response is Map<String, dynamic>) {
-      list = (response['members'] ?? response['items'] ?? const <dynamic>[])
-          as List<dynamic>;
+      list =
+          (response['members'] ?? response['items'] ?? const <dynamic>[])
+              as List<dynamic>;
     } else {
       list = const [];
     }
@@ -367,10 +363,7 @@ class NmdApiClient {
     required String address,
     String? idempotencyKey,
   }) async {
-    final body = <String, dynamic>{
-      'name': name,
-      'address': address,
-    };
+    final body = <String, dynamic>{'name': name, 'address': address};
     if (id != null) body['id'] = id;
 
     final response = await _send(
@@ -381,8 +374,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final placeJson = map['place'] is Map<String, dynamic>
         ? map['place'] as Map<String, dynamic>
         : map;
@@ -412,8 +406,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final placeJson = map['place'] is Map<String, dynamic>
         ? map['place'] as Map<String, dynamic>
         : map;
@@ -423,11 +418,7 @@ class NmdApiClient {
     return (place: place, changeSeq: changeSeq);
   }
 
-  Future<int> deletePlace(
-    String groupId,
-    String token,
-    String placeId,
-  ) async {
+  Future<int> deletePlace(String groupId, String token, String placeId) async {
     final response = await _send(
       method: 'DELETE',
       path: '/groups/$groupId/places/$placeId',
@@ -462,8 +453,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final eventJson = map['event'] is Map<String, dynamic>
         ? map['event'] as Map<String, dynamic>
         : map;
@@ -497,8 +489,9 @@ class NmdApiClient {
       body: body,
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final eventJson = map['event'] is Map<String, dynamic>
         ? map['event'] as Map<String, dynamic>
         : map;
@@ -508,11 +501,7 @@ class NmdApiClient {
     return (event: event, changeSeq: changeSeq);
   }
 
-  Future<int> deleteEvent(
-    String groupId,
-    String token,
-    String eventId,
-  ) async {
+  Future<int> deleteEvent(String groupId, String token, String eventId) async {
     final response = await _send(
       method: 'DELETE',
       path: '/groups/$groupId/events/$eventId',
@@ -533,18 +522,17 @@ class NmdApiClient {
       path: '/groups/$groupId/daysheet/$date',
       token: token,
       idempotencyKey: idempotencyKey,
-      body: {
-        'eventIds': eventIds,
-      },
+      body: {'eventIds': eventIds},
     );
 
-    final map =
-        response is Map<String, dynamic> ? response : <String, dynamic>{};
+    final map = response is Map<String, dynamic>
+        ? response
+        : <String, dynamic>{};
     final sheetJson = map['daySheet'] is Map<String, dynamic>
         ? map['daySheet'] as Map<String, dynamic>
         : (map['daysheet'] is Map<String, dynamic>
-            ? map['daysheet'] as Map<String, dynamic>
-            : map);
+              ? map['daysheet'] as Map<String, dynamic>
+              : map);
     final daySheet = GroupDaySheet.fromJson(sheetJson);
     final changeSeq = _extractChangeSeq(map);
 

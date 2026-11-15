@@ -61,9 +61,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.light,
-            home: Scaffold(
-              body: HomePage(controller: controller),
-            ),
+            home: Scaffold(body: HomePage(controller: controller)),
           ),
         );
         await tester.pumpAndSettle();
@@ -106,10 +104,7 @@ void main() {
 
         stack = tester.widget(indexedStackFinder);
         expect(stack.index, equals(1));
-        expect(
-          find.byType(EventsPage),
-          findsOneWidget,
-        );
+        expect(find.byType(EventsPage), findsOneWidget);
 
         // Switch to Places tab
         await tester.tap(find.widgetWithText(InkResponse, 'Places'));
@@ -117,10 +112,7 @@ void main() {
 
         stack = tester.widget(indexedStackFinder);
         expect(stack.index, equals(2));
-        expect(
-          find.byType(PlacesPage),
-          findsOneWidget,
-        );
+        expect(find.byType(PlacesPage), findsOneWidget);
 
         // Switch to Settings tab
         await tester.tap(find.widgetWithText(InkResponse, 'Settings'));
@@ -128,10 +120,7 @@ void main() {
 
         stack = tester.widget(indexedStackFinder);
         expect(stack.index, equals(3));
-        expect(
-          find.byType(SettingsPage),
-          findsOneWidget,
-        );
+        expect(find.byType(SettingsPage), findsOneWidget);
 
         // Switch back to Next Up tab
         await tester.tap(find.widgetWithText(InkResponse, 'Next Up'));

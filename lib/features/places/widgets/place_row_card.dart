@@ -41,10 +41,7 @@ class PlaceRowCard extends StatelessWidget {
       color: palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: palette.border,
-          width: 1,
-        ),
+        side: BorderSide(color: palette.border, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

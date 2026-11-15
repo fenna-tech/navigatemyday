@@ -52,8 +52,9 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
     final place = widget.existingPlace;
     _nameController = TextEditingController(text: place?.name ?? '');
     _addressController = TextEditingController(text: place?.address ?? '');
-    _siriPhraseController =
-        TextEditingController(text: place?.siriPhrase ?? '');
+    _siriPhraseController = TextEditingController(
+      text: place?.siriPhrase ?? '',
+    );
     _isPinned = place?.isPinned ?? false;
 
     _addressFocusNode.addListener(_onAddressFocusChanged);
@@ -71,8 +72,9 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
 
   void _onAddressFocusChanged() {
     if (_addressFocusNode.hasFocus) {
-      final suggestions =
-          widget.controller.suggestAddresses(_addressController.text);
+      final suggestions = widget.controller.suggestAddresses(
+        _addressController.text,
+      );
       setState(() {
         _addressSuggestions = suggestions;
         _showSuggestions = true;
@@ -146,8 +148,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
         return Container(
           decoration: BoxDecoration(
             color: palette.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           child: SafeArea(
@@ -173,10 +174,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                       onPressed: () => Navigator.of(sheetContext).pop(),
                       child: Text(
                         'Cancel',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: palette.primary,
-                        ),
+                        style: TextStyle(fontSize: 16, color: palette.primary),
                       ),
                     ),
                   ],
@@ -187,8 +185,10 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: () {
-                        widget.controller
-                            .moveToGroup(widget.existingPlace!.id, group);
+                        widget.controller.moveToGroup(
+                          widget.existingPlace!.id,
+                          group,
+                        );
                         Navigator.of(sheetContext).pop();
                         Navigator.of(context).pop();
                       },
@@ -455,8 +455,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                     ),
 
                     // Live suggestions beneath address field
-                    if (_showSuggestions &&
-                        _addressSuggestions.isNotEmpty) ...[
+                    if (_showSuggestions && _addressSuggestions.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Container(
                         decoration: BoxDecoration(
@@ -467,16 +466,19 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            for (int i = 0;
-                                i < _addressSuggestions.length;
-                                i++) ...[
+                            for (
+                              int i = 0;
+                              i < _addressSuggestions.length;
+                              i++
+                            ) ...[
                               if (i > 0)
                                 Divider(height: 1, color: palette.border),
                               Material(
                                 color: Colors.transparent,
                                 child: InkWell(
                                   onTap: () => _onSelectSuggestion(
-                                      _addressSuggestions[i]),
+                                    _addressSuggestions[i],
+                                  ),
                                   borderRadius: BorderRadius.vertical(
                                     top: i == 0
                                         ? const Radius.circular(14)
@@ -632,10 +634,7 @@ class _PlaceEditorSheetState extends State<PlaceEditorSheet> {
                           decoration: BoxDecoration(
                             color: palette.surface,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: palette.border,
-                              width: 1,
-                            ),
+                            border: Border.all(color: palette.border, width: 1),
                           ),
                           child: Text(
                             'Move to shared group',

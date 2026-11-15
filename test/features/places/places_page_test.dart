@@ -15,8 +15,9 @@ Widget _buildTestable(Widget child) {
 
 void main() {
   group('PlaceRowCard', () {
-    testWidgets('renders place name, address, category icon, and Go button',
-        (tester) async {
+    testWidgets('renders place name, address, category icon, and Go button', (
+      tester,
+    ) async {
       bool tappedGo = false;
       bool tappedCard = false;
 
@@ -52,8 +53,9 @@ void main() {
       expect(tappedCard, isTrue);
     });
 
-    testWidgets('renders Siri phrase badge when siriPhrase is set',
-        (tester) async {
+    testWidgets('renders Siri phrase badge when siriPhrase is set', (
+      tester,
+    ) async {
       const place = SavedPlace(
         id: '2',
         name: 'Gym',
@@ -63,13 +65,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        _buildTestable(
-          PlaceRowCard(
-            place: place,
-            onGo: () {},
-            onTap: () {},
-          ),
-        ),
+        _buildTestable(PlaceRowCard(place: place, onGo: () {}, onTap: () {})),
       );
 
       expect(find.text('"Take me to Gym"'), findsOneWidget);
@@ -79,11 +75,14 @@ void main() {
   });
 
   group('PlacesPage & PlaceEditorSheet', () {
-    testWidgets('renders initial sections: PINNED, MY PLACES, and SHARED',
-        (tester) async {
+    testWidgets('renders initial sections: PINNED, MY PLACES, and SHARED', (
+      tester,
+    ) async {
       final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
+      await tester.pumpWidget(
+        _buildTestable(PlacesPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Places'), findsOneWidget);
@@ -95,33 +94,42 @@ void main() {
       expect(find.text('Oak Clinic'), findsOneWidget);
     });
 
-    testWidgets('search query filters places and shows empty state if none found',
-        (tester) async {
-      final controller = PlacesController();
+    testWidgets(
+      'search query filters places and shows empty state if none found',
+      (tester) async {
+        final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _buildTestable(PlacesPage(controller: controller)),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, 'Oak');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'Oak');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Oak Clinic'), findsOneWidget);
-      expect(find.text('Home'), findsNothing);
+        expect(find.text('Oak Clinic'), findsOneWidget);
+        expect(find.text('Home'), findsNothing);
 
-      await tester.enterText(find.byType(TextField).first, 'Nonexistent place');
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Nonexistent place',
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('No places found'), findsOneWidget);
-      expect(
-        find.text('Try a different filter or add a new place.'),
-        findsOneWidget,
-      );
-    });
+        expect(find.text('No places found'), findsOneWidget);
+        expect(
+          find.text('Try a different filter or add a new place.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('tapping Go triggers directions snackbar', (tester) async {
       final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
+      await tester.pumpWidget(
+        _buildTestable(PlacesPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(CupertinoButton, 'Go').first);
@@ -133,7 +141,9 @@ void main() {
     testWidgets('filter chips filter places', (tester) async {
       final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
+      await tester.pumpWidget(
+        _buildTestable(PlacesPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       // Tap Pinned chip
@@ -156,7 +166,9 @@ void main() {
     testWidgets('opens Add Place sheet and creates new place', (tester) async {
       final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
+      await tester.pumpWidget(
+        _buildTestable(PlacesPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       // Tap "+" button
@@ -185,11 +197,14 @@ void main() {
       expect(find.text('Office'), findsOneWidget);
     });
 
-    testWidgets('opens Edit Place sheet, moves to group, and deletes place',
-        (tester) async {
+    testWidgets('opens Edit Place sheet, moves to group, and deletes place', (
+      tester,
+    ) async {
       final controller = PlacesController();
 
-      await tester.pumpWidget(_buildTestable(PlacesPage(controller: controller)));
+      await tester.pumpWidget(
+        _buildTestable(PlacesPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       // Tap Gym card (unpinned private)

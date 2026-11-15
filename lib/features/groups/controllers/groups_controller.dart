@@ -36,9 +36,9 @@ class GroupsController extends ChangeNotifier {
     final id = selectedGroupId;
     if (id == null) return null;
     return _groups.cast<SharedGroup?>().firstWhere(
-          (g) => g?.id == id,
-          orElse: () => _groups.isNotEmpty ? _groups.first : null,
-        );
+      (g) => g?.id == id,
+      orElse: () => _groups.isNotEmpty ? _groups.first : null,
+    );
   }
 
   bool get isLoading => _isLoading;
@@ -434,10 +434,7 @@ class GroupsController extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteGroup(
-    String groupId, {
-    String? idempotencyKey,
-  }) async {
+  Future<void> deleteGroup(String groupId, {String? idempotencyKey}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -462,10 +459,7 @@ class GroupsController extends ChangeNotifier {
     }
   }
 
-  Future<void> leaveGroup(
-    String groupId, {
-    String? idempotencyKey,
-  }) async {
+  Future<void> leaveGroup(String groupId, {String? idempotencyKey}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -474,11 +468,7 @@ class GroupsController extends ChangeNotifier {
       final token = _tokens[groupId] ?? '';
       final client = apiClient;
       if (client != null && token.isNotEmpty) {
-        await client.leaveGroup(
-          groupId,
-          token,
-          idempotencyKey: idempotencyKey,
-        );
+        await client.leaveGroup(groupId, token, idempotencyKey: idempotencyKey);
       }
       _removeGroupLocally(groupId);
     } catch (e) {
@@ -686,10 +676,7 @@ class GroupsController extends ChangeNotifier {
       } else {
         final list = _placesByGroupId[groupId] ?? [];
         final current = list.firstWhere((p) => p.id == placeId);
-        updatedPlace = current.copyWith(
-          name: name,
-          address: address,
-        );
+        updatedPlace = current.copyWith(name: name, address: address);
       }
 
       final list = _placesByGroupId.putIfAbsent(groupId, () => []);

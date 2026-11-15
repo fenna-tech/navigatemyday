@@ -7,10 +7,7 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 
 /// Calendar source picker and account management page (S13).
 class CalendarPickerPage extends StatelessWidget {
-  const CalendarPickerPage({
-    super.key,
-    required this.controller,
-  });
+  const CalendarPickerPage({super.key, required this.controller});
 
   final SettingsController controller;
 
@@ -49,7 +46,7 @@ class CalendarPickerPage extends StatelessWidget {
           final activeSource = controller.activeSource;
           final isRestricted =
               controller.permissionState == CalendarPermissionState.writeOnly ||
-                  controller.permissionState == CalendarPermissionState.denied;
+              controller.permissionState == CalendarPermissionState.denied;
 
           final hasCredentials = switch (activeSource) {
             CalendarSource.apple => true,
@@ -59,8 +56,9 @@ class CalendarPickerPage extends StatelessWidget {
 
           final primaryId = controller.activeChoice.primaryId;
           final allCalendars = controller.activeCalendars;
-          final extraCalendars =
-              allCalendars.where((c) => c.id != primaryId).toList();
+          final extraCalendars = allCalendars
+              .where((c) => c.id != primaryId)
+              .toList();
 
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -74,8 +72,10 @@ class CalendarPickerPage extends StatelessWidget {
                   thumbColor: palette.surface,
                   children: const <CalendarSource, Widget>{
                     CalendarSource.apple: Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
                       child: Text(
                         'Apple',
                         style: TextStyle(
@@ -85,8 +85,10 @@ class CalendarPickerPage extends StatelessWidget {
                       ),
                     ),
                     CalendarSource.google: Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
                       child: Text(
                         'Google',
                         style: TextStyle(
@@ -96,8 +98,10 @@ class CalendarPickerPage extends StatelessWidget {
                       ),
                     ),
                     CalendarSource.microsoft: Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
                       child: Text(
                         'Microsoft',
                         style: TextStyle(
@@ -124,7 +128,9 @@ class CalendarPickerPage extends StatelessWidget {
                     color: palette.primarySoft,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: palette.primarySoftForeground.withValues(alpha: 0.2),
+                      color: palette.primarySoftForeground.withValues(
+                        alpha: 0.2,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -154,8 +160,10 @@ class CalendarPickerPage extends StatelessWidget {
               // Inline Warning Banner when calendar permission is restricted
               if (isRestricted) ...[
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: palette.warningSoft,
                     borderRadius: BorderRadius.circular(12),

@@ -40,7 +40,8 @@ class PermissionRecoverySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final headline = titleOverride ?? 'Allow full calendar access';
-    final description = descriptionOverride ??
+    final description =
+        descriptionOverride ??
         'NavigateMyDay requires full calendar access to inspect upcoming events, calculate travel times, and issue timely leave-by notifications.';
 
     return Container(
@@ -140,14 +141,16 @@ class PermissionRecoverySheet extends StatelessWidget {
                 context,
                 stepNumber: '1',
                 text: '1. Open iOS Settings',
-                subtext: 'Navigate to the main Settings app on your iOS device.',
+                subtext:
+                    'Navigate to the main Settings app on your iOS device.',
               ),
               const SizedBox(height: 8),
               _buildStepItem(
                 context,
                 stepNumber: '2',
                 text: '2. Tap NavigateMyDay > Calendars',
-                subtext: 'Find NavigateMyDay in the app list and open Calendars.',
+                subtext:
+                    'Find NavigateMyDay in the app list and open Calendars.',
               ),
               const SizedBox(height: 8),
               _buildStepItem(
@@ -180,10 +183,7 @@ class PermissionRecoverySheet extends StatelessWidget {
                   ),
                   child: const Text(
                     'Open iOS Settings',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -206,10 +206,7 @@ class PermissionRecoverySheet extends StatelessWidget {
                   ),
                   child: const Text(
                     'Grant Full Access (Preview)',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

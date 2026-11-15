@@ -53,9 +53,7 @@ class SharedGroup {
       id: (json['id'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
       joinCode: (json['joinCode'] ?? json['join_code'] as String?) ?? '',
-      role: GroupRole.fromString(
-        (json['role'] as String?) ?? 'viewer',
-      ),
+      role: GroupRole.fromString((json['role'] as String?) ?? 'viewer'),
       memberCount:
           (json['memberCount'] ?? json['member_count'] as num?)?.toInt() ?? 1,
       changeSeq:
@@ -105,14 +103,8 @@ class SharedGroup {
           changeSeq == other.changeSeq;
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        name,
-        joinCode,
-        role,
-        memberCount,
-        changeSeq,
-      );
+  int get hashCode =>
+      Object.hash(id, name, joinCode, role, memberCount, changeSeq);
 
   @override
   String toString() =>
@@ -137,13 +129,12 @@ class GroupMember {
   factory GroupMember.fromJson(Map<String, dynamic> json) {
     return GroupMember(
       id: (json['id'] as String?) ?? '',
-      displayName: (json['displayName'] ??
+      displayName:
+          (json['displayName'] ??
               json['display_name'] ??
               json['name'] as String?) ??
           '',
-      role: GroupRole.fromString(
-        (json['role'] as String?) ?? 'viewer',
-      ),
+      role: GroupRole.fromString((json['role'] as String?) ?? 'viewer'),
       isMe: (json['isMe'] ?? json['is_me'] as bool?) ?? false,
       provider: json['provider'] as String?,
     );
@@ -217,12 +208,7 @@ class GroupPlace {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'groupId': groupId,
-      'name': name,
-      'address': address,
-    };
+    return {'id': id, 'groupId': groupId, 'name': name, 'address': address};
   }
 
   GroupPlace copyWith({
@@ -333,14 +319,8 @@ class GroupEvent {
           endsAt == other.endsAt;
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        groupId,
-        title,
-        address,
-        startsAt,
-        endsAt,
-      );
+  int get hashCode =>
+      Object.hash(id, groupId, title, address, startsAt, endsAt);
 
   @override
   String toString() =>
@@ -370,11 +350,7 @@ class GroupDaySheet {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'groupId': groupId,
-      'date': date,
-      'eventIds': eventIds,
-    };
+    return {'groupId': groupId, 'date': date, 'eventIds': eventIds};
   }
 
   GroupDaySheet copyWith({
@@ -392,7 +368,9 @@ class GroupDaySheet {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! GroupDaySheet || runtimeType != other.runtimeType) return false;
+    if (other is! GroupDaySheet || runtimeType != other.runtimeType) {
+      return false;
+    }
     if (groupId != other.groupId || date != other.date) return false;
     if (eventIds.length != other.eventIds.length) return false;
     for (var i = 0; i < eventIds.length; i++) {
@@ -402,11 +380,7 @@ class GroupDaySheet {
   }
 
   @override
-  int get hashCode => Object.hash(
-        groupId,
-        date,
-        Object.hashAll(eventIds),
-      );
+  int get hashCode => Object.hash(groupId, date, Object.hashAll(eventIds));
 
   @override
   String toString() =>
@@ -444,10 +418,7 @@ class SyncResponse {
       T Function(Map<String, dynamic>) fromJson,
     ) {
       if (raw is List) {
-        return raw
-            .whereType<Map<String, dynamic>>()
-            .map(fromJson)
-            .toList();
+        return raw.whereType<Map<String, dynamic>>().map(fromJson).toList();
       }
       return const [];
     }
@@ -461,18 +432,9 @@ class SyncResponse {
 
     return SyncResponse(
       cursor: json['cursor'] as String?,
-      groups: parseList(
-        json['groups'],
-        SharedGroup.fromJson,
-      ),
-      places: parseList(
-        json['places'],
-        GroupPlace.fromJson,
-      ),
-      events: parseList(
-        json['events'],
-        GroupEvent.fromJson,
-      ),
+      groups: parseList(json['groups'], SharedGroup.fromJson),
+      places: parseList(json['places'], GroupPlace.fromJson),
+      events: parseList(json['events'], GroupEvent.fromJson),
       daySheets: parseList(
         json['daySheets'] ?? json['day_sheets'],
         GroupDaySheet.fromJson,
@@ -537,7 +499,9 @@ class SyncResponse {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! SyncResponse || runtimeType != other.runtimeType) return false;
+    if (other is! SyncResponse || runtimeType != other.runtimeType) {
+      return false;
+    }
     return cursor == other.cursor && hasMore == other.hasMore;
   }
 
@@ -562,7 +526,8 @@ class NmdApiException implements Exception {
 
   factory NmdApiException.fromJson(int statusCode, Map<String, dynamic> json) {
     final code = (json['code'] as String?) ?? statusCodeToCode(statusCode);
-    final message = (json['error'] as String?) ??
+    final message =
+        (json['error'] as String?) ??
         (json['message'] as String?) ??
         'Request failed with status $statusCode';
     return NmdApiException(

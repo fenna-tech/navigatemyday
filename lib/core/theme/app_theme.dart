@@ -91,7 +91,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       primary: primary ?? this.primary,
       primaryForeground: primaryForeground ?? this.primaryForeground,
       primarySoft: primarySoft ?? this.primarySoft,
-      primarySoftForeground: primarySoftForeground ?? this.primarySoftForeground,
+      primarySoftForeground:
+          primarySoftForeground ?? this.primarySoftForeground,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       warningSoft: warningSoft ?? this.warningSoft,
@@ -111,9 +112,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
       mutedForeground: Color.lerp(mutedForeground, other.mutedForeground, t)!,
       border: Color.lerp(border, other.border, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
-      primaryForeground: Color.lerp(primaryForeground, other.primaryForeground, t)!,
+      primaryForeground: Color.lerp(
+        primaryForeground,
+        other.primaryForeground,
+        t,
+      )!,
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
-      primarySoftForeground: Color.lerp(primarySoftForeground, other.primarySoftForeground, t)!,
+      primarySoftForeground: Color.lerp(
+        primarySoftForeground,
+        other.primarySoftForeground,
+        t,
+      )!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       warningSoft: Color.lerp(warningSoft, other.warningSoft, t)!,
@@ -144,14 +153,14 @@ abstract final class AppTextStyles {
 abstract final class AppTheme {
   static const PageTransitionsTheme _pageTransitionsTheme =
       PageTransitionsTheme(
-    builders: <TargetPlatform, PageTransitionsBuilder>{
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
-    },
-  );
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
+      );
 
   static ThemeData get light {
     const palette = AppPalette.light;
@@ -169,9 +178,7 @@ abstract final class AppTheme {
       ),
       dividerColor: palette.border,
       pageTransitionsTheme: _pageTransitionsTheme,
-      extensions: const <ThemeExtension<dynamic>>[
-        palette,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[palette],
     );
 
     return base.copyWith(
@@ -198,9 +205,7 @@ abstract final class AppTheme {
       ),
       dividerColor: palette.border,
       pageTransitionsTheme: _pageTransitionsTheme,
-      extensions: const <ThemeExtension<dynamic>>[
-        palette,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[palette],
     );
 
     return base.copyWith(

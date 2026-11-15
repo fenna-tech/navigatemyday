@@ -21,8 +21,9 @@ class NextStopHeroCard extends StatelessWidget {
     final palette = context.palette;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final buttonBackground = isLight ? Colors.white : palette.surface;
-    final buttonTextColor =
-        isLight ? palette.primary : palette.primarySoftForeground;
+    final buttonTextColor = isLight
+        ? palette.primary
+        : palette.primarySoftForeground;
 
     return Material(
       color: Colors.transparent,
@@ -67,8 +68,9 @@ class NextStopHeroCard extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
-                        color:
-                            palette.primaryForeground.withValues(alpha: 0.82),
+                        color: palette.primaryForeground.withValues(
+                          alpha: 0.82,
+                        ),
                       ),
                     ),
                     Container(
@@ -125,8 +127,7 @@ class NextStopHeroCard extends StatelessWidget {
                     Icon(
                       CupertinoIcons.map_pin_ellipse,
                       size: 14,
-                      color:
-                          palette.primaryForeground.withValues(alpha: 0.82),
+                      color: palette.primaryForeground.withValues(alpha: 0.82),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -135,8 +136,9 @@ class NextStopHeroCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: palette.primaryForeground
-                              .withValues(alpha: 0.85),
+                          color: palette.primaryForeground.withValues(
+                            alpha: 0.85,
+                          ),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

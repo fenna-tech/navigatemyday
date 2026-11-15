@@ -5,10 +5,7 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 /// Appearance, theme, and visual customization page (S14).
 class AppearancePage extends StatelessWidget {
-  const AppearancePage({
-    super.key,
-    required this.controller,
-  });
+  const AppearancePage({super.key, required this.controller});
 
   final SettingsController controller;
 
@@ -64,8 +61,10 @@ class AppearancePage extends StatelessWidget {
                     thumbColor: palette.surface,
                     children: const <AppThemePreference, Widget>{
                       AppThemePreference.system: Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
                         child: Text(
                           'System',
                           style: TextStyle(
@@ -75,8 +74,10 @@ class AppearancePage extends StatelessWidget {
                         ),
                       ),
                       AppThemePreference.light: Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
                         child: Text(
                           'Light',
                           style: TextStyle(
@@ -86,8 +87,10 @@ class AppearancePage extends StatelessWidget {
                         ),
                       ),
                       AppThemePreference.dark: Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
                         child: Text(
                           'Dark',
                           style: TextStyle(
@@ -134,10 +137,12 @@ class AppearancePage extends StatelessWidget {
                           ),
                           const Spacer(),
                           CupertinoSlidingSegmentedControl<
-                              AppContrastPreference>(
+                            AppContrastPreference
+                          >(
                             groupValue: controller.contrastPreference,
-                            backgroundColor:
-                                palette.border.withValues(alpha: 0.5),
+                            backgroundColor: palette.border.withValues(
+                              alpha: 0.5,
+                            ),
                             thumbColor: palette.surface,
                             children: const <AppContrastPreference, Widget>{
                               AppContrastPreference.standard: Padding(
@@ -198,10 +203,13 @@ class AppearancePage extends StatelessWidget {
                             ),
                           ),
                           const Spacer(),
-                          CupertinoSlidingSegmentedControl<AppDensityPreference>(
+                          CupertinoSlidingSegmentedControl<
+                            AppDensityPreference
+                          >(
                             groupValue: controller.densityPreference,
-                            backgroundColor:
-                                palette.border.withValues(alpha: 0.5),
+                            backgroundColor: palette.border.withValues(
+                              alpha: 0.5,
+                            ),
                             thumbColor: palette.surface,
                             children: const <AppDensityPreference, Widget>{
                               AppDensityPreference.comfortable: Padding(
@@ -302,14 +310,16 @@ class AppearancePage extends StatelessWidget {
                       option: AppIconOption.standard,
                       isSelected: controller.appIcon == AppIconOption.standard,
                       color: const Color(0xFF2563EB),
-                      onTap: () => controller.setAppIcon(AppIconOption.standard),
+                      onTap: () =>
+                          controller.setAppIcon(AppIconOption.standard),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _AppIconCard(
                       option: AppIconOption.monochrome,
-                      isSelected: controller.appIcon == AppIconOption.monochrome,
+                      isSelected:
+                          controller.appIcon == AppIconOption.monochrome,
                       color: const Color(0xFF1E232D),
                       onTap: () =>
                           controller.setAppIcon(AppIconOption.monochrome),
@@ -321,7 +331,8 @@ class AppearancePage extends StatelessWidget {
                       option: AppIconOption.founders,
                       isSelected: controller.appIcon == AppIconOption.founders,
                       color: const Color(0xFFD97706),
-                      onTap: () => controller.setAppIcon(AppIconOption.founders),
+                      onTap: () =>
+                          controller.setAppIcon(AppIconOption.founders),
                     ),
                   ),
                 ],

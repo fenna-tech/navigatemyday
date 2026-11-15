@@ -26,10 +26,8 @@ class GroupInviteMembersSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => GroupInviteMembersSheet(
-        controller: controller,
-        group: group,
-      ),
+      builder: (ctx) =>
+          GroupInviteMembersSheet(controller: controller, group: group),
     );
   }
 
@@ -159,9 +157,7 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: const Text('Leave group'),
-        content: Text(
-          'Are you sure you want to leave ${_currentGroup.name}?',
-        ),
+        content: Text('Are you sure you want to leave ${_currentGroup.name}?'),
         actions: <Widget>[
           CupertinoDialogAction(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -325,14 +321,20 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: Text(
                             'Invite',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         1: Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: Text(
                             'Members',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       },
@@ -421,7 +423,10 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
               const SizedBox(height: 16),
               // Monospace Join Code container
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: palette.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -459,7 +464,11 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: const <Widget>[
-                      Icon(CupertinoIcons.doc_on_doc, size: 18, color: Colors.white),
+                      Icon(
+                        CupertinoIcons.doc_on_doc,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         'Copy link',
@@ -490,7 +499,11 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(CupertinoIcons.share, size: 18, color: palette.foreground),
+                      Icon(
+                        CupertinoIcons.share,
+                        size: 18,
+                        color: palette.foreground,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'Share',
@@ -609,7 +622,9 @@ class _GroupInviteMembersSheetState extends State<GroupInviteMembersSheet> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   Icon(
-                    isOwner ? CupertinoIcons.trash : CupertinoIcons.square_arrow_right,
+                    isOwner
+                        ? CupertinoIcons.trash
+                        : CupertinoIcons.square_arrow_right,
                     size: 18,
                     color: palette.error,
                   ),
@@ -759,11 +774,7 @@ class _RoleBadge extends StatelessWidget {
       child: Text(
         role.label,
         style: AppTextStyles.tabular(
-          TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: fg,
-          ),
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
         ),
       ),
     );
