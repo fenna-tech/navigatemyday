@@ -99,6 +99,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'NavigateMyDay'**
   String get appTitle;
+
+  /// Title of the Appearance settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceTitle;
+
+  /// Section header for theme selection; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get appearanceSectionTheme;
+
+  /// Theme option: follow the system setting.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get appearanceThemeSystem;
+
+  /// Theme option: light mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceThemeLight;
+
+  /// Theme option: dark mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceThemeDark;
+
+  /// Section header for contrast and density; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast & density'**
+  String get appearanceSectionContrastDensity;
+
+  /// Row label for the contrast preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get appearanceContrastLabel;
+
+  /// Contrast option: standard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get appearanceContrastStandard;
+
+  /// Contrast option: high.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get appearanceContrastHigh;
+
+  /// Row label for the density preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Density'**
+  String get appearanceDensityLabel;
+
+  /// Density option: comfortable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfortable'**
+  String get appearanceDensityComfortable;
+
+  /// Density option: compact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get appearanceDensityCompact;
+
+  /// Section header for display options; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get appearanceSectionDisplay;
+
+  /// Switch title for 24-hour time.
+  ///
+  /// In en, this message translates to:
+  /// **'24-hour time'**
+  String get appearanceTime24Title;
+
+  /// Switch subtitle for 24-hour time.
+  ///
+  /// In en, this message translates to:
+  /// **'Display itinerary times in 24h format'**
+  String get appearanceTime24Subtitle;
+
+  /// Switch title for emphasizing places.
+  ///
+  /// In en, this message translates to:
+  /// **'Emphasize places'**
+  String get appearanceEmphasizePlacesTitle;
+
+  /// Switch subtitle for emphasizing places.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight pinned places and favorite hubs'**
+  String get appearanceEmphasizePlacesSubtitle;
+
+  /// Switch title for showing the page bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show page bar'**
+  String get appearanceShowPageBarTitle;
+
+  /// Switch subtitle for showing the page bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Display floating step scrubber during travel'**
+  String get appearanceShowPageBarSubtitle;
+
+  /// Section header for app icon choice; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get appearanceSectionAppIcon;
+
+  /// App icon option: the default icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get appearanceIconStandard;
+
+  /// App icon option: monochrome icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Monochrome'**
+  String get appearanceIconMonochrome;
+
+  /// App icon option: founders icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Founder\'s'**
+  String get appearanceIconFounders;
 }
 
 class _AppLocalizationsDelegate
