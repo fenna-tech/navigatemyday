@@ -41,14 +41,14 @@ class NextStopHeroCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          color: palette.primary,
+          color: palette.primaryFill,
           borderRadius: BorderRadius.circular(20),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              palette.primary,
-              palette.primary.withValues(alpha: 0.92),
+              palette.primaryFill,
+              palette.primaryFill.withValues(alpha: 0.92),
             ],
           ),
           boxShadow: <BoxShadow>[

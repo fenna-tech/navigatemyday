@@ -1018,7 +1018,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? palette.primary : palette.surface,
+          color: isSelected ? palette.primaryFill : palette.surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? palette.primary : palette.border,

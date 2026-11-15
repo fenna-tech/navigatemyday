@@ -761,8 +761,8 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                         child: CupertinoButton(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           minimumSize: const Size(0, 48),
-                          color: palette.primary,
-                          disabledColor: palette.primary.withValues(alpha: 0.4),
+                          color: palette.primaryFill,
+                          disabledColor: palette.primaryFill.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(14),
                           onPressed:
                               (_codeController.text.trim().length >= 4 &&

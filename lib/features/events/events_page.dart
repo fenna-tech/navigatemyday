@@ -139,7 +139,7 @@ class EventsPage extends ConsumerWidget {
                           width: 44,
                           height: 44,
                           child: Material(
-                            color: palette.primary,
+                            color: palette.primaryFill,
                             shape: const CircleBorder(),
                             child: InkWell(
                               customBorder: const CircleBorder(),

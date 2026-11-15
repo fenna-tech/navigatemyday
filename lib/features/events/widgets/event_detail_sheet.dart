@@ -439,7 +439,7 @@ class EventDetailSheet extends ConsumerWidget {
                         width: double.infinity,
                         height: 50,
                         child: CupertinoButton(
-                          color: palette.primary,
+                          color: palette.primaryFill,
                           borderRadius: BorderRadius.circular(14),
                           padding: EdgeInsets.zero,
                           onPressed: () => _startDirections(

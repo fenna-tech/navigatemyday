@@ -297,7 +297,7 @@ class _HeroCard extends StatelessWidget {
                   height: 54,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: palette.primary,
+                      backgroundColor: palette.primaryFill,
                       foregroundColor: palette.primaryForeground,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

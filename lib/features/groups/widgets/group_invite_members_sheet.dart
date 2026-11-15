@@ -431,7 +431,7 @@ class _GroupInviteMembersSheetState
                 child: CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   minimumSize: const Size(0, 48),
-                  color: palette.primary,
+                  color: palette.primaryFill,
                   borderRadius: BorderRadius.circular(12),
                   onPressed: _copyInviteLink,
                   child: Row(
