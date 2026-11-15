@@ -576,19 +576,20 @@ class _GroupInviteMembersSheetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            '$memberCount members',
-            style: AppTextStyles.tabular(
-              TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: palette.mutedForeground,
+        if (isOwner && memberCount != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '$memberCount members',
+              style: AppTextStyles.tabular(
+                TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: palette.mutedForeground,
+                ),
               ),
             ),
           ),
-        ),
         if (_membersFailure != null)
           Padding(
             key: const ValueKey<String>('groups-members-error'),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/group_strings.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -98,6 +99,8 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
           padding: const EdgeInsets.only(top: 12),
           child: CupertinoTextField(
             controller: nameController,
+            maxLength: 120,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
             autofocus: true,
             placeholder: 'e.g. Care Team, Vacation, Family',
             textCapitalization: TextCapitalization.words,
@@ -317,6 +320,14 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     );
   }
 
+  /// Role label, plus "N members" for owners when the count is known (Q24).
+  String _roleLine(SharedGroup group) {
+    final count = ref.read(groupsNotifierProvider.notifier).memberCount(group);
+    return group.role.isOwner && count != null
+        ? '${group.role.label} · $count members'
+        : group.role.label;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -511,7 +522,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${group.role.label} · ${notifier.memberCount(group)} members',
+                                        _roleLine(group),
                                         style: AppTextStyles.tabular(
                                           TextStyle(
                                             fontSize: 13,
@@ -637,13 +648,14 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                       const SizedBox(height: 6),
                       CupertinoTextField(
                         controller: _codeController,
+                        maxLength: 12,
+                        maxLengthEnforcement: MaxLengthEnforcement.enforced,
                         placeholder: 'e.g. XK92P4',
                         textCapitalization: TextCapitalization.characters,
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.allow(
                             RegExp(r'[a-zA-Z0-9]'),
                           ),
-                          LengthLimitingTextInputFormatter(12),
                         ],
                         style: AppTextStyles.tabular(
                           TextStyle(

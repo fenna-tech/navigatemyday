@@ -44,8 +44,9 @@ class GroupsNotifier extends _$GroupsNotifier {
     return list;
   }
 
-  /// Member count: the loaded list's length, else the server count (Q9).
-  int memberCount(SharedGroup group) =>
+  /// Member count: the loaded list's length, else the server count, which
+  /// is null for non-owners (Q24).
+  int? memberCount(SharedGroup group) =>
       state.members[group.id]?.length ?? group.memberCount;
 
   /// Removes and returns the pending removal notice (the group's name) of
@@ -130,7 +131,18 @@ class GroupsNotifier extends _$GroupsNotifier {
           syncFailure: value.failure,
           hasSyncedOnce: state.hasSyncedOnce || value.failure == null,
         );
+        if (value.failure == null) _loadOwnedMembers();
         return value.failure;
+    }
+  }
+
+  /// Best-effort: loads the member lists of owned groups so their counts
+  /// show (Q24). Failures are ignored.
+  void _loadOwnedMembers() {
+    for (final g in state.groups) {
+      if (g.role.isOwner) {
+        loadMembers(g.id).then<void>((_) {}, onError: (_) {});
+      }
     }
   }
 
@@ -252,9 +264,12 @@ class GroupsNotifier extends _$GroupsNotifier {
       }
       final i = draft.groups.indexWhere((g) => g.id == groupId);
       if (i >= 0) {
-        draft.groups[i] = draft.groups[i].copyWith(
-          memberCount: math.max(1, draft.groups[i].memberCount - 1),
-        );
+        final count = draft.groups[i].memberCount;
+        if (count != null) {
+          draft.groups[i] = draft.groups[i].copyWith(
+            memberCount: math.max(1, count - 1),
+          );
+        }
       }
     });
   }

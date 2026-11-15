@@ -179,33 +179,37 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             ),
             centerTitle: true,
             actions: <Widget>[
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                child: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  minimumSize: const Size(0, 48),
-                  onPressed: () => _showInviteMembersSheet(group),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        CupertinoIcons.person_2,
-                        size: 18,
-                        color: palette.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Members',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+              if (group.role.isOwner)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    minimumSize: const Size(0, 48),
+                    onPressed: () => _showInviteMembersSheet(group),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          CupertinoIcons.person_2,
+                          size: 18,
                           color: palette.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Members',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: palette.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(68),
