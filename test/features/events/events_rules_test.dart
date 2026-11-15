@@ -258,25 +258,19 @@ void main() {
       },
     );
 
-    test(
-      'R2: lists events overlapping the window, spanning events started before today',
-      () {
-        final h = _Harness(
-          initial: [
-            multiDayStartedYesterdayEvent,
-            beforeWindowEvent,
-            overnightEvent,
-          ],
-        );
-        final ids = _ids(h.events);
-        expect(ids, contains('multi-day-started-yesterday'));
-        expect(ids, contains('before-window'));
-        expect(ids.where((i) => i == 'overnight'), hasLength(1));
-      },
-      skip:
-          'DECIDED CHANGE (D2): events that overlap the window but started '
-          'before today 00:00 must be listed',
-    );
+    test('R2: lists events overlapping the window, spanning events started before today', () {
+      final h = _Harness(
+        initial: [
+          multiDayStartedYesterdayEvent,
+          beforeWindowEvent,
+          overnightEvent,
+        ],
+      );
+      final ids = _ids(h.events);
+      expect(ids, contains('multi-day-started-yesterday'));
+      expect(ids, contains('before-window'));
+      expect(ids.where((i) => i == 'overnight'), hasLength(1));
+    });
 
     test('R3: sorts by start, then all-day first, then end', () {
       final early = fixtureEvent(
@@ -302,27 +296,19 @@ void main() {
       ]);
     });
 
-    test(
-      'R4: groups by local date, repeating all-day and multi-day events on every spanned day',
-      () {
-        final h = _Harness(
-          initial: [multiDayFutureAllDayEvent, overnightEvent],
-        );
-        final keys = {
-          for (final g in h.events.groupedEvents)
-            g.dateKey: g.events.map((e) => e.id).toList(),
-        };
-        expect(keys['2026-11-16'], contains('multi-day-future'));
-        expect(keys['2026-11-17'], contains('multi-day-future'));
-        expect(keys['2026-11-18'], contains('multi-day-future'));
-        // Timed event crossing midnight is listed once, on its start day.
-        expect(keys['2026-11-15'], ['overnight']);
-        expect(keys['2026-11-16'], isNot(contains('overnight')));
-      },
-      skip:
-          'DECIDED CHANGE (D2): all-day/multi-day events must appear on '
-          'every day they span, not only the start day',
-    );
+    test('R4: groups by local date, repeating all-day and multi-day events on every spanned day', () {
+      final h = _Harness(initial: [multiDayFutureAllDayEvent, overnightEvent]);
+      final keys = {
+        for (final g in h.events.groupedEvents)
+          g.dateKey: g.events.map((e) => e.id).toList(),
+      };
+      expect(keys['2026-11-16'], contains('multi-day-future'));
+      expect(keys['2026-11-17'], contains('multi-day-future'));
+      expect(keys['2026-11-18'], contains('multi-day-future'));
+      // Timed event crossing midnight is listed once, on its start day.
+      expect(keys['2026-11-15'], ['overnight']);
+      expect(keys['2026-11-16'], isNot(contains('overnight')));
+    });
 
     test(
       'R5: header label is Today/Tomorrow plus EEE, MMM d, else EEE, MMM d',
@@ -1408,31 +1394,6 @@ void main() {
   });
 
   group('current behavior (legacy)', () {
-    test('R2 legacy: events starting before today 00:00 are dropped', () {
-      final h = _Harness(
-        initial: [
-          multiDayStartedYesterdayEvent,
-          beforeWindowEvent,
-          overnightEvent,
-        ],
-      );
-      expect(_ids(h.events), ['overnight']);
-    });
-
-    test('R4 legacy: keys are yyyy-MM-dd in order and multi-day events appear only on their start day', () {
-      final h = _Harness(
-        initial: [multiDayFutureAllDayEvent, overnightEvent, windowEndEvent],
-      );
-      final groups = h.events.groupedEvents;
-      expect(groups.map((g) => g.dateKey), [
-        '2026-11-15',
-        '2026-11-16',
-        '2026-12-15',
-      ]);
-      expect(groups[0].events.map((e) => e.id), ['overnight']);
-      expect(groups[1].events.map((e) => e.id), ['multi-day-future']);
-    });
-
     test('R19 legacy: setTravelModeOverride stores mode and ETA from table, null clears, unknown id is a no-op', () {
       final h = _Harness(
         initial: [

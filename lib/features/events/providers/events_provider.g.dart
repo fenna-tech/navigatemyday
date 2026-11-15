@@ -6,7 +6,7 @@ part of 'events_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$eventsHash() => r'11e6b61d7b5271713eff8574f71e234832619c0e';
+String _$eventsHash() => r'df73fc1032d451b5ea468333855bf849fe3cfe2c';
 
 /// Events state: the stored events (unmodifiable, insertion order), plus the
 /// derived views and mutations the Events screens use.

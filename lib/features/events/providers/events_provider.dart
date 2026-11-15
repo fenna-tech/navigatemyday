@@ -62,55 +62,84 @@ class Events extends _$Events {
     return _eta.estimateMinutes(destination: location, mode: mode);
   }
 
-  /// Chronological events grouped by local day within
-  /// [today 00:00, today + 30 days] (local). Stored instants are compared as
-  /// instants and converted to local only for the day key and header (R42).
+  /// Chronological events grouped by local day within the window
+  /// [today 00:00, today + 31 days 00:00) (local), i.e. through today + 30
+  /// days 23:59:59.999 (R1, R2, R4, D2).
+  ///
+  /// An event is listed when it overlaps the window. All-day events (local
+  /// dates, exclusive end, R16) are listed under every window day they
+  /// cover. A timed event is listed once, under the local date of
+  /// max(start, today 00:00): one that started before today and is still
+  /// running shows under today, and one that crosses midnight shows only
+  /// under its start day. Events that already finished today stay listed.
+  /// Timed instants are compared as instants and converted to local only for
+  /// the day key and header (R42). Within a day the order is R3's.
   List<EventDayGroup> get groupedEvents {
     final localNow = _now.toLocal();
     final today = DateTime(localNow.year, localNow.month, localNow.day);
-    final rangeStart = today;
-    final rangeEnd = DateTime(
-      today.year,
-      today.month,
-      today.day + 30,
-      23,
-      59,
-      59,
-      999,
-    );
+    final windowEnd = DateTime(today.year, today.month, today.day + 31);
 
-    final filteredEvents = state.where((event) {
-      return _isVisible(event) &&
-          !event.startsAt.isBefore(rangeStart) &&
-          !event.startsAt.isAfter(rangeEnd);
-    }).toList();
-    filteredEvents.sort((a, b) {
+    final visibleEvents = state.where(_isVisible).toList();
+    visibleEvents.sort((a, b) {
       final startComparison = a.startsAt.compareTo(b.startsAt);
       if (startComparison != 0) return startComparison;
       if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
       return a.endsAt.compareTo(b.endsAt);
     });
 
-    final groupsMap = <String, List<CalendarEvent>>{};
-    for (final event in filteredEvents) {
-      final key = EventTimeFormat.dateKey(event.startsAt);
-      groupsMap.putIfAbsent(key, () => <CalendarEvent>[]).add(event);
+    final eventsByDay = <DateTime, List<CalendarEvent>>{};
+    for (final event in visibleEvents) {
+      for (final day in _listedDays(event, today, windowEnd)) {
+        eventsByDay.putIfAbsent(day, () => <CalendarEvent>[]).add(event);
+      }
     }
 
-    final groups = <EventDayGroup>[];
-    for (final entry in groupsMap.entries) {
-      final firstDate = entry.value.first.startsAt.toLocal();
-      final headerLabel = _formatHeaderLabel(firstDate, today);
-      groups.add(
+    final days = eventsByDay.keys.toList()..sort();
+    final groups = <EventDayGroup>[
+      for (final day in days)
         EventDayGroup(
-          dateKey: entry.key,
-          headerLabel: headerLabel,
-          events: List<CalendarEvent>.unmodifiable(entry.value),
+          dateKey: EventTimeFormat.dateKey(day),
+          headerLabel: _formatHeaderLabel(day, today),
+          events: List<CalendarEvent>.unmodifiable(eventsByDay[day]!),
         ),
-      );
-    }
+    ];
 
     return List<EventDayGroup>.unmodifiable(groups);
+  }
+
+  /// The local days (00:00) in [[today], [windowEnd]) under which [event] is
+  /// listed (R2, R4, D2).
+  Iterable<DateTime> _listedDays(
+    CalendarEvent event,
+    DateTime today,
+    DateTime windowEnd,
+  ) sync* {
+    if (event.isAllDay) {
+      // Local dates with an exclusive end: every day d with d < endsAt,
+      // starting at the start date. A zero-length event covers its start day.
+      final start = event.startsAt;
+      final startDay = DateTime(start.year, start.month, start.day);
+      final end = event.endsAt.isAfter(startDay)
+          ? event.endsAt
+          : DateTime(startDay.year, startDay.month, startDay.day + 1);
+      var day = startDay.isBefore(today) ? today : startDay;
+      while (day.isBefore(end) && day.isBefore(windowEnd)) {
+        yield day;
+        day = DateTime(day.year, day.month, day.day + 1);
+      }
+      return;
+    }
+
+    final startsInWindow =
+        !event.startsAt.isBefore(today) && event.startsAt.isBefore(windowEnd);
+    final runningAtToday =
+        event.startsAt.isBefore(today) && event.endsAt.isAfter(today);
+    if (startsInWindow) {
+      final local = event.startsAt.toLocal();
+      yield DateTime(local.year, local.month, local.day);
+    } else if (runningAtToday) {
+      yield today;
+    }
   }
 
   /// Whether [event] belongs in the list (R9, D1): every group event (one
