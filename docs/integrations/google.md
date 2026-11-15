@@ -38,7 +38,7 @@ Places API (New) for address autocomplete (M6), no OAuth and no scope. Details, 
 
 | API | Endpoints | Auth (OAuth / API key) | Key restrictions |
 |---|---|---|---|
-| Places API (New) | `POST https://places.googleapis.com/v1/places:autocomplete`, `GET https://places.googleapis.com/v1/places/{id}` | API key `GOOGLE_PLACES_API_KEY`, header `X-Goog-Api-Key` | To be created by Marcus: one application-restriction type per key (iOS bundle ID or Android package + SHA-1), API restricted to Places API (New), daily quota cap. See `google-places.md` |
+| Places API (New) | `POST https://places.googleapis.com/v1/places:autocomplete`, `GET https://places.googleapis.com/v1/places/{id}` | API keys `GOOGLE_PLACES_API_KEY_IOS` / `GOOGLE_PLACES_API_KEY_ANDROID` (one per platform), header `X-Goog-Api-Key` | To be created by Marcus: iOS key restricted to the bundle ID, Android key to package + SHA-1s, both restricted to Places API (New) with a daily quota cap. Android `X-Android-Cert` is not sent yet. See `google-places.md` |
 
 Related config that exists but is unused: `GOOGLE_MAPS_API_KEY` (`app_env.dart:35-38`) has no reader anywhere in `lib/` (address autocomplete is a static list, `lib/features/places/models/place.dart:152-165,322-347`). A key is set in the local env files (value intentionally not recorded here); nothing in `lib/` reads it yet. Restrict it in Cloud Console to the APIs it will use and to bundle `tech.fenna.NavigateMyDay` / package `tech.fenna.navigatemyday` + SHA-1s. Any key put in it would be shipped in the app binary, so it must be restricted by platform (bundle ID / package + SHA-1) and API; the specific restrictions are Unknown — PRODUCT DECISION.
 
