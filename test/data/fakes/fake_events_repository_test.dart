@@ -24,16 +24,33 @@ void main() {
       expect(events.map((e) => e.id).toSet(), hasLength(4));
     });
 
-    test('places events relative to now: today, today, +1 day, +2 days', () {
+    test('places timed events at +45 min, +2 h and +4 h from now (Q14)', () {
       final events = buildSampleEvents(now);
-      expect(events.map((e) => e.startsAt.toLocal().day), [15, 15, 16, 17]);
-      expect(events[0].startsAt, DateTime(2026, 11, 15, 14).toUtc());
+      final nowUtc = now.toUtc();
+      expect(events[0].startsAt, nowUtc.add(const Duration(minutes: 45)));
+      expect(events[1].startsAt, nowUtc.add(const Duration(hours: 2)));
+      expect(events[3].startsAt, nowUtc.add(const Duration(hours: 4)));
+      expect(
+        events[0].endsAt.difference(events[0].startsAt),
+        const Duration(minutes: 45),
+      );
     });
 
-    test('rolls over month end when now is the last day of month', () {
+    test('places the all-day holiday tomorrow with an exclusive end', () {
+      final events = buildSampleEvents(now);
+      expect(events[2].startsAt, DateTime(2026, 11, 16));
+      expect(events[2].endsAt, DateTime(2026, 11, 17));
+    });
+
+    test('rolls over month end for the all-day holiday on the last day', () {
       final events = buildSampleEvents(DateTime(2026, 11, 30, 23));
       expect(events[2].startsAt, DateTime(2026, 12, 1));
-      expect(events[3].startsAt, DateTime(2026, 12, 2, 10).toUtc());
+      expect(events[2].endsAt, DateTime(2026, 12, 2));
+      // Timed samples follow now past midnight.
+      expect(
+        events[0].startsAt,
+        DateTime(2026, 11, 30, 23).toUtc().add(const Duration(minutes: 45)),
+      );
     });
 
     test('holiday event is all-day and read-only', () {

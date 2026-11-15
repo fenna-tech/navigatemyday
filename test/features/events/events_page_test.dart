@@ -7,8 +7,12 @@ import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
@@ -23,14 +27,17 @@ void main() {
     late SettingsController settingsController;
     late PlacesController placesController;
     late ProviderContainer container;
+    late FakeMapsLauncher maps;
 
     setUp(() {
       settingsController = SettingsController();
       placesController = PlacesController();
+      maps = FakeMapsLauncher();
       final clock = FixedClock(DateTime(2026, 11, 15, 9, 0));
       container = ProviderContainer(
         overrides: [
           settingsControllerProvider.overrideWithValue(settingsController),
+          mapsLauncherProvider.overrideWithValue(maps),
           clockProvider.overrideWithValue(clock),
           // The fixed table, as in the demo flavor (R43).
           etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
@@ -52,7 +59,9 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light,
-          home: EventsPage(placesController: placesController),
+          home: NowRefresher(
+            child: EventsPage(placesController: placesController),
+          ),
         ),
       );
     }
@@ -92,7 +101,7 @@ void main() {
     );
 
     testWidgets(
-      'tapping Dentist Appointment opens EventDetailSheet, changing travel mode override to Walking updates ETA text (38 min walking), and tapping Start directions shows SnackBar',
+      'tapping Dentist Appointment opens EventDetailSheet, changing travel mode override to Walking updates ETA text (38 min walking), and tapping Start directions opens Maps with the Walking override',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1170, 2532);
         tester.view.devicePixelRatio = 3.0;
@@ -122,10 +131,9 @@ void main() {
         await tester.tap(find.text('Start directions'));
         await tester.pump();
 
-        expect(
-          find.text('Starting directions to Dentist Appointment...'),
-          findsOneWidget,
-        );
+        expect(maps.calls, hasLength(1));
+        expect(maps.calls.single.address, '123 Main St, Suite 400');
+        expect(maps.calls.single.mode, TravelMode.walking);
       },
     );
 
