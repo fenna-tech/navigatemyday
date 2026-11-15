@@ -326,17 +326,11 @@ void main() {
       expect(days['2026-11-17'], isNull);
     });
 
-    test(
-      'R4: a timed event crossing two midnights is listed on every day it covers',
-      () {
-        final h = _Harness(initial: [multiDayTimedEvent]);
-        final keys = h.events.groupedEvents.map((g) => g.dateKey).toList();
-        expect(keys, ['2026-11-16', '2026-11-17', '2026-11-18']);
-      },
-      skip:
-          'DECIDED CHANGE (D2 follow-up): timed events crossing two or more '
-          'local midnights repeat on every day they cover.',
-    );
+    test('R4: a timed event crossing two midnights is listed on every day it covers', () {
+      final h = _Harness(initial: [multiDayTimedEvent]);
+      final keys = h.events.groupedEvents.map((g) => g.dateKey).toList();
+      expect(keys, ['2026-11-16', '2026-11-17', '2026-11-18']);
+    });
 
     test(
       'R5: header label is Today/Tomorrow plus EEE, MMM d, else EEE, MMM d',

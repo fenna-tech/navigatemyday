@@ -80,10 +80,12 @@ class Events extends _$Events {
   ///
   /// An event is listed when it overlaps the window. All-day events (local
   /// dates, exclusive end, R16) are listed under every window day they
-  /// cover. A timed event is listed once, under the local date of
-  /// max(start, today 00:00): one that started before today and is still
-  /// running shows under today, and one that crosses midnight shows only
-  /// under its start day. Events that already finished today stay listed.
+  /// cover, and so are timed events that cross two or more local midnights
+  /// (D2 follow-up). A timed event crossing at most one midnight is listed
+  /// once, under the local date of max(start, today 00:00): one that started
+  /// before today and is still running shows under today, and one that
+  /// crosses one midnight shows only under its start day. Events that
+  /// already finished today stay listed.
   /// Timed instants are compared as instants and converted to local only for
   /// the day key and header (R42). Within a day the order is R3's.
   List<EventDayGroup> get groupedEvents {
@@ -142,13 +144,40 @@ class Events extends _$Events {
       return;
     }
 
+    // Timed: the local days whose [00:00, next 00:00) overlaps
+    // [startsAt, endsAt). An end exactly at 00:00 does not cover that day; a
+    // zero-length event covers its start day.
+    final localStart = event.startsAt.toLocal();
+    final startDay = DateTime(
+      localStart.year,
+      localStart.month,
+      localStart.day,
+    );
+    final coveredDays = <DateTime>[startDay];
+    var nextDay = DateTime(startDay.year, startDay.month, startDay.day + 1);
+    // Stops at the window end once the count is known (long events).
+    while (event.endsAt.isAfter(nextDay) &&
+        (coveredDays.length < 3 || nextDay.isBefore(windowEnd))) {
+      coveredDays.add(nextDay);
+      nextDay = DateTime(nextDay.year, nextDay.month, nextDay.day + 1);
+    }
+
+    // Two or more midnights crossed (three or more days covered): listed on
+    // every window day it covers, like an all-day event (D2 follow-up).
+    if (coveredDays.length >= 3) {
+      for (final day in coveredDays) {
+        if (!day.isBefore(today) && day.isBefore(windowEnd)) yield day;
+      }
+      return;
+    }
+
+    // At most one midnight crossed: listed once, under max(start date, today).
     final startsInWindow =
         !event.startsAt.isBefore(today) && event.startsAt.isBefore(windowEnd);
     final runningAtToday =
         event.startsAt.isBefore(today) && event.endsAt.isAfter(today);
     if (startsInWindow) {
-      final local = event.startsAt.toLocal();
-      yield DateTime(local.year, local.month, local.day);
+      yield startDay;
     } else if (runningAtToday) {
       yield today;
     }

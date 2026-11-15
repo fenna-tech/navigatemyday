@@ -67,5 +67,31 @@ void main() {
         });
       },
     );
+
+    test('multi-night timed event that started before today shows on each '
+        'remaining window day', () {
+      final event = fixtureEvent(
+        id: 'started-yesterday-multi-night',
+        startsAt: fixtureDay(-1, 10, 0),
+        endsAt: fixtureDay(2, 11, 0),
+      );
+      expect(_days([event]), {
+        '2026-11-15': ['started-yesterday-multi-night'],
+        '2026-11-16': ['started-yesterday-multi-night'],
+        '2026-11-17': ['started-yesterday-multi-night'],
+      });
+    });
+
+    test('timed event ending exactly at 00:00 two days later crosses one '
+        'midnight and is listed once', () {
+      final event = fixtureEvent(
+        id: 'ends-at-midnight',
+        startsAt: fixtureDay(1, 10, 0),
+        endsAt: fixtureDay(3),
+      );
+      expect(_days([event]), {
+        '2026-11-16': ['ends-at-midnight'],
+      });
+    });
   });
 }
