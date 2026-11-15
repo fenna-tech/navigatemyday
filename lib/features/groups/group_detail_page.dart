@@ -95,10 +95,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               backgroundColor: palette.surface,
               leadingWidth: 120,
               leading: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 child: CupertinoButton(
                   padding: EdgeInsets.zero,
-                  minimumSize: const Size.square(44),
+                  minimumSize: const Size.square(48),
                   onPressed: () => Navigator.of(context).pop(),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -141,10 +141,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             scrolledUnderElevation: 0,
             leadingWidth: 120,
             leading: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               child: CupertinoButton(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 44),
+                minimumSize: const Size(0, 48),
                 onPressed: () => Navigator.of(context).pop(),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -180,10 +180,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             centerTitle: true,
             actions: <Widget>[
               ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 child: CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                   onPressed: () => _showInviteMembersSheet(group),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -208,7 +208,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               ),
             ],
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(48),
+              preferredSize: const Size.fromHeight(68),
               child: Container(
                 color: palette.surface,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -216,24 +216,28 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   width: double.infinity,
                   child: CupertinoSlidingSegmentedControl<int>(
                     groupValue: _selectedTab,
-                    children: const <int, Widget>{
-                      0: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'Events',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                    children: <int, Widget>{
+                      0: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: 48),
+                        child: Center(
+                          child: Text(
+                            'Events',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                      1: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'Places',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                      1: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: 48),
+                        child: Center(
+                          child: Text(
+                            'Places',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

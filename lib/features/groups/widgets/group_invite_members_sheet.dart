@@ -285,19 +285,25 @@ class _GroupInviteMembersSheetState
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        child: CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size.square(44),
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            size: 24,
-                            color: palette.mutedForeground,
+                      Semantics(
+                        label: 'Close',
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => Navigator.of(context).pop(),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size.square(48),
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: Icon(
+                              CupertinoIcons.xmark_circle_fill,
+                              size: 24,
+                              color: palette.mutedForeground,
+                            ),
                           ),
                         ),
                       ),
@@ -312,24 +318,28 @@ class _GroupInviteMembersSheetState
                     width: double.infinity,
                     child: CupertinoSlidingSegmentedControl<int>(
                       groupValue: _selectedSegment,
-                      children: const <int, Widget>{
-                        0: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            'Invite',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                      children: <int, Widget>{
+                        0: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: 48),
+                          child: Center(
+                            child: Text(
+                              'Invite',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                        1: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            'Members',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                        1: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: 48),
+                          child: Center(
+                            child: Text(
+                              'Members',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -450,10 +460,10 @@ class _GroupInviteMembersSheetState
           children: <Widget>[
             Expanded(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 48),
                 child: CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                   color: palette.primary,
                   borderRadius: BorderRadius.circular(12),
                   onPressed: _copyInviteLink,
@@ -481,7 +491,7 @@ class _GroupInviteMembersSheetState
             ),
             const SizedBox(width: 12),
             ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               child: Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: palette.border),
@@ -490,7 +500,7 @@ class _GroupInviteMembersSheetState
                 ),
                 child: CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                   onPressed: _shareInvite,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -519,12 +529,12 @@ class _GroupInviteMembersSheetState
         if (isOwner) ...<Widget>[
           const SizedBox(height: 12),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             child: SizedBox(
               width: double.infinity,
               child: CupertinoButton(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                minimumSize: const Size(0, 44),
+                minimumSize: const Size(0, 48),
                 onPressed: _isActionInProgress ? null : _rotateJoinCode,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -593,7 +603,7 @@ class _GroupInviteMembersSheetState
                 ),
                 CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  minimumSize: const Size(44, 44),
+                  minimumSize: const Size(48, 48),
                   onPressed: _loadMembers,
                   child: const Text('Retry'),
                 ),
@@ -638,12 +648,12 @@ class _GroupInviteMembersSheetState
         const SizedBox(height: 20),
         // Leave / Delete button
         ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           child: SizedBox(
             width: double.infinity,
             child: CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              minimumSize: const Size(0, 44),
+              minimumSize: const Size(0, 48),
               color: palette.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
               onPressed: _isActionInProgress
@@ -751,10 +761,10 @@ class _MemberRow extends StatelessWidget {
           if (isViewerOwner && !member.isMe) ...<Widget>[
             const SizedBox(width: 8),
             ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               child: CupertinoButton(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size.square(44),
+                minimumSize: const Size.square(48),
                 onPressed: onRevoke,
                 child: Text(
                   'Revoke',

@@ -244,10 +244,10 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
             ),
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              minimumSize: const Size(0, 44),
+              minimumSize: const Size(0, 48),
               onPressed: _sync,
               child: Text(
                 'Retry',
@@ -331,10 +331,10 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
         leadingWidth: canPop ? 110 : 0,
         leading: canPop
             ? ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 child: CupertinoButton(
                   padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                   onPressed: () => Navigator.of(context).pop(),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -369,13 +369,23 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
         ),
         centerTitle: true,
         actions: <Widget>[
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            child: CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: const Size.square(44),
-              onPressed: _openCreateGroupDialog,
-              child: Icon(CupertinoIcons.add, size: 22, color: palette.primary),
+          Semantics(
+            label: 'Create group',
+            button: true,
+            excludeSemantics: true,
+            onTap: _openCreateGroupDialog,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size.square(48),
+                onPressed: _openCreateGroupDialog,
+                child: Icon(
+                  CupertinoIcons.add,
+                  size: 22,
+                  color: palette.primary,
+                ),
+              ),
             ),
           ),
         ],
@@ -581,15 +591,15 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 44,
+                            minWidth: 48,
+                            minHeight: 48,
                           ),
                           child: CupertinoButton(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 8,
                             ),
-                            minimumSize: const Size(0, 44),
+                            minimumSize: const Size(0, 48),
                             onPressed: _openQrScannerDialog,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -702,18 +712,29 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                 ],
                               ),
                             ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 44,
-                              ),
-                              child: Center(
-                                child: CupertinoSwitch(
-                                  value: _asViewer,
-                                  activeTrackColor: palette.primary,
-                                  onChanged: (val) {
-                                    setState(() => _asViewer = val);
-                                  },
+                            MergeSemantics(
+                              child: Semantics(
+                                label: 'Join as viewer',
+                                toggled: _asViewer,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      setState(() => _asViewer = !_asViewer),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 64,
+                                      minHeight: 48,
+                                    ),
+                                    child: Center(
+                                      child: CupertinoSwitch(
+                                        value: _asViewer,
+                                        activeTrackColor: palette.primary,
+                                        onChanged: (val) {
+                                          setState(() => _asViewer = val);
+                                        },
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
