@@ -87,7 +87,8 @@ class Events extends _$Events {
   /// crosses one midnight shows only under its start day. Events that
   /// already finished today stay listed.
   /// Timed instants are compared as instants and converted to local only for
-  /// the day key and header (R42). Within a day the order is R3's.
+  /// the day key and header (R42). Within a day the order is R3's, with
+  /// all-day events always first ([_allDayFirst]).
   List<EventDayGroup> get groupedEvents {
     final localNow = _now.toLocal();
     final today = DateTime(localNow.year, localNow.month, localNow.day);
@@ -114,12 +115,23 @@ class Events extends _$Events {
         EventDayGroup(
           dateKey: EventTimeFormat.dateKey(day),
           headerLabel: _formatHeaderLabel(day, today),
-          events: List<CalendarEvent>.unmodifiable(eventsByDay[day]!),
+          events: List<CalendarEvent>.unmodifiable(
+            _allDayFirst(eventsByDay[day]!),
+          ),
         ),
     ];
 
     return List<EventDayGroup>.unmodifiable(groups);
   }
+
+  /// [dayEvents] (already in R3 order) with every all-day event moved ahead
+  /// of the timed ones, keeping the order within each part. All-day events
+  /// always sort first within their day (R3, R16), including ahead of a
+  /// timed event that started on an earlier day and is listed under this one.
+  static List<CalendarEvent> _allDayFirst(List<CalendarEvent> dayEvents) => [
+    ...dayEvents.where((e) => e.isAllDay),
+    ...dayEvents.where((e) => !e.isAllDay),
+  ];
 
   /// The local days (00:00) in [[today], [windowEnd]) under which [event] is
   /// listed (R2, R4, D2).

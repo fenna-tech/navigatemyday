@@ -298,6 +298,32 @@ void main() {
       ]);
     });
 
+    test('R3: within a day all-day events sort first, ahead of a timed event that started the day before', () {
+      final h = _Harness(
+        initial: [
+          inProgressStartedYesterdayEvent,
+          fixtureEvent(
+            id: 'all-day-today',
+            startsAt: fixtureDay(0),
+            endsAt: fixtureDay(1),
+            isAllDay: true,
+          ),
+          fixtureEvent(
+            id: 'timed-today',
+            startsAt: fixtureDay(0, 9, 30),
+            endsAt: fixtureDay(0, 10, 0),
+          ),
+        ],
+      );
+      final today = h.events.groupedEvents.first;
+      expect(today.dateKey, '2026-11-15');
+      expect(today.events.map((e) => e.id), [
+        'all-day-today',
+        'in-progress-yesterday',
+        'timed-today',
+      ]);
+    });
+
     test('R4: groups by local date, repeating all-day and multi-day events on every spanned day', () {
       final h = _Harness(initial: [multiDayFutureAllDayEvent, overnightEvent]);
       final keys = {
