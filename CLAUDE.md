@@ -200,8 +200,8 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 - **Errors:** the client throws `NmdApiException` (`lib/features/groups/models/group_models.dart`); controllers catch it. No Result type
 - **Flavors:** none. No `productFlavors` in `android/app/build.gradle.kts`, only the default `Runner` scheme on iOS. Config is read via `String.fromEnvironment` in `lib/core/config/app_env.dart` (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `NMD_API_BASE_URL`); keys are listed in `.env.example`, but nothing currently loads a file of them
 - **IDs:** iOS bundle ID `tech.fenna.NavigateMyDay`; Android `applicationId`/namespace `tech.fenna.navigatemyday`. Android release currently signs with the debug config
-- **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain ~66 hard-coded `Color(0x…)`/`Colors.*` uses and ~45 literal `EdgeInsets`; there are no spacing tokens
-- **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; ~50+ literal `Text('…')` strings
+- **Theme:** `lib/core/theme/app_theme.dart`: `AppPalette` `ThemeExtension` (light/dark semantic colors), `AppTextStyles`, `AppTheme.light/dark`. Widgets still contain 66 lines with hard-coded `Color(0x…)`/`Colors.*` and 203 lines with literal `EdgeInsets`; there are no spacing, radius or type-size tokens (counts: `docs/legacy-inventory.md`)
+- **l10n:** none. No `flutter_localizations`/`intl`, no `.arb` files; 102+ lines with literal user-facing strings across 17 files (lower bound; pattern in `docs/legacy-inventory.md` §4)
 - **Dates:** formatted by hand (`padLeft`, 12-hour AM/PM built manually, e.g. `lib/features/groups/group_detail_page.dart`); no `intl`
 - **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, plus `test/widget_test.dart`; fake HTTP in `test/features/groups/nmd_api_client_test.dart`. No fixtures dir, fakes, goldens, or `integration_test/`
 
@@ -218,7 +218,7 @@ Filled from the code as of the baseline import (2026-11-14). "Today" describes w
 | Repositories | None; controllers call the client directly | Repositories in `lib/data/` | TARGET? ask Marcus |
 | Flavors / env | None; `String.fromEnvironment` with defaults | dev / beta / prod via `--dart-define-from-file=env/<flavor>.json`; demo flavor for fakes | TARGET? ask Marcus |
 | Theme tokens location | `lib/core/theme/app_theme.dart` | `lib/theme/` | TARGET? ask Marcus |
-| Hard-coded colors/spacing | ~66 color literals, ~45 `EdgeInsets` literals, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
+| Hard-coded colors/spacing | 66 color-literal lines, 203 `EdgeInsets` lines, no spacing tokens | No hard-coded colors or spacing in widgets | TARGET? ask Marcus |
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | TARGET? ask Marcus |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | TARGET? ask Marcus |
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo flavor | TARGET? ask Marcus |
