@@ -60,11 +60,15 @@ Subagents cannot spawn other subagents. All routing between agents goes through 
 
 | Order | Agent | Pass | Skills / tools | Writes |
 |---|---|---|---|---|
-| 1 | `ui-researcher` | Reference patterns | Mobbin MCP | `research.md` |
-| 2 | `canvas-designer` | Storyboard and screens in the dedicated Figma project file | Figma MCP (`figma-use`, `figma-generate-design`) | Figma frames, plus `flow.md` with frame links |
+| 1 | `ui-researcher` | Reference patterns for a given domain subject (required in the work order) | Mobbin MCP (`mobbin` in `.mcp.json`) | `research.md` |
+| 2 | `canvas-designer` | Storyboard, screens and edits in the NavigateMyDay Figma file (page `36:2`); interactive decision storyboards when Marcus must choose | Figma connector (claude.ai, `mcp__fbaa09bc-…`; skills `figma:figma-use`, `figma:figma-generate-design`) | Figma frames, plus `flow.md` with frame and prototype links |
 | 3 | `ui-layout-engineer` | Hierarchy, spacing, responsive layout, behavior rules | `better-ui`, `better-layout` | `spec.md` |
-| 4 | `color-designer` | Palette and semantic roles | `color-expert` | `tokens.md` |
+| 4 | `color-designer` | Palette and semantic roles | `color-expert`, `better-colors` | `tokens.md` |
 | 5 | `a11y-designer` | Final audit, with veto | `better-accessibility` | `a11y.md` |
+
+Skills named above are **project skills**: sources in `.agents/skills/<name>/` (pinned in `skills-lock.json`), exposed to Claude through symlinks in `.claude/skills/<name>`. `google-apis` and `microsoft-graph` live directly in `.claude/skills/`. When you create a design agent file, preload its skills with a `skills:` frontmatter line (as `api-integrator` does), and in briefs refer to the skill by name so the agent uses the project copy, not a plugin or user-level skill of the same name. Figma skills (`figma-use`, `figma-generate-design`) come from the Figma plugin, not the project.
+
+**Figma editing is `canvas-designer`'s alone.** Every other agent, and you, only view the file (see `AGENTS.md` → Figma). Route any `FIGMA CHANGE:` item from another agent's report to `canvas-designer` as a work order. When `canvas-designer` reports `DECISION NEEDED`, send Marcus the decision section and prototype links with the options, wait for his choice, then send `canvas-designer` a work order to finalize it. Don't let later passes build on an undecided option.
 
 Until an agent file exists for a pass, skip that pass and ask Marcus for direction on it.
 
