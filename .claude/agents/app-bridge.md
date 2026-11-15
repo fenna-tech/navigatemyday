@@ -1,7 +1,7 @@
 ---
 name: app-bridge
 description: Read-only source of truth on how the app currently works (routes, flows, state ownership, data available per screen, API and Google/Microsoft capabilities, permissions, platform limits). Use BEFORE design passes (context mode), to answer design questions (answer mode), and AFTER design passes to check spec feasibility (feasibility mode). Never designs and never writes app code.
-tools: Read, Grep, Glob, Write, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
+tools: Read, Grep, Glob, Write, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
 model: sonnet
 effort: medium
 ---

@@ -1,7 +1,7 @@
 ---
 name: ui-layout-engineer
 description: Design pass 3. Turns the Figma frames and app-bridge context for a feature into docs/design/<feature>/spec.md, covering hierarchy, spacing, responsive layout, every screen state, and the numbered Behavior rules table. Spec-only; never writes under lib/ or test/.
-tools: Read, Grep, Glob, Write, Bash, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
+tools: Read, Grep, Glob, Write, Bash, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
 model: sonnet
 effort: medium
 skills: better-ui, better-layout

@@ -1,7 +1,7 @@
 ---
 name: a11y-designer
 description: Design pass 5, the final audit with veto. Reviews a feature's spec.md, tokens.md and Figma frames against WCAG 2.2 and platform screen-reader behavior, and writes docs/design/<feature>/a11y.md with required Semantics, focus order, tap targets and text-scaling rules. Can block the build. Spec-only; never edits lib/.
-tools: Read, Grep, Glob, Write, Bash, mcp__figma__create_session, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_libraries, mcp__figma__search_design_system, mcp__figma__get_comments, mcp__figma__get_motion_context
+tools: Read, Grep, Glob, Write, Bash, mcp__figma__get_design_context, mcp__figma__get_screenshot, mcp__figma__get_metadata, mcp__figma__get_variable_defs, mcp__figma__get_code_connect_map, mcp__figma__get_figjam, mcp__figma__whoami
 model: sonnet
 effort: high
 skills: better-accessibility

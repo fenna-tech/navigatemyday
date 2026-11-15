@@ -15,7 +15,7 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 
 ## Figma (view-only for everyone except `canvas-designer`)
 - Design file: https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=36-2 (file key `gCyRS7ViJOKR9IUwyQJWIt`, page node `36:2`).
-- You may **view** it with the read-only Figma MCP tools (`create_session` first, then `get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `search_design_system`, `get_code_connect_map`, `get_comments`). Prefer the frame links in `flow.md` over browsing the file.
+- You may **view** it with the read-only Figma MCP tools (`get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `get_code_connect_map`, `get_figjam`). Prefer the frame links in `flow.md` over browsing the file.
 - **Never edit it.** Only `canvas-designer` (and Marcus) change the file. If you need a Figma change, put it in your report as `FIGMA CHANGE: <frame link> <what to change>`; the PM sends it to `canvas-designer`.
 
 ## Git (subagents)
