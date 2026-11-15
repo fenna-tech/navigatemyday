@@ -71,6 +71,15 @@ class $SavedPlacesTable extends SavedPlaces
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int>
+  coordinatesFetchedAt = GeneratedColumn<int>(
+    'coordinates_fetched_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  ).withConverter<DateTime?>($SavedPlacesTable.$convertercoordinatesFetchedAtn);
+  @override
   late final GeneratedColumnWithTypeConverter<PlaceCategory, String> category =
       GeneratedColumn<String>(
         'category',
@@ -132,6 +141,7 @@ class $SavedPlacesTable extends SavedPlaces
     lat,
     lng,
     googlePlaceId,
+    coordinatesFetchedAt,
     category,
     isPinned,
     siriPhrase,
@@ -237,6 +247,13 @@ class $SavedPlacesTable extends SavedPlaces
         DriftSqlType.string,
         data['${effectivePrefix}google_place_id'],
       ),
+      coordinatesFetchedAt: $SavedPlacesTable.$convertercoordinatesFetchedAtn
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.int,
+              data['${effectivePrefix}coordinates_fetched_at'],
+            ),
+          ),
       category: $SavedPlacesTable.$convertercategory.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -271,6 +288,10 @@ class $SavedPlacesTable extends SavedPlaces
     return $SavedPlacesTable(attachedDatabase, alias);
   }
 
+  static TypeConverter<DateTime, int> $convertercoordinatesFetchedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $convertercoordinatesFetchedAtn =
+      NullAwareTypeConverter.wrap($convertercoordinatesFetchedAt);
   static TypeConverter<PlaceCategory, String> $convertercategory =
       const PlaceCategoryConverter();
   static TypeConverter<DateTime, int> $convertercreatedAt =
@@ -287,6 +308,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
   final double? lat;
   final double? lng;
   final String? googlePlaceId;
+
+  /// UTC instant lat/lng came from Google Place Details (30-day policy).
+  final DateTime? coordinatesFetchedAt;
   final PlaceCategory category;
   final bool isPinned;
   final String? siriPhrase;
@@ -299,6 +323,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     this.lat,
     this.lng,
     this.googlePlaceId,
+    this.coordinatesFetchedAt,
     required this.category,
     required this.isPinned,
     this.siriPhrase,
@@ -319,6 +344,13 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     }
     if (!nullToAbsent || googlePlaceId != null) {
       map['google_place_id'] = Variable<String>(googlePlaceId);
+    }
+    if (!nullToAbsent || coordinatesFetchedAt != null) {
+      map['coordinates_fetched_at'] = Variable<int>(
+        $SavedPlacesTable.$convertercoordinatesFetchedAtn.toSql(
+          coordinatesFetchedAt,
+        ),
+      );
     }
     {
       map['category'] = Variable<String>(
@@ -352,6 +384,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
       googlePlaceId: googlePlaceId == null && nullToAbsent
           ? const Value.absent()
           : Value(googlePlaceId),
+      coordinatesFetchedAt: coordinatesFetchedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coordinatesFetchedAt),
       category: Value(category),
       isPinned: Value(isPinned),
       siriPhrase: siriPhrase == null && nullToAbsent
@@ -374,6 +409,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
       lat: serializer.fromJson<double?>(json['lat']),
       lng: serializer.fromJson<double?>(json['lng']),
       googlePlaceId: serializer.fromJson<String?>(json['googlePlaceId']),
+      coordinatesFetchedAt: serializer.fromJson<DateTime?>(
+        json['coordinatesFetchedAt'],
+      ),
       category: serializer.fromJson<PlaceCategory>(json['category']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
       siriPhrase: serializer.fromJson<String?>(json['siriPhrase']),
@@ -391,6 +429,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
       'lat': serializer.toJson<double?>(lat),
       'lng': serializer.toJson<double?>(lng),
       'googlePlaceId': serializer.toJson<String?>(googlePlaceId),
+      'coordinatesFetchedAt': serializer.toJson<DateTime?>(
+        coordinatesFetchedAt,
+      ),
       'category': serializer.toJson<PlaceCategory>(category),
       'isPinned': serializer.toJson<bool>(isPinned),
       'siriPhrase': serializer.toJson<String?>(siriPhrase),
@@ -406,6 +447,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     Value<double?> lat = const Value.absent(),
     Value<double?> lng = const Value.absent(),
     Value<String?> googlePlaceId = const Value.absent(),
+    Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
     PlaceCategory? category,
     bool? isPinned,
     Value<String?> siriPhrase = const Value.absent(),
@@ -420,6 +462,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     googlePlaceId: googlePlaceId.present
         ? googlePlaceId.value
         : this.googlePlaceId,
+    coordinatesFetchedAt: coordinatesFetchedAt.present
+        ? coordinatesFetchedAt.value
+        : this.coordinatesFetchedAt,
     category: category ?? this.category,
     isPinned: isPinned ?? this.isPinned,
     siriPhrase: siriPhrase.present ? siriPhrase.value : this.siriPhrase,
@@ -436,6 +481,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
       googlePlaceId: data.googlePlaceId.present
           ? data.googlePlaceId.value
           : this.googlePlaceId,
+      coordinatesFetchedAt: data.coordinatesFetchedAt.present
+          ? data.coordinatesFetchedAt.value
+          : this.coordinatesFetchedAt,
       category: data.category.present ? data.category.value : this.category,
       isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
       siriPhrase: data.siriPhrase.present
@@ -455,6 +503,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           ..write('lat: $lat, ')
           ..write('lng: $lng, ')
           ..write('googlePlaceId: $googlePlaceId, ')
+          ..write('coordinatesFetchedAt: $coordinatesFetchedAt, ')
           ..write('category: $category, ')
           ..write('isPinned: $isPinned, ')
           ..write('siriPhrase: $siriPhrase, ')
@@ -472,6 +521,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     lat,
     lng,
     googlePlaceId,
+    coordinatesFetchedAt,
     category,
     isPinned,
     siriPhrase,
@@ -488,6 +538,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           other.lat == this.lat &&
           other.lng == this.lng &&
           other.googlePlaceId == this.googlePlaceId &&
+          other.coordinatesFetchedAt == this.coordinatesFetchedAt &&
           other.category == this.category &&
           other.isPinned == this.isPinned &&
           other.siriPhrase == this.siriPhrase &&
@@ -502,6 +553,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
   final Value<double?> lat;
   final Value<double?> lng;
   final Value<String?> googlePlaceId;
+  final Value<DateTime?> coordinatesFetchedAt;
   final Value<PlaceCategory> category;
   final Value<bool> isPinned;
   final Value<String?> siriPhrase;
@@ -515,6 +567,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     this.lat = const Value.absent(),
     this.lng = const Value.absent(),
     this.googlePlaceId = const Value.absent(),
+    this.coordinatesFetchedAt = const Value.absent(),
     this.category = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.siriPhrase = const Value.absent(),
@@ -529,6 +582,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     this.lat = const Value.absent(),
     this.lng = const Value.absent(),
     this.googlePlaceId = const Value.absent(),
+    this.coordinatesFetchedAt = const Value.absent(),
     this.category = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.siriPhrase = const Value.absent(),
@@ -547,6 +601,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     Expression<double>? lat,
     Expression<double>? lng,
     Expression<String>? googlePlaceId,
+    Expression<int>? coordinatesFetchedAt,
     Expression<String>? category,
     Expression<bool>? isPinned,
     Expression<String>? siriPhrase,
@@ -561,6 +616,8 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
       if (googlePlaceId != null) 'google_place_id': googlePlaceId,
+      if (coordinatesFetchedAt != null)
+        'coordinates_fetched_at': coordinatesFetchedAt,
       if (category != null) 'category': category,
       if (isPinned != null) 'is_pinned': isPinned,
       if (siriPhrase != null) 'siri_phrase': siriPhrase,
@@ -577,6 +634,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     Value<double?>? lat,
     Value<double?>? lng,
     Value<String?>? googlePlaceId,
+    Value<DateTime?>? coordinatesFetchedAt,
     Value<PlaceCategory>? category,
     Value<bool>? isPinned,
     Value<String?>? siriPhrase,
@@ -591,6 +649,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
       googlePlaceId: googlePlaceId ?? this.googlePlaceId,
+      coordinatesFetchedAt: coordinatesFetchedAt ?? this.coordinatesFetchedAt,
       category: category ?? this.category,
       isPinned: isPinned ?? this.isPinned,
       siriPhrase: siriPhrase ?? this.siriPhrase,
@@ -620,6 +679,13 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     }
     if (googlePlaceId.present) {
       map['google_place_id'] = Variable<String>(googlePlaceId.value);
+    }
+    if (coordinatesFetchedAt.present) {
+      map['coordinates_fetched_at'] = Variable<int>(
+        $SavedPlacesTable.$convertercoordinatesFetchedAtn.toSql(
+          coordinatesFetchedAt.value,
+        ),
+      );
     }
     if (category.present) {
       map['category'] = Variable<String>(
@@ -657,6 +723,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
           ..write('lat: $lat, ')
           ..write('lng: $lng, ')
           ..write('googlePlaceId: $googlePlaceId, ')
+          ..write('coordinatesFetchedAt: $coordinatesFetchedAt, ')
           ..write('category: $category, ')
           ..write('isPinned: $isPinned, ')
           ..write('siriPhrase: $siriPhrase, ')
@@ -687,6 +754,7 @@ typedef $$SavedPlacesTableCreateCompanionBuilder =
       Value<double?> lat,
       Value<double?> lng,
       Value<String?> googlePlaceId,
+      Value<DateTime?> coordinatesFetchedAt,
       Value<PlaceCategory> category,
       Value<bool> isPinned,
       Value<String?> siriPhrase,
@@ -702,6 +770,7 @@ typedef $$SavedPlacesTableUpdateCompanionBuilder =
       Value<double?> lat,
       Value<double?> lng,
       Value<String?> googlePlaceId,
+      Value<DateTime?> coordinatesFetchedAt,
       Value<PlaceCategory> category,
       Value<bool> isPinned,
       Value<String?> siriPhrase,
@@ -747,6 +816,12 @@ class $$SavedPlacesTableFilterComposer
   ColumnFilters<String> get googlePlaceId => $composableBuilder(
     column: $table.googlePlaceId,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int>
+  get coordinatesFetchedAt => $composableBuilder(
+    column: $table.coordinatesFetchedAt,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnWithTypeConverterFilters<PlaceCategory, PlaceCategory, String>
@@ -817,6 +892,11 @@ class $$SavedPlacesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get coordinatesFetchedAt => $composableBuilder(
+    column: $table.coordinatesFetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get category => $composableBuilder(
     column: $table.category,
     builder: (column) => ColumnOrderings(column),
@@ -871,6 +951,12 @@ class $$SavedPlacesTableAnnotationComposer
     column: $table.googlePlaceId,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get coordinatesFetchedAt =>
+      $composableBuilder(
+        column: $table.coordinatesFetchedAt,
+        builder: (column) => column,
+      );
 
   GeneratedColumnWithTypeConverter<PlaceCategory, String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
@@ -927,6 +1013,7 @@ class $$SavedPlacesTableTableManager
                 Value<double?> lat = const Value.absent(),
                 Value<double?> lng = const Value.absent(),
                 Value<String?> googlePlaceId = const Value.absent(),
+                Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
                 Value<PlaceCategory> category = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<String?> siriPhrase = const Value.absent(),
@@ -940,6 +1027,7 @@ class $$SavedPlacesTableTableManager
                 lat: lat,
                 lng: lng,
                 googlePlaceId: googlePlaceId,
+                coordinatesFetchedAt: coordinatesFetchedAt,
                 category: category,
                 isPinned: isPinned,
                 siriPhrase: siriPhrase,
@@ -955,6 +1043,7 @@ class $$SavedPlacesTableTableManager
                 Value<double?> lat = const Value.absent(),
                 Value<double?> lng = const Value.absent(),
                 Value<String?> googlePlaceId = const Value.absent(),
+                Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
                 Value<PlaceCategory> category = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<String?> siriPhrase = const Value.absent(),
@@ -968,6 +1057,7 @@ class $$SavedPlacesTableTableManager
                 lat: lat,
                 lng: lng,
                 googlePlaceId: googlePlaceId,
+                coordinatesFetchedAt: coordinatesFetchedAt,
                 category: category,
                 isPinned: isPinned,
                 siriPhrase: siriPhrase,

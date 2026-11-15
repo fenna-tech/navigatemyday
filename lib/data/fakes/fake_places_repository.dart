@@ -126,6 +126,7 @@ class FakePlacesRepository implements PlacesRepository {
       lat: valid.lat,
       lng: valid.lng,
       googlePlaceId: valid.googlePlaceId,
+      coordinatesFetchedAt: fetchedAtForNew(valid, now),
       category: category,
       isPinned: isPinned,
       siriPhrase: valid.siriPhrase,
@@ -157,18 +158,50 @@ class FakePlacesRepository implements PlacesRepository {
       );
     }
     final valid = fields.valueOrNull!;
+    final now = _clock.now().toUtc();
     final updated = existing.copyWith(
       name: valid.name,
       address: valid.address,
       lat: valid.lat,
       lng: valid.lng,
       googlePlaceId: valid.googlePlaceId,
+      coordinatesFetchedAt: fetchedAtForUpdate(
+        existing: existing,
+        fields: valid,
+        now: now,
+      ),
       category: place.category,
       isPinned: place.isPinned,
       siriPhrase: valid.siriPhrase,
-      updatedAt: _clock.now().toUtc(),
+      updatedAt: now,
     );
     _places[place.id] = updated;
+    _changes.add(null);
+    return Ok(updated);
+  }
+
+  @override
+  Future<Result<SavedPlace, AppFailure>> updateCoordinates(
+    String id, {
+    required double? lat,
+    required double? lng,
+  }) async {
+    final failure = writeFailure;
+    if (failure != null) return Err(failure);
+    final coordinates = validateCoordinates(lat: lat, lng: lng);
+    if (coordinates case Err(:final error)) return Err(error);
+    final existing = _places[id];
+    if (existing == null) {
+      return const Err(
+        AppFailure.notFound(debugMessage: 'no place with this id'),
+      );
+    }
+    final updated = existing.copyWith(
+      lat: lat,
+      lng: lng,
+      coordinatesFetchedAt: lat == null ? null : _clock.now().toUtc(),
+    );
+    _places[id] = updated;
     _changes.add(null);
     return Ok(updated);
   }

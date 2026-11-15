@@ -28,6 +28,12 @@ abstract class SavedPlace with _$SavedPlace {
 
     /// Places API (New) place id; null for typed text.
     String? googlePlaceId,
+
+    /// UTC instant [lat] / [lng] were last fetched from Google Place Details.
+    /// Google's terms allow caching coordinates for 30 days, so the
+    /// `PlaceCoordinateRefresher` renews or clears them. Null when there are no
+    /// Google coordinates (typed text, or cleared after a failed refresh).
+    DateTime? coordinatesFetchedAt,
     @Default(PlaceCategory.other) PlaceCategory category,
     @Default(false) bool isPinned,
 

@@ -37,6 +37,7 @@ class DriftPlacesRepository implements PlacesRepository {
     lat: row.lat,
     lng: row.lng,
     googlePlaceId: row.googlePlaceId,
+    coordinatesFetchedAt: row.coordinatesFetchedAt,
     category: row.category,
     isPinned: row.isPinned,
     siriPhrase: row.siriPhrase,
@@ -119,6 +120,7 @@ class DriftPlacesRepository implements PlacesRepository {
       lat: valid.lat,
       lng: valid.lng,
       googlePlaceId: valid.googlePlaceId,
+      coordinatesFetchedAt: fetchedAtForNew(valid, now),
       category: category,
       isPinned: isPinned,
       siriPhrase: valid.siriPhrase,
@@ -145,6 +147,7 @@ class DriftPlacesRepository implements PlacesRepository {
                 lat: Value(place.lat),
                 lng: Value(place.lng),
                 googlePlaceId: Value(place.googlePlaceId),
+                coordinatesFetchedAt: Value(place.coordinatesFetchedAt),
                 category: Value(place.category),
                 isPinned: Value(place.isPinned),
                 siriPhrase: Value(place.siriPhrase),
@@ -180,6 +183,11 @@ class DriftPlacesRepository implements PlacesRepository {
             AppFailure.notFound(debugMessage: 'no place with this id'),
           );
         }
+        final fetchedAt = fetchedAtForUpdate(
+          existing: _toModel(existing),
+          fields: valid,
+          now: now,
+        );
         await (_db.update(
           _db.savedPlaces,
         )..where((t) => t.id.equals(place.id))).write(
@@ -189,6 +197,7 @@ class DriftPlacesRepository implements PlacesRepository {
             lat: Value(valid.lat),
             lng: Value(valid.lng),
             googlePlaceId: Value(valid.googlePlaceId),
+            coordinatesFetchedAt: Value(fetchedAt),
             category: Value(place.category),
             isPinned: Value(place.isPinned),
             siriPhrase: Value(valid.siriPhrase),
@@ -202,11 +211,49 @@ class DriftPlacesRepository implements PlacesRepository {
             lat: valid.lat,
             lng: valid.lng,
             googlePlaceId: valid.googlePlaceId,
+            coordinatesFetchedAt: fetchedAt,
             category: place.category,
             isPinned: place.isPinned,
             siriPhrase: valid.siriPhrase,
             updatedAt: now,
           ),
+        );
+      }),
+    );
+  }
+
+  @override
+  Future<Result<SavedPlace, AppFailure>> updateCoordinates(
+    String id, {
+    required double? lat,
+    required double? lng,
+  }) async {
+    final coordinates = validateCoordinates(lat: lat, lng: lng);
+    if (coordinates case Err(:final error)) return Err(error);
+    final now = _clock.now().toUtc();
+    return _guard(
+      () => _db.transaction<Result<SavedPlace, AppFailure>>(() async {
+        final existing = await (_db.select(
+          _db.savedPlaces,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (existing == null) {
+          return const Err(
+            AppFailure.notFound(debugMessage: 'no place with this id'),
+          );
+        }
+        final fetchedAt = lat == null ? null : now;
+        await (_db.update(
+          _db.savedPlaces,
+        )..where((t) => t.id.equals(id))).write(
+          SavedPlacesCompanion(
+            lat: Value(lat),
+            lng: Value(lng),
+            coordinatesFetchedAt: Value(fetchedAt),
+          ),
+        );
+        return Ok(
+          _toModel(existing)
+              .copyWith(lat: lat, lng: lng, coordinatesFetchedAt: fetchedAt),
         );
       }),
     );

@@ -55,6 +55,10 @@ class SavedPlaces extends Table {
 
   TextColumn get googlePlaceId => text().nullable()();
 
+  /// UTC instant lat/lng came from Google Place Details (30-day policy).
+  IntColumn get coordinatesFetchedAt =>
+      integer().map(const UtcMillisConverter()).nullable()();
+
   TextColumn get category => text()
       .withDefault(const Constant('other'))
       .map(const PlaceCategoryConverter())();

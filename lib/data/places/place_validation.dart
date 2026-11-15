@@ -1,4 +1,5 @@
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/result.dart';
 
 /// Longest place name; the server's shared-place limit, so any private place
@@ -59,21 +60,8 @@ Result<ValidPlaceFields, AppFailure> validatePlaceFields({
       ),
     );
   }
-  if ((lat == null) != (lng == null)) {
-    return Err(_bad(kPlaceCoordinatesInvalid, 'lat and lng go together'));
-  }
-  if (lat != null && lng != null) {
-    final inRange =
-        lat.isFinite &&
-        lng.isFinite &&
-        lat >= -90 &&
-        lat <= 90 &&
-        lng >= -180 &&
-        lng <= 180;
-    if (!inRange) {
-      return Err(_bad(kPlaceCoordinatesInvalid, 'lat/lng out of range'));
-    }
-  }
+  final coordinates = validateCoordinates(lat: lat, lng: lng);
+  if (coordinates case Err(:final error)) return Err(error);
   return Ok((
     name: trimmedName,
     address: trimmedAddress,
@@ -93,4 +81,47 @@ Result<String?, AppFailure> validateRequestedId(String? requested) {
     return Err(_bad(kPlaceIdInvalid, 'id must not be blank'));
   }
   return Ok(trimmed);
+}
+
+/// Both coordinates set (finite, in range) or both null.
+Result<void, AppFailure> validateCoordinates({double? lat, double? lng}) {
+  if ((lat == null) != (lng == null)) {
+    return Err(_bad(kPlaceCoordinatesInvalid, 'lat and lng go together'));
+  }
+  if (lat != null && lng != null) {
+    final inRange =
+        lat.isFinite &&
+        lng.isFinite &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180;
+    if (!inRange) {
+      return Err(_bad(kPlaceCoordinatesInvalid, 'lat/lng out of range'));
+    }
+  }
+  return const Ok<void, AppFailure>(null);
+}
+
+/// `coordinatesFetchedAt` of a new place: [now] when the coordinates come with
+/// a Google place id (they are Google's, so the 30-day policy applies), else
+/// null (typed text, or coordinates of unknown origin: no expiry).
+DateTime? fetchedAtForNew(ValidPlaceFields fields, DateTime now) =>
+    fields.lat != null && fields.googlePlaceId != null ? now : null;
+
+/// `coordinatesFetchedAt` after an edit: null without coordinates; [now] when
+/// Google coordinates were just chosen (the coordinates or the place id
+/// changed); otherwise what is stored.
+DateTime? fetchedAtForUpdate({
+  required SavedPlace existing,
+  required ValidPlaceFields fields,
+  required DateTime now,
+}) {
+  if (fields.lat == null || fields.lng == null) return null;
+  if (fields.googlePlaceId == null) return existing.coordinatesFetchedAt;
+  final changed =
+      fields.lat != existing.lat ||
+      fields.lng != existing.lng ||
+      fields.googlePlaceId != existing.googlePlaceId;
+  return changed ? now : existing.coordinatesFetchedAt;
 }

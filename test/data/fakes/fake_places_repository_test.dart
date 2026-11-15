@@ -110,6 +110,45 @@ void main() {
       expect((await repo.update(ghost)).errorOrNull, isA<NotFoundFailure>());
     });
 
+    test('coordinatesFetchedAt follows the drift rules', () async {
+      final created = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      expect(created.coordinatesFetchedAt, now);
+      final typed = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+      )).valueOrNull!;
+      expect(typed.coordinatesFetchedAt, isNull);
+
+      final cleared = (await repo.updateCoordinates(
+        created.id,
+        lat: null,
+        lng: null,
+      )).valueOrNull!;
+      expect(cleared.lat, isNull);
+      expect(cleared.coordinatesFetchedAt, isNull);
+      expect(cleared.googlePlaceId, 'pid');
+      expect(
+        (await repo.updateCoordinates('nope', lat: 1, lng: 2)).errorOrNull,
+        isA<NotFoundFailure>(),
+      );
+      expect(
+        (await repo.updateCoordinates(
+          created.id,
+          lat: 1,
+          lng: null,
+        )).errorOrNull,
+        isA<BadRequestFailure>(),
+      );
+    });
+
     test('watchAll emits now and after every write', () async {
       final emissions = <List<String>>[];
       final sub = repo.watchAll().listen(

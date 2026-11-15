@@ -26,7 +26,9 @@ abstract interface class PlacesRepository {
   /// P-R38) and the UTC `createdAt` / `updatedAt`. Name and address are
   /// trimmed and validated (1..120 / 1..400, P-R19, P-R20): a violation returns
   /// [AppFailure.badRequest] whose `serverCode` is one of the `kPlace*Invalid`
-  /// codes. Coordinates must be both set or both null, within range. A blank
+  /// codes. Coordinates must be both set or both null, within range; when
+  /// they come with a [googlePlaceId] they are Google's and
+  /// `coordinatesFetchedAt` is set to now (30-day policy). A blank
   /// [googlePlaceId] or [siriPhrase] is stored as null. An [id] that already
   /// exists is [AppFailure.conflict].
   Future<Result<SavedPlace, AppFailure>> create({
@@ -43,9 +45,23 @@ abstract interface class PlacesRepository {
 
   /// Replaces the editable fields of [place] (same validation and trimming as
   /// [create]) and bumps `updatedAt`. `id` and `createdAt` are kept from the
-  /// stored row. A missing id is [AppFailure.notFound]. Returns the stored
+  /// stored row. `coordinatesFetchedAt` is derived, never taken from [place]:
+  /// null without coordinates; now when the coordinates or place id changed and
+  /// a place id is set; otherwise the stored value. A missing id is [AppFailure.notFound]. Returns the stored
   /// place.
   Future<Result<SavedPlace, AppFailure>> update(SavedPlace place);
+
+  /// Stores coordinates fetched from Google for [id] and stamps
+  /// `coordinatesFetchedAt` with now, or, when [lat] and [lng] are both null,
+  /// clears `lat`, `lng` and `coordinatesFetchedAt` (address and place id stay).
+  /// Does not change `updatedAt`: it is a background refresh, not a user edit.
+  /// A missing id is [AppFailure.notFound]; one null and one set is
+  /// [AppFailure.badRequest].
+  Future<Result<SavedPlace, AppFailure>> updateCoordinates(
+    String id, {
+    required double? lat,
+    required double? lng,
+  });
 
   /// Idempotent: deleting a missing id is `Ok`.
   Future<Result<void, AppFailure>> delete(String id);

@@ -23,6 +23,7 @@ void main() {
       'lat',
       'lng',
       'google_place_id',
+      'coordinates_fetched_at',
       'category',
       'is_pinned',
       'siri_phrase',
@@ -49,6 +50,7 @@ void main() {
     expect(row.lat, isNull);
     expect(row.lng, isNull);
     expect(row.googlePlaceId, isNull);
+    expect(row.coordinatesFetchedAt, isNull);
     expect(row.siriPhrase, isNull);
   });
 

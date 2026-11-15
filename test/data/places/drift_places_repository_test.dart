@@ -166,6 +166,170 @@ void main() {
     });
   });
 
+  group('coordinatesFetchedAt (Google 30-day policy)', () {
+    test('create with coordinates and a place id stamps now (UTC)', () async {
+      final place = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      expect(place.coordinatesFetchedAt, time.value);
+      expect(place.coordinatesFetchedAt!.isUtc, isTrue);
+      expect((await repo.getById(place.id)).valueOrNull, place);
+    });
+
+    test('coordinates without a place id, or a place id without coordinates, are not stamped', () async {
+      final noId = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+      )).valueOrNull!;
+      final noCoords = (await repo.create(
+        name: 'a',
+        address: 'b',
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      expect(noId.coordinatesFetchedAt, isNull);
+      expect(noCoords.coordinatesFetchedAt, isNull);
+    });
+
+    test('update ignores the value passed in and keeps the stored stamp when nothing changed', () async {
+      final original = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      time.value = DateTime.utc(2026, 12, 25);
+      final renamed = (await repo.update(
+        original.copyWith(name: 'c', coordinatesFetchedAt: DateTime.utc(2000)),
+      )).valueOrNull!;
+      expect(renamed.coordinatesFetchedAt, original.coordinatesFetchedAt);
+      expect(
+        (await repo.getById(original.id)).valueOrNull!.coordinatesFetchedAt,
+        original.coordinatesFetchedAt,
+      );
+    });
+
+    test(
+      'update restamps when Google coordinates or the place id change',
+      () async {
+        final original = (await repo.create(
+          name: 'a',
+          address: 'b',
+          lat: 1,
+          lng: 2,
+          googlePlaceId: 'pid',
+        )).valueOrNull!;
+        time.value = DateTime.utc(2026, 12, 25);
+        final moved = (await repo.update(
+          original.copyWith(lat: 3, lng: 4, googlePlaceId: 'pid2'),
+        )).valueOrNull!;
+        expect(moved.coordinatesFetchedAt, DateTime.utc(2026, 12, 25));
+      },
+    );
+
+    test('update clears the stamp when the coordinates are cleared', () async {
+      final original = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      final cleared = (await repo.update(
+        original.copyWith(lat: null, lng: null, googlePlaceId: null),
+      )).valueOrNull!;
+      expect(cleared.coordinatesFetchedAt, isNull);
+    });
+
+    test('update on a place with typed-in coordinates (no place id) stays unstamped', () async {
+      final original = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+      )).valueOrNull!;
+      final renamed = (await repo.update(original.copyWith(name: 'c')))
+          .valueOrNull!;
+      expect(renamed.coordinatesFetchedAt, isNull);
+    });
+
+    test('updateCoordinates stores new coordinates, stamps now, keeps updatedAt and the rest', () async {
+      final original = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+        siriPhrase: 'x',
+      )).valueOrNull!;
+      time.value = DateTime.utc(2026, 12, 25);
+      final refreshed = (await repo.updateCoordinates(
+        original.id,
+        lat: 5,
+        lng: 6,
+      )).valueOrNull!;
+      expect(refreshed.lat, 5);
+      expect(refreshed.lng, 6);
+      expect(refreshed.coordinatesFetchedAt, DateTime.utc(2026, 12, 25));
+      expect(refreshed.updatedAt, original.updatedAt);
+      expect(refreshed.address, 'b');
+      expect(refreshed.googlePlaceId, 'pid');
+      expect(refreshed.siriPhrase, 'x');
+      expect((await repo.getById(original.id)).valueOrNull, refreshed);
+    });
+
+    test('updateCoordinates with nulls clears lat, lng and the stamp but keeps address and place id', () async {
+      final original = (await repo.create(
+        name: 'a',
+        address: 'b',
+        lat: 1,
+        lng: 2,
+        googlePlaceId: 'pid',
+      )).valueOrNull!;
+      final cleared = (await repo.updateCoordinates(
+        original.id,
+        lat: null,
+        lng: null,
+      )).valueOrNull!;
+      expect(cleared.lat, isNull);
+      expect(cleared.lng, isNull);
+      expect(cleared.coordinatesFetchedAt, isNull);
+      expect(cleared.address, 'b');
+      expect(cleared.googlePlaceId, 'pid');
+      expect((await repo.getById(original.id)).valueOrNull, cleared);
+    });
+
+    test('updateCoordinates: missing id is notFound, bad coordinates are badRequest', () async {
+      expect(
+        (await repo.updateCoordinates('nope', lat: 1, lng: 2)).errorOrNull,
+        isA<NotFoundFailure>(),
+      );
+      final place = await create('a');
+      expect(
+        (await repo.updateCoordinates(
+          place.id,
+          lat: 1,
+          lng: null,
+        )).errorOrNull?.serverCode,
+        kPlaceCoordinatesInvalid,
+      );
+      expect(
+        (await repo.updateCoordinates(
+          place.id,
+          lat: 99,
+          lng: 0,
+        )).errorOrNull?.serverCode,
+        kPlaceCoordinatesInvalid,
+      );
+    });
+  });
+
   group('read', () {
     test('getAll on an empty database is Ok([])', () async {
       expect((await repo.getAll()).valueOrNull, isEmpty);
