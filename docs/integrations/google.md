@@ -2,7 +2,7 @@
 
 No secrets in this file. Client IDs are public identifiers and are fine to record here.
 
-**Status: not implemented.** As of the baseline import there is no Google sign-in and no Google API call anywhere in `lib/`. The only Google-related code is a compile-time "is a client ID configured" check and sample data that is labeled Google (`lib/core/config/app_env.dart:16-38,55-56`; `lib/features/settings/models/app_settings.dart:463-485`). Everything below is what the code confirms; the "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
+**Status: sign-in and Calendar not implemented.** As of the baseline import there is no Google sign-in and no Google API call anywhere in `lib/`; the only call since is Places address autocomplete with an API key (M6, `docs/integrations/google-places.md`). The only Google-related code is a compile-time "is a client ID configured" check and sample data that is labeled Google (`lib/core/config/app_env.dart:16-38,55-56`; `lib/features/settings/models/app_settings.dart:463-485`). Everything below is what the code confirms; the "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
 
 ## Package choices
 - Sign-in: Not implemented yet. `pubspec.yaml:30-47` has no `google_sign_in` (or any third-party package).
@@ -25,7 +25,7 @@ Android release builds are signed with the debug key (`android/app/build.gradle.
 - Verification: Unknown — PRODUCT DECISION. Not needed until a sensitive or restricted scope is requested; none is requested today.
 
 ## Scopes in use
-None requested in code. No OAuth flow exists, so no scope string appears in `lib/`.
+None requested in code (Places API (New) uses an API key, not a scope). No OAuth flow exists, so no scope string appears in `lib/`.
 
 | Scope | Classification | Requested where (feature / file) | Why |
 |---|---|---|---|
@@ -34,11 +34,11 @@ None requested in code. No OAuth flow exists, so no scope string appears in `lib
 Planned per legacy doc (not implemented), `docs/technical-architecture.md` §3: `calendar.calendarlist.readonly`, `calendar.events` plus an ID token used for group identity. Classification (sensitive / restricted) and the read/write split are not decided: the planned `calendar.events` is read/write, while the current Events screen only displays events and edits them in memory. PRODUCT DECISION before any build.
 
 ## APIs called
-None. No request to a Google host is made by the app.
+Places API (New) for address autocomplete (M6), no OAuth and no scope. Details, field masks, key restriction steps and privacy: `docs/integrations/google-places.md`. No other request to a Google host is made by the app.
 
 | API | Endpoints | Auth (OAuth / API key) | Key restrictions |
 |---|---|---|---|
-| (none) | | | |
+| Places API (New) | `POST https://places.googleapis.com/v1/places:autocomplete`, `GET https://places.googleapis.com/v1/places/{id}` | API key `GOOGLE_PLACES_API_KEY`, header `X-Goog-Api-Key` | To be created by Marcus: one application-restriction type per key (iOS bundle ID or Android package + SHA-1), API restricted to Places API (New), daily quota cap. See `google-places.md` |
 
 Related config that exists but is unused: `GOOGLE_MAPS_API_KEY` (`app_env.dart:35-38`) has no reader anywhere in `lib/` (address autocomplete is a static list, `lib/features/places/models/place.dart:152-165,322-347`). A key is set in the local env files (value intentionally not recorded here); nothing in `lib/` reads it yet. Restrict it in Cloud Console to the APIs it will use and to bundle `tech.fenna.NavigateMyDay` / package `tech.fenna.navigatemyday` + SHA-1s. Any key put in it would be shipped in the app binary, so it must be restricted by platform (bundle ID / package + SHA-1) and API; the specific restrictions are Unknown — PRODUCT DECISION.
 
