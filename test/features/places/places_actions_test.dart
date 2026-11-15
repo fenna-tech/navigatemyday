@@ -1,0 +1,751 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
+import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/maps/maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/place_validation.dart';
+import 'package:navigatemyday/data/places/places_providers.dart';
+import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
+
+import '../../fixtures/places_fixtures.dart';
+import 'support/places_test_support.dart';
+
+class _ThrowingLauncher implements MapsLauncher {
+  @override
+  Future<bool> openDirections({
+    required String address,
+    required TravelMode mode,
+  }) => throw StateError('no maps');
+}
+
+class _Setup {
+  _Setup({
+    FakePlacesRepository? places,
+    FakeGroupsRepository? groups,
+    MapsLauncher? launcher,
+  }) : places = places ?? FakePlacesRepository(seed: [fxHome, fxGym]),
+       groups = groups ?? FakeGroupsRepository.empty(),
+       maps = FakeMapsLauncher() {
+    settings = SettingsController();
+    container = ProviderContainer(
+      overrides: [
+        placesRepositoryProvider.overrideWithValue(this.places),
+        groupsRepositoryProvider.overrideWithValue(this.groups),
+        mapsLauncherProvider.overrideWithValue(launcher ?? maps),
+        settingsControllerProvider.overrideWithValue(settings),
+        clockProvider.overrideWithValue(FixedClock(fxPlacesNow)),
+      ],
+    );
+    // The actions notifier is auto-dispose: keep it alive for the test.
+    container.listen(placesActionsProvider, (_, _) {});
+    addTearDown(() {
+      container.dispose();
+      settings.dispose();
+    });
+  }
+
+  final FakePlacesRepository places;
+  final FakeGroupsRepository groups;
+  final FakeMapsLauncher maps;
+  late final SettingsController settings;
+  late final ProviderContainer container;
+
+  PlacesActions get actions => container.read(placesActionsProvider.notifier);
+
+  GroupsNotifier get groupsNotifier =>
+      container.read(groupsNotifierProvider.notifier);
+
+  Future<List<SavedPlace>> stored() async =>
+      (await places.getAll()).valueOrNull!;
+
+  /// Adds a group (and its places) to the fake repository and syncs it.
+  Future<SharedGroup> addGroup(
+    String name, {
+    GroupRole role = GroupRole.owner,
+    List<({String id, String name, String address})> places = const [],
+  }) async {
+    final group = await fxAddGroup(groups, name, role: role, places: places);
+    await groupsNotifier.syncAll();
+    return group;
+  }
+
+  /// The shared entry of [placeId], as the Places providers would build it.
+  SharedPlaceEntry sharedEntry(String groupId, String placeId) {
+    final state = container.read(groupsNotifierProvider);
+    final group = state.groups.firstWhere((g) => g.id == groupId);
+    final place = state.places[groupId]!.firstWhere((p) => p.id == placeId);
+    return PlaceEntry.shared(
+      place: place,
+      groupName: group.name,
+      role: group.role,
+    ) as SharedPlaceEntry;
+  }
+
+  List<GroupPlace> groupPlaces(String groupId) =>
+      container.read(groupsNotifierProvider).places[groupId] ?? const [];
+}
+
+BadRequestFailure _badRequest(Result<Object?, AppFailure> result) {
+  final error = result.errorOrNull;
+  expect(error, isA<BadRequestFailure>());
+  return error! as BadRequestFailure;
+}
+
+void main() {
+  group('PlacesActions.create', () {
+    test(
+      'P-R24: valid input saves a trimmed place with a UUID id and UTC stamps',
+      () async {
+        final s = _Setup(places: FakePlacesRepository());
+        final result = await s.actions.create(
+          name: '  Office ',
+          address: ' 1 Main St ',
+          siriPhrase: '  Take me to Office  ',
+          isPinned: true,
+        );
+
+        final place = result.valueOrNull!;
+        expect(place.name, 'Office');
+        expect(place.address, '1 Main St');
+        expect(place.siriPhrase, 'Take me to Office');
+        expect(place.isPinned, isTrue);
+        expect(place.category, PlaceCategory.other);
+        expect(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          ).hasMatch(place.id),
+          isTrue,
+          reason: 'P-R48: UUID v4',
+        );
+        expect(place.createdAt.isUtc, isTrue);
+        expect(await s.stored(), [place]);
+      },
+    );
+
+    test('a blank phrase is stored as null', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final place = (await s.actions.create(
+        name: 'A',
+        address: 'a',
+        siriPhrase: '   ',
+      )).valueOrNull!;
+      expect(place.siriPhrase, isNull);
+    });
+
+    test('P-R19: a blank name returns badRequest with the name code and saves nothing', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final failure = _badRequest(
+        await s.actions.create(name: '   ', address: '1 Main St'),
+      );
+      expect(failure.serverCode, kPlaceNameInvalid);
+      expect(await s.stored(), isEmpty);
+    });
+
+    test(
+      'P-R19: a name of 121 characters is rejected, 120 is accepted',
+      () async {
+        final s = _Setup(places: FakePlacesRepository());
+        expect(
+          _badRequest(await s.actions.create(name: 'x' * 121, address: 'a'))
+              .serverCode,
+          kPlaceNameInvalid,
+        );
+        expect(
+          (await s.actions.create(name: 'x' * 120, address: 'a')).isOk,
+          isTrue,
+        );
+      },
+    );
+
+    test('P-R20: a blank address returns badRequest with the address code, never the Custom address literal', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final failure = _badRequest(
+        await s.actions.create(name: 'Office', address: '  '),
+      );
+      expect(failure.serverCode, kPlaceAddressInvalid);
+      expect(await s.stored(), isEmpty);
+    });
+
+    test(
+      'P-R20: an address of 401 characters is rejected, 400 is accepted',
+      () async {
+        final s = _Setup(places: FakePlacesRepository());
+        expect(
+          _badRequest(await s.actions.create(name: 'A', address: 'a' * 401))
+              .serverCode,
+          kPlaceAddressInvalid,
+        );
+        expect(
+          (await s.actions.create(name: 'A', address: 'a' * 400)).isOk,
+          isTrue,
+        );
+      },
+    );
+
+    test('lat without lng is rejected with the coordinates code', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final failure = _badRequest(
+        await s.actions.create(name: 'A', address: 'a', lat: 42.0),
+      );
+      expect(failure.serverCode, kPlaceCoordinatesInvalid);
+    });
+
+    test('P-R32: coordinates and place id are stored with the place', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final place = (await s.actions.create(
+        name: 'A',
+        address: 'a',
+        lat: 42.5,
+        lng: -71.5,
+        googlePlaceId: 'g-1',
+      )).valueOrNull!;
+      expect((place.lat, place.lng, place.googlePlaceId), (42.5, -71.5, 'g-1'));
+    });
+
+    test('P-R26: duplicate names and addresses are allowed', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      await s.actions.create(name: 'Gym', address: '1 A St');
+      final second = await s.actions.create(name: 'Gym', address: '1 A St');
+      expect(second.isOk, isTrue);
+      expect(await s.stored(), hasLength(2));
+    });
+
+    test(
+      'P-R47: a storage failure comes back as Err and saves nothing',
+      () async {
+        final repo = FakePlacesRepository()
+          ..writeFailure = const AppFailure.storage(debugMessage: 'disk full');
+        final s = _Setup(places: repo);
+        final result = await s.actions.create(name: 'A', address: 'a');
+        expect(result.errorOrNull, isA<StorageFailure>());
+        expect(await s.stored(), isEmpty);
+      },
+    );
+
+    test('P-R38: an explicit id is kept', () async {
+      final s = _Setup(places: FakePlacesRepository());
+      final place = (await s.actions.create(
+        id: 'client-id',
+        name: 'A',
+        address: 'a',
+      )).valueOrNull!;
+      expect(place.id, 'client-id');
+    });
+  });
+
+  group('PlacesActions.update', () {
+    test(
+      'P-R24/P-R48: saves the edited fields in place and bumps updatedAt only',
+      () async {
+        final later = fxPlacesNow.add(const Duration(hours: 1));
+        final s = _Setup(
+          places: FakePlacesRepository(
+            clock: FixedClock(later),
+            seed: [fxHome, fxGym],
+          ),
+        );
+        final result = await s.actions.update(
+          fxGym.copyWith(name: ' Zumba ', address: '9 New Rd', isPinned: true),
+        );
+        final updated = result.valueOrNull!;
+        expect(updated.id, fxGym.id);
+        expect(updated.name, 'Zumba');
+        expect(updated.address, '9 New Rd');
+        expect(updated.isPinned, isTrue);
+        expect(updated.createdAt, fxGym.createdAt);
+        expect(updated.updatedAt, later);
+        expect(await s.stored(), hasLength(2));
+      },
+    );
+
+    test('P-R22: the stored category is kept', () async {
+      final s = _Setup();
+      final updated = (await s.actions.update(fxGym.copyWith(name: 'Gym 2')))
+          .valueOrNull!;
+      expect(updated.category, PlaceCategory.fitness);
+    });
+
+    test(
+      'P-R19/P-R20: blank name and blank address return their codes',
+      () async {
+        final s = _Setup();
+        expect(
+          _badRequest(await s.actions.update(fxGym.copyWith(name: ' ')))
+              .serverCode,
+          kPlaceNameInvalid,
+        );
+        expect(
+          _badRequest(await s.actions.update(fxGym.copyWith(address: '  ')))
+              .serverCode,
+          kPlaceAddressInvalid,
+        );
+        expect((await s.stored()).firstWhere((p) => p.id == fxGym.id), fxGym);
+      },
+    );
+
+    test(
+      'an id that no longer exists is notFound and nothing is created',
+      () async {
+        final s = _Setup(places: FakePlacesRepository());
+        final result = await s.actions.update(fxGym);
+        expect(result.errorOrNull, isA<NotFoundFailure>());
+        expect(await s.stored(), isEmpty);
+      },
+    );
+
+    test('P-R47: a storage failure is returned as Err', () async {
+      final s = _Setup();
+      s.places.writeFailure = const AppFailure.storage();
+      final result = await s.actions.update(fxGym.copyWith(name: 'X'));
+      expect(result.errorOrNull, isA<StorageFailure>());
+    });
+  });
+
+  group('PlacesActions.togglePin', () {
+    test('P-R23: pins an unpinned place and unpins it again', () async {
+      final s = _Setup();
+      final pinned = (await s.actions.togglePin(fxGym)).valueOrNull!;
+      expect(pinned.isPinned, isTrue);
+      final unpinned = (await s.actions.togglePin(pinned)).valueOrNull!;
+      expect(unpinned.isPinned, isFalse);
+      expect(
+        (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
+        isFalse,
+      );
+    });
+
+    test('a failed write is returned and the pin does not change', () async {
+      final s = _Setup();
+      s.places.writeFailure = const AppFailure.storage();
+      final result = await s.actions.togglePin(fxGym);
+      expect(result.isErr, isTrue);
+      expect(
+        (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
+        isFalse,
+      );
+    });
+  });
+
+  group('PlacesActions.delete', () {
+    test('P-R25: deletes a private place', () async {
+      final s = _Setup();
+      final result = await s.actions.delete(PlaceEntry.private(fxGym));
+      expect(result.isOk, isTrue);
+      expect(await s.stored(), [fxHome]);
+    });
+
+    test(
+      'deleting a private place that is already gone is Ok (idempotent)',
+      () async {
+        final s = _Setup(places: FakePlacesRepository());
+        expect(
+          (await s.actions.delete(PlaceEntry.private(fxGym))).isOk,
+          isTrue,
+        );
+      },
+    );
+
+    test('P-R47: a storage failure on a private delete is returned and the place stays', () async {
+      final s = _Setup();
+      s.places.writeFailure = const AppFailure.storage();
+      final result = await s.actions.delete(PlaceEntry.private(fxGym));
+      expect(result.errorOrNull, isA<StorageFailure>());
+      expect(await s.stored(), hasLength(2));
+    });
+
+    test(
+      'P-R36/P-R37: an owner deletes a shared place through Groups',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup(
+          'Family',
+          places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+        );
+        final result = await s.actions.delete(s.sharedEntry(group.id, 'sp'));
+        expect(result.isOk, isTrue);
+        expect(s.groupPlaces(group.id), isEmpty);
+      },
+    );
+
+    test('P-R36: an editor deletes a shared place', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Care',
+        role: GroupRole.editor,
+        places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+      );
+      expect(
+        (await s.actions.delete(s.sharedEntry(group.id, 'sp'))).isOk,
+        isTrue,
+      );
+      expect(s.groupPlaces(group.id), isEmpty);
+    });
+
+    test(
+      'P-R36: a viewer is forbidden and nothing is sent to the group',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup(
+          'View',
+          role: GroupRole.viewer,
+          places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+        );
+        final result = await s.actions.delete(s.sharedEntry(group.id, 'sp'));
+        expect(result.errorOrNull, isA<ForbiddenFailure>());
+        expect(s.groupPlaces(group.id), hasLength(1));
+        expect(s.groups.syncCount, 1, reason: 'only the setup sync ran');
+      },
+    );
+
+    test('P-R36: a 403 from the server is returned as forbidden and the place stays', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+      );
+      s.groups.failNextWith(const AppFailure.forbidden(statusCode: 403));
+      final result = await s.actions.delete(s.sharedEntry(group.id, 'sp'));
+      expect(result.errorOrNull, isA<ForbiddenFailure>());
+      expect(s.groupPlaces(group.id), hasLength(1));
+    });
+  });
+
+  group('PlacesActions.updateShared', () {
+    test(
+      'P-R37: patches name and address (trimmed) and keeps the id',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup(
+          'Family',
+          places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+        );
+        final result = await s.actions.updateShared(
+          s.sharedEntry(group.id, 'sp'),
+          name: '  New clinic ',
+          address: ' 2 B St ',
+        );
+        expect(result.isOk, isTrue);
+        final place = s.groupPlaces(group.id).single;
+        expect(
+          (place.id, place.name, place.address),
+          ('sp', 'New clinic', '2 B St'),
+        );
+      },
+    );
+
+    test(
+      'P-R37: a private entry is a bad request and nothing is sent',
+      () async {
+        final s = _Setup();
+        final result = await s.actions.updateShared(
+          PlaceEntry.private(fxGym),
+          name: 'X',
+          address: 'x',
+        );
+        expect(result.errorOrNull, isA<BadRequestFailure>());
+      },
+    );
+
+    test('P-R36: a viewer is forbidden and the place is unchanged', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'View',
+        role: GroupRole.viewer,
+        places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+      );
+      final result = await s.actions.updateShared(
+        s.sharedEntry(group.id, 'sp'),
+        name: 'Hacked',
+        address: 'x',
+      );
+      expect(result.errorOrNull, isA<ForbiddenFailure>());
+      expect(s.groupPlaces(group.id).single.name, 'Clinic');
+    });
+
+    test('P-R37: blank name and blank address return their codes and nothing is sent', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+      );
+      final entry = s.sharedEntry(group.id, 'sp');
+      expect(
+        _badRequest(
+          await s.actions.updateShared(entry, name: ' ', address: 'x'),
+        ).serverCode,
+        kPlaceNameInvalid,
+      );
+      expect(
+        _badRequest(
+          await s.actions.updateShared(entry, name: 'x', address: ' '),
+        ).serverCode,
+        kPlaceAddressInvalid,
+      );
+      expect(s.groupPlaces(group.id).single.name, 'Clinic');
+    });
+
+    test('P-R37: a server failure is returned as Err', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+      );
+      s.groups.failNextWith(const AppFailure.server(statusCode: 500));
+      final result = await s.actions.updateShared(
+        s.sharedEntry(group.id, 'sp'),
+        name: 'X',
+        address: 'x',
+      );
+      expect(result.errorOrNull, isA<ServerFailure>());
+      expect(s.groupPlaces(group.id).single.name, 'Clinic');
+    });
+  });
+
+  group('PlacesActions.moveToGroup', () {
+    test('P-R38: uploads with the private place id and the form values, then deletes the private copy', () async {
+      final s = _Setup();
+      final group = await s.addGroup('Family');
+      final result = await s.actions.moveToGroup(
+        place: fxGym,
+        groupId: group.id,
+        name: ' Gym renamed ',
+        address: ' 5 Fit St ',
+      );
+
+      expect(result.valueOrNull, PlaceMoveOutcome.moved);
+      final uploaded = s.groupPlaces(group.id).single;
+      expect(uploaded.id, fxGym.id, reason: 'id passed for idempotent retry');
+      expect(uploaded.name, 'Gym renamed', reason: 'P-R40: the form values');
+      expect(uploaded.address, '5 Fit St');
+      expect(await s.stored(), [fxHome]);
+    });
+
+    test('P-R38: moving to an editor group is allowed', () async {
+      final s = _Setup();
+      final group = await s.addGroup('Care', role: GroupRole.editor);
+      final result = await s.actions.moveToGroup(
+        place: fxGym,
+        groupId: group.id,
+        name: fxGym.name,
+        address: fxGym.address,
+      );
+      expect(result.valueOrNull, PlaceMoveOutcome.moved);
+    });
+
+    test(
+      'P-R38: an upload failure keeps the private copy and returns the failure',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup('Family');
+        s.groups.failNextWith(const AppFailure.server(statusCode: 500));
+        final result = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        expect(result.errorOrNull, isA<ServerFailure>());
+        expect(await s.stored(), hasLength(2));
+        expect(s.groupPlaces(group.id), isEmpty);
+      },
+    );
+
+    test(
+      'P-R38: a retry after a failed upload is idempotent and ends moved',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup('Family');
+        s.groups.failNextWith(const AppFailure.offline());
+        await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        final retry = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        expect(retry.valueOrNull, PlaceMoveOutcome.moved);
+        expect(s.groupPlaces(group.id), hasLength(1));
+        expect(await s.stored(), [fxHome]);
+      },
+    );
+
+    test('P-R38/P-R49: when the private delete keeps failing it returns Ok(privateCopyRemains) after 3 tries and the group has the place', () async {
+      final repo = FlakyDeletePlacesRepository(
+        seed: [fxHome, fxGym],
+        failures: 99,
+      );
+      final s = _Setup(places: repo);
+      final group = await s.addGroup('Family');
+      final result = await s.actions.moveToGroup(
+        place: fxGym,
+        groupId: group.id,
+        name: fxGym.name,
+        address: fxGym.address,
+      );
+
+      expect(result.valueOrNull, PlaceMoveOutcome.privateCopyRemains);
+      expect(repo.deleteCalls, 3);
+      expect(s.groupPlaces(group.id).single.id, fxGym.id);
+      expect(await s.stored(), hasLength(2), reason: 'private copy remains');
+    });
+
+    test(
+      'P-R38: a delete that works on the second try is a plain move',
+      () async {
+        final repo = FlakyDeletePlacesRepository(
+          seed: [fxHome, fxGym],
+          failures: 1,
+        );
+        final s = _Setup(places: repo);
+        final group = await s.addGroup('Family');
+        final result = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        expect(result.valueOrNull, PlaceMoveOutcome.moved);
+        expect(repo.deleteCalls, 2);
+        expect(await s.stored(), [fxHome]);
+      },
+    );
+
+    test(
+      'P-R38: a viewer group is forbidden and nothing is uploaded or deleted',
+      () async {
+        final s = _Setup();
+        final group = await s.addGroup('View', role: GroupRole.viewer);
+        final result = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: group.id,
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        expect(result.errorOrNull, isA<ForbiddenFailure>());
+        expect(s.groupPlaces(group.id), isEmpty);
+        expect(await s.stored(), hasLength(2));
+      },
+    );
+
+    test(
+      'P-R38: an unknown group is notFound and the private copy stays',
+      () async {
+        final s = _Setup();
+        final result = await s.actions.moveToGroup(
+          place: fxGym,
+          groupId: 'nope',
+          name: fxGym.name,
+          address: fxGym.address,
+        );
+        expect(result.errorOrNull, isA<NotFoundFailure>());
+        expect(await s.stored(), hasLength(2));
+      },
+    );
+
+    test('P-R37: blank form values are badRequest with their codes and nothing moves', () async {
+      final s = _Setup();
+      final group = await s.addGroup('Family');
+      expect(
+        _badRequest(
+          await s.actions.moveToGroup(
+            place: fxGym,
+            groupId: group.id,
+            name: ' ',
+            address: 'x',
+          ),
+        ).serverCode,
+        kPlaceNameInvalid,
+      );
+      expect(
+        _badRequest(
+          await s.actions.moveToGroup(
+            place: fxGym,
+            groupId: group.id,
+            name: 'x',
+            address: '',
+          ),
+        ).serverCode,
+        kPlaceAddressInvalid,
+      );
+      expect(s.groupPlaces(group.id), isEmpty);
+      expect(await s.stored(), hasLength(2));
+    });
+  });
+
+  group('PlacesActions.go', () {
+    test('P-R14: opens directions to the trimmed address with the default travel mode', () async {
+      final s = _Setup();
+      final result = await s.actions.go(
+        PlaceEntry.private(fxHome.copyWith(address: ' 742 Evergreen Ter ')),
+      );
+      expect(result.isOk, isTrue);
+      expect(s.maps.calls, [
+        (address: '742 Evergreen Ter', mode: TravelMode.driving),
+      ]);
+    });
+
+    test('P-R14: uses the mode set in settings', () async {
+      final s = _Setup();
+      s.settings.setTravelMode(TravelMode.walking);
+      await s.actions.go(PlaceEntry.private(fxHome));
+      expect(s.maps.calls.single.mode, TravelMode.walking);
+    });
+
+    test('P-R14: a shared place goes by its address too', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '450 Oak Ave')],
+      );
+      await s.actions.go(s.sharedEntry(group.id, 'sp'));
+      expect(s.maps.calls.single.address, '450 Oak Ave');
+    });
+
+    test('P-R16: a blank address returns badRequest and the launcher is never called', () async {
+      final s = _Setup();
+      for (final address in ['', '   ']) {
+        final result = await s.actions.go(
+          PlaceEntry.private(fxHome.copyWith(address: address)),
+        );
+        expect(result.errorOrNull, isA<BadRequestFailure>());
+      }
+      expect(s.maps.calls, isEmpty);
+    });
+
+    test('P-R15: a launcher that returns false is an Err', () async {
+      final s = _Setup();
+      s.maps.result = false;
+      final result = await s.actions.go(PlaceEntry.private(fxHome));
+      expect(result.errorOrNull, isA<UnknownFailure>());
+      expect(s.maps.calls, hasLength(1));
+    });
+
+    test(
+      'P-R15: a launcher that throws is an Err, never an exception',
+      () async {
+        final s = _Setup(launcher: _ThrowingLauncher());
+        final result = await s.actions.go(PlaceEntry.private(fxHome));
+        expect(result.errorOrNull, isA<UnknownFailure>());
+      },
+    );
+  });
+}
