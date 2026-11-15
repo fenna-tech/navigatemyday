@@ -39,8 +39,28 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     super.initState();
     // Provider state may not change during build/initState.
     Future<void>.microtask(() {
-      if (mounted) _sync();
+      if (!mounted) return;
+      _flushRemovedNotices();
+      _sync();
     });
+  }
+
+  /// Shows one SnackBar per pending removal notice (G-R50), unless another
+  /// route (a detail page, which shows its own group's notice) is on top.
+  void _flushRemovedNotices() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final names = ref
+        .read(groupsNotifierProvider.notifier)
+        .consumeAllRemovedNotices();
+    final messenger = ScaffoldMessenger.of(context);
+    for (final name in names) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(GroupStrings.removedNotice(name)),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   /// Cold start restores then syncs; afterwards a plain sync.
@@ -363,6 +383,11 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
       body: Builder(
         builder: (context) {
           final state = ref.watch(groupsNotifierProvider);
+          if (state.removedGroupNotices.isNotEmpty) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _flushRemovedNotices(),
+            );
+          }
           final notifier = ref.read(groupsNotifierProvider.notifier);
           final groups = state.groups;
           final showSkeleton =

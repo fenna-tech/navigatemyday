@@ -100,7 +100,8 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     if (_closing) return;
     _closing = true;
     final notifier = ref.read(groupsNotifierProvider.notifier);
-    final name = notifier.consumeRemovedNotice() ?? _lastKnownName;
+    final name =
+        notifier.consumeRemovedNotice(widget.groupId) ?? _lastKnownName;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);

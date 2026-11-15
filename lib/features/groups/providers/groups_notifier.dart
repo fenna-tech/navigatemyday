@@ -21,6 +21,7 @@ part 'groups_notifier.g.dart';
 @Riverpod(keepAlive: true)
 class GroupsNotifier extends _$GroupsNotifier {
   Future<AppFailure?>? _syncing;
+  Future<AppFailure?>? _restoring;
 
   GroupsRepository get _repo => ref.read(groupsRepositoryProvider);
 
@@ -66,12 +67,23 @@ class GroupsNotifier extends _$GroupsNotifier {
   int memberCount(SharedGroup group) =>
       state.members[group.id]?.length ?? group.memberCount;
 
-  /// Pops the oldest removed-group name for a one-time notice, or null.
-  String? consumeRemovedNotice() {
+  /// Removes and returns the pending removal notice (the group's name) of
+  /// [groupId], or null if there is none.
+  String? consumeRemovedNotice(String groupId) {
     final notices = state.removedGroupNotices;
-    if (notices.isEmpty) return null;
-    state = state.copyWith(removedGroupNotices: notices.sublist(1));
-    return notices.first;
+    final name = notices[groupId];
+    if (name == null) return null;
+    state = state.copyWith(removedGroupNotices: {...notices}..remove(groupId));
+    return name;
+  }
+
+  /// Removes and returns every pending removal notice (group names, oldest
+  /// first).
+  List<String> consumeAllRemovedNotices() {
+    final notices = state.removedGroupNotices;
+    if (notices.isEmpty) return const <String>[];
+    state = state.copyWith(removedGroupNotices: const <String, String>{});
+    return notices.values.toList();
   }
 
   // -------------------------------------------------------------------------
@@ -90,7 +102,15 @@ class GroupsNotifier extends _$GroupsNotifier {
 
   /// Cold start (G-R54): restores tokens once when none are stored, then
   /// syncs. A failed restore is reported and the sync is skipped.
-  Future<AppFailure?> restoreIfEmptyThenSync() async {
+  Future<AppFailure?> restoreIfEmptyThenSync() {
+    final running = _restoring;
+    if (running != null) return running;
+    final run = _restoreThenSync().whenComplete(() => _restoring = null);
+    _restoring = run;
+    return run;
+  }
+
+  Future<AppFailure?> _restoreThenSync() async {
     final restored = await _repo.restoreIfEmpty();
     switch (restored) {
       case Err<List<SharedGroup>, AppFailure>(:final error):
@@ -161,7 +181,7 @@ class GroupsNotifier extends _$GroupsNotifier {
         if (!startIds.contains(old.id)) {
           draft.keepFrom(state, old.id);
         } else {
-          draft.notices.add(old.name);
+          draft.notices[old.id] = old.name;
         }
       }
       draft.members.removeWhere(
@@ -382,7 +402,7 @@ class GroupsNotifier extends _$GroupsNotifier {
   AppFailure? _removeOnSuccess(String groupId, Result<void, AppFailure> r) =>
       _apply(r, (draft, _) {
         final name = draft.removeGroup(groupId);
-        if (name != null) draft.notices.add(name);
+        if (name != null) draft.notices[groupId] = name;
       });
 }
 
@@ -396,7 +416,7 @@ class _Draft {
       places = Map.of(s.places),
       events = Map.of(s.events),
       sheets = Map.of(s.daySheets),
-      notices = List.of(s.removedGroupNotices);
+      notices = Map.of(s.removedGroupNotices);
 
   /// Empty group data (for a full resync); keeps the notices.
   _Draft.empty(GroupsState s)
@@ -405,14 +425,14 @@ class _Draft {
       places = {},
       events = {},
       sheets = {},
-      notices = List.of(s.removedGroupNotices);
+      notices = Map.of(s.removedGroupNotices);
 
   final List<SharedGroup> groups;
   final Map<String, List<GroupMember>> members;
   final Map<String, List<GroupPlace>> places;
   final Map<String, List<GroupEvent>> events;
   final Map<String, GroupDaySheet> sheets;
-  final List<String> notices;
+  final Map<String, String> notices;
 
   GroupsState applyTo(GroupsState s) => s.copyWith(
     groups: groups,
@@ -423,7 +443,10 @@ class _Draft {
     removedGroupNotices: notices,
   );
 
+  /// Adds or replaces a group. A group that is back drops its pending
+  /// removal notice.
   void upsertGroup(SharedGroup g) {
+    notices.remove(g.id);
     final i = groups.indexWhere((x) => x.id == g.id);
     if (i >= 0) {
       groups[i] = g;
@@ -493,7 +516,7 @@ class _Draft {
   void applyPage(SyncResponse page) {
     for (final id in [...page.deletedGroupIds, ...page.revokedGroupIds]) {
       final name = removeGroup(id);
-      if (name != null) notices.add(name);
+      if (name != null) notices[id] = name;
     }
     page.deletedPlaceIds.forEach(removePlace);
     page.deletedEventIds.forEach(removeEvent);

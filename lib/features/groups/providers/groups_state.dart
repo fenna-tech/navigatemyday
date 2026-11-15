@@ -32,9 +32,9 @@ abstract class GroupsState with _$GroupsState {
     /// Why the last sync failed or stopped early; null after a clean sync.
     AppFailure? syncFailure,
 
-    /// Names of groups removed by sync, leave or delete, oldest first, for
-    /// the one-time notice (G-R16, G-R50).
-    @Default(<String>[]) List<String> removedGroupNotices,
+    /// Group id to name of groups removed by sync, leave or delete, oldest
+    /// first, for the one-time notice (G-R16, G-R50).
+    @Default(<String, String>{}) Map<String, String> removedGroupNotices,
   }) = _GroupsState;
 }
 
