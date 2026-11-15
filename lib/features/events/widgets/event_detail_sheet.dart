@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
@@ -79,6 +81,31 @@ class EventDetailSheet extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     controller.deleteEvent(event.id);
     Navigator.of(context).pop();
+  }
+
+  /// Opens directions to [event]'s address in [mode] (H-R28, same launcher as
+  /// Home); shows a SnackBar when the maps app cannot be opened (H-R26).
+  Future<void> _startDirections(
+    BuildContext context,
+    WidgetRef ref,
+    CalendarEvent event,
+    TravelMode mode,
+  ) async {
+    var opened = false;
+    try {
+      opened = await ref
+          .read(mapsLauncherProvider)
+          .openDirections(address: event.location?.trim() ?? '', mode: mode);
+    } on Object {
+      opened = false;
+    }
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(HomeStrings.mapsOpenFailed),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -414,16 +441,12 @@ class EventDetailSheet extends ConsumerWidget {
                         color: palette.primary,
                         borderRadius: BorderRadius.circular(14),
                         padding: EdgeInsets.zero,
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Starting directions to ${event.title}...',
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
+                        onPressed: () => _startDirections(
+                          context,
+                          ref,
+                          event,
+                          effectiveMode,
+                        ),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
