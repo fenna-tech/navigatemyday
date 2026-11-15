@@ -22,6 +22,13 @@ class GroupsNotifier extends _$GroupsNotifier {
   Future<AppFailure?>? _syncing;
   Future<AppFailure?>? _restoring;
 
+  /// Latest members request per group; older responses are dropped so a
+  /// stale list never overwrites a newer load or revoke.
+  final Map<String, int> _memberSeq = {};
+
+  int _nextMemberSeq(String groupId) =>
+      _memberSeq[groupId] = (_memberSeq[groupId] ?? 0) + 1;
+
   GroupsRepository get _repo => ref.read(groupsRepositoryProvider);
 
   @override
@@ -136,11 +143,11 @@ class GroupsNotifier extends _$GroupsNotifier {
     }
   }
 
-  /// Best-effort: loads the member lists of owned groups so their counts
-  /// show (Q24). Failures are ignored.
+  /// Best-effort: loads the member lists of owned groups that have none yet
+  /// so their counts show (Q24). Failures are ignored.
   void _loadOwnedMembers() {
     for (final g in state.groups) {
-      if (g.role.isOwner) {
+      if (g.role.isOwner && !state.members.containsKey(g.id)) {
         loadMembers(g.id).then<void>((_) {}, onError: (_) {});
       }
     }
@@ -246,14 +253,20 @@ class GroupsNotifier extends _$GroupsNotifier {
       _removeOnSuccess(groupId, await _repo.leaveGroup(groupId));
 
   Future<AppFailure?> loadMembers(String groupId) async {
+    final seq = _nextMemberSeq(groupId);
     final result = await _repo.listMembers(groupId);
+    // A newer load or revoke started meanwhile: this response is stale.
+    if (_memberSeq[groupId] != seq) return null;
     return _apply(result, (draft, members) {
+      if (!draft.groups.any((g) => g.id == groupId)) return;
       draft.members[groupId] = List.of(members);
     });
   }
 
   Future<AppFailure?> revokeMember(String groupId, String memberId) async {
+    _nextMemberSeq(groupId);
     final result = await _repo.revokeMember(groupId, memberId);
+    _nextMemberSeq(groupId);
     return _apply(result, (draft, _) {
       final loaded = draft.members[groupId];
       if (loaded != null) {

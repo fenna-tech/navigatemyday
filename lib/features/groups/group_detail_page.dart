@@ -43,6 +43,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   /// so nothing is popped or announced here.
   Future<void> _confirmLeave(SharedGroup group) async {
     if (_leaving) return;
+    _leaving = true;
     final confirmed = await showCupertinoDialog<bool>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
@@ -61,8 +62,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    _leaving = true;
+    if (confirmed != true || !mounted) {
+      _leaving = false;
+      return;
+    }
     final failure = await ref
         .read(groupsNotifierProvider.notifier)
         .leaveGroup(widget.groupId);
@@ -254,8 +257,6 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                 Semantics(
                   label: 'Leave group',
                   button: true,
-                  excludeSemantics: true,
-                  onTap: () => _confirmLeave(group),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       minWidth: 48,

@@ -167,39 +167,6 @@ class _GroupInviteMembersSheetState
     }
   }
 
-  Future<void> _confirmLeaveGroup() async {
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Leave group'),
-        content: Text('Are you sure you want to leave ${_currentGroup.name}?'),
-        actions: <Widget>[
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Leave'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      setState(() => _isActionInProgress = true);
-      final failure = await _notifier.leaveGroup(_currentGroup.id);
-      if (!mounted) return;
-      setState(() => _isActionInProgress = false);
-      if (failure != null) {
-        _showFailure(failure);
-        return;
-      }
-      Navigator.of(context).pop(); // dismiss sheet
-    }
-  }
-
   Future<void> _confirmDeleteGroup() async {
     final confirmed = await showCupertinoDialog<bool>(
       context: context,
@@ -647,7 +614,7 @@ class _GroupInviteMembersSheetState
           ),
         ),
         const SizedBox(height: 20),
-        // Leave / Delete button
+        // Delete button
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: SizedBox(
@@ -657,22 +624,14 @@ class _GroupInviteMembersSheetState
               minimumSize: const Size(0, 48),
               color: palette.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              onPressed: _isActionInProgress
-                  ? null
-                  : (isOwner ? _confirmDeleteGroup : _confirmLeaveGroup),
+              onPressed: _isActionInProgress ? null : _confirmDeleteGroup,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(
-                    isOwner
-                        ? CupertinoIcons.trash
-                        : CupertinoIcons.square_arrow_right,
-                    size: 18,
-                    color: palette.error,
-                  ),
+                  Icon(CupertinoIcons.trash, size: 18, color: palette.error),
                   const SizedBox(width: 8),
                   Text(
-                    isOwner ? 'Delete group' : 'Leave group',
+                    'Delete group',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
