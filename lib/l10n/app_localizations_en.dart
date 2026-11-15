@@ -274,4 +274,149 @@ class AppLocalizationsEn extends AppLocalizations {
   String placeEditorDeleteSharedBody(String group) {
     return 'This removes it for everyone in $group. This can\'t be undone.';
   }
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsSectionNavigation => 'Navigation';
+
+  @override
+  String get settingsSectionCalendarsGroups => 'Calendars & groups';
+
+  @override
+  String get settingsSectionAssistedCare => 'Assisted care';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsSectionSupport => 'Support & setup';
+
+  @override
+  String get settingsTravelModeTitle => 'Travel mode';
+
+  @override
+  String get settingsMapsAppTitle => 'Maps app';
+
+  @override
+  String get settingsLeaveByTitle => 'Leave-by alerts';
+
+  @override
+  String get settingsCalendarSourceTitle => 'Calendar source';
+
+  @override
+  String get settingsSharedGroupsTitle => 'Shared groups';
+
+  @override
+  String settingsGroupsActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active groups',
+      one: '1 active group',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAssistedCareTitle => 'Assisted Care';
+
+  @override
+  String get settingsSimpleDisplayTitle => 'Simple display';
+
+  @override
+  String get settingsShowLaterTodayTitle => 'Show later today';
+
+  @override
+  String get settingsReplayOnboardingTitle => 'Replay onboarding';
+
+  @override
+  String get settingsPermissionPreviewTitle => 'Permission recovery preview';
+
+  @override
+  String get settingsTravelModeSheetTitle => 'Default Travel Mode';
+
+  @override
+  String get settingsTravelModeSheetMessage =>
+      'Choose your primary transportation method';
+
+  @override
+  String get settingsMapsSheetTitle => 'Maps Application';
+
+  @override
+  String get settingsMapsSheetMessage =>
+      'Select which app launches when starting directions';
+
+  @override
+  String get settingsTravelModeDriving => 'Driving';
+
+  @override
+  String get settingsTravelModeWalking => 'Walking';
+
+  @override
+  String get settingsTravelModeTransit => 'Transit';
+
+  @override
+  String get settingsTravelModeCycling => 'Cycling';
+
+  @override
+  String get settingsMapsAppleMaps => 'Apple Maps';
+
+  @override
+  String get settingsMapsGoogleMaps => 'Google Maps';
+
+  @override
+  String get calendarPickerTitle => 'Calendar Source';
+
+  @override
+  String get calendarPickerSourceApple => 'Apple';
+
+  @override
+  String get calendarPickerSourceGoogle => 'Google';
+
+  @override
+  String get calendarPickerSourceMicrosoft => 'Microsoft';
+
+  @override
+  String get calendarPickerNotSetUp => 'Calendar sync isn\'t set up yet';
+
+  @override
+  String calendarPickerRestricted(String state) {
+    return 'Calendar access is restricted ($state).';
+  }
+
+  @override
+  String get calendarPickerFixAccess => 'Fix access';
+
+  @override
+  String get calendarPickerNotAllowed =>
+      'Calendar access hasn\'t been allowed yet.';
+
+  @override
+  String get calendarPickerAllow => 'Allow';
+
+  @override
+  String get calendarPickerPermissionFullAccess => 'Full Access';
+
+  @override
+  String get calendarPickerPermissionWriteOnly => 'Write Only';
+
+  @override
+  String get calendarPickerPermissionDenied => 'Denied';
+
+  @override
+  String get calendarPickerPermissionNotDetermined => 'Not Determined';
+
+  @override
+  String get calendarPickerSectionPrimary => 'Primary calendar';
+
+  @override
+  String get calendarPickerSectionExtra => 'Extra calendars';
+
+  @override
+  String get calendarPickerNoExtras => 'No additional calendars available.';
+
+  @override
+  String get calendarPickerReadOnly => 'Read-only calendar';
 }

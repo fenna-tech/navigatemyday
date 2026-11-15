@@ -579,6 +579,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This removes it for everyone in {group}. This can\'t be undone.'**
   String placeEditorDeleteSharedBody(String group);
+
+  /// Title of the Settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get settingsSectionNavigation;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendars & groups'**
+  String get settingsSectionCalendarsGroups;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted care'**
+  String get settingsSectionAssistedCare;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Support & setup'**
+  String get settingsSectionSupport;
+
+  /// Settings row: default travel mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel mode'**
+  String get settingsTravelModeTitle;
+
+  /// Settings row: which maps app opens directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps app'**
+  String get settingsMapsAppTitle;
+
+  /// Settings switch row: leave-by reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-by alerts'**
+  String get settingsLeaveByTitle;
+
+  /// Settings row: which calendar provider is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar source'**
+  String get settingsCalendarSourceTitle;
+
+  /// Settings row: opens the shared groups hub.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared groups'**
+  String get settingsSharedGroupsTitle;
+
+  /// Subtitle of the Shared groups row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 active group} other{{count} active groups}}'**
+  String settingsGroupsActive(int count);
+
+  /// Settings switch row: Assisted Care mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted Care'**
+  String get settingsAssistedCareTitle;
+
+  /// Settings switch row shown when Assisted Care is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple display'**
+  String get settingsSimpleDisplayTitle;
+
+  /// Settings switch row shown when Assisted Care is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Show later today'**
+  String get settingsShowLaterTodayTitle;
+
+  /// Settings row: show the onboarding flow again.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay onboarding'**
+  String get settingsReplayOnboardingTitle;
+
+  /// Debug-only Settings row that opens the permission recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission recovery preview'**
+  String get settingsPermissionPreviewTitle;
+
+  /// Title of the travel mode action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Default Travel Mode'**
+  String get settingsTravelModeSheetTitle;
+
+  /// Message of the travel mode action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your primary transportation method'**
+  String get settingsTravelModeSheetMessage;
+
+  /// Title of the maps app action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps Application'**
+  String get settingsMapsSheetTitle;
+
+  /// Message of the maps app action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Select which app launches when starting directions'**
+  String get settingsMapsSheetMessage;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get settingsTravelModeDriving;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Walking'**
+  String get settingsTravelModeWalking;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get settingsTravelModeTransit;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get settingsTravelModeCycling;
+
+  /// Maps app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Maps'**
+  String get settingsMapsAppleMaps;
+
+  /// Maps app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Maps'**
+  String get settingsMapsGoogleMaps;
+
+  /// Title of the calendar source picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar Source'**
+  String get calendarPickerTitle;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple'**
+  String get calendarPickerSourceApple;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get calendarPickerSourceGoogle;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft'**
+  String get calendarPickerSourceMicrosoft;
+
+  /// Banner shown when the active source has no calendars.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar sync isn\'t set up yet'**
+  String get calendarPickerNotSetUp;
+
+  /// Banner when calendar access is write-only or denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access is restricted ({state}).'**
+  String calendarPickerRestricted(String state);
+
+  /// Button on the restricted-access banner; opens the recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix access'**
+  String get calendarPickerFixAccess;
+
+  /// Banner when calendar permission has not been asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access hasn\'t been allowed yet.'**
+  String get calendarPickerNotAllowed;
+
+  /// Button on the not-allowed banner; asks for calendar access.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get calendarPickerAllow;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Access'**
+  String get calendarPickerPermissionFullAccess;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Write Only'**
+  String get calendarPickerPermissionWriteOnly;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get calendarPickerPermissionDenied;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Determined'**
+  String get calendarPickerPermissionNotDetermined;
+
+  /// Section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary calendar'**
+  String get calendarPickerSectionPrimary;
+
+  /// Section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra calendars'**
+  String get calendarPickerSectionExtra;
+
+  /// Empty state of the extra calendars list.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional calendars available.'**
+  String get calendarPickerNoExtras;
+
+  /// Accessibility label of the lock icon on a read-only calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only calendar'**
+  String get calendarPickerReadOnly;
 }
 
 class _AppLocalizationsDelegate

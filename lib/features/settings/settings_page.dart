@@ -1,15 +1,60 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
-import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+
+// Component dimensions with no spacing token.
+const double _badgeSize = 28;
+const double _badgeIconSize = 16;
+const double _chevronSize = 16;
+const double _checkSize = 18;
+const double _switchBoxHeight = 44;
+
+/// One action in a Cupertino action sheet: the label, bold with a check when
+/// selected.
+Widget _sheetOption(
+  BuildContext context, {
+  required String label,
+  required bool isSelected,
+  required VoidCallback onPressed,
+}) {
+  final textTheme = Theme.of(context).textTheme;
+  return CupertinoActionSheetAction(
+    onPressed: onPressed,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Flexible(
+          child: Text(
+            label,
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+        if (isSelected) ...[
+          const SizedBox(width: AppSpacing.sm),
+          const Icon(CupertinoIcons.checkmark, size: _checkSize),
+        ],
+      ],
+    ),
+  );
+}
 
 /// Main settings hub organized into clean iOS grouped sections (S12).
 class SettingsPage extends ConsumerWidget {
@@ -17,41 +62,29 @@ class SettingsPage extends ConsumerWidget {
 
   void _showTravelModeSheet(BuildContext context, WidgetRef ref) {
     final settings = ref.read(settingsNotifierProvider);
+    final l10n = AppLocalizations.of(context);
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
-        title: const Text('Default Travel Mode'),
-        message: const Text('Choose your primary transportation method'),
+        title: Text(l10n.settingsTravelModeSheetTitle),
+        message: Text(l10n.settingsTravelModeSheetMessage),
         actions: TravelMode.values.map((mode) {
-          final isSelected = settings.defaultTravelMode == mode;
-          return CupertinoActionSheetAction(
+          return _sheetOption(
+            ctx,
+            label: l10n.travelModeLabel(mode),
+            isSelected: settings.defaultTravelMode == mode,
             onPressed: () {
               ref
                   .read(settingsNotifierProvider.notifier)
                   .setDefaultTravelMode(mode);
               Navigator.of(ctx).pop();
             },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  mode.label,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                if (isSelected) ...[
-                  const SizedBox(width: 8),
-                  const Icon(CupertinoIcons.checkmark, size: 18),
-                ],
-              ],
-            ),
           );
         }).toList(),
         cancelButton: CupertinoActionSheetAction(
           isDefaultAction: true,
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
       ),
     );
@@ -59,41 +92,28 @@ class SettingsPage extends ConsumerWidget {
 
   void _showMapsAppSheet(BuildContext context, WidgetRef ref) {
     final settings = ref.read(settingsNotifierProvider);
+    final l10n = AppLocalizations.of(context);
+    final options = MapsAppPreference.availableOn(defaultTargetPlatform);
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
-        title: const Text('Maps Application'),
-        message: const Text(
-          'Select which app launches when starting directions',
-        ),
-        actions: MapsAppPreference.values.map((app) {
-          final isSelected = settings.mapsApp == app;
-          return CupertinoActionSheetAction(
+        title: Text(l10n.settingsMapsSheetTitle),
+        message: Text(l10n.settingsMapsSheetMessage),
+        actions: options.map((app) {
+          return _sheetOption(
+            ctx,
+            label: l10n.mapsAppLabel(app),
+            isSelected: settings.mapsApp == app,
             onPressed: () {
               ref.read(settingsNotifierProvider.notifier).setMapsApp(app);
               Navigator.of(ctx).pop();
             },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  app.label,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                if (isSelected) ...[
-                  const SizedBox(width: 8),
-                  const Icon(CupertinoIcons.checkmark, size: 18),
-                ],
-              ],
-            ),
           );
         }).toList(),
         cancelButton: CupertinoActionSheetAction(
           isDefaultAction: true,
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
       ),
     );
@@ -104,185 +124,189 @@ class SettingsPage extends ConsumerWidget {
     final palette = context.palette;
     final settings = ref.watch(settingsNotifierProvider);
     final notifier = ref.read(settingsNotifierProvider.notifier);
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
+    final showMapsPicker =
+        MapsAppPreference.availableOn(defaultTargetPlatform).length > 1;
+
+    final activeGroupsCount = ref.watch(
+      groupsNotifierProvider.select((s) => s.groups.length),
+    );
 
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
-        child: Builder(
-          builder: (context) {
-            final activeGroupsCount = ref.watch(
-              groupsNotifierProvider.select((s) => s.groups.length),
-            );
-            final groupsSubtitle = activeGroupsCount == 1
-                ? '1 active group'
-                : '$activeGroupsCount active groups';
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          children: <Widget>[
+            Text(
+              l10n.settingsTitle,
+              style: textTheme.headlineLarge?.copyWith(
+                color: palette.foreground,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
 
-            return ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            // NAVIGATION
+            _buildSectionHeader(context, l10n.settingsSectionNavigation),
+            _buildGroupedCard(
+              context,
               children: <Widget>[
-                Text(
-                  'Settings',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                    color: palette.foreground,
+                _SettingsNavRow(
+                  badgeColor: palette.badgeBlue,
+                  icon: CupertinoIcons.car_detailed,
+                  title: l10n.settingsTravelModeTitle,
+                  trailingText: l10n.travelModeLabel(
+                    settings.defaultTravelMode,
                   ),
+                  onTap: () => _showTravelModeSheet(context, ref),
                 ),
-                const SizedBox(height: 20),
-
-                // NAVIGATION
-                _buildSectionHeader(context, 'NAVIGATION'),
-                _buildGroupedCard(
-                  context,
-                  children: <Widget>[
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFF2563EB),
-                      icon: CupertinoIcons.car_detailed,
-                      title: 'Travel mode',
-                      trailingText: settings.defaultTravelMode.label,
-                      onTap: () => _showTravelModeSheet(context, ref),
-                    ),
-                    _buildDivider(context),
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFF10B981),
-                      icon: CupertinoIcons.map_pin_ellipse,
-                      title: 'Maps app',
-                      trailingText: settings.mapsApp.label,
-                      onTap: () => _showMapsAppSheet(context, ref),
-                    ),
-                    _buildDivider(context),
-                    _SettingsSwitchRow(
-                      badgeColor: const Color(0xFFF59E0B),
-                      icon: CupertinoIcons.bell_fill,
-                      title: 'Leave-by alerts',
-                      value: settings.leaveByReminders,
-                      onChanged: notifier.setLeaveByReminders,
-                    ),
-                  ],
+                if (showMapsPicker) ...[
+                  _buildDivider(context),
+                  _SettingsNavRow(
+                    badgeColor: palette.badgeGreen,
+                    icon: CupertinoIcons.map_pin_ellipse,
+                    title: l10n.settingsMapsAppTitle,
+                    trailingText: l10n.mapsAppLabel(settings.mapsApp),
+                    onTap: () => _showMapsAppSheet(context, ref),
+                  ),
+                ],
+                _buildDivider(context),
+                _SettingsSwitchRow(
+                  badgeColor: palette.badgeAmber,
+                  icon: CupertinoIcons.bell_fill,
+                  title: l10n.settingsLeaveByTitle,
+                  value: settings.leaveByReminders,
+                  onChanged: notifier.setLeaveByReminders,
                 ),
-                const SizedBox(height: 24),
-
-                // CALENDARS & GROUPS
-                _buildSectionHeader(context, 'CALENDARS & GROUPS'),
-                _buildGroupedCard(
-                  context,
-                  children: <Widget>[
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFFEF4444),
-                      icon: CupertinoIcons.calendar,
-                      title: 'Calendar source',
-                      trailingText: settings.activeSource.shortLabel,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (ctx) => const CalendarPickerPage(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDivider(context),
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFF3B82F6),
-                      icon: CupertinoIcons.person_3_fill,
-                      title: 'Shared groups',
-                      subtitle: groupsSubtitle,
-                      trailingText: '$activeGroupsCount',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (ctx) => const GroupsHubPage(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // ASSISTED CARE
-                _buildSectionHeader(context, 'ASSISTED CARE'),
-                _buildGroupedCard(
-                  context,
-                  children: <Widget>[
-                    _SettingsSwitchRow(
-                      badgeColor: const Color(0xFFEC4899),
-                      icon: CupertinoIcons.heart_fill,
-                      title: 'Assisted Care',
-                      value: settings.assistedCareEnabled,
-                      onChanged: notifier.setAssistedCareEnabled,
-                    ),
-                    if (settings.assistedCareEnabled) ...[
-                      _buildDivider(context),
-                      _SettingsSwitchRow(
-                        badgeColor: const Color(0xFF3B82F6),
-                        icon: CupertinoIcons.square_grid_2x2,
-                        title: 'Simple display',
-                        value: settings.simpleDisplay,
-                        onChanged: notifier.setSimpleDisplay,
-                      ),
-                      _buildDivider(context),
-                      _SettingsSwitchRow(
-                        badgeColor: const Color(0xFF10B981),
-                        icon: CupertinoIcons.clock,
-                        title: 'Show later today',
-                        value: settings.showLaterToday,
-                        onChanged: notifier.setShowLaterToday,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // APPEARANCE
-                _buildSectionHeader(context, 'APPEARANCE'),
-                _buildGroupedCard(
-                  context,
-                  children: <Widget>[
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFF6366F1),
-                      icon: CupertinoIcons.paintbrush_fill,
-                      title: 'Appearance & icon',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (ctx) => const AppearancePage(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // SUPPORT & SETUP
-                _buildSectionHeader(context, 'SUPPORT & SETUP'),
-                _buildGroupedCard(
-                  context,
-                  children: <Widget>[
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFF64748B),
-                      icon: CupertinoIcons.arrow_counterclockwise,
-                      title: 'Replay onboarding',
-                      onTap: () {
-                        notifier.replayOnboarding();
-                      },
-                    ),
-                    _buildDivider(context),
-                    _SettingsNavRow(
-                      badgeColor: const Color(0xFFD97706),
-                      icon: CupertinoIcons.shield_lefthalf_fill,
-                      title: 'Permission recovery preview',
-                      onTap: () {
-                        PermissionRecoverySheet.show(context);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
               ],
-            );
-          },
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // CALENDARS & GROUPS
+            _buildSectionHeader(context, l10n.settingsSectionCalendarsGroups),
+            _buildGroupedCard(
+              context,
+              children: <Widget>[
+                _SettingsNavRow(
+                  badgeColor: palette.badgeRed,
+                  icon: CupertinoIcons.calendar,
+                  title: l10n.settingsCalendarSourceTitle,
+                  trailingText: l10n.calendarSourceShortLabel(
+                    settings.activeSource,
+                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute<void>(
+                        builder: (ctx) => const CalendarPickerPage(),
+                      ),
+                    );
+                  },
+                ),
+                _buildDivider(context),
+                _SettingsNavRow(
+                  badgeColor: palette.badgeBlueLight,
+                  icon: CupertinoIcons.person_3_fill,
+                  title: l10n.settingsSharedGroupsTitle,
+                  subtitle: l10n.settingsGroupsActive(activeGroupsCount),
+                  trailingText: '$activeGroupsCount',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute<void>(
+                        builder: (ctx) => const GroupsHubPage(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // ASSISTED CARE
+            _buildSectionHeader(context, l10n.settingsSectionAssistedCare),
+            _buildGroupedCard(
+              context,
+              children: <Widget>[
+                _SettingsSwitchRow(
+                  badgeColor: palette.badgePink,
+                  icon: CupertinoIcons.heart_fill,
+                  title: l10n.settingsAssistedCareTitle,
+                  value: settings.assistedCareEnabled,
+                  onChanged: notifier.setAssistedCareEnabled,
+                ),
+                if (settings.assistedCareEnabled) ...[
+                  _buildDivider(context),
+                  _SettingsSwitchRow(
+                    badgeColor: palette.badgeBlueLight,
+                    icon: CupertinoIcons.square_grid_2x2,
+                    title: l10n.settingsSimpleDisplayTitle,
+                    value: settings.simpleDisplay,
+                    onChanged: notifier.setSimpleDisplay,
+                  ),
+                  _buildDivider(context),
+                  _SettingsSwitchRow(
+                    badgeColor: palette.badgeGreen,
+                    icon: CupertinoIcons.clock,
+                    title: l10n.settingsShowLaterTodayTitle,
+                    value: settings.showLaterToday,
+                    onChanged: notifier.setShowLaterToday,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // APPEARANCE
+            _buildSectionHeader(context, l10n.settingsSectionAppearance),
+            _buildGroupedCard(
+              context,
+              children: <Widget>[
+                _SettingsNavRow(
+                  badgeColor: palette.badgeIndigo,
+                  icon: CupertinoIcons.paintbrush_fill,
+                  title: l10n.appearanceTitle,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute<void>(
+                        builder: (ctx) => const AppearancePage(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // SUPPORT & SETUP
+            _buildSectionHeader(context, l10n.settingsSectionSupport),
+            _buildGroupedCard(
+              context,
+              children: <Widget>[
+                _SettingsNavRow(
+                  badgeColor: palette.badgeSlate,
+                  icon: CupertinoIcons.arrow_counterclockwise,
+                  title: l10n.settingsReplayOnboardingTitle,
+                  onTap: notifier.replayOnboarding,
+                ),
+                if (showDebug) ...[
+                  _buildDivider(context),
+                  _SettingsNavRow(
+                    badgeColor: palette.badgeAmber,
+                    icon: CupertinoIcons.shield_lefthalf_fill,
+                    title: l10n.settingsPermissionPreviewTitle,
+                    onTap: () {
+                      PermissionRecoverySheet.show(context);
+                    },
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxxl),
+          ],
         ),
       ),
     );
@@ -291,16 +315,15 @@ class SettingsPage extends ConsumerWidget {
   Widget _buildSectionHeader(BuildContext context, String text) {
     final palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.xs,
+        bottom: AppSpacing.sm,
+      ),
       child: Text(
-        text,
+        text.toUpperCase(),
         style: AppTextStyles.tabular(
-          TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: palette.mutedForeground,
-          ),
+          Theme.of(context).textTheme.labelSmall!
+              .copyWith(color: palette.mutedForeground),
         ),
       ),
     );
@@ -314,7 +337,7 @@ class SettingsPage extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: palette.border),
       ),
       child: Column(children: children),
@@ -323,7 +346,12 @@ class SettingsPage extends ConsumerWidget {
 
   Widget _buildDivider(BuildContext context) {
     final palette = context.palette;
-    return Divider(height: 1, thickness: 1, indent: 54, color: palette.border);
+    return Divider(
+      height: AppStroke.hairline,
+      thickness: AppStroke.hairline,
+      indent: AppSpacing.lg + _badgeSize + AppSpacing.md,
+      color: palette.border,
+    );
   }
 }
 
@@ -336,13 +364,19 @@ class _SettingsBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 28,
-      height: 28,
+      width: _badgeSize,
+      height: _badgeSize,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
-      child: Center(child: Icon(icon, size: 16, color: Colors.white)),
+      child: Center(
+        child: Icon(
+          icon,
+          size: _badgeIconSize,
+          color: context.palette.onAccent,
+        ),
+      ),
     );
   }
 }
@@ -367,20 +401,24 @@ class _SettingsNavRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: <Widget>[
                 _SettingsBadge(color: badgeColor, icon: icon),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,18 +426,15 @@ class _SettingsNavRow extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+                        style: textTheme.titleSmall?.copyWith(
                           color: palette.foreground,
                         ),
                       ),
                       if (subtitle != null) ...[
-                        const SizedBox(height: 1),
+                        const SizedBox(height: AppSpacing.xxs),
                         Text(
                           subtitle!,
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: textTheme.bodySmall?.copyWith(
                             color: palette.mutedForeground,
                           ),
                         ),
@@ -410,16 +445,15 @@ class _SettingsNavRow extends StatelessWidget {
                 if (trailingText != null) ...[
                   Text(
                     trailingText!,
-                    style: TextStyle(
-                      fontSize: 14,
+                    style: textTheme.bodyMedium?.copyWith(
                       color: palette.mutedForeground,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.xs),
                 ],
                 Icon(
                   CupertinoIcons.chevron_right,
-                  size: 16,
+                  size: _chevronSize,
                   color: palette.mutedForeground,
                 ),
               ],
@@ -451,25 +485,25 @@ class _SettingsSwitchRow extends StatelessWidget {
     final palette = context.palette;
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: <Widget>[
             _SettingsBadge(color: badgeColor, icon: icon),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: palette.foreground,
-                ),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: palette.foreground),
               ),
             ),
             SizedBox(
-              height: 44,
+              height: _switchBoxHeight,
               child: CupertinoSwitch(
                 value: value,
                 activeTrackColor: palette.primaryFill,

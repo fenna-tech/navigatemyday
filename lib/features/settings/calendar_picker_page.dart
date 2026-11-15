@@ -1,13 +1,25 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/core/config/app_env.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+
+// Component dimensions with no spacing token.
+const double _bannerIconSize = 20;
+const double _dotSize = 12;
+const double _radioIconSize = 22;
+const double _lockIconSize = 14;
+const double _switchBoxHeight = 44;
 
 /// Calendar source picker and account management page (S13).
 class CalendarPickerPage extends ConsumerWidget {
@@ -22,7 +34,33 @@ class CalendarPickerPage extends ConsumerWidget {
         .watch(permissionStatusNotifierProvider)
         .valueOrNull
         ?.calendar;
-    final calendarsBySource = ref.watch(calendarsBySourceProvider);
+    final catalog = ref.watch(calendarsBySourceProvider);
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    final sources = CalendarSource.values
+        .where((s) => s.isAvailableOn(defaultTargetPlatform))
+        .toList();
+    final activeSource = sources.contains(settings.activeSource)
+        ? settings.activeSource
+        : CalendarSource.platformDefault(defaultTargetPlatform);
+
+    // The OS calendar permission only concerns the Apple source (S-R27).
+    final isApple = activeSource == CalendarSource.apple;
+    final isRestricted =
+        isApple &&
+        (calendarPermission == CalendarPermissionState.writeOnly ||
+            calendarPermission == CalendarPermissionState.denied);
+    final needsAllow =
+        isApple && calendarPermission == CalendarPermissionState.notDetermined;
+
+    final primaryId = settings.activeChoice.primaryId;
+    final allCalendars = catalog.of(activeSource);
+    // Nothing to show once the catalog has loaded (S-R26, S-R39).
+    final notSetUp = catalog.hasValue && allCalendars.isEmpty;
+    final extraCalendars = allCalendars
+        .where((c) => c.id != primaryId)
+        .toList();
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -35,301 +73,281 @@ class CalendarPickerPage extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Calendar Source',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            color: palette.foreground,
-          ),
+          l10n.calendarPickerTitle,
+          style: textTheme.titleLarge?.copyWith(color: palette.foreground),
         ),
         centerTitle: true,
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: palette.border, height: 1),
+          preferredSize: const Size.fromHeight(AppStroke.hairline),
+          child: Container(color: palette.border, height: AppStroke.hairline),
         ),
       ),
-      body: Builder(
-        builder: (context) {
-          final activeSource = settings.activeSource;
-          final isRestricted =
-              calendarPermission == CalendarPermissionState.writeOnly ||
-              calendarPermission == CalendarPermissionState.denied;
-
-          final hasCredentials = switch (activeSource) {
-            CalendarSource.apple => true,
-            CalendarSource.google => AppEnv.hasGoogleCredentials,
-            CalendarSource.microsoft => AppEnv.hasMicrosoftCredentials,
-          };
-
-          final primaryId = settings.activeChoice.primaryId;
-          final allCalendars = calendarsBySource.of(activeSource);
-          final extraCalendars = allCalendars
-              .where((c) => c.id != primaryId)
-              .toList();
-
-          return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            children: <Widget>[
-              // Sliding Segmented Control for Provider Source
-              SizedBox(
-                width: double.infinity,
-                child: CupertinoSlidingSegmentedControl<CalendarSource>(
-                  groupValue: activeSource,
-                  backgroundColor: palette.border.withValues(alpha: 0.5),
-                  thumbColor: palette.surface,
-                  children: const <CalendarSource, Widget>{
-                    CalendarSource.apple: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      child: Text(
-                        'Apple',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: <Widget>[
+          // Sliding Segmented Control for Provider Source
+          SizedBox(
+            width: double.infinity,
+            child: CupertinoSlidingSegmentedControl<CalendarSource>(
+              groupValue: activeSource,
+              backgroundColor: palette.border.withValues(alpha: 0.5),
+              thumbColor: palette.surface,
+              children: <CalendarSource, Widget>{
+                for (final source in sources)
+                  source: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.md,
                     ),
-                    CalendarSource.google: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      child: Text(
-                        'Google',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    CalendarSource.microsoft: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      child: Text(
-                        'Microsoft',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  },
-                  onValueChanged: (source) {
-                    if (source != null) {
-                      notifier.setActiveSource(source);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Non-blocking banner when OAuth credentials not configured in env
-              if (!hasCredentials) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: palette.primarySoftForeground.withValues(
-                        alpha: 0.2,
-                      ),
+                    child: Text(
+                      l10n.calendarSourceShortLabel(source),
+                      style: textTheme.labelMedium,
                     ),
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        CupertinoIcons.info_circle,
-                        size: 20,
+              },
+              onValueChanged: (source) {
+                if (source != null) {
+                  notifier.setActiveSource(source);
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Neutral, non-blocking banner when the source has no calendars.
+          if (notSetUp) ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: palette.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: palette.primarySoftForeground.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    CupertinoIcons.info_circle,
+                    size: _bannerIconSize,
+                    color: palette.primarySoftForeground,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      l10n.calendarPickerNotSetUp,
+                      style: textTheme.bodyMedium?.copyWith(
                         color: palette.primarySoftForeground,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'OAuth client ID not configured in env — using preview calendars',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: palette.primarySoftForeground,
-                            height: 1.3,
-                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+
+          // Inline warning banner when calendar permission is restricted.
+          if (isRestricted || needsAllow) ...[
+            _PermissionBanner(
+              message: isRestricted
+                  ? l10n.calendarPickerRestricted(
+                      l10n.calendarPermissionLabel(calendarPermission!),
+                    )
+                  : l10n.calendarPickerNotAllowed,
+              actionLabel: isRestricted
+                  ? l10n.calendarPickerFixAccess
+                  : l10n.calendarPickerAllow,
+              onAction: isRestricted
+                  ? () => PermissionRecoverySheet.show(context)
+                  : () => ref
+                        .read(permissionStatusNotifierProvider.notifier)
+                        .requestCalendar(),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+
+          // PRIMARY CALENDAR Section
+          _buildSectionHeader(
+            context,
+            l10n.calendarPickerSectionPrimary.toUpperCase(),
+          ),
+          Container(
+            decoration: _cardDecoration(palette),
+            child: Column(
+              children: <Widget>[
+                for (int i = 0; i < allCalendars.length; i++) ...[
+                  if (i > 0) _buildDivider(palette),
+                  _PrimaryCalendarRow(
+                    calendar: allCalendars[i],
+                    isSelected: allCalendars[i].id == primaryId,
+                    // Only writable calendars may be the primary (S-R28).
+                    onTap: allCalendars[i].isWritable
+                        ? () => notifier.setPrimaryCalendar(allCalendars[i].id)
+                        : null,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+
+          // EXTRA CALENDARS Section
+          _buildSectionHeader(
+            context,
+            l10n.calendarPickerSectionExtra.toUpperCase(),
+          ),
+          Container(
+            decoration: _cardDecoration(palette),
+            child: extraCalendars.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Center(
+                      child: Text(
+                        l10n.calendarPickerNoExtras,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: palette.mutedForeground,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Inline Warning Banner when calendar permission is restricted
-              if (isRestricted) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.warningSoft,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: palette.warning, width: 1),
-                  ),
-                  child: Row(
+                    ),
+                  )
+                : Column(
                     children: <Widget>[
-                      Icon(
-                        CupertinoIcons.exclamationmark_triangle_fill,
-                        size: 20,
-                        color: palette.warning,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Calendar access is restricted (${calendarPermission?.label ?? ''}).',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: palette.foreground,
+                      for (int i = 0; i < extraCalendars.length; i++) ...[
+                        if (i > 0) _buildDivider(palette),
+                        _ExtraCalendarRow(
+                          calendar: extraCalendars[i],
+                          isEnabled: settings.activeChoice.extraIds.contains(
+                            extraCalendars[i].id,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        height: 44,
-                        child: CupertinoButton(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          color: palette.warning,
-                          borderRadius: BorderRadius.circular(8),
-                          onPressed: () {
-                            PermissionRecoverySheet.show(context);
+                          onChanged: (val) {
+                            notifier.toggleExtraCalendar(
+                              extraCalendars[i].id,
+                              enabled: val,
+                            );
                           },
-                          child: const Text(
-                            'Fix access',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
-                ),
-                const SizedBox(height: 16),
-              ],
+          ),
+        ],
+      ),
+    );
+  }
 
-              // PRIMARY CALENDAR Section
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(
-                  'PRIMARY CALENDAR',
-                  style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: palette.mutedForeground,
-                    ),
-                  ),
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.border),
-                ),
-                child: Column(
-                  children: <Widget>[
-                    for (int i = 0; i < allCalendars.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: 44,
-                          color: palette.border,
-                        ),
-                      _PrimaryCalendarRow(
-                        calendar: allCalendars[i],
-                        isSelected: allCalendars[i].id == primaryId,
-                        onTap: () {
-                          notifier.setPrimaryCalendar(allCalendars[i].id);
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
+  BoxDecoration _cardDecoration(AppPalette palette) {
+    return BoxDecoration(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      border: Border.all(color: palette.border),
+    );
+  }
 
-              // EXTRA CALENDARS Section
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(
-                  'EXTRA CALENDARS',
-                  style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: palette.mutedForeground,
-                    ),
-                  ),
-                ),
+  Widget _buildDivider(AppPalette palette) {
+    return Divider(
+      height: AppStroke.hairline,
+      thickness: AppStroke.hairline,
+      indent: AppSpacing.lg + _dotSize + AppSpacing.lg,
+      color: palette.border,
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.xs,
+        bottom: AppSpacing.sm,
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.tabular(
+          Theme.of(context).textTheme.labelSmall!
+              .copyWith(color: context.palette.mutedForeground),
+        ),
+      ),
+    );
+  }
+}
+
+/// Warning banner with one action button (restricted or not-yet-allowed
+/// calendar access).
+class _PermissionBanner extends StatelessWidget {
+  const _PermissionBanner({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: palette.warningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.warning, width: AppStroke.hairline),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            CupertinoIcons.exclamationmark_triangle_fill,
+            size: _bannerIconSize,
+            color: palette.warning,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              message,
+              style: textTheme.bodyMedium?.copyWith(color: palette.foreground),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
               ),
-              Container(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.border),
-                ),
-                child: extraCalendars.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Center(
-                          child: Text(
-                            'No additional calendars available.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: palette.mutedForeground,
-                            ),
-                          ),
-                        ),
-                      )
-                    : Column(
-                        children: <Widget>[
-                          for (int i = 0; i < extraCalendars.length; i++) ...[
-                            if (i > 0)
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                indent: 44,
-                                color: palette.border,
-                              ),
-                            _ExtraCalendarRow(
-                              calendar: extraCalendars[i],
-                              isEnabled: settings.activeChoice.extraIds
-                                  .contains(extraCalendars[i].id),
-                              onChanged: (val) {
-                                notifier.toggleExtraCalendar(
-                                  extraCalendars[i].id,
-                                  enabled: val,
-                                );
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
+              color: palette.warning,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              onPressed: onAction,
+              child: Text(
+                actionLabel,
+                style: textTheme.labelMedium?.copyWith(color: palette.onAccent),
               ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarDot extends StatelessWidget {
+  const _CalendarDot(this.calendar);
+
+  final CalendarInfo calendar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: _dotSize,
+      height: _dotSize,
+      decoration: BoxDecoration(
+        color: Color(calendar.colorValue),
+        shape: BoxShape.circle,
       ),
     );
   }
@@ -344,32 +362,32 @@ class _PrimaryCalendarRow extends StatelessWidget {
 
   final CalendarInfo calendar;
   final bool isSelected;
-  final VoidCallback onTap;
+
+  /// Null for a read-only calendar, which cannot be the primary.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final enabled = onTap != null;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: <Widget>[
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: Color(calendar.colorValue),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 14),
+                _CalendarDot(calendar),
+                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,17 +395,16 @@ class _PrimaryCalendarRow extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         calendar.name,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: palette.foreground,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: enabled
+                              ? palette.foreground
+                              : palette.mutedForeground,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.xxs),
                       Text(
                         calendar.accountLabel,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: textTheme.bodySmall?.copyWith(
                           color: palette.mutedForeground,
                         ),
                       ),
@@ -399,7 +416,7 @@ class _PrimaryCalendarRow extends StatelessWidget {
                       ? CupertinoIcons.checkmark_circle_fill
                       : CupertinoIcons.circle,
                   color: isSelected ? palette.primary : palette.mutedForeground,
-                  size: 22,
+                  size: _radioIconSize,
                 ),
               ],
             ),
@@ -424,49 +441,46 @@ class _ExtraCalendarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
         child: Row(
           children: <Widget>[
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: Color(calendar.colorValue),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 14),
+            _CalendarDot(calendar),
+            const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Row(
                 children: <Widget>[
                   Flexible(
                     child: Text(
                       calendar.name,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
+                      style: textTheme.titleSmall?.copyWith(
                         color: palette.foreground,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (!calendar.isWritable) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.sm),
                     Icon(
                       CupertinoIcons.lock,
-                      size: 14,
+                      size: _lockIconSize,
                       color: palette.mutedForeground,
+                      semanticLabel: l10n.calendarPickerReadOnly,
                     ),
                   ],
                 ],
               ),
             ),
             SizedBox(
-              height: 44,
+              height: _switchBoxHeight,
               child: CupertinoSwitch(
                 value: isEnabled,
                 activeTrackColor: palette.primaryFill,

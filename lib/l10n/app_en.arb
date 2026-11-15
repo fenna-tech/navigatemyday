@@ -358,5 +358,191 @@
         "type": "String"
       }
     }
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings screen."
+  },
+  "settingsSectionNavigation": "Navigation",
+  "@settingsSectionNavigation": {
+    "description": "Settings section header; shown uppercased."
+  },
+  "settingsSectionCalendarsGroups": "Calendars & groups",
+  "@settingsSectionCalendarsGroups": {
+    "description": "Settings section header; shown uppercased."
+  },
+  "settingsSectionAssistedCare": "Assisted care",
+  "@settingsSectionAssistedCare": {
+    "description": "Settings section header; shown uppercased."
+  },
+  "settingsSectionAppearance": "Appearance",
+  "@settingsSectionAppearance": {
+    "description": "Settings section header; shown uppercased."
+  },
+  "settingsSectionSupport": "Support & setup",
+  "@settingsSectionSupport": {
+    "description": "Settings section header; shown uppercased."
+  },
+  "settingsTravelModeTitle": "Travel mode",
+  "@settingsTravelModeTitle": {
+    "description": "Settings row: default travel mode."
+  },
+  "settingsMapsAppTitle": "Maps app",
+  "@settingsMapsAppTitle": {
+    "description": "Settings row: which maps app opens directions."
+  },
+  "settingsLeaveByTitle": "Leave-by alerts",
+  "@settingsLeaveByTitle": {
+    "description": "Settings switch row: leave-by reminders."
+  },
+  "settingsCalendarSourceTitle": "Calendar source",
+  "@settingsCalendarSourceTitle": {
+    "description": "Settings row: which calendar provider is active."
+  },
+  "settingsSharedGroupsTitle": "Shared groups",
+  "@settingsSharedGroupsTitle": {
+    "description": "Settings row: opens the shared groups hub."
+  },
+  "settingsGroupsActive": "{count, plural, =1{1 active group} other{{count} active groups}}",
+  "@settingsGroupsActive": {
+    "description": "Subtitle of the Shared groups row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAssistedCareTitle": "Assisted Care",
+  "@settingsAssistedCareTitle": {
+    "description": "Settings switch row: Assisted Care mode."
+  },
+  "settingsSimpleDisplayTitle": "Simple display",
+  "@settingsSimpleDisplayTitle": {
+    "description": "Settings switch row shown when Assisted Care is on."
+  },
+  "settingsShowLaterTodayTitle": "Show later today",
+  "@settingsShowLaterTodayTitle": {
+    "description": "Settings switch row shown when Assisted Care is on."
+  },
+  "settingsReplayOnboardingTitle": "Replay onboarding",
+  "@settingsReplayOnboardingTitle": {
+    "description": "Settings row: show the onboarding flow again."
+  },
+  "settingsPermissionPreviewTitle": "Permission recovery preview",
+  "@settingsPermissionPreviewTitle": {
+    "description": "Debug-only Settings row that opens the permission recovery sheet."
+  },
+  "settingsTravelModeSheetTitle": "Default Travel Mode",
+  "@settingsTravelModeSheetTitle": {
+    "description": "Title of the travel mode action sheet."
+  },
+  "settingsTravelModeSheetMessage": "Choose your primary transportation method",
+  "@settingsTravelModeSheetMessage": {
+    "description": "Message of the travel mode action sheet."
+  },
+  "settingsMapsSheetTitle": "Maps Application",
+  "@settingsMapsSheetTitle": {
+    "description": "Title of the maps app action sheet."
+  },
+  "settingsMapsSheetMessage": "Select which app launches when starting directions",
+  "@settingsMapsSheetMessage": {
+    "description": "Message of the maps app action sheet."
+  },
+  "settingsTravelModeDriving": "Driving",
+  "@settingsTravelModeDriving": {
+    "description": "Travel mode name."
+  },
+  "settingsTravelModeWalking": "Walking",
+  "@settingsTravelModeWalking": {
+    "description": "Travel mode name."
+  },
+  "settingsTravelModeTransit": "Transit",
+  "@settingsTravelModeTransit": {
+    "description": "Travel mode name."
+  },
+  "settingsTravelModeCycling": "Cycling",
+  "@settingsTravelModeCycling": {
+    "description": "Travel mode name."
+  },
+  "settingsMapsAppleMaps": "Apple Maps",
+  "@settingsMapsAppleMaps": {
+    "description": "Maps app name."
+  },
+  "settingsMapsGoogleMaps": "Google Maps",
+  "@settingsMapsGoogleMaps": {
+    "description": "Maps app name."
+  },
+  "calendarPickerTitle": "Calendar Source",
+  "@calendarPickerTitle": {
+    "description": "Title of the calendar source picker."
+  },
+  "calendarPickerSourceApple": "Apple",
+  "@calendarPickerSourceApple": {
+    "description": "Short calendar source name."
+  },
+  "calendarPickerSourceGoogle": "Google",
+  "@calendarPickerSourceGoogle": {
+    "description": "Short calendar source name."
+  },
+  "calendarPickerSourceMicrosoft": "Microsoft",
+  "@calendarPickerSourceMicrosoft": {
+    "description": "Short calendar source name."
+  },
+  "calendarPickerNotSetUp": "Calendar sync isn't set up yet",
+  "@calendarPickerNotSetUp": {
+    "description": "Banner shown when the active source has no calendars."
+  },
+  "calendarPickerRestricted": "Calendar access is restricted ({state}).",
+  "@calendarPickerRestricted": {
+    "description": "Banner when calendar access is write-only or denied.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarPickerFixAccess": "Fix access",
+  "@calendarPickerFixAccess": {
+    "description": "Button on the restricted-access banner; opens the recovery sheet."
+  },
+  "calendarPickerNotAllowed": "Calendar access hasn't been allowed yet.",
+  "@calendarPickerNotAllowed": {
+    "description": "Banner when calendar permission has not been asked."
+  },
+  "calendarPickerAllow": "Allow",
+  "@calendarPickerAllow": {
+    "description": "Button on the not-allowed banner; asks for calendar access."
+  },
+  "calendarPickerPermissionFullAccess": "Full Access",
+  "@calendarPickerPermissionFullAccess": {
+    "description": "Calendar permission state."
+  },
+  "calendarPickerPermissionWriteOnly": "Write Only",
+  "@calendarPickerPermissionWriteOnly": {
+    "description": "Calendar permission state."
+  },
+  "calendarPickerPermissionDenied": "Denied",
+  "@calendarPickerPermissionDenied": {
+    "description": "Calendar permission state."
+  },
+  "calendarPickerPermissionNotDetermined": "Not Determined",
+  "@calendarPickerPermissionNotDetermined": {
+    "description": "Calendar permission state."
+  },
+  "calendarPickerSectionPrimary": "Primary calendar",
+  "@calendarPickerSectionPrimary": {
+    "description": "Section header; shown uppercased."
+  },
+  "calendarPickerSectionExtra": "Extra calendars",
+  "@calendarPickerSectionExtra": {
+    "description": "Section header; shown uppercased."
+  },
+  "calendarPickerNoExtras": "No additional calendars available.",
+  "@calendarPickerNoExtras": {
+    "description": "Empty state of the extra calendars list."
+  },
+  "calendarPickerReadOnly": "Read-only calendar",
+  "@calendarPickerReadOnly": {
+    "description": "Accessibility label of the lock icon on a read-only calendar."
   }
 }

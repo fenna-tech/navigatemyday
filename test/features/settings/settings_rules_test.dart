@@ -15,8 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -38,12 +40,34 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import '../../fixtures/settings_fixtures.dart';
 import 'support/settings_test_support.dart';
 
-Future<void> _pumpSettings(WidgetTester tester, TestSettings controller) async {
+/// Sets the device platform for a test. The pumps default to iOS, where Apple
+/// Calendar and the Maps picker exist (the test host default is Android).
+Future<void> _useDevicePlatform(TargetPlatform platform) async {
+  debugDefaultTargetPlatformOverride = platform;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+}
+
+const _permissionLabels = {
+  CalendarPermissionState.writeOnly: 'Write Only',
+  CalendarPermissionState.denied: 'Denied',
+};
+
+Future<void> _pumpSettings(
+  WidgetTester tester,
+  TestSettings controller, {
+  TargetPlatform platform = TargetPlatform.iOS,
+}) async {
+  await _useDevicePlatform(platform);
   await useTallSurface(tester);
   await tester.pumpWidget(controller.app(const SettingsPage()));
 }
 
-Future<void> _pumpPicker(WidgetTester tester, TestSettings controller) async {
+Future<void> _pumpPicker(
+  WidgetTester tester,
+  TestSettings controller, {
+  TargetPlatform platform = TargetPlatform.iOS,
+}) async {
+  await _useDevicePlatform(platform);
   await useTallSurface(tester);
   await tester.pumpWidget(controller.app(const CalendarPickerPage()));
 }
@@ -328,10 +352,11 @@ void main() {
         final controller = _controller();
         await _pumpSettings(tester, controller);
 
-        expect(find.text('Appearance & icon'), findsOneWidget);
+        expect(find.text('Appearance'), findsOneWidget);
+        expect(find.text('Appearance & icon'), findsNothing);
         expect(find.text('Default'), findsNothing);
 
-        await tester.tap(find.text('Appearance & icon'));
+        await tester.tap(find.text('Appearance'));
         await tester.pumpAndSettle();
         expect(find.byType(AppearancePage), findsOneWidget);
       },
@@ -361,11 +386,17 @@ void main() {
       expect(controller.hasOnboarded, isFalse);
     });
 
-    skippedWidgetTest('S-R23: in prod only Replay onboarding is shown', (
+    testWidgets('S-R23: in prod only Replay onboarding is shown', (
       tester,
     ) async {
-      targetNotBuildable('flavor injection (S-R38) to pump the page as prod');
-    }, skip: 'KNOWN BUG / M7 target: S-R23');
+      final controller = _controller(
+        overrides: [appFlavorProvider.overrideWithValue(AppFlavor.prod)],
+      );
+      await _pumpSettings(tester, controller);
+
+      expect(find.text('Replay onboarding'), findsOneWidget);
+      expect(find.text('Permission recovery preview'), findsNothing);
+    });
 
     testWidgets('S-R24: Settings is reachable from tab 4 of the shell', (
       tester,
@@ -425,35 +456,26 @@ void main() {
       expect(controller.choicesBySource[CalendarSource.google], googleBefore);
     });
 
-    testWidgets('S-R26: credentials banner shows for Google and Microsoft '
-        'without OAuth config, never for Apple', (tester) async {
-      final controller = _controller();
+    testWidgets('S-R26: a source without calendars shows the neutral banner', (
+      tester,
+    ) async {
+      final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
       await _pumpPicker(tester, controller);
-
-      final banner = find.textContaining('OAuth client ID not configured');
-      expect(AppEnv.hasGoogleCredentials, isFalse);
-      expect(AppEnv.hasMicrosoftCredentials, isFalse);
-      expect(banner, findsOneWidget);
-
-      await tester.tap(find.text('Microsoft'));
       await tester.pumpAndSettle();
-      expect(banner, findsOneWidget);
 
-      await tester.tap(find.text('Apple'));
-      await tester.pumpAndSettle();
-      expect(banner, findsNothing);
+      expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
+      expect(find.textContaining('OAuth'), findsNothing);
+      expect(find.textContaining('preview calendars'), findsNothing);
     });
 
-    skippedWidgetTest(
-      'S-R26: no developer copy about env or preview calendars is shown',
-      (tester) async {
-        await _pumpPicker(tester, _controller());
+    testWidgets('S-R26: no banner while the source has calendars', (
+      tester,
+    ) async {
+      await _pumpPicker(tester, _controller());
 
-        expect(find.textContaining('OAuth'), findsNothing);
-        expect(find.textContaining('preview calendars'), findsNothing);
-      },
-      skip: 'KNOWN BUG / M7 target: S-R26 (Q11: neutral "not set up yet" copy)',
-    );
+      expect(find.text("Calendar sync isn't set up yet"), findsNothing);
+      expect(find.textContaining('OAuth'), findsNothing);
+    });
 
     for (final state in [
       CalendarPermissionState.writeOnly,
@@ -464,9 +486,13 @@ void main() {
         (tester) async {
           final controller = _controller()..setPermissionState(state);
           await _pumpPicker(tester, controller);
+          await tester.tap(find.text('Apple'));
+          await tester.pumpAndSettle();
 
           expect(
-            find.text('Calendar access is restricted (${state.label}).'),
+            find.text(
+              'Calendar access is restricted (${_permissionLabels[state]}).',
+            ),
             findsOneWidget,
           );
           await tester.tap(find.text('Fix access'));
@@ -476,38 +502,45 @@ void main() {
       );
     }
 
-    for (final state in [
-      CalendarPermissionState.fullAccess,
-      CalendarPermissionState.notDetermined,
-    ]) {
-      testWidgets('S-R27: no restricted banner for ${state.name}', (
-        tester,
-      ) async {
-        final controller = _controller()..setPermissionState(state);
-        await _pumpPicker(tester, controller);
+    testWidgets('S-R27: notDetermined shows an Allow banner on Apple', (
+      tester,
+    ) async {
+      final controller = _controller()
+        ..setPermissionState(CalendarPermissionState.notDetermined);
+      await _pumpPicker(tester, controller);
+      await tester.tap(find.text('Apple'));
+      await tester.pumpAndSettle();
 
-        expect(
-          find.textContaining('Calendar access is restricted'),
-          findsNothing,
-        );
-        expect(find.text('Fix access'), findsNothing);
-      });
-    }
+      expect(find.text('Allow'), findsOneWidget);
+      expect(find.text('Fix access'), findsNothing);
+    });
 
-    skippedWidgetTest(
-      'S-R27: the restricted banner is scoped to the Apple source',
-      (tester) async {
-        final controller = _controller()
-          ..setPermissionState(CalendarPermissionState.denied);
-        await _pumpPicker(tester, controller); // Google is the default source
+    testWidgets('S-R27: no restricted banner for fullAccess', (tester) async {
+      final controller = _controller()
+        ..setPermissionState(CalendarPermissionState.fullAccess);
+      await _pumpPicker(tester, controller);
+      await tester.tap(find.text('Apple'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Fix access'), findsNothing);
-        await tester.tap(find.text('Apple'));
-        await tester.pumpAndSettle();
-        expect(find.text('Fix access'), findsOneWidget);
-      },
-      skip: 'KNOWN BUG / M7 target: S-R27 (Q12: Apple source only)',
-    );
+      expect(
+        find.textContaining('Calendar access is restricted'),
+        findsNothing,
+      );
+      expect(find.text('Fix access'), findsNothing);
+    });
+
+    testWidgets('S-R27: the restricted banner is scoped to the Apple source', (
+      tester,
+    ) async {
+      final controller = _controller()
+        ..setPermissionState(CalendarPermissionState.denied);
+      await _pumpPicker(tester, controller); // Google is the default source
+
+      expect(find.text('Fix access'), findsNothing);
+      await tester.tap(find.text('Apple'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fix access'), findsOneWidget);
+    });
 
     testWidgets('S-R28: primary list shows all calendars; tapping one sets '
         'it as primary and removes it from the extras', (tester) async {
@@ -527,18 +560,16 @@ void main() {
       expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
     });
 
-    skippedWidgetTest(
-      'S-R28: a read-only calendar cannot be chosen as primary',
-      (tester) async {
-        final controller = _controller();
-        await _pumpPicker(tester, controller);
+    testWidgets('S-R28: a read-only calendar cannot be chosen as primary', (
+      tester,
+    ) async {
+      final controller = _controller();
+      await _pumpPicker(tester, controller);
 
-        await tester.tap(find.text('Holidays in United States').first);
-        await tester.pumpAndSettle();
-        expect(controller.activeChoice.primaryId, 'google_primary');
-      },
-      skip: 'KNOWN BUG / M7 target: S-R28 (Q13: only writable primaries)',
-    );
+      await tester.tap(find.text('Holidays in United States').first);
+      await tester.pumpAndSettle();
+      expect(controller.activeChoice.primaryId, 'google_primary');
+    });
 
     testWidgets('S-R29: extras list every calendar except the primary, each '
         'with a switch; read-only ones show a lock', (tester) async {
@@ -579,14 +610,15 @@ void main() {
       expect(notifications, 0);
     });
 
-    skippedWidgetTest(
-      'S-R29: with no calendars the extras list reads "No additional '
-      'calendars available."',
-      (tester) async {
-        targetNotBuildable('an empty calendar catalog outside demo (S-R39)');
-      },
-      skip: 'KNOWN BUG / M7 target: S-R29 (empty state needs an empty catalog)',
-    );
+    testWidgets('S-R29: with no calendars the extras list reads "No additional '
+        'calendars available."', (tester) async {
+      final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
+      await _pumpPicker(tester, controller);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No additional calendars available.'), findsOneWidget);
+      expect(find.byType(CupertinoSwitch), findsNothing);
+    });
 
     test('S-R29: stale calendar ids are pruned when the catalog loads', () {
       // Q14: missing extras are dropped; a missing primary falls back to the
@@ -691,17 +723,17 @@ void main() {
       expect(android, MapsAppPreference.googleMaps);
     }, skip: 'KNOWN BUG / M7 target: S-R31 (default is appleMaps everywhere)');
 
-    skippedWidgetTest(
-      'S-R31: Android hides the Maps app picker in Settings and onboarding',
-      (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        await _pumpSettings(tester, _controller());
+    testWidgets('S-R31: Android hides the Maps app picker in Settings', (
+      tester,
+    ) async {
+      await _pumpSettings(
+        tester,
+        _controller(),
+        platform: TargetPlatform.android,
+      );
 
-        expect(find.text('Maps app'), findsNothing);
-      },
-      skip: 'KNOWN BUG / M7 target: S-R31 (Q1: picker on iOS only)',
-    );
+      expect(find.text('Maps app'), findsNothing);
+    });
 
     test(
       'S-R31: a stored impossible value reads as the platform default',
@@ -830,19 +862,17 @@ void main() {
       skip: 'KNOWN BUG / M7 target: S-R34 (Q15: default from the OS)',
     );
 
-    skippedWidgetTest(
-      'S-R35: the app-icon picker and its Settings row are removed',
-      (tester) async {
-        await _pumpAppearance(tester, _controller());
-        expect(find.text('APP ICON'), findsNothing);
-        expect(find.text("Founder's"), findsNothing);
+    testWidgets('S-R35: the app-icon picker and its Settings row are removed', (
+      tester,
+    ) async {
+      await _pumpAppearance(tester, _controller());
+      expect(find.text('APP ICON'), findsNothing);
+      expect(find.text("Founder's"), findsNothing);
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await _pumpSettings(tester, _controller());
-        expect(find.text('Appearance & icon'), findsNothing);
-      },
-      skip: 'KNOWN BUG / M7 target: S-R35 (Q2: remove the app-icon picker)',
-    );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpSettings(tester, _controller());
+      expect(find.text('Appearance & icon'), findsNothing);
+    });
   });
 
   group('2.6 Permission recovery sheet', () {
@@ -968,14 +998,11 @@ void main() {
       expect(AppFlavor.parse(null), AppFlavor.dev);
     });
 
-    test(
-      'S-R38: debug controls are built only for dev and demo',
-      () => targetNotBuildable(
-        'a pure helper (e.g. showDebugControls(AppFlavor)) used by Settings, '
-        'onboarding and the recovery sheet',
-      ),
-      skip: 'KNOWN BUG / M7 target: S-R38 (controls are built in every flavor)',
-    );
+    test('S-R38: debug controls are built only for dev and demo', () {
+      expect(showDebugControlsFor(AppFlavor.dev), isTrue);
+      expect(showDebugControlsFor(AppFlavor.demo), isTrue);
+      expect(showDebugControlsFor(AppFlavor.prod), isFalse);
+    });
 
     test(
       'S-R39: sample calendars are absent outside the demo profile',

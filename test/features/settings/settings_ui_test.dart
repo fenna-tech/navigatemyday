@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,10 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import 'support/settings_test_support.dart';
 
 void main() {
+  // Apple Calendar and the Maps picker exist on iOS only (S-R11, S-R31).
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
   group('PermissionRecoverySheet (S15) Widget Tests', () {
     late TestSettings controller;
 
@@ -253,7 +258,7 @@ void main() {
       expect(find.text('Calendar source'), findsOneWidget);
       expect(find.text('Shared groups'), findsOneWidget);
       expect(find.text('Assisted Care'), findsOneWidget);
-      expect(find.text('Appearance & icon'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('Replay onboarding'), findsOneWidget);
       expect(find.text('Permission recovery preview'), findsOneWidget);
     });
