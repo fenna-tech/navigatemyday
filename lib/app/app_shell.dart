@@ -6,7 +6,6 @@ import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dar
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
@@ -31,7 +30,6 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   late final HomeController _homeController;
   late final PlacesController _placesController;
-  late final GroupsController _groupsController;
   late final SettingsController _settingsController;
   int _currentIndex = 0;
 
@@ -40,7 +38,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.initState();
     _homeController = HomeController();
     _placesController = PlacesController();
-    _groupsController = GroupsController();
     final scoped = ref.read(settingsControllerProvider);
     assert(
       widget.settingsController == null ||
@@ -59,7 +56,6 @@ class _AppShellState extends ConsumerState<AppShell> {
   void dispose() {
     _homeController.dispose();
     _placesController.dispose();
-    _groupsController.dispose();
     super.dispose();
   }
 
@@ -81,7 +77,6 @@ class _AppShellState extends ConsumerState<AppShell> {
               settingsController: _settingsController,
               homeController: _homeController,
               placesController: _placesController,
-              groupsController: _groupsController,
             ),
           );
         }
@@ -91,7 +86,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                 settingsController: _settingsController,
                 homeController: _homeController,
                 placesController: _placesController,
-                groupsController: _groupsController,
               )
             : HomePage(controller: _homeController, onSwitchTab: _onSwitchTab);
 
@@ -102,10 +96,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               tab0,
               EventsPage(placesController: _placesController),
               PlacesPage(controller: _placesController),
-              SettingsPage(
-                settingsController: _settingsController,
-                groupsController: _groupsController,
-              ),
+              SettingsPage(settingsController: _settingsController),
             ],
           ),
           bottomNavigationBar: _buildBottomBar(context),

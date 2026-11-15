@@ -1498,7 +1498,7 @@ void main() {
       'R40: group-destination events are a local-only tag stored in the controller',
       (tester) async {
         // Only the local half is observable: the events notifier/EventEditorSheet
-        // take no GroupsController or client, so "nothing is sent" has no seam.
+        // take no groups notifier or client, so "nothing is sent" has no seam.
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
         await _createViaUi(tester, title: 'Shared', destination: 'Family Care');

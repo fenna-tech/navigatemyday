@@ -1,8 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
@@ -10,15 +11,10 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 /// Main settings hub organized into clean iOS grouped sections (S12).
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({
-    super.key,
-    required this.settingsController,
-    required this.groupsController,
-  });
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key, required this.settingsController});
 
   final SettingsController settingsController;
-  final GroupsController groupsController;
 
   void _showTravelModeSheet(BuildContext context) {
     showCupertinoModalPopup<void>(
@@ -101,19 +97,18 @@ class SettingsPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
 
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge(<Listenable>[
-            settingsController,
-            groupsController,
-          ]),
+          listenable: settingsController,
           builder: (context, _) {
-            final activeGroupsCount = groupsController.groups.length;
+            final activeGroupsCount = ref.watch(
+              groupsNotifierProvider.select((s) => s.groups.length),
+            );
             final groupsSubtitle = activeGroupsCount == 1
                 ? '1 active group'
                 : '$activeGroupsCount active groups';
@@ -210,8 +205,7 @@ class SettingsPage extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (ctx) =>
-                                GroupsHubPage(controller: groupsController),
+                            builder: (ctx) => const GroupsHubPage(),
                           ),
                         );
                       },

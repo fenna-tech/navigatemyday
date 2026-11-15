@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/places/models/place.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -14,13 +13,11 @@ class AssistedCareHomePage extends StatelessWidget {
     required this.settingsController,
     required this.homeController,
     required this.placesController,
-    required this.groupsController,
   });
 
   final SettingsController settingsController;
   final HomeController homeController;
   final PlacesController placesController;
-  final GroupsController groupsController;
 
   static const List<String> _weekdays = <String>[
     'Monday',
@@ -81,7 +78,6 @@ class AssistedCareHomePage extends StatelessWidget {
         settingsController,
         homeController,
         placesController,
-        groupsController,
       ]),
       builder: (context, _) {
         final stops = homeController.stops;
@@ -162,7 +158,6 @@ class AssistedCareHomePage extends StatelessWidget {
                               ),
                               body: SettingsPage(
                                 settingsController: settingsController,
-                                groupsController: groupsController,
                               ),
                             ),
                           ),

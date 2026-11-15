@@ -1,0 +1,14 @@
+{
+  "memberships": [
+    {
+      "group": {
+        "id": "a1b2c3d4-e5f6-4789-abcd-0123456789ef",
+        "name": "Family Trip",
+        "role": "owner",
+        "joinCode": "K7M4P9",
+        "updatedAt": "2026-11-15T09:00:00.000Z"
+      },
+      "token": "z8Xc5vB2nM9mK4jH7gF1dS3aP6oI0uY_tR2eW4qA6sD"
+    }
+  ]
+}

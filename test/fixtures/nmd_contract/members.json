@@ -1,0 +1,23 @@
+{
+  "members": [
+    {
+      "memberId": "44444444-5555-4666-8777-888888888888",
+      "role": "owner",
+      "name": "Alex's iPhone",
+      "account": null,
+      "joinedAt": "2026-11-15T09:00:00.000Z",
+      "isYou": true
+    },
+    {
+      "memberId": "99999999-aaaa-4bbb-8ccc-dddddddddddd",
+      "role": "editor",
+      "name": "Sam's iPad",
+      "account": {
+        "provider": "google",
+        "email": "sam@example.com"
+      },
+      "joinedAt": "2026-11-15T09:05:00.000Z",
+      "isYou": false
+    }
+  ]
+}

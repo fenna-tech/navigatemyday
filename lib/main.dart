@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
+import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
+import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -52,6 +54,9 @@ class _NavigateMyDayAppState extends State<NavigateMyDayApp> {
     return ProviderScope(
       overrides: [
         settingsControllerProvider.overrideWithValue(_settingsController),
+        // Keychain / Keystore for the device id and group tokens. Wired here
+        // because the plugin cannot be imported from provider files (build.yaml).
+        secureStoreProvider.overrideWithValue(const FlutterSecureStore()),
       ],
       child: ListenableBuilder(
         listenable: _settingsController,

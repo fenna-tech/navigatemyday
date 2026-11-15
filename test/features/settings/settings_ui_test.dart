@@ -1,8 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/theme/app_theme.dart';
-import 'package:navigatemyday/features/groups/controllers/groups_controller.dart';
+import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
+import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
@@ -14,6 +17,20 @@ import 'package:navigatemyday/main.dart';
 Widget createTestApp(Widget child) {
   return MaterialApp(theme: AppTheme.light, home: child);
 }
+
+/// Wraps [child] in a [ProviderScope] with an empty in-memory groups
+/// repository unless [overrides] supply another (no network in tests).
+Widget createScopedTestApp(Widget child, {List<Override>? overrides}) =>
+    ProviderScope(
+      overrides:
+          overrides ??
+          [
+            groupsRepositoryProvider.overrideWithValue(
+              FakeGroupsRepository.empty(),
+            ),
+          ],
+      child: createTestApp(child),
+    );
 
 void main() {
   group('PermissionRecoverySheet (S15) Widget Tests', () {
@@ -237,16 +254,13 @@ void main() {
 
   group('SettingsPage (S12) Widget Tests', () {
     late SettingsController settingsController;
-    late GroupsController groupsController;
 
     setUp(() {
       settingsController = SettingsController();
-      groupsController = GroupsController();
     });
 
     tearDown(() {
       settingsController.dispose();
-      groupsController.dispose();
     });
 
     testWidgets('renders all grouped settings rows and badges', (tester) async {
@@ -254,11 +268,8 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          SettingsPage(
-            settingsController: settingsController,
-            groupsController: groupsController,
-          ),
+        createScopedTestApp(
+          SettingsPage(settingsController: settingsController),
         ),
       );
 
@@ -287,11 +298,8 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          SettingsPage(
-            settingsController: settingsController,
-            groupsController: groupsController,
-          ),
+        createScopedTestApp(
+          SettingsPage(settingsController: settingsController),
         ),
       );
 
@@ -308,17 +316,60 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        createTestApp(
-          SettingsPage(
-            settingsController: settingsController,
-            groupsController: groupsController,
-          ),
+        createScopedTestApp(
+          SettingsPage(settingsController: settingsController),
         ),
       );
 
       await tester.tap(find.text('Permission recovery preview'));
       await tester.pumpAndSettle();
       expect(find.text('Allow full calendar access'), findsOneWidget);
+    });
+  });
+
+  group('SettingsPage Shared groups row (G-R36)', () {
+    late SettingsController settingsController;
+
+    setUp(() => settingsController = SettingsController());
+    tearDown(() => settingsController.dispose());
+
+    testWidgets('production starts with 0 active groups', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        createScopedTestApp(
+          SettingsPage(settingsController: settingsController),
+          overrides: [
+            groupsRepositoryProvider.overrideWithValue(
+              FakeGroupsRepository.empty(),
+            ),
+          ],
+        ),
+      );
+      expect(find.text('0 active groups'), findsOneWidget);
+    });
+
+    testWidgets('subtitle follows the synced group count', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = FakeGroupsRepository();
+      await tester.pumpWidget(
+        createScopedTestApp(
+          SettingsPage(settingsController: settingsController),
+          overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsPage)),
+      );
+      await container.read(groupsNotifierProvider.notifier).syncAll();
+      await tester.pump();
+      expect(find.text('1 active group'), findsOneWidget);
+      await container
+          .read(groupsNotifierProvider.notifier)
+          .createGroup('Second');
+      await tester.pump();
+      expect(find.text('2 active groups'), findsOneWidget);
     });
   });
 
