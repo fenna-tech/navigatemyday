@@ -642,12 +642,83 @@ void main() {
     test('a clean sync loads the members of owned groups only', () async {
       final owned = (await c.groups.createGroup('Mine')).group!;
       final other = (await c.groups.joinGroup('ABCD')).group!;
-      repo.listMembersCalls.clear();
-      await c.groups.syncAll();
       await Future<void>.delayed(Duration.zero);
       expect(repo.listMembersCalls, [owned.id]);
       expect(c.groupsState.members.containsKey(owned.id), isTrue);
       expect(c.groupsState.members.containsKey(other.id), isFalse);
+    });
+
+    test(
+      'a later sync does not re-request owned groups whose members are loaded',
+      () async {
+        await c.groups.createGroup('Mine');
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.listMembersCalls, hasLength(1));
+        await c.groups.syncAll();
+        await c.groups.syncAll();
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.listMembersCalls, hasLength(1));
+      },
+    );
+
+    test(
+      'a load that answers after the group was left leaves no members entry',
+      () async {
+        final gate = Completer<Result<List<GroupMember>, AppFailure>>();
+        final id = (await c.groups.createGroup('Mine')).group!.id;
+        await Future<void>.delayed(Duration.zero);
+        repo.onListMembers = (_) => gate.future;
+        final load = c.groups.loadMembers(id);
+        await c.groups.leaveGroup(id);
+        gate.complete(Ok([fxMember('a', role: GroupRole.owner, isMe: true)]));
+        expect(await load, isNull);
+        expect(c.groupsState.members.containsKey(id), isFalse);
+        expect(c.groupsState.groups, isEmpty);
+      },
+    );
+
+    test(
+      'a slow load started before a revoke does not bring the member back',
+      () async {
+        final demoRepo = ScriptedGroupsRepository(seeded: true);
+        final demo = groupsContainer(demoRepo);
+        await demo.groups.syncAll();
+        await Future<void>.delayed(Duration.zero);
+        const id = 'group_family_care';
+        expect(demo.groupsState.members[id], hasLength(3));
+        final gate = Completer<Result<List<GroupMember>, AppFailure>>();
+        demoRepo.onListMembers = (_) => gate.future;
+        final slow = demo.groups.loadMembers(id);
+        expect(await demo.groups.revokeMember(id, 'member_mom'), isNull);
+        gate.complete(
+          Ok([
+            fxMember('member_you', role: GroupRole.owner, isMe: true),
+            fxMember('member_mom'),
+            fxMember('member_alex'),
+          ]),
+        );
+        await slow;
+        expect(
+          demo.groupsState.members[id]!.map((m) => m.id),
+          isNot(contains('member_mom')),
+        );
+      },
+    );
+
+    test('of two overlapping loads the newer answer wins', () async {
+      final id = (await c.groups.createGroup('Mine')).group!.id;
+      await Future<void>.delayed(Duration.zero);
+      final first = Completer<Result<List<GroupMember>, AppFailure>>();
+      final second = Completer<Result<List<GroupMember>, AppFailure>>();
+      final gates = [first, second];
+      repo.onListMembers = (_) => gates.removeAt(0).future;
+      final a = c.groups.loadMembers(id);
+      final b = c.groups.loadMembers(id);
+      second.complete(Ok([fxMember('new1'), fxMember('new2')]));
+      await b;
+      first.complete(Ok([fxMember('old')]));
+      await a;
+      expect(c.groupsState.members[id]!.map((m) => m.id), ['new1', 'new2']);
     });
 
     test('a failed sync loads no members', () async {

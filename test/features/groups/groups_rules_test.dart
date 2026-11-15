@@ -673,6 +673,25 @@ void main() {
         },
       );
 
+      testWidgets('a fast double tap on Leave opens one dialog', (
+        tester,
+      ) async {
+        await pumpDetail(tester, repo, id);
+        final leave = find.widgetWithText(CupertinoButton, 'Leave');
+        await tester.tap(leave);
+        await tester.tap(leave);
+        await tester.pumpAndSettle();
+        expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Cancel'));
+        await tester.pumpAndSettle();
+        // Cancelling re-arms the button.
+        await tester.tap(leave);
+        await tester.pumpAndSettle();
+        expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Cancel'));
+        await tester.pumpAndSettle();
+      });
+
       testWidgets('a failed leave keeps the page and shows friendly copy', (
         tester,
       ) async {
@@ -1250,36 +1269,13 @@ void main() {
       },
     );
 
-    testWidgets('G-R34: a non-owner sees Leave group and not Delete group', (
-      tester,
-    ) async {
-      final repo = FakeGroupsRepository.empty();
-      final g = (await repo.joinGroup(code: 'ABCD')).valueOrNull!;
-      await openSheet(tester, repo, g.id);
-      await openMembers(tester);
-      expect(find.text('Leave group'), findsOneWidget);
-      expect(find.text('Delete group'), findsNothing);
-      expect(find.text('Revoke'), findsNothing);
-    });
-
     testWidgets(
-      'G-R34: leaving confirms, removes the group and closes the sheet',
+      'G-R34: the owner sheet offers Delete group and no Leave group',
       (tester) async {
-        final repo = FakeGroupsRepository.empty();
-        final g = (await repo.joinGroup(code: 'ABCD')).valueOrNull!;
-        final c = await openSheet(tester, repo, g.id);
+        await openSheet(tester, FakeGroupsRepository(), sampleGroupId);
         await openMembers(tester);
-        await tester.tap(find.text('Leave group'));
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining('Are you sure you want to leave'),
-          findsOneWidget,
-        );
-        await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Leave'));
-        await tester.pumpAndSettle();
-        expect(repo.groups, isEmpty);
-        expect(c.groupsState.groups, isEmpty);
-        expect(find.byType(GroupInviteMembersSheet), findsNothing);
+        expect(find.text('Delete group'), findsOneWidget);
+        expect(find.text('Leave group'), findsNothing);
       },
     );
 
