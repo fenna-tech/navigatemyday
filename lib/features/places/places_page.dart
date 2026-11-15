@@ -181,8 +181,10 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
                   ),
                 ),
                 Semantics(
+                  container: true,
                   button: true,
                   label: l10n.placesAddTooltip,
+                  onTap: () => _openEditor(null),
                   excludeSemantics: true,
                   child: SizedBox.square(
                     dimension: AppSizes.minTapTarget,
@@ -431,8 +433,10 @@ class _FilterChipsRow extends StatelessWidget {
           final filter = filters[index];
           final isSelected = filter == selected;
           return Semantics(
+            container: true,
             button: true,
             selected: isSelected,
+            onTap: () => onSelect(filter),
             excludeSemantics: true,
             label: labelOf(filter),
             child: InkWell(

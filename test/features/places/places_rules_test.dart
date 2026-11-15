@@ -1746,7 +1746,7 @@ void main() {
     // lib/features/assisted_care/assisted_care_home_page.dart:82
     // Fix: read `.valueOrNull`.
     testWidgets(
-      'P-R51 (KNOWN BUG: placeEntriesProvider.value rethrows on a failed read, event_editor_sheet.dart:467): a failed places read is an empty list in the Events editor',
+      'P-R51: a failed places read is an empty list in the Events editor',
       (tester) async {
         final failing = HomeHarness(
           events: const [],
@@ -1761,7 +1761,6 @@ void main() {
         expect(tester.takeException(), isNull);
         await _unmount(tester);
       },
-      skip: true,
     );
 
     testWidgets(
@@ -1949,7 +1948,7 @@ void main() {
     );
 
     testWidgets(
-      'P-R54 (KNOWN BUG: placeEntriesProvider.value rethrows on a failed read, assisted_care_home_page.dart:82): a failed places read shows no quick places instead of an error',
+      'P-R54: a failed places read shows no quick places instead of an error',
       (tester) async {
         await pumpCare(
           tester,
@@ -1962,7 +1961,6 @@ void main() {
         expect(find.text('Your next stop'), findsOneWidget);
         expect(find.text('Beta'), findsNothing);
       },
-      skip: true,
     );
 
     testWidgets(

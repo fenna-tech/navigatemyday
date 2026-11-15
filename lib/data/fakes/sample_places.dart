@@ -2,8 +2,8 @@ import 'package:navigatemyday/data/places/models/saved_place.dart';
 
 /// The private sample places for the demo flavor and tests (P-R56, P-R57).
 ///
-/// The legacy `PlacesController` seeded four. The fourth, "Oak Clinic" at
-/// `450 Oak Ave`, is the demo's shared place now (`buildSampleGroups`, at
+/// Seeds three private places. A fourth, "Oak Clinic" at `450 Oak Ave`, is
+/// the demo's shared place (`buildSampleGroups`, at
 /// `100 Medical Center Way`), so it is left out unless [includeOakClinic]
 /// (Events fixtures that still expect `450 Oak Ave`).
 ///
@@ -54,8 +54,8 @@ List<SavedPlace> buildSamplePlaces(
   ];
 }
 
-/// The address pool the demo's autocomplete searches (the legacy
-/// `PlacesController` had these 12 Boston-area addresses).
+/// The address pool the demo's autocomplete searches: 12 Boston-area
+/// addresses.
 const List<String> sampleAddressPool = [
   '742 Evergreen Ter, Boston, MA',
   '200 Fitness Way, Boston, MA',

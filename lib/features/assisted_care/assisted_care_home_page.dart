@@ -79,7 +79,7 @@ class AssistedCareHomePage extends ConsumerWidget {
 
     // Places page order: pinned, then private A-Z, then shared (P-R54).
     final sections = buildPlacesSections(
-      ref.watch(placeEntriesProvider).value ?? const <PlaceEntry>[],
+      ref.watch(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
       query: '',
       filter: PlacesFilter.all,
     );

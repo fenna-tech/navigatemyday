@@ -464,7 +464,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     );
 
     final savedPlaces = _savedPlacesForPicker(
-      ref.watch(placeEntriesProvider).value ?? const <PlaceEntry>[],
+      ref.watch(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
     );
     final suggestions = _suggestionsFor(savedPlaces);
 

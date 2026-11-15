@@ -782,7 +782,6 @@ void main() {
         expect(add.id, isNot(title.id));
         expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       },
-      knownBug: 'the + button merges into the Places heading and has no tap action (lib/features/places/places_page.dart:183-202)',
     );
 
     _a11yTest(
@@ -799,7 +798,6 @@ void main() {
           );
         }
       },
-      knownBug: 'filter chips are buttons without a tap action (lib/features/places/places_page.dart:433-477)',
     );
 
     _a11yTest(
@@ -812,7 +810,6 @@ void main() {
         expect(go.id, isNot(row.id));
         expect(go.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       },
-      knownBug: 'the Go pill merges into the row node, so Go cannot be activated by assistive technology (lib/features/places/widgets/place_row_card.dart:209-243)',
     );
   });
 }

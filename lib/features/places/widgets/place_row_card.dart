@@ -207,8 +207,10 @@ class _GoPill extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Semantics(
+      container: true,
       button: true,
       label: l10n.placesGoSemantics(name),
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: palette.primarySoft,
