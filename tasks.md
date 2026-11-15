@@ -14,8 +14,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | PR OPEN |
-| M2 | Events migration | `feature/events-migration` | M1 | TODO |
+| M1 | Flavors and env config | `misc/flavors-and-env` | G0 rows | DONE |
+| M2 | Events migration | `feature/events-migration` | M1 | IN PROGRESS |
 | M3 | Groups data layer | `feature/groups-data-layer` | M1 | TODO |
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | TODO |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | TODO |
@@ -47,7 +47,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - hand-rolled 12/24h formatting;
   - local `DateTime` with no UTC;
   - the source/primary/extra calendar selection is ignored.
-- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows.
+- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows. Answered 2026-11-15: Riverpod 2 + codegen; freezed + json_serializable; add `intl`; `lib/data/` + `lib/data/fakes/` (demo flavor and tests only). New deps approved: `flutter_riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl`; dev: `riverpod_generator`, `freezed`, `json_serializable`, `build_runner`.
 - **PRODUCT DECISIONs:**
   - Should Events honor the selected calendar source and primary/extra calendars (inventory Q2)?
   - Multi-day and all-day behavior.
@@ -121,3 +121,5 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 |---|---|---|---|
 | 2026-11-15 | M1 | Started; decisions recorded | |
 | 2026-11-15 | M1 | Ready for review (code-reviewer APPROVE, integration-verifier READY; static only) | |
+| 2026-11-15 | M1 | Merged (PR #4); set DONE | https://github.com/mfan88/nmd/pull/4 |
+| 2026-11-15 | M2 | Started; convention decisions recorded | |
