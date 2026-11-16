@@ -41,8 +41,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
-| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | PR OPEN |
-| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | IN PROGRESS |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -299,7 +299,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** one local notification before leave-by for each upcoming event with a location.
 - **Decided (Marcus, 2026-11-15):** default 10 minutes before leave-by, user-adjustable; no separate "leave now" alert; **local notifications + background refresh** first (server push only later, if testers report late/missed reminders). Calendar data stays on device.
 - **Reference:** Swift `AppModel.swift` (reminder scheduling), `NavigateMyDayTests/BackgroundRefreshTests.swift` (15–60 min cadence).
-- **Open (PRODUCT DECISION):** lead-time choices offered (e.g. 5/10/15/20/30 min); whether the existing "Leave-by reminders" toggle gates all reminders.
+- **Decided (Marcus, 2026-11-16):** lead-time choices 5/10/15/20/30 min (default 10); the existing "Leave-by reminders" toggle is the master switch (off cancels all pending, on schedules); notification permission is requested the first time the toggle is turned on (denied → toggle shows a link to OS settings); dependencies approved: `flutter_local_notifications`, `timezone`, `flutter_timezone`, `workmanager`.
 - **Subtasks:**
   - [ ] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
         Done:
@@ -377,3 +377,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M12 | Merged (PR #24); set DONE | https://github.com/mfan88/nmd/pull/24 |
 | 2026-11-16 | M13 | Started; geolocator, proxy at /api/nmd/eta + X-Device-Id, location prompt in onboarding decided | |
 | 2026-11-16 | M13 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; 3187 tests, 10 skips); ETA engine MIGRATED; proxy not yet deployed | |
+| 2026-11-16 | M13 | Merged (PR #25); set DONE | https://github.com/mfan88/nmd/pull/25 |
+| 2026-11-16 | M14 | Started; lead times 5/10/15/20/30, toggle is master switch, prompt on toggle-on, 4 deps approved | |
