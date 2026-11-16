@@ -246,7 +246,7 @@ Keys go in `lib/l10n/app_en.arb`, lowerCamelCase, prefixes `settings...`, `onboa
 | Q8 | Permission switch being turned off, and a denied result | Switch on = request. Off, or a denied/restricted result: open the recovery sheet instead of toggling; never show "on" when not granted | S-R13 |
 | Q9 | Travel-mode order and the Assisted Care onboarding subtitle | One order everywhere (`TravelMode.values`: Driving, Walking, Transit, Cycling). Reword the subtitle to "Simplified view for family caregivers" (or wire contrast, if kept) | S-R15 |
 | Q10 | Missing Settings rows from the storyboard (Siri, Device Name, Assisted-group selector, Privacy Policy, Terms, About/version) | Add Privacy Policy, Terms and Version in a later pass (store review needs the links); not in M7 | S-R17 |
-| Q11 | Credentials banner copy, and the "no calendars" state outside demo | Replace the banner with a neutral "Calendar sync isn't set up yet" and show the empty lists; design pass for copy | S-R26, S-R39 |
+| Q11 | Credentials banner copy, and the "no calendars" state outside demo | DECIDED, see S-R26: neutral banner "Calendar sync isn't set up yet" with the empty lists (implemented) | S-R26, S-R39 |
 | Q12 | Scope of the restricted-access banner (Apple only?) and `notDetermined` | Show only for the Apple source; include `notDetermined` as an "Allow" banner to match Events/Home | S-R27 |
 | Q13 | Read-only calendar as primary | Not allowed: only writable calendars are selectable as primary; read-only ones can still be extras | S-R28 |
 | Q14 | Stale calendar ids in a stored choice | When the catalog loads, drop extras that are missing; if the primary is missing, fall back to the first writable calendar, else empty | S-R29, S-R40 |
