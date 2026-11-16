@@ -1,11 +1,16 @@
 // Leave-by planner rules RM-2 to RM-6 (pure), including DST and time zones.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/reminders/reminder_planner.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../fixtures/reminder_fixtures.dart';
+
+/// The event id inside a reminder's versioned payload.
+String eventIdOf(ScheduledReminder r) =>
+    decodeReminderPayload(r.payload)!.eventId;
 
 void main() {
   final now = DateTime.utc(2026, 11, 15, 12);
@@ -160,7 +165,7 @@ void main() {
         'ok',
         startsAtUtc: now.add(const Duration(hours: 3)),
       );
-      expect(plan([late, ok]).map((r) => r.payload), ['ok']);
+      expect(plan([late, ok]).map((r) => eventIdOf(r)), ['ok']);
     });
   });
 
@@ -195,9 +200,9 @@ void main() {
       final reminders = plan(events);
       expect(kMaxReminders, 50);
       expect(reminders, hasLength(50));
-      expect(reminders.first.payload, 'e1');
-      expect(reminders.last.payload, 'e50');
-      expect(reminders.map((r) => r.payload), isNot(contains('e51')));
+      expect(eventIdOf(reminders.first), 'e1');
+      expect(eventIdOf(reminders.last), 'e50');
+      expect(reminders.map((r) => eventIdOf(r)), isNot(contains('e51')));
     });
 
     test('exactly 50 candidates are all kept', () {
@@ -227,7 +232,7 @@ void main() {
       };
       final reminders = plan(events, etas: etas);
       expect(reminders, hasLength(50));
-      final payloads = reminders.map((r) => r.payload).toList();
+      final payloads = reminders.map((r) => eventIdOf(r)).toList();
       // e<i> fires at 1 h 40 min + i; 'long' at 1 h 45 min: after e5.
       expect(payloads.indexOf('long'), 5);
       expect(payloads, isNot(contains('e50')));
@@ -261,7 +266,11 @@ void main() {
       );
       final r = plan([e]).single;
       expect(r.id, reminderIdFor('abc-123'));
-      expect(r.payload, 'abc-123');
+      expect(
+        r.payload,
+        encodeReminderPayload(eventId: 'abc-123', startsAt: e.startsAt),
+      );
+      expect(eventIdOf(r), 'abc-123');
     });
 
     test('the same event twice yields one reminder', () {
@@ -282,7 +291,12 @@ void main() {
         reminderEvent('early', startsAtUtc: now.add(const Duration(hours: 3))),
         reminderEvent('late', startsAtUtc: now.add(const Duration(hours: 9))),
       ];
-      expect(plan(events).map((r) => r.payload), ['early', 'a', 'b', 'late']);
+      expect(plan(events).map((r) => eventIdOf(r)), [
+        'early',
+        'a',
+        'b',
+        'late',
+      ]);
     });
   });
 

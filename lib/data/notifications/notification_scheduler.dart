@@ -8,6 +8,10 @@ import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 /// status falls back to [AppPermissionStatus.notDetermined].
 abstract interface class NotificationScheduler {
   /// Idempotent. Registers the tap handler; never prompts for permission.
+  ///
+  /// [onTap] receives the bare event id: the scheduler decodes the reminder
+  /// payload (`decodeReminderPayload`) first. A payload it cannot decode (an
+  /// older one) is passed through as-is, as the event id.
   Future<void> initialize({void Function(String payload)? onTap});
 
   /// Permission as the OS reports it now. Never prompts.
@@ -27,7 +31,11 @@ abstract interface class NotificationScheduler {
   /// Ids of the notifications still pending.
   Future<Set<int>> pendingIds();
 
-  /// Payload of the notification that launched the app, if any (consumed
-  /// once).
+  /// The pending notifications by id, with their raw payload (null when it
+  /// has none). `ReminderSync` decodes it to compare the planned start time.
+  Future<Map<int, String?>> pendingPayloads();
+
+  /// The event id of the notification that launched the app, if any (consumed
+  /// once). Decoded like the [initialize] tap handler's argument.
   Future<String?> takeLaunchPayload();
 }

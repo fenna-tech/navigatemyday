@@ -23,6 +23,20 @@ const Duration kBackgroundRefreshTimeout = Duration(seconds: 25);
 /// engine), leaving time for the ETA lookups and the scheduling.
 const Duration kBackgroundLiveSyncTimeout = Duration(seconds: 12);
 
+/// Tells the work of one run to stop. Set when the run ends (a timeout
+/// included): continuations still in flight then touch neither the providers
+/// nor the scheduler, because the caller disposes the container right after.
+class _Cancel {
+  _Cancel([this._parent]);
+
+  final _Cancel? _parent;
+  bool _cancelled = false;
+
+  bool get isCancelled => _cancelled || (_parent?.isCancelled ?? false);
+
+  void cancel() => _cancelled = true;
+}
+
 /// One background run: re-syncs the active calendar and reschedules the
 /// leave-by reminders. Plugin-free and testable: [container] carries every
 /// override (the dispatcher builds it with `liveOverrides()`; the caller
@@ -44,14 +58,17 @@ const Duration kBackgroundLiveSyncTimeout = Duration(seconds: 12);
 ///
 /// Returns true unless an unexpected error escaped (logs `runtimeType` only,
 /// no PII). A run that exceeds [timeout] returns true: the schedule is
-/// idempotent and the next periodic run retries.
+/// idempotent and the next periodic run retries. When it returns, whatever is
+/// still running is told to stop and no longer reads a provider or calls the
+/// scheduler, so the caller can dispose [container] safely.
 Future<bool> runBackgroundRefresh(
   ProviderContainer container, {
   Duration timeout = kBackgroundRefreshTimeout,
   Duration liveSyncTimeout = kBackgroundLiveSyncTimeout,
 }) async {
+  final cancel = _Cancel();
   try {
-    await _run(container, liveSyncTimeout).timeout(timeout);
+    await _run(container, liveSyncTimeout, cancel).timeout(timeout);
     return true;
   } on TimeoutException {
     debugPrint('Background refresh timed out');
@@ -59,11 +76,18 @@ Future<bool> runBackgroundRefresh(
   } on Object catch (e) {
     debugPrint('Background refresh failed: ${e.runtimeType}');
     return false;
+  } finally {
+    cancel.cancel();
   }
 }
 
-Future<void> _run(ProviderContainer c, Duration liveSyncTimeout) async {
+Future<void> _run(
+  ProviderContainer c,
+  Duration liveSyncTimeout,
+  _Cancel cancel,
+) async {
   final loaded = await c.read(settingsRepositoryProvider).load();
+  if (cancel.isCancelled) return;
   final settings = loaded.valueOrNull;
   if (settings == null) return; // unreadable settings: touch nothing
 
@@ -73,20 +97,26 @@ Future<void> _run(ProviderContainer c, Duration liveSyncTimeout) async {
   final sync = c.read(reminderSyncProvider);
 
   if (!settings.leaveByReminders) {
-    await sync.sync(events: const [], settings: settings, copy: copy); // RM-1
+    await sync.syncCancellable(
+      events: const [],
+      settings: settings,
+      copy: copy,
+      isCancelled: () => cancel.isCancelled,
+    ); // RM-1
     return;
   }
 
-  final events = await _loadEvents(c, settings, liveSyncTimeout);
-  if (events == null) return; // nothing trustworthy: keep the schedule
+  final events = await _loadEvents(c, settings, liveSyncTimeout, cancel);
+  if (events == null || cancel.isCancelled) return; // keep the schedule
 
   // Non-authoritative: this run cannot see group events or the location, so it
   // never cancels a reminder of an event it does not have (RM-7, RM-10).
-  await sync.sync(
+  await sync.syncCancellable(
     events: events,
     settings: settings,
     copy: copy,
     authoritative: false,
+    isCancelled: () => cancel.isCancelled,
   );
 }
 
@@ -105,23 +135,31 @@ Future<List<CalendarEvent>?> _loadEvents(
   ProviderContainer c,
   AppSettings settings,
   Duration liveSyncTimeout,
+  _Cancel cancel,
 ) async {
   final source = settings.activeSource;
   final ids = _calendarIds(settings);
   if (ids.isEmpty) return null;
 
   if (source != CalendarSource.apple) {
+    // Its own token: a refresh that times out is abandoned and must not carry
+    // on later (a hung sign-in that resumes) while the run goes on.
+    final live = _Cancel(cancel);
     try {
-      await _refresh(c, source, ids).timeout(liveSyncTimeout);
+      await _refresh(c, source, ids, live).timeout(liveSyncTimeout);
     } on Object catch (e) {
       // Offline, signed out, a timeout: the cache is still good.
       debugPrint('Background calendar refresh failed: ${e.runtimeType}');
+    } finally {
+      live.cancel();
     }
   }
+  if (cancel.isCancelled) return null;
 
   try {
     final cache = c.read(calendarCacheProvider);
     final events = await cache.eventsFor(source, ids);
+    if (cancel.isCancelled) return null;
     // An empty cache that never synced says nothing about the user's day.
     if (events.isEmpty && await cache.lastSuccess(source) == null) return null;
     return events;
@@ -137,8 +175,10 @@ Future<void> _refresh(
   ProviderContainer c,
   CalendarSource source,
   Set<String> ids,
+  _Cancel cancel,
 ) async {
   await c.read(calendarAccountsProvider.notifier).restoreAll();
+  if (cancel.isCancelled) return;
   final connection = c.read(calendarAccountsProvider)[source]?.connection;
   if (connection != CalendarConnection.connected) return;
   await c

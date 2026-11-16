@@ -6,6 +6,7 @@ import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/reminders/reminder_copy.dart';
@@ -41,10 +42,15 @@ class ReminderSync {
   ///   ETAs come from the estimator (current position as origin), only for
   ///   events that pass RM-2 and the RM-5 window, fetched in parallel.
   /// - RM-10: an event that is remindable but has no ETA (null) keeps its
-  ///   pending reminder, if it has one; a missing estimate never cancels.
-  /// - RM-7: cancels pending ids that are not in the new plan (and not kept
-  ///   by RM-10), then schedules every planned reminder (scheduling replaces
-  ///   the same id).
+  ///   pending reminder, if it has one and that reminder was planned for the
+  ///   event's current start time (the `startsAtMs` in its payload). A
+  ///   reminder planned for another start (the event moved) or with an
+  ///   undecodable payload is stale and is cancelled. A missing estimate
+  ///   alone never cancels.
+  /// - RM-7: schedules every planned reminder first (scheduling replaces the
+  ///   same id), then cancels pending ids that are not in the new plan and
+  ///   not kept by RM-10, so a failure part-way never leaves fewer reminders
+  ///   than before.
   ///
   /// [authoritative] is the mode. The foreground passes true (the default):
   /// [events] is everything the user has, so RM-7 may cancel any pending id.
@@ -63,6 +69,23 @@ class ReminderSync {
     required AppSettings settings,
     required ReminderCopy copy,
     bool authoritative = true,
+  }) => syncCancellable(
+    events: events,
+    settings: settings,
+    copy: copy,
+    authoritative: authoritative,
+  );
+
+  /// [sync] for a caller that is being shut down, such as the background run
+  /// after its timeout: [isCancelled] is checked before every step and
+  /// between scheduler calls, and once it is true the call stops without
+  /// touching the scheduler or the estimator again. Never throws.
+  Future<void> syncCancellable({
+    required List<CalendarEvent> events,
+    required AppSettings settings,
+    required ReminderCopy copy,
+    bool authoritative = true,
+    bool Function()? isCancelled,
   }) {
     final ticket = ++_latestTicket;
     final run = _tail.then(
@@ -72,6 +95,7 @@ class ReminderSync {
         settings: settings,
         copy: copy,
         authoritative: authoritative,
+        isCancelled: isCancelled,
       ),
     );
     _tail = run;
@@ -86,9 +110,11 @@ class ReminderSync {
     required AppSettings settings,
     required ReminderCopy copy,
     required bool authoritative,
+    required bool Function()? isCancelled,
   }) async {
+    bool stop() => _superseded(ticket) || (isCancelled?.call() ?? false);
     try {
-      if (_superseded(ticket)) return;
+      if (stop()) return;
 
       if (!settings.leaveByReminders) {
         await _scheduler.cancelAll(); // RM-1
@@ -97,14 +123,14 @@ class ReminderSync {
 
       final status = await _scheduler.status();
       if (status != AppPermissionStatus.granted) return; // RM-8
-      if (_superseded(ticket)) return;
+      if (stop()) return;
 
       final nowUtc = _clock.now().toUtc();
       final candidates = remindableEvents(events, nowUtc: nowUtc);
       final etas = await Future.wait([
         for (final event in candidates) _estimate(event, settings),
       ]);
-      if (_superseded(ticket)) return;
+      if (stop()) return;
 
       final plan = planReminders(
         events: candidates,
@@ -115,16 +141,30 @@ class ReminderSync {
         nowUtc: nowUtc,
         copy: copy,
       );
-      // RM-10: no estimate keeps whatever is already pending for the event.
+      final pending = await _scheduler.pendingPayloads();
+      if (stop()) return;
+      // RM-10: no estimate keeps the pending reminder of the event, but only
+      // one planned for the event's current start time.
       final keep = {
         for (var i = 0; i < candidates.length; i++)
-          if (etas[i] == null) reminderIdFor(candidates[i].id),
+          if (etas[i] == null &&
+              _plannedFor(
+                pending[reminderIdFor(candidates[i].id)],
+                candidates[i],
+              ))
+            reminderIdFor(candidates[i].id),
       };
       // Non-authoritative: only ids of events we were given may be cancelled.
       final cancellable = authoritative
           ? null
           : {for (final event in events) reminderIdFor(event.id)};
-      await _apply(plan, keep: keep, cancellable: cancellable);
+      await _apply(
+        plan,
+        pending: pending.keys,
+        keep: keep,
+        cancellable: cancellable,
+        stop: stop,
+      );
     } catch (e) {
       debugPrint('Reminder sync failed: ${e.runtimeType}');
     }
@@ -143,20 +183,30 @@ class ReminderSync {
     }
   }
 
+  /// Whether [payload] is the payload of a reminder planned for [event]'s
+  /// current start time.
+  static bool _plannedFor(String? payload, CalendarEvent event) =>
+      decodeReminderPayload(payload)?.startsAtMs ==
+      event.startsAt.toUtc().millisecondsSinceEpoch;
+
+  /// Schedules [plan] first, then cancels the stale pending ids.
   Future<void> _apply(
     List<ScheduledReminder> plan, {
+    required Iterable<int> pending,
     required Set<int> keep,
     required Set<int>? cancellable,
+    required bool Function() stop,
   }) async {
     final planned = {for (final r in plan) r.id};
-    final pending = await _scheduler.pendingIds();
+    for (final reminder in plan) {
+      if (stop()) return;
+      await _scheduler.schedule(reminder);
+    }
     for (final id in pending) {
       if (planned.contains(id) || keep.contains(id)) continue; // RM-10
       if (cancellable != null && !cancellable.contains(id)) continue;
+      if (stop()) return;
       await _scheduler.cancel(id); // RM-7
-    }
-    for (final reminder in plan) {
-      await _scheduler.schedule(reminder);
     }
   }
 }

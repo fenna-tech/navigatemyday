@@ -1,4 +1,5 @@
 import 'package:navigatemyday/data/notifications/notification_scheduler.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 
@@ -23,13 +24,15 @@ class FakeNotificationScheduler implements NotificationScheduler {
   /// How many times [request] was called.
   int requestCalls = 0;
 
-  /// Payload returned (once) by [takeLaunchPayload].
+  /// Raw payload decoded and returned (once) by [takeLaunchPayload].
   String? launchPayload;
 
   void Function(String payload)? _onTap;
 
   /// Calls the registered tap handler, like a user tapping a notification.
-  void simulateTap(String payload) => _onTap?.call(payload);
+  /// Decodes [payload] first, so the handler gets the bare event id.
+  void simulateTap(String payload) =>
+      _onTap?.call(decodeReminderPayload(payload)!.eventId);
 
   @override
   Future<void> initialize({void Function(String payload)? onTap}) async {
@@ -62,9 +65,14 @@ class FakeNotificationScheduler implements NotificationScheduler {
   Future<Set<int>> pendingIds() async => scheduled.keys.toSet();
 
   @override
+  Future<Map<int, String?>> pendingPayloads() async => {
+    for (final entry in scheduled.entries) entry.key: entry.value.payload,
+  };
+
+  @override
   Future<String?> takeLaunchPayload() async {
     final payload = launchPayload;
     launchPayload = null;
-    return payload;
+    return decodeReminderPayload(payload)?.eventId;
   }
 }

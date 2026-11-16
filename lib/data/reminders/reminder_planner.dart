@@ -1,6 +1,7 @@
 import 'dart:convert' show Utf8Encoder;
 
 import 'package:navigatemyday/data/events/models/calendar_event.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/reminders/reminder_copy.dart';
 
@@ -44,7 +45,8 @@ List<CalendarEvent> remindableEvents(
 ///   shift it). A `fireAt` that is not after [nowUtc] is skipped (no late
 ///   alerts).
 /// - RM-5: at most [kMaxReminders], keeping the earliest `fireAt`.
-/// - RM-6: id is [reminderIdFor] of the event id; payload is the event id.
+/// - RM-6: id is [reminderIdFor] of the event id; payload is
+///   `encodeReminderPayload` of the event id and its start time (RM-10).
 ///   Should two reminders share an id (the same event twice, or a hash
 ///   collision) the earlier one wins.
 ///
@@ -85,7 +87,10 @@ List<ScheduledReminder> planReminders({
           location: c.event.location!.trim(),
         ),
         fireAtUtc: c.fireAt,
-        payload: c.event.id,
+        payload: encodeReminderPayload(
+          eventId: c.event.id,
+          startsAt: c.event.startsAt,
+        ),
       ),
     );
     if (reminders.length == kMaxReminders) break; // RM-5

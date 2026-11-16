@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/reminders/reminder_planner.dart';
@@ -46,17 +47,25 @@ void main() {
 
   DateTime inHours(int h) => now.add(Duration(hours: h));
 
-  /// A pending reminder for [eventId], as an earlier sync would have left it.
-  Future<void> seedPending(String eventId, {String title = 'old'}) =>
-      scheduler.schedule(
-        ScheduledReminder(
-          id: reminderIdFor(eventId),
-          title: title,
-          body: 'old body',
-          fireAtUtc: inHours(30),
-          payload: eventId,
-        ),
-      );
+  /// A pending reminder for [eventId], as an earlier sync would have left it,
+  /// planned for an event starting at [startsAt] (default: in 5 hours, the
+  /// start most tests give their events).
+  Future<void> seedPending(
+    String eventId, {
+    String title = 'old',
+    DateTime? startsAt,
+  }) => scheduler.schedule(
+    ScheduledReminder(
+      id: reminderIdFor(eventId),
+      title: title,
+      body: 'old body',
+      fireAtUtc: inHours(30),
+      payload: encodeReminderPayload(
+        eventId: eventId,
+        startsAt: startsAt ?? inHours(5),
+      ),
+    ),
+  );
 
   Set<int> idsOf(Iterable<String> eventIds) => {
     for (final id in eventIds) reminderIdFor(id),
@@ -138,7 +147,7 @@ void main() {
       expect(r.fireAtUtc, start.subtract(const Duration(minutes: 40)));
       expect(r.title, 'Leave in 15 min for Dentist');
       expect(r.body, '25 min trip to 12 Main St');
-      expect(r.payload, 'a');
+      expect(r.payload, encodeReminderPayload(eventId: 'a', startsAt: start));
     });
 
     test('only events that pass RM-2 and the window are estimated', () async {

@@ -20,6 +20,7 @@ import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/reminders/reminder_planner.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -100,10 +101,9 @@ void main() {
       primaryId: 'google_primary',
       extraIds: {'google_extra'},
     ),
-  }) => reminderSettings(enabled: enabled).copyWith(
-    activeSource: source,
-    choicesBySource: {source: ?choice},
-  );
+  }) =>
+      reminderSettings(enabled: enabled)
+          .copyWith(activeSource: source, choicesBySource: {source: ?choice});
 
   ProviderContainer containerFor(SettingsRepository settingsRepo) {
     final container = ProviderContainer(
@@ -133,13 +133,15 @@ void main() {
     window: window,
   );
 
+  /// A pending reminder for [eventId] planned for an event starting in 5
+  /// hours (the start the tests give their cached events).
   Future<void> seedPending(String eventId) => scheduler.schedule(
     ScheduledReminder(
       id: reminderIdFor(eventId),
       title: 'old',
       body: 'old',
       fireAtUtc: inHours(30),
-      payload: eventId,
+      payload: encodeReminderPayload(eventId: eventId, startsAt: inHours(5)),
     ),
   );
 

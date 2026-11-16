@@ -1,5 +1,6 @@
 import 'package:riverpod/riverpod.dart' show Override;
 
+import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/notifications/local_notification_scheduler.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
 
@@ -18,6 +19,6 @@ import 'package:navigatemyday/data/notifications/notification_scheduler_provider
 /// The demo flavor ignores it.
 List<Override> notificationsLiveOverrides() => [
   liveNotificationSchedulerProvider.overrideWith(
-    (ref) => LocalNotificationScheduler(),
+    (ref) => LocalNotificationScheduler(clock: ref.watch(clockProvider)),
   ),
 ];

@@ -29,5 +29,8 @@ class NoNotificationScheduler implements NotificationScheduler {
   Future<Set<int>> pendingIds() async => const <int>{};
 
   @override
+  Future<Map<int, String?>> pendingPayloads() async => const <int, String?>{};
+
+  @override
   Future<String?> takeLaunchPayload() async => null;
 }

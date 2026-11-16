@@ -4,7 +4,9 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler.dart';
+import 'package:navigatemyday/data/notifications/reminder_payload.dart';
 import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 
@@ -12,10 +14,20 @@ import 'package:navigatemyday/data/permissions/permission_service.dart';
 ///
 /// Neither OS tells "never asked" from "refused" without prompting, so a
 /// disabled state reads as `notDetermined` until a [request] in this session
-/// came back refused (then `denied`).
+/// came back refused (then `denied`). After a relaunch a refusal therefore
+/// reads `notDetermined` again; callers treat a [request] that does not come
+/// back granted as "send the user to the OS settings" (the Settings "Allow"
+/// hint falls through to the recovery sheet).
+///
+/// Payloads are decoded here: the tap handler and [takeLaunchPayload] get the
+/// bare event id (see `reminder_payload.dart`).
 class LocalNotificationScheduler implements NotificationScheduler {
-  LocalNotificationScheduler({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  /// [clock] decides whether a reminder is still in the future (default: the
+  /// device clock).
+  LocalNotificationScheduler({
+    FlutterLocalNotificationsPlugin? plugin,
+    this._clock = const SystemClock(),
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const String channelId = 'leave_by_reminders';
   // OS channel name; not in arb (no BuildContext)
@@ -25,6 +37,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
       'Reminders to leave for your next event';
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final Clock _clock;
   Future<void>? _initialization;
   void Function(String payload)? _onTap;
   bool _refused = false;
@@ -42,7 +55,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
       try {
         zone = (await FlutterTimezone.getLocalTimezone()).identifier;
       } on Object catch (e) {
-        debugPrint('Local timezone lookup failed, using UTC: $e');
+        debugPrint('Local timezone lookup failed, using UTC: ${e.runtimeType}');
       }
       try {
         tz.setLocalLocation(tz.getLocation(zone));
@@ -61,11 +74,13 @@ class LocalNotificationScheduler implements NotificationScheduler {
         ),
         onDidReceiveNotificationResponse: (response) {
           final payload = response.payload;
-          if (payload != null) _onTap?.call(payload);
+          if (payload != null) {
+            _onTap?.call(decodeReminderPayload(payload)!.eventId);
+          }
         },
       );
     } on Object catch (e) {
-      debugPrint('Notification initialization failed: $e');
+      debugPrint('Notification initialization failed: ${e.runtimeType}');
       _initialization = null;
     }
   }
@@ -80,7 +95,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
           ? AppPermissionStatus.denied
           : AppPermissionStatus.notDetermined;
     } on Object catch (e) {
-      debugPrint('Notification status failed: $e');
+      debugPrint('Notification status failed: ${e.runtimeType}');
       return AppPermissionStatus.notDetermined;
     }
   }
@@ -128,14 +143,14 @@ class LocalNotificationScheduler implements NotificationScheduler {
       _refused = !granted;
       return granted ? AppPermissionStatus.granted : AppPermissionStatus.denied;
     } on Object catch (e) {
-      debugPrint('Notification request failed: $e');
+      debugPrint('Notification request failed: ${e.runtimeType}');
       return AppPermissionStatus.notDetermined;
     }
   }
 
   @override
   Future<void> schedule(ScheduledReminder reminder) async {
-    if (!reminder.fireAtUtc.isAfter(DateTime.now().toUtc())) return;
+    if (!reminder.fireAtUtc.isAfter(_clock.now().toUtc())) return;
     try {
       await initialize();
       await _plugin.zonedSchedule(
@@ -155,7 +170,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     } on Object catch (e) {
-      debugPrint('Scheduling reminder ${reminder.id} failed: $e');
+      debugPrint('Scheduling reminder ${reminder.id} failed: ${e.runtimeType}');
     }
   }
 
@@ -165,7 +180,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
       await initialize();
       await _plugin.cancel(id: id);
     } on Object catch (e) {
-      debugPrint('Cancelling reminder $id failed: $e');
+      debugPrint('Cancelling reminder $id failed: ${e.runtimeType}');
     }
   }
 
@@ -175,7 +190,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
       await initialize();
       await _plugin.cancelAllPendingNotifications();
     } on Object catch (e) {
-      debugPrint('Cancelling all reminders failed: $e');
+      debugPrint('Cancelling all reminders failed: ${e.runtimeType}');
     }
   }
 
@@ -186,8 +201,20 @@ class LocalNotificationScheduler implements NotificationScheduler {
       final pending = await _plugin.pendingNotificationRequests();
       return {for (final p in pending) p.id};
     } on Object catch (e) {
-      debugPrint('Listing pending reminders failed: $e');
+      debugPrint('Listing pending reminders failed: ${e.runtimeType}');
       return const <int>{};
+    }
+  }
+
+  @override
+  Future<Map<int, String?>> pendingPayloads() async {
+    try {
+      await initialize();
+      final pending = await _plugin.pendingNotificationRequests();
+      return {for (final p in pending) p.id: p.payload};
+    } on Object catch (e) {
+      debugPrint('Listing pending reminders failed: ${e.runtimeType}');
+      return const <int, String?>{};
     }
   }
 
@@ -197,9 +224,10 @@ class LocalNotificationScheduler implements NotificationScheduler {
       await initialize();
       final details = await _plugin.getNotificationAppLaunchDetails();
       if (details == null || !details.didNotificationLaunchApp) return null;
-      return details.notificationResponse?.payload;
+      return decodeReminderPayload(details.notificationResponse?.payload)
+          ?.eventId;
     } on Object catch (e) {
-      debugPrint('Reading launch notification failed: $e');
+      debugPrint('Reading launch notification failed: ${e.runtimeType}');
       return null;
     }
   }

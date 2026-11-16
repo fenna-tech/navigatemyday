@@ -16,7 +16,8 @@ class ScheduledReminder {
   /// When the notification fires (UTC).
   final DateTime fireAtUtc;
 
-  /// The event id; handed back to the tap handler.
+  /// `v1|<startsAtMs>|<eventId>` (see `encodeReminderPayload`). The scheduler
+  /// decodes it and hands the tap handler only the event id.
   final String payload;
 
   @override
