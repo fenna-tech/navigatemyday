@@ -5,7 +5,6 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/providers/pending_event_provider.dart';
@@ -52,26 +51,27 @@ class EventsPage extends ConsumerWidget {
     BuildContext context,
     CalendarPermissionState state,
   ) {
+    final l10n = AppLocalizations.of(context);
     void openRecovery() {
       PermissionRecoverySheet.show(context);
     }
 
     return switch (state) {
       CalendarPermissionState.notDetermined => PermissionEmptyState(
-        title: EventsStrings.permissionNotDeterminedTitle,
-        message: EventsStrings.permissionNotDeterminedBody,
-        actionLabel: EventsStrings.permissionAllowAction,
+        title: l10n.eventsPermissionNotDeterminedTitle,
+        message: l10n.eventsPermissionNotDeterminedBody,
+        actionLabel: l10n.eventsPermissionAllow,
         onAction: openRecovery,
       ),
       CalendarPermissionState.writeOnly => PermissionEmptyState(
-        message: EventsStrings.permissionWriteOnlyMessage,
-        actionLabel: EventsStrings.permissionFixAction,
+        message: l10n.eventsPermissionWriteOnly,
+        actionLabel: l10n.eventsPermissionFix,
         onAction: openRecovery,
       ),
       // denied (fullAccess shows the list and never gets here).
       _ => PermissionEmptyState(
-        message: EventsStrings.permissionDeniedMessage,
-        actionLabel: EventsStrings.permissionFixAction,
+        message: l10n.eventsPermissionDenied,
+        actionLabel: l10n.eventsPermissionFix,
         onAction: openRecovery,
       ),
     };

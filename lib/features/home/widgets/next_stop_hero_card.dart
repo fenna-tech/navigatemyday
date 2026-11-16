@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
 /// Hero card highlighting the user's next upcoming stop.
@@ -28,6 +28,7 @@ class NextStopHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final etaMinutes = stop.etaMinutes;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final buttonBackground = isLight ? Colors.white : palette.surface;
@@ -76,7 +77,7 @@ class NextStopHeroCard extends StatelessWidget {
                   runSpacing: 8,
                   children: <Widget>[
                     Text(
-                      HomeStrings.nextStopOverline(stop.travelMode),
+                      l10n.homeHeroOverline(stop.travelMode.label).toUpperCase(),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -97,7 +98,7 @@ class NextStopHeroCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          HomeStrings.etaPill(etaMinutes),
+                          l10n.homeEtaPill(etaMinutes),
                           style: AppTextStyles.tabular(
                             TextStyle(
                               fontSize: 12,
@@ -173,7 +174,7 @@ class NextStopHeroCard extends StatelessWidget {
                       color: buttonTextColor,
                     ),
                     label: Text(
-                      HomeStrings.startDirections,
+                      l10n.homeStartDirections,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,

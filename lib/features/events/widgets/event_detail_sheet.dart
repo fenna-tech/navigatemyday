@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
@@ -68,20 +66,21 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       barrierDismissible: true,
       builder: (dialogContext) {
         final palette = dialogContext.palette;
+        final l10n = AppLocalizations.of(dialogContext);
         return CupertinoAlertDialog(
-          title: const Text(EventsStrings.deleteConfirmTitle),
-          content: Text(EventsStrings.deleteConfirmBody(event.title)),
+          title: Text(l10n.eventsDeleteConfirmTitle),
+          content: Text(l10n.eventsDeleteConfirmBody(event.title)),
           actions: [
             CupertinoDialogAction(
               isDefaultAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(EventsStrings.deleteConfirmCancel),
+              child: Text(l10n.commonCancel),
             ),
             CupertinoDialogAction(
               isDestructiveAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(true),
               textStyle: TextStyle(color: palette.error),
-              child: const Text(EventsStrings.deleteConfirmDelete),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -135,8 +134,8 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
     }
     if (result != AnnouncedOpenResult.failed || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(HomeStrings.mapsOpenFailed),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).mapsOpenFailed),
         behavior: SnackBarBehavior.floating,
       ),
     );

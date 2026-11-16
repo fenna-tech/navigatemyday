@@ -21,7 +21,6 @@ import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
@@ -52,6 +51,8 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 import 'support/settings_test_support.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 const _permissionLabels = {
   CalendarPermissionState.writeOnly: 'Write Only',
@@ -1081,10 +1082,10 @@ void main() {
     for (final (state, action) in [
       (
         CalendarPermissionState.notDetermined,
-        EventsStrings.permissionAllowAction,
+        _l10nEn.eventsPermissionAllow,
       ),
-      (CalendarPermissionState.writeOnly, EventsStrings.permissionFixAction),
-      (CalendarPermissionState.denied, EventsStrings.permissionFixAction),
+      (CalendarPermissionState.writeOnly, _l10nEn.eventsPermissionFix),
+      (CalendarPermissionState.denied, _l10nEn.eventsPermissionFix),
     ]) {
       testWidgetsOn(
         'S-R36: the Home empty state for ${state.name} opens the sheet',

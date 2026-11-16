@@ -13,7 +13,6 @@ import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/main.dart';
@@ -22,6 +21,8 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -63,7 +64,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Next Up'), findsWidgets);
-        expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+        expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.textContaining('Route all'), findsNothing);
       },
@@ -94,7 +95,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
-        expect(find.text(HomeStrings.emptyTitle), findsNothing);
+        expect(find.text(_l10nEn.homeEmptyTitle), findsNothing);
         expect(find.text('Connect Google'), findsNothing);
       },
     );
@@ -162,7 +163,7 @@ void main() {
         await advanceTo(tester, h, fixtureDay(0, 10, 30));
 
         expect(find.text('Starts at 9:45 AM'), findsNothing);
-        expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+        expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
       },
     );
 
@@ -284,7 +285,7 @@ void main() {
     testWidgets('empty-state buttons are at least 48 dp tall', (tester) async {
       final h = HomeHarness();
       await pumpHome(tester, h);
-      for (final label in [HomeStrings.viewEvents, HomeStrings.savedPlaces]) {
+      for (final label in [_l10nEn.homeViewEvents, _l10nEn.homeSavedPlaces]) {
         final size = tester.getSize(
           find.ancestor(
             of: find.text(label),

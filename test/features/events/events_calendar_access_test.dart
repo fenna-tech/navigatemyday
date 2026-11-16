@@ -18,7 +18,6 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -26,6 +25,8 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 const _adminConsent = AppFailure.forbidden(
   serverCode: 'admin_consent_required',
@@ -111,7 +112,7 @@ void main() {
       expect(find.text('Dentist Visit'), findsNothing);
       expect(find.text('No events scheduled'), findsNothing);
       expect(
-        find.text(EventsStrings.permissionNotDeterminedTitle),
+        find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
         findsOneWidget,
       );
       expect(find.text('Connect Google'), findsOneWidget);
@@ -173,7 +174,7 @@ void main() {
       expect(find.text('No events scheduled'), findsNothing);
       expect(find.text('Connect Google'), findsNothing);
       expect(
-        find.text(EventsStrings.permissionNotDeterminedTitle),
+        find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
         findsNothing,
       );
     });

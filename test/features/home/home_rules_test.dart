@@ -19,17 +19,17 @@ import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 /// Launcher that always throws (the maps plugin failing, H-R26).
 class _ThrowingLauncher implements MapsLauncher {
@@ -516,7 +516,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Starts at 9:15 AM'), findsNothing);
-      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+      expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
     });
 
     testWidgets('H-R12: at local midnight "now" is re-read and tomorrow\'s '
@@ -533,7 +533,7 @@ void main() {
         ],
       );
       await pumpHome(tester, h);
-      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+      expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
 
       await advanceTo(tester, h, fixtureDay(1, 0, 0, 30));
 
@@ -560,7 +560,7 @@ void main() {
 
       await advanceTo(tester, h, fixtureDay(0, 11, 30)); // B ends
       expect(find.text('Stop B'), findsNothing);
-      expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+      expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
     });
 
     testWidgets(
@@ -577,7 +577,7 @@ void main() {
 
         await advanceTo(tester, h, fixtureDay(0, 10, 30));
         expect(find.text('Only Stop'), findsNothing);
-        expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
+        expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
       },
       skip: true,
     );
@@ -929,7 +929,7 @@ void main() {
       await tester.tap(_heroButton());
       await tester.pump();
       await tester.pump();
-      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
       expect(
         find.text(
           "Couldn't open Maps. Try again or check that a maps app is "
@@ -946,7 +946,7 @@ void main() {
       await tester.tap(_goButtons().first);
       await tester.pump();
       await tester.pump();
-      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
       expect(h.maps.calls, hasLength(2));
 
       await tester.pumpAndSettle(const Duration(seconds: 3));
@@ -956,7 +956,7 @@ void main() {
       await tester.pumpAndSettle();
       // The sheet closed, and the SnackBar uses the page's context.
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
       expect(h.maps.calls, hasLength(3));
     });
 
@@ -969,7 +969,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
       expect(launcher.calls, 1);
     });
 
@@ -1014,7 +1014,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.maps.calls.single.address, '7 Events Way');
       expect(h.maps.calls.single.mode, TravelMode.driving);
-      expect(find.text(HomeStrings.mapsOpenFailed), findsNothing);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsNothing);
     });
 
     testWidgets('H-R28: the Events sheet hides Start directions for an event '
@@ -1086,7 +1086,7 @@ void main() {
       await tester.tap(find.text('Start directions'));
       await tester.pump();
       await tester.pump();
-      expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
     });
   });
 
@@ -1206,19 +1206,19 @@ void main() {
     ) async {
       final cases = <CalendarPermissionState, (String?, String, String)>{
         CalendarPermissionState.notDetermined: (
-          EventsStrings.permissionNotDeterminedTitle,
-          EventsStrings.permissionNotDeterminedBody,
-          EventsStrings.permissionAllowAction,
+          _l10nEn.eventsPermissionNotDeterminedTitle,
+          _l10nEn.eventsPermissionNotDeterminedBody,
+          _l10nEn.eventsPermissionAllow,
         ),
         CalendarPermissionState.writeOnly: (
           null,
-          EventsStrings.permissionWriteOnlyMessage,
-          EventsStrings.permissionFixAction,
+          _l10nEn.eventsPermissionWriteOnly,
+          _l10nEn.eventsPermissionFix,
         ),
         CalendarPermissionState.denied: (
           null,
-          EventsStrings.permissionDeniedMessage,
-          EventsStrings.permissionFixAction,
+          _l10nEn.eventsPermissionDenied,
+          _l10nEn.eventsPermissionFix,
         ),
       };
       for (final entry in cases.entries) {
@@ -1235,7 +1235,7 @@ void main() {
         expect(find.text(action), findsOneWidget);
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.text('LATER TODAY'), findsNothing);
-        expect(find.text(HomeStrings.emptyTitle), findsNothing);
+        expect(find.text(_l10nEn.homeEmptyTitle), findsNothing);
       }
     });
 
@@ -1251,9 +1251,9 @@ void main() {
       await pumpHome(tester, signedOut);
       expect(find.byType(PermissionEmptyState), findsOneWidget);
       expect(find.text('Connect Google'), findsOneWidget);
-      expect(find.text(EventsStrings.permissionAllowAction), findsNothing);
+      expect(find.text(_l10nEn.eventsPermissionAllow), findsNothing);
       expect(find.text('Dentist Appointment'), findsNothing);
-      expect(find.text(HomeStrings.emptyTitle), findsNothing);
+      expect(find.text(_l10nEn.homeEmptyTitle), findsNothing);
 
       final expired = HomeHarness(
         events: threeStopsToday(),
@@ -1277,15 +1277,15 @@ void main() {
           );
           await pumpHome(tester, h);
           expect(
-            find.text(EventsStrings.permissionNotDeterminedTitle),
+            find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
             findsOneWidget,
           );
           expect(
-            find.text(EventsStrings.permissionNotDeterminedBody),
+            find.text(_l10nEn.eventsPermissionNotDeterminedBody),
             findsOneWidget,
           );
           expect(
-            find.text(EventsStrings.permissionDeniedMessage),
+            find.text(_l10nEn.eventsPermissionDenied),
             findsNothing,
           );
         });
