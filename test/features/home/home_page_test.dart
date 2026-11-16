@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/app/app_shell.dart';
@@ -64,6 +66,36 @@ void main() {
         expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.textContaining('Route all'), findsNothing);
+      },
+    );
+  });
+
+  group('NavigateMyDayApp (no calendar providers wired)', () {
+    testWidgets(
+      'Home says calendar sync is not set up instead of the all-clear state',
+      (tester) async {
+        // The dev and prod builds have no live providers until the sign-in
+        // plugins are wired at the app root: every source is unavailable.
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...fxSettingsOverrides(
+                settings: fxDemoSettings(),
+                catalog: FakeCalendarCatalog.empty(),
+              ),
+              calendarSyncRepositoryProvider.overrideWithValue(
+                FakeCalendarSyncRepository(),
+              ),
+              secureStoreProvider.overrideWithValue(FakeSecureStore()),
+            ],
+            child: const NavigateMyDayApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
+        expect(find.text(HomeStrings.emptyTitle), findsNothing);
+        expect(find.text('Connect Google'), findsNothing);
       },
     );
   });
