@@ -273,14 +273,14 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Needs:** location permission (foreground) — real permission service for location lands here; the proxy endpoint in the fenna.tech repo (PM drafts the handler).
 - **Open (design, for the redesign):** an Android "times exclude traffic" note.
 - **Subtasks:**
-  - [ ] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
-  - [ ] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
-        Done:
+  - [x] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: geolocator ^14.1.2; `LocationService`/`GeolocatorLocationService` (2 min cache, single-flight, never prompts), `LocationAwarePermissionService` decorator; live classes injected via `locationLiveOverrides()` (EventKit pattern, build.yaml generator limit); location provider stays a plain `Provider`; Info.plist when-in-use string, Android coarse+fine (1b5e092)
+  - [x] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
+        Done: `EtaEstimator` async; fakes return `SynchronousFuture`; `EventsNotifier` keeps sync `etaMinutes`/`etaMinutesFor` via a (destination, mode) memo that publishes when async results land (1826d01)
   - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
         Done:
-  - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/nmd/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
-        Done:
+  - [x] **M13-3** Draft the fenna.tech proxy handler (`/api/nmd/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
+        Done: `docs/integrations/eta-proxy.md`: contract, Next.js route handler, Upstash rate limit (needs `UPSTASH_REDIS_REST_URL`/`_TOKEN`), deploy steps, curl smoke tests; error bodies `{error, code}` (18cc556)
   - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
         Done:
   - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
