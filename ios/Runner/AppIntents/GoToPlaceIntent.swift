@@ -24,7 +24,7 @@ struct GoToPlaceIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
     // Prefer the current snapshot entry (the URL may have been refreshed since the entity was made).
     let current = SiriSnapshotReader.load()?.places.first { $0.id == place.id }
-    guard let url = URL(string: current?.url ?? ""), current != nil else {
+    guard let current, let url = URL(string: current.url) else {
       throw SiriIntentError.placeNotFound
     }
     return .result(opensIntent: OpenURLIntent(url), dialog: "Heading to \(place.name).")

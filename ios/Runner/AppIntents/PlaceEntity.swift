@@ -41,7 +41,8 @@ struct PlaceEntityQuery: EntityStringQuery {
   }
 
   func entities(matching string: String) async throws -> [PlaceEntity] {
-    let q = string.lowercased()
-    return allPlaces().filter { $0.name.lowercased().contains(q) }
+    allPlaces().filter {
+      $0.name.range(of: string, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
   }
 }
