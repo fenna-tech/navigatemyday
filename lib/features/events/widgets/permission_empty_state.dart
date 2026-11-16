@@ -1,11 +1,14 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Theme;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 /// Shown by the Events page in place of the event list (and of the old
@@ -38,6 +41,7 @@ class PermissionEmptyState extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
     var title = this.title;
     var message = this.message;
     String? actionLabel = this.actionLabel;
@@ -78,60 +82,59 @@ class PermissionEmptyState extends ConsumerWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.huge,
+          horizontal: AppSpacing.xxl,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ExcludeSemantics(
               child: Icon(
                 CupertinoIcons.calendar,
-                size: 48,
+                size: AppSpacing.huge,
                 color: palette.mutedForeground,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             if (title != null) ...[
               Semantics(
                 header: true,
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                  style: textTheme.titleMedium?.copyWith(
                     color: palette.foreground,
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
             ],
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: title == null ? 15 : 13,
-                fontWeight: title == null ? FontWeight.w500 : FontWeight.w400,
-                color: title == null
-                    ? palette.foreground
-                    : palette.mutedForeground,
-              ),
+              style:
+                  (title == null ? textTheme.titleSmall : textTheme.bodyMedium)
+                      ?.copyWith(
+                        color: title == null
+                            ? palette.foreground
+                            : palette.mutedForeground,
+                      ),
             ),
             if (actionLabel != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               CupertinoButton(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
+                  horizontal: AppSpacing.xl,
+                  vertical: AppSpacing.sm,
                 ),
                 color: palette.primaryFill,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 minimumSize: const Size.square(AppSizes.minTapTarget),
                 onPressed: onAction,
                 child: Text(
                   actionLabel,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                  style: textTheme.labelLarge?.copyWith(
                     color: palette.primaryForeground,
                   ),
                 ),

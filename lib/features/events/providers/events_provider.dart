@@ -249,6 +249,10 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       if (_key(_settings) != _refreshingKey) _rerun = true;
       return running;
     }
+    // _refreshingKey stays null while _refreshOnce returns early (no
+    // calendars, not connected, disposed). A joiner arriving in that window
+    // compares its key against null, so it always sets _rerun and the loop
+    // runs once more with the newer settings; nothing is lost.
     final future = _refreshLoop().whenComplete(() {
       _refreshing = null;
       _refreshingKey = null;
