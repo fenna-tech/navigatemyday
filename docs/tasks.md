@@ -328,7 +328,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [x] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
         Done: Events header title now flexes (2 lines, ellipsis) so it fits at 2.0 text scale, editor and detail sheet controls have 48 dp targets via `AppSizes.minTapTarget`, and the detail sheet has its own messenger so the Maps-failed SnackBar shows above it.
   - [x] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
-        Done: header overflow test unskipped (320 dp, 2.0 scale); detail sheet tap target guidelines and 48 dp sizes, Maps-failed SnackBar hit-test above the sheet, sheet dismissal, tab labels and `groupFailureMessage` (16 variants) covered; 2 bugs found (editor title field 46 dp, nav bar 1 px overflow at 2.0 scale), both tests skipped
+        Done: header overflow test unskipped (320 dp, 2.0 scale); detail sheet tap target guidelines and 48 dp sizes, Maps-failed SnackBar hit-test above the sheet, sheet dismissal and semantics, tab labels and `groupFailureMessage` (16 variants) covered; 2 bugs found (editor title field 46 dp, nav bar 1 px overflow at 2.0 scale), fixed in `82ef9ee` and their tests unskipped
   - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
         Done:
 

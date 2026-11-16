@@ -2,6 +2,7 @@
 // Maps-failed SnackBar above the detail sheet, and sheet dismissal.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -26,7 +27,11 @@ final _l10n = fxL10n();
 
 late FakeMapsLauncher _maps;
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  double width = 390,
+  double textScale = 1.0,
+}) async {
   _maps = FakeMapsLauncher(result: false);
   final repository = FakeCalendarSyncRepository(
     events: [
@@ -50,7 +55,7 @@ Future<void> _pump(WidgetTester tester) async {
     ],
   );
   addTearDown(container.dispose);
-  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.physicalSize = Size(width * 3, 2532);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -61,6 +66,11 @@ Future<void> _pump(WidgetTester tester) async {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: const EventsPage(),
       ),
     ),
@@ -195,6 +205,70 @@ void main() {
       await tester.tapAt(tester.getCenter(find.byType(Divider).first));
       await tester.pumpAndSettle();
       expect(find.byType(EventDetailSheet), findsOneWidget);
+    });
+  });
+
+  group('Event detail sheet semantics', () {
+    testWidgets('adds no unlabeled sheet-wide tap node and keeps Close '
+        'reachable', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _openDetail(tester);
+
+      final offenders = <String>[];
+      void walk(SemanticsNode node) {
+        final data = node.getSemanticsData();
+        final isTap = data.hasAction(SemanticsAction.tap);
+        final unlabeled =
+            data.label.isEmpty && data.value.isEmpty && data.hint.isEmpty;
+        // A node as wide as the screen (the sheet and its backdrop are).
+        if (isTap && unlabeled && node.rect.width >= 390) {
+          offenders.add('$node');
+        }
+        node.visitChildren((c) {
+          walk(c);
+          return true;
+        });
+      }
+
+      walk(tester.getSemantics(find.byType(EventDetailSheet)));
+      expect(offenders, isEmpty);
+
+      final close = find.bySemanticsLabel('Close');
+      expect(close, findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byType(EventDetailSheet), findsNothing);
+      handle.dispose();
+    });
+  });
+
+  group('Events header at a 2.0 text scale on 320 dp', () {
+    testWidgets('shows the l10n title in at most 2 lines and a 48 dp add '
+        'button', (tester) async {
+      await _pump(tester, width: 320, textScale: 2.0);
+      final title = find.text(_l10n.navTabEvents);
+      expect(title, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(title);
+      expect(
+        paragraph
+            .getBoxesForSelection(
+              TextSelection(
+                baseOffset: 0,
+                extentOffset: _l10n.navTabEvents.length,
+              ),
+            )
+            .length,
+        lessThanOrEqualTo(2),
+      );
+
+      final add = find.ancestor(
+        of: find.byIcon(CupertinoIcons.add),
+        matching: find.byType(SizedBox),
+      );
+      final size = tester.getSize(add.first);
+      expect(size.width, greaterThanOrEqualTo(AppSizes.minTapTarget));
+      expect(size.height, greaterThanOrEqualTo(AppSizes.minTapTarget));
+      expect(tester.takeException(), isNull);
     });
   });
 
