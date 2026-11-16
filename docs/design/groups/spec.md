@@ -2,7 +2,7 @@
 
 Extracted 2026-11-15 on `feature/groups-data-layer`. Describes **today's** behavior of Shared Groups (hub, detail, invite/members sheet, `GroupsController`, `NmdApiClient`). Rules marked `KNOWN BUG` or `PRODUCT DECISION` are not safe to build until resolved. The backend contract is in `docs/integrations/nmd-backend.md`.
 
-Source abbreviations (all under `lib/features/groups/` unless noted; line numbers are current, post `dart format`; the older numbers in `docs/legacy-inventory.md` and `docs/app-map.md` were stale):
+Source abbreviations (all under `lib/features/groups/` unless noted; line numbers are current, post `dart format`; older line numbers elsewhere were stale):
 `gc` = `controllers/groups_controller.dart`, `gm` = `models/group_models.dart`, `api` = `data/nmd_api_client.dart`, `hub` = `groups_hub_page.dart`, `det` = `group_detail_page.dart`, `inv` = `widgets/group_invite_members_sheet.dart`, `shell` = `lib/app/app_shell.dart`, `set` = `lib/features/settings/settings_page.dart`.
 
 Decided conventions this migration follows (PM, 2026-11-15): dio with interceptors in `lib/data/http/`; repositories in `lib/data/groups/` returning a hand-written sealed `Result<T, AppFailure>`; `flutter_secure_storage` for device id and per-group tokens, group data in memory; Riverpod 2 + codegen and freezed + json_serializable for models; `intl` for dates; sample data only in `lib/data/fakes/` + `test/fixtures/`.
@@ -15,7 +15,7 @@ Groups lives under Settings -> "Shared groups" (`set:204-219`) -> `GroupsHubPage
 |---|---|---|
 | `GroupsController` (`groups`, `selectedGroup(Id)`, `getMembers/membersForGroup`, `getPlaces/placesForGroup`, `getEvents/eventsForGroup`, `getDaySheet`, `getToken`, `tokens`, `cursor`, `isLoading`, `error`) | `gc:8-80` | hub, detail, sheet, settings subtitle (`set:116`), tests. **No UI reads** `selectedGroup`, `selectGroup`, `isLoading`, `error`, `getToken`, `tokens`, `cursor` |
 | Mutations used by UI: `createGroup`, `joinGroup`, `rotateJoinCode`, `deleteGroup`, `leaveGroup`, `revokeMember`, `saveDaySheet` | `gc:234-556` | hub (`hub:67,161`), detail (`det:64`), sheet (`inv:53,129,178,224`) |
-| Mutations with **no UI caller**: `renameGroup`, `createPlace/updatePlace/deletePlace`, `createEvent/updateEvent/deleteEvent`, `syncAll`, `loadMembers`, `selectGroup` | `gc:396-435,605-850,558-603,852-868,48` | tests only (`syncAll`: `nmd_api_client_test.dart:218,224`). The Events tab's group "destination" is a name tag on a local event (`docs/legacy-inventory.md` row 39) |
+| Mutations with **no UI caller**: `renameGroup`, `createPlace/updatePlace/deletePlace`, `createEvent/updateEvent/deleteEvent`, `syncAll`, `loadMembers`, `selectGroup` | `gc:396-435,605-850,558-603,852-868,48` | tests only (`syncAll`: `nmd_api_client_test.dart:218,224`). The Events tab's group "destination" is a name tag on a local event (`docs/legacy-inventory.md`, summary) |
 | Models `SharedGroup`, `GroupMember`, `GroupPlace`, `GroupEvent`, `GroupDaySheet`, `SyncResponse`, `GroupRole`, `NmdApiException` | `gm:1-562` | all of the above |
 | `NmdApiClient` | `api:6-541` | `GroupsController` (optional), tests |
 | `AppEnv.nmdApiBaseUrl` | `lib/core/config/app_env.dart:50` | nothing (defined, unread) |
