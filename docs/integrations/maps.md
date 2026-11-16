@@ -2,7 +2,7 @@
 
 No account, API key, OAuth scope, or backend call: the app opens a directions URL in the device's maps app through `url_launcher`. No scopes are requested.
 
-Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, `mapsLauncherProvider`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28; `docs/design/settings/spec.md` S-R30, S-R31, section 3 (M7).
+Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, `mapsLauncherProvider`, `CarMapsUrls`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28; `docs/design/settings/spec.md` S-R30, S-R31, section 3 (M7).
 
 ## Behavior
 - Destination is the address text only (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location. No auto-start navigation.
@@ -31,9 +31,17 @@ The iOS deployment target is 15.0, but Apple documents the unified `/directions`
 
 - Apple, below iOS 18.4 (legacy): `https://maps.apple.com/?daddr=<enc>&dirflg=d|w|r` (driving `d`, walking `w`, transit `r`). The legacy form has no cycling flag, so cycling omits `dirflg` and Maps picks its default mode. The legacy parameters were not available on Apple's current docs site when checked (the old MapLinks page redirects to unified URLs), so they rest on the long-standing legacy MapLinks documentation and need a device check on iOS below 18.4.
 
+## CarPlay hand-off (M10)
+CarPlay opens its destinations with URLs Dart builds into the Siri snapshot (`docs/integrations/siri.md`): `CarMapsUrls` in `lib/data/maps/car_maps_urls.dart`. iOS only, always driving mode, regardless of the user's default travel mode.
+- Apple Maps selected: `carUrl` = the Apple Maps driving URL (the unified or legacy form by iOS version, exactly as in "Apple URL by iOS version", from `UrlMapsLauncher(platform: iOS).directionsUri(..., mode: driving, app: appleMaps)`); `carFallbackUrl` = `null`.
+- Google Maps selected: `carUrl` = `comgooglemaps://?daddr=<enc>&directionsmode=driving`; `carFallbackUrl` = the Apple Maps driving URL. Swift opens `carFallbackUrl` when Google Maps is not installed (`canOpenURL` on `comgooglemaps`, which needs `LSApplicationQueriesSchemes` `comgooglemaps`, a platform change tracked in `docs/tasks.md` M10-1).
+- `<enc>` is `Uri.encodeComponent(address)`, like the https URLs. No `center`/`saddr`: the origin is the current location.
+- A blank address gives no URLs and the entry is dropped.
+- Source for the Google scheme: https://developers.google.com/maps/documentation/urls/ios-urlscheme (`daddr` = destination, `directionsmode` = driving, walking, transit, bicycling).
+
 ## Platform config
 - Android `android/app/src/main/AndroidManifest.xml` `<queries>`: VIEW intents for scheme `https` and scheme `geo` (package visibility on Android 11+, needed by `url_launcher` on the geo fallback and for any `canLaunchUrl`).
-- iOS `Info.plist`: no change. `LSApplicationQueriesSchemes` is needed only for `canLaunchUrl` on custom schemes; we use https and never call `canLaunchUrl`.
+- iOS `Info.plist`: no change. `LSApplicationQueriesSchemes` is needed only for `canLaunchUrl` on custom schemes; the in-app hand-off uses https and never calls `canLaunchUrl`. CarPlay (Swift) needs `comgooglemaps` listed there for its Google Maps check (M10-1, see "CarPlay hand-off").
 - No signing, bundle ID, or entitlement changes.
 
 ## Provider note

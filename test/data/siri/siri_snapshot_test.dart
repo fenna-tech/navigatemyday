@@ -52,6 +52,8 @@ void main() {
             'url': 'https://maps.apple.com/b',
           },
         ],
+        'upcomingStops': <Object?>[],
+        'carPlaces': <Object?>[],
       });
       expect(json.keys.toSet(), {
         'version',
@@ -59,6 +61,8 @@ void main() {
         'mapsApp',
         'nextStop',
         'places',
+        'upcomingStops',
+        'carPlaces',
       });
     });
 

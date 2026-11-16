@@ -5,11 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:navigatemyday/data/fakes/fake_siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/siri/models/siri_snapshot.dart';
 import 'package:navigatemyday/data/siri/siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/siri/siri_snapshot_publisher_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_stops_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
@@ -82,6 +84,13 @@ void main() {
         directionsUriBuilderProvider.overrideWithValue(fakeUri),
         homeStopsProvider.overrideWith((ref) => ref.watch(_stopsSource)),
         savedPlacesProvider.overrideWith((ref) => places.stream),
+        // Assisted Care / CarPlay sources (M10) reach Groups; keep them local.
+        assistedCareGroupProvider.overrideWith((ref) => null),
+        placeEntriesProvider.overrideWith(
+          (ref) => ref
+              .watch(savedPlacesProvider)
+              .whenData((p) => [for (final x in p) PlaceEntry.private(x)]),
+        ),
       ],
     );
     addTearDown(c.dispose);

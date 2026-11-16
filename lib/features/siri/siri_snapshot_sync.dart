@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod/riverpod.dart';
 
+import 'package:navigatemyday/data/maps/car_maps_urls.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/siri/models/siri_snapshot.dart';
 import 'package:navigatemyday/data/siri/siri_snapshot_publisher_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_places_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_stops_provider.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
@@ -17,8 +20,14 @@ final directionsUriBuilderProvider = Provider<DirectionsUriBuilder>(
   (ref) => UrlMapsLauncher().directionsUri,
 );
 
-/// Keeps the Siri snapshot current: publishes it when Home's next stop, the
-/// saved places, or the maps app / default travel mode change.
+// Hand-written for the same reason. Test seam for the CarPlay URLs.
+final carMapsUrlsProvider = Provider<CarUrlsBuilder>(
+  (ref) => CarMapsUrls().build,
+);
+
+/// Keeps the Siri and CarPlay snapshot current: publishes it when the stops
+/// (Home's, or Assisted Care's when that mode is on), the saved places, the
+/// CarPlay places, or the maps app / default travel mode change.
 class SiriSnapshotSync {
   SiriSnapshotSync(this._container, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -30,30 +39,61 @@ class SiriSnapshotSync {
   static final _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
   SiriSnapshot? _lastPublished;
+
+  /// The last snapshot tried (also when the publish failed), so a failing
+  /// publisher is not hammered by the follow-up notifications one change
+  /// causes. Cleared by a primary-source change (retry).
+  SiriSnapshot? _attempted;
   bool _publishing = false;
   bool _dirty = false;
+  bool _scheduled = false;
   bool _disposed = false;
 
   void start() {
     if (_subs.isNotEmpty || _disposed) return;
+    // Primary sources: a change here also retries a failed publish.
     _subs
       ..add(
         _container.listen(
           homeStopsProvider,
-          (_, _) => _maybePublish(),
+          (_, _) => _maybePublish(retry: true),
           fireImmediately: true,
         ),
       )
       ..add(
         _container.listen(
           savedPlacesProvider,
-          (_, _) => _maybePublish(),
+          (_, _) => _maybePublish(retry: true),
           fireImmediately: true,
         ),
       )
       ..add(
         _container.listen(
           settingsNotifierProvider,
+          (_, _) => _maybePublish(retry: true),
+          fireImmediately: true,
+        ),
+      )
+      // Derived sources (CarPlay stops and places, M10). Held here so the
+      // autoDispose providers stay alive; their updates echo the primary ones
+      // a turn later, so they never retry a failed publish.
+      ..add(
+        _container.listen(
+          assistedCareStopsProvider,
+          (_, _) => _maybePublish(),
+          fireImmediately: true,
+        ),
+      )
+      ..add(
+        _container.listen(
+          assistedCarePlacesProvider,
+          (_, _) => _maybePublish(),
+          fireImmediately: true,
+        ),
+      )
+      ..add(
+        _container.listen(
+          placeEntriesProvider,
           (_, _) => _maybePublish(),
           fireImmediately: true,
         ),
@@ -68,13 +108,26 @@ class SiriSnapshotSync {
     _subs.clear();
   }
 
-  void _maybePublish() {
+  /// One source change notifies several listeners (saved places, place
+  /// entries, Assisted Care places), and a dependent provider may not have
+  /// recomputed yet when the first one fires. Defer to a later event-loop turn
+  /// (after the provider updates settle) so one change publishes one
+  /// consistent snapshot. A [retry] notification (primary source) also clears
+  /// the failed-attempt memory.
+  void _maybePublish({bool retry = false}) {
     if (_disposed) return;
-    if (_publishing) {
-      _dirty = true;
-      return;
-    }
-    unawaited(_run());
+    if (retry) _attempted = null;
+    if (_scheduled) return;
+    _scheduled = true;
+    Timer.run(() {
+      _scheduled = false;
+      if (_disposed) return;
+      if (_publishing) {
+        _dirty = true;
+        return;
+      }
+      unawaited(_run());
+    });
   }
 
   Future<void> _run() async {
@@ -102,19 +155,34 @@ class SiriSnapshotSync {
     }
     // On AsyncError `.value` rethrows; fall back to previous data or [].
     final places = placesAsync.valueOrNull ?? const [];
+    final settings = _container.read(settingsNotifierProvider);
+    // CarPlay and Siri follow the phone's mode (M10): Assisted Care's stops
+    // and places when it is on, else Home's stops and all places.
+    final assisted = settings.assistedCareEnabled;
+    final stops = assisted
+        ? _container.read(assistedCareStopsProvider)
+        : _container.read(homeStopsProvider).stops;
+    final carPlaces = assisted
+        ? _container.read(assistedCarePlacesProvider).entries
+        : selectCarPlaces(
+            _container.read(placeEntriesProvider).valueOrNull ?? const [],
+          );
     final snapshot = buildSiriSnapshot(
-      stops: _container.read(homeStopsProvider).stops,
+      stops: stops,
       places: places,
-      settings: _container.read(settingsNotifierProvider),
+      carPlaces: carPlaces,
+      settings: settings,
       directionsUri: _container.read(directionsUriBuilderProvider),
+      carUrls: _container.read(carMapsUrlsProvider),
       now: _clock(),
     );
+    final comparable = snapshot.copyWith(updatedAt: _epoch);
     final last = _lastPublished;
-    if (last != null &&
-        last.copyWith(updatedAt: _epoch) ==
-            snapshot.copyWith(updatedAt: _epoch)) {
+    if (last != null && last.copyWith(updatedAt: _epoch) == comparable) {
       return;
     }
+    if (_attempted == comparable) return;
+    _attempted = comparable;
     final result = await _container
         .read(siriSnapshotPublisherProvider)
         .publish(snapshot);
