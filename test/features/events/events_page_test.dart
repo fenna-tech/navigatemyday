@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
-import 'package:navigatemyday/data/events/events_repository_provider.dart';
-import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/sample_events.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
@@ -25,6 +24,7 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
@@ -48,9 +48,8 @@ void main() {
           clockProvider.overrideWithValue(clock),
           // The fixed table, as in the demo flavor (R43).
           etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
-          eventsRepositoryProvider.overrideWithValue(
-            FakeEventsRepository(clock: clock),
-          ),
+          // Calendar events from the sync repository, group events local.
+          ...fxCalendarOverrides(events: buildSampleEvents(clock.now())),
         ],
       );
     });
@@ -184,8 +183,10 @@ void main() {
     );
 
     testWidgets(
-      'notDetermined permission shows the Allow empty state instead of the list, and Allow opens the recovery sheet (R26)',
+      'Apple: notDetermined permission shows the Allow empty state instead of the list, and Allow opens the recovery sheet (R26)',
       (WidgetTester tester) async {
+        // Apple Calendar is gated by the OS permission.
+        settingsNotifier().setActiveSource(CalendarSource.apple);
         permissions.calendar = CalendarPermissionState.notDetermined;
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
@@ -211,8 +212,9 @@ void main() {
     );
 
     testWidgets(
-      'writeOnly permission shows the write-only empty state instead of the list, and Fix opens the recovery sheet (R26)',
+      'Apple: writeOnly permission shows the write-only empty state instead of the list, and Fix opens the recovery sheet (R26)',
       (WidgetTester tester) async {
+        settingsNotifier().setActiveSource(CalendarSource.apple);
         permissions.calendar = CalendarPermissionState.writeOnly;
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();

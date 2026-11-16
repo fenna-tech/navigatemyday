@@ -8,6 +8,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 
 import '../fixtures/events_fixtures.dart';
 import '../fixtures/settings_fixtures.dart';
+import '../support/calendar_test_overrides.dart';
 
 class _MutableClock implements Clock {
   _MutableClock(this.current);
@@ -48,25 +49,29 @@ void main() {
     });
 
     test('keeps events added through the events notifier and the same '
-        'repository instance', () {
+        'repository instance', () async {
       final clock = _MutableClock(fixtureDay(0, 9));
       final repository = InMemoryEventsRepository();
       final container = ProviderContainer(
         overrides: [
           clockProvider.overrideWithValue(clock),
-          eventsRepositoryProvider.overrideWithValue(repository),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
+          // The seed repository of the group events, as the notifier reads it.
+          ...fxCalendarOverrides(),
+          eventsRepositoryProvider.overrideWithValue(repository),
         ],
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});
 
+      // A group event: the local list is what a "now" refresh must keep.
       final added = fixtureEvent(
         id: 'added-in-session',
         startsAt: fixtureDay(3, 10),
         endsAt: fixtureDay(3, 11),
+        groupName: 'Family Care',
       );
-      container.read(eventsProvider.notifier).addEvent(added);
+      await container.read(eventsProvider.notifier).addEvent(added);
 
       clock.current = fixtureDay(1, 0, 0, 1);
       container.read(currentNowProvider.notifier).refresh();
@@ -74,7 +79,6 @@ void main() {
       final notifier = container.read(eventsProvider.notifier);
       expect(notifier.now, fixtureDay(1, 0, 0, 1));
       expect(container.read(eventsRepositoryProvider), same(repository));
-      expect(repository.loadEvents(), [added]);
       expect(notifier.events, [added]);
       expect(notifier.groupedEvents.expand((g) => g.events), contains(added));
     });
