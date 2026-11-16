@@ -205,8 +205,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `CarPlaySceneDelegate` list (Upcoming, Places) from the snapshot, tap → `carUrl` then `carFallbackUrl`, alert on failure, refresh on `nmd.siri.snapshotDidChange`; lenient decoding of the new arrays in `SiriSnapshot.swift`; Swift typechecks (full iOS build after M10-3)
   - [x] **M10-3** Snapshot additions CarPlay needs (`upcomingStops`, `carPlaces`, car URLs, Assisted Care source) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**`, `lib/features/siri/**`, `docs/integrations/siri.md`, `docs/integrations/maps.md` · depends on: —
         Done: `upcomingStops` (≤3) and `carPlaces` in the snapshot, following Assisted Care; `CarMapsUrls` (driving, `comgooglemaps://` + Apple fallback); sync coalesces publishes via `Timer.run` and retries only on primary-source changes; siri.md, maps.md updated; analyze and data/siri/home/assisted-care tests green
-  - [ ] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
-        Done:
+  - [x] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
+        Done: `car_maps_urls_test.dart` (URLs, encoding, driving, fallback, OS version), snapshot contract and builder CarPlay cases, new `siri_snapshot_sync_carplay_test.dart` (Assisted Care source switch, toggle, one publish per change, retry rules); 0 bugs, 0 skips; data/siri, features/siri, data/maps tests and analyze green
   - [ ] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M10-1, M10-4
         Done:
 - **How to test:** Xcode → I/O → External Displays → CarPlay (or CarPlay Simulator from Additional Tools); then a real head unit.

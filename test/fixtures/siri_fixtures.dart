@@ -1,5 +1,9 @@
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
+
+import 'places_fixtures.dart';
 
 /// Encodes its inputs so tests can see which mode and app were used; null for
 /// a blank address, like the real builder.
@@ -27,4 +31,72 @@ HomeStop stop(
   startsAt: DateTime.utc(2026, 11, 15, 9),
   endsAt: DateTime.utc(2026, 11, 15, 10),
   travelMode: mode,
+);
+
+/// A stop starting at [startsAt] (a local `DateTime` gives a predictable
+/// `timeLabel`).
+HomeStop stopAt(
+  String id,
+  DateTime startsAt, {
+  String? address,
+  String? title,
+}) => HomeStop(
+  eventId: id,
+  title: title ?? 'Stop $id',
+  address: address ?? '1 Main St',
+  startsAt: startsAt,
+  endsAt: startsAt.add(const Duration(hours: 1)),
+  travelMode: TravelMode.driving,
+);
+
+/// Encodes its inputs so tests can see which app was used; the fallback is set
+/// only for Google Maps, like the real builder; null for a blank address.
+({String carUrl, String? carFallbackUrl})? fakeCarUrls(
+  String address,
+  MapsAppPreference app,
+) {
+  final trimmed = address.trim();
+  if (trimmed.isEmpty) return null;
+  final enc = Uri.encodeComponent(trimmed);
+  return (
+    carUrl: 'car://?a=$enc&app=${app.name}',
+    carFallbackUrl: app == MapsAppPreference.googleMaps
+        ? 'carfb://?a=$enc'
+        : null,
+  );
+}
+
+/// A private place entry for the CarPlay tests.
+PlaceEntry fxPrivateEntry(
+  String id, {
+  String? name,
+  String address = '1 Test St',
+  bool isPinned = false,
+  int minutesAgo = 60,
+}) => PlaceEntry.private(
+  fxSaved(
+    id,
+    name: name,
+    address: address,
+    isPinned: isPinned,
+    minutesAgo: minutesAgo,
+  ),
+);
+
+/// A shared place entry in group [groupId] named [groupName].
+PlaceEntry fxSharedEntry(
+  String id, {
+  String? name,
+  String address = '1 Shared St',
+  String groupId = 'g1',
+  String groupName = 'Family',
+}) => PlaceEntry.shared(
+  place: GroupPlace(
+    id: id,
+    groupId: groupId,
+    name: name ?? 'Shared $id',
+    address: address,
+  ),
+  groupName: groupName,
+  role: GroupRole.editor,
 );

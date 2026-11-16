@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/siri/siri_snapshot_builder.dart';
 
@@ -10,9 +12,10 @@ import '../../fixtures/siri_fixtures.dart';
 AppSettings settings({
   MapsAppPreference app = MapsAppPreference.appleMaps,
   TravelMode mode = TravelMode.driving,
+  bool use24HourTime = false,
 }) => AppSettings.initial(
   platform: TargetPlatform.iOS,
-  use24HourTime: false,
+  use24HourTime: use24HourTime,
 ).copyWith(mapsApp: app, defaultTravelMode: mode);
 
 void main() {
@@ -144,6 +147,313 @@ void main() {
       expect(s.updatedAt.isUtc, isTrue);
       expect(s.updatedAt, local.toUtc());
       expect(s.version, 1);
+    });
+  });
+  group('buildSiriSnapshot CarPlay upcomingStops (M10)', () {
+    test('keeps at most carPlayMaxStops (3) stops, in order', () {
+      expect(carPlayMaxStops, 3);
+
+      final s = buildSiriSnapshot(
+        stops: [
+          for (final id in ['a', 'b', 'c', 'd', 'e']) stop(id),
+        ],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.map((x) => x.title), [
+        'Stop a',
+        'Stop b',
+        'Stop c',
+      ]);
+    });
+
+    test('no stops give an empty list', () {
+      final s = buildSiriSnapshot(
+        stops: const [],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops, isEmpty);
+    });
+
+    test('timeLabel is HH:mm with the 24-hour setting', () {
+      final s = buildSiriSnapshot(
+        stops: [
+          stopAt('a', DateTime(2026, 11, 15, 9, 5)),
+          stopAt('b', DateTime(2026, 11, 15, 15, 30)),
+        ],
+        places: const [],
+        settings: settings(use24HourTime: true),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.map((x) => x.timeLabel), ['09:05', '15:30']);
+    });
+
+    test('timeLabel is h:mm a with the 12-hour setting', () {
+      final s = buildSiriSnapshot(
+        stops: [
+          stopAt('a', DateTime(2026, 11, 15, 9, 5)),
+          stopAt('b', DateTime(2026, 11, 15, 15, 30)),
+        ],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.map((x) => x.timeLabel), ['9:05 AM', '3:30 PM']);
+    });
+
+    test('timeLabel matches EventTimeFormat.time for the same instant', () {
+      final at = DateTime(2026, 11, 15, 21, 45);
+      for (final use24 in [true, false]) {
+        final s = buildSiriSnapshot(
+          stops: [stopAt('a', at.toUtc())],
+          places: const [],
+          settings: settings(use24HourTime: use24),
+          directionsUri: fakeUri,
+          carUrls: fakeCarUrls,
+          now: now,
+        );
+
+        expect(
+          s.upcomingStops.single.timeLabel,
+          EventTimeFormat(use24HourTime: use24).time(at),
+        );
+      }
+    });
+
+    test('a stop with no car URL is dropped and the others stay in order', () {
+      final s = buildSiriSnapshot(
+        stops: [
+          stop('a'),
+          stop('blank', address: '   '),
+          stop('c', address: '3 Elm St'),
+        ],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.map((x) => x.title), ['Stop a', 'Stop c']);
+    });
+
+    test('only the first three stops are considered before dropping', () {
+      final s = buildSiriSnapshot(
+        stops: [
+          stop('a'),
+          stop('blank', address: ''),
+          stop('c'),
+          stop('d'),
+        ],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.map((x) => x.title), ['Stop a', 'Stop c']);
+    });
+
+    test('carries the trimmed address and the car URLs', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a', address: ' 1 Main St ')],
+        places: const [],
+        settings: settings(app: MapsAppPreference.googleMaps),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      final x = s.upcomingStops.single;
+      expect(x.address, '1 Main St');
+      expect(x.carUrl, 'car://?a=1%20Main%20St&app=googleMaps');
+      expect(x.carFallbackUrl, 'carfb://?a=1%20Main%20St');
+    });
+
+    test('a null fallback stays null', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a')],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.upcomingStops.single.carFallbackUrl, isNull);
+    });
+
+    test('uses the real CarMapsUrls (driving) by default', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a', mode: TravelMode.walking)],
+        places: const [],
+        carPlaces: [fxPrivateEntry('p1')],
+        settings: settings(app: MapsAppPreference.googleMaps),
+        directionsUri: fakeUri,
+        now: now,
+      );
+
+      expect(
+        s.upcomingStops.single.carUrl,
+        startsWith('comgooglemaps://?daddr='),
+      );
+      expect(s.upcomingStops.single.carUrl, endsWith('directionsmode=driving'));
+      expect(s.upcomingStops.single.carFallbackUrl, isNotNull);
+      expect(s.carPlaces.single.carUrl, startsWith('comgooglemaps://'));
+    });
+
+    test('nextStop is the first stop even when it has no car URL', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a'), stop('b')],
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: (_, _) => null,
+        now: now,
+      );
+
+      expect(s.nextStop?.title, 'Stop a');
+      expect(s.upcomingStops, isEmpty);
+    });
+
+    test(
+      'nextStop is the first of the stops and upcomingStops starts there',
+      () {
+        final s = buildSiriSnapshot(
+          stops: [stop('a'), stop('b'), stop('c')],
+          places: const [],
+          settings: settings(),
+          directionsUri: fakeUri,
+          carUrls: fakeCarUrls,
+          now: now,
+        );
+
+        expect(s.nextStop?.title, s.upcomingStops.first.title);
+      },
+    );
+  });
+
+  group('buildSiriSnapshot CarPlay carPlaces (M10)', () {
+    test('maps id, name, trimmed address and car URLs in the given order', () {
+      final s = buildSiriSnapshot(
+        stops: const [],
+        places: const [],
+        carPlaces: [
+          fxPrivateEntry('p2', name: 'Gym', address: ' 3 Elm St '),
+          fxSharedEntry('s1', name: 'Clinic', address: '4 Pine Rd'),
+        ],
+        settings: settings(app: MapsAppPreference.googleMaps),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.carPlaces.map((p) => p.id), ['p2', 's1']);
+      expect(s.carPlaces.map((p) => p.name), ['Gym', 'Clinic']);
+      expect(s.carPlaces.first.address, '3 Elm St');
+      expect(s.carPlaces.first.carUrl, 'car://?a=3%20Elm%20St&app=googleMaps');
+      expect(s.carPlaces.first.carFallbackUrl, 'carfb://?a=3%20Elm%20St');
+    });
+
+    test('a place with no car URL is dropped', () {
+      final s = buildSiriSnapshot(
+        stops: const [],
+        places: const [],
+        carPlaces: [
+          fxPrivateEntry('p1'),
+          fxPrivateEntry('blank', address: ' '),
+          fxPrivateEntry('p3'),
+        ],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.carPlaces.map((p) => p.id), ['p1', 'p3']);
+    });
+
+    test('is empty by default and independent of the Siri places', () {
+      final s = buildSiriSnapshot(
+        stops: const [],
+        places: [fxSaved('p1')],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.carPlaces, isEmpty);
+      expect(s.places.map((p) => p.id), ['p1']);
+    });
+
+    test('Siri places keep the default travel mode, car places drive', () {
+      final s = buildSiriSnapshot(
+        stops: const [],
+        places: [fxSaved('p1')],
+        carPlaces: [fxPrivateEntry('p1')],
+        settings: settings(mode: TravelMode.walking),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      expect(s.places.single.url, contains('m=walking'));
+      expect(s.carPlaces.single.carUrl, isNot(contains('walking')));
+    });
+  });
+
+  group('selectCarPlaces (M10)', () {
+    test('orders pinned, then mine, then shared by group', () {
+      final result = selectCarPlaces([
+        fxSharedEntry('s-b', name: 'Beta', groupId: 'g2', groupName: 'Zeta'),
+        fxPrivateEntry('m-b', name: 'bravo'),
+        fxSharedEntry('s-a', name: 'Alpha', groupId: 'g1', groupName: 'Family'),
+        fxPrivateEntry('p-z', name: 'Zulu', isPinned: true),
+        fxPrivateEntry('m-a', name: 'Alpha'),
+        fxPrivateEntry('p-a', name: 'Alpha', isPinned: true),
+      ]);
+
+      expect(fxIds(result), ['p-a', 'p-z', 'm-a', 'm-b', 's-a', 's-b']);
+    });
+
+    test('drops entries with a blank address', () {
+      final result = selectCarPlaces([
+        fxPrivateEntry('p1', name: 'a'),
+        fxPrivateEntry('blank', name: 'b', address: '  '),
+        fxSharedEntry('s-blank', address: ''),
+        fxSharedEntry('s1'),
+      ]);
+
+      expect(fxIds(result), ['p1', 's1']);
+    });
+
+    test('is not capped (all places, unlike Assisted Care)', () {
+      final result = selectCarPlaces([
+        for (var i = 0; i < 9; i++) fxPrivateEntry('p$i', name: 'n$i'),
+      ]);
+
+      expect(result, hasLength(9));
+    });
+
+    test('an empty list gives an empty list', () {
+      expect(selectCarPlaces(const <PlaceEntry>[]), isEmpty);
     });
   });
 }
