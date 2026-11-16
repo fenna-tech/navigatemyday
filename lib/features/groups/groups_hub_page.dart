@@ -195,7 +195,9 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
           );
         });
       case QrManualEntry():
-        _codeFocusNode.requestFocus();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _codeFocusNode.requestFocus();
+        });
       case null:
         break;
     }

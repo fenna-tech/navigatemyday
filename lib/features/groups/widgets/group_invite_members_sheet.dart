@@ -40,6 +40,7 @@ class _GroupInviteMembersSheetState
     extends ConsumerState<GroupInviteMembersSheet> {
   int _selectedSegment = 0;
   bool _isActionInProgress = false;
+  bool _isSharing = false;
   final GlobalKey _shareButtonKey = GlobalKey();
 
   /// True while the member list loads; [_membersFailure] is the last failure.
@@ -122,20 +123,31 @@ class _GroupInviteMembersSheetState
   }
 
   Future<void> _shareInvite() async {
+    if (_isSharing) return;
     final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final group = _currentGroup;
     final url = _inviteUrl;
     final box = _shareButtonKey.currentContext?.findRenderObject();
     final origin = box is RenderBox && box.hasSize
         ? box.localToGlobal(Offset.zero) & box.size
         : null;
-    await ref
-        .read(inviteShareServiceProvider)
-        .shareInvite(
-          text: l10n.inviteShareText(group.name, url),
-          subject: l10n.inviteShareSubject(group.name),
-          origin: origin,
-        );
+    _isSharing = true;
+    try {
+      await ref
+          .read(inviteShareServiceProvider)
+          .shareInvite(
+            text: l10n.inviteShareText(group.name, url),
+            subject: l10n.inviteShareSubject(group.name),
+            origin: origin,
+          );
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.inviteShareFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
   }
 
   Future<void> _confirmRevoke(GroupMember member) async {
@@ -352,7 +364,7 @@ class _GroupInviteMembersSheetState
     final palette = context.palette;
     final isOwner = group.role.isOwner;
     final l10n = AppLocalizations.of(context);
-    final url = JoinLinks.inviteUrl(group.joinCode).toString();
+    final url = _inviteUrl;
     // The QR is always dark on light, in both themes, so every camera reads it.
     final qrInk = AppPalette.light;
 

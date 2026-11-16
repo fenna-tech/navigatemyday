@@ -1450,6 +1450,12 @@ abstract class AppLocalizations {
   /// **'Join {groupName} on NavigateMyDay'**
   String inviteShareSubject(String groupName);
 
+  /// Snackbar shown when the system share sheet fails to open from the group invite sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the share sheet. Use Copy link instead.'**
+  String get inviteShareFailed;
+
   /// Message shared from the group invite sheet; url is the https invite link.
   ///
   /// In en, this message translates to:

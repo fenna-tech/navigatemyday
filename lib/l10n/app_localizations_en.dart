@@ -777,6 +777,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get inviteShareFailed =>
+      'Couldn\'t open the share sheet. Use Copy link instead.';
+
+  @override
   String inviteShareText(String groupName, String url) {
     return 'Join my group \"$groupName\" on NavigateMyDay: $url';
   }

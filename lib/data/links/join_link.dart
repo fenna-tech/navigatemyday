@@ -20,8 +20,10 @@ abstract final class JoinLinks {
   ///
   /// Accepts `https://fenna.tech/join/<code>[/]` (host compared
   /// case-insensitively, scheme https only) and
-  /// `navigatemyday://join/<code>[/]`. Query and fragment are ignored.
+  /// `navigatemyday://join/<code>[/]`. Query and fragment are ignored. URIs
+  /// with a port or user info are rejected.
   static String? codeFromUri(Uri uri) {
+    if (uri.hasPort || uri.userInfo.isNotEmpty) return null;
     final scheme = uri.scheme.toLowerCase();
     final String candidate;
     if (scheme == 'https') {

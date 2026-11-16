@@ -1009,6 +1009,10 @@
     "description": "Subject line of the system share sheet when sharing a group invite.",
     "placeholders": {"groupName": {"type": "String"}}
   },
+  "inviteShareFailed": "Couldn't open the share sheet. Use Copy link instead.",
+  "@inviteShareFailed": {
+    "description": "Snackbar shown when the system share sheet fails to open from the group invite sheet."
+  },
   "inviteShareText": "Join my group \"{groupName}\" on NavigateMyDay: {url}",
   "@inviteShareText": {
     "description": "Message shared from the group invite sheet; url is the https invite link.",
