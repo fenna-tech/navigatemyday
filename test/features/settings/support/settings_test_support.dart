@@ -22,6 +22,7 @@ import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
+import '../../../support/calendar_test_overrides.dart';
 
 /// A localized, themed `MaterialApp` around [child].
 Widget settingsTestApp(Widget child, {ThemeData? theme}) {
@@ -96,11 +97,15 @@ class TestSettings {
     FakePermissionService? permissions,
     CalendarCatalog? catalog,
     bool syncProviders = true,
+    FxCalendar? calendar,
     List<Override> overrides = const [],
-  }) : permissions = permissions ?? FakePermissionService() {
+  }) : permissions = permissions ?? FakePermissionService(),
+       calendar = calendar ?? fxCalendar() {
     container = ProviderContainer(
       overrides: [
         ...fxPlacesOverrides(),
+        // Calendar sync and accounts: in memory, every source connected.
+        ...this.calendar.overrides,
         groupsRepositoryProvider.overrideWithValue(
           FakeGroupsRepository.empty(),
         ),
@@ -119,6 +124,9 @@ class TestSettings {
 
   late final ProviderContainer container;
   final FakePermissionService permissions;
+
+  /// The calendar sync repository and accounts behind the screens.
+  final FxCalendar calendar;
 
   SettingsNotifier get notifier =>
       container.read(settingsNotifierProvider.notifier);
