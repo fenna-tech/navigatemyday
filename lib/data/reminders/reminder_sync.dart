@@ -40,8 +40,20 @@ class ReminderSync {
   /// - RM-9: travel mode is `event.travelModeOverride ?? defaultTravelMode`;
   ///   ETAs come from the estimator (current position as origin), only for
   ///   events that pass RM-2 and the RM-5 window, fetched in parallel.
-  /// - RM-7: cancels pending ids that are not in the new plan, then schedules
-  ///   every planned reminder (scheduling replaces the same id).
+  /// - RM-10: an event that is remindable but has no ETA (null) keeps its
+  ///   pending reminder, if it has one; a missing estimate never cancels.
+  /// - RM-7: cancels pending ids that are not in the new plan (and not kept
+  ///   by RM-10), then schedules every planned reminder (scheduling replaces
+  ///   the same id).
+  ///
+  /// [authoritative] is the mode. The foreground passes true (the default):
+  /// [events] is everything the user has, so RM-7 may cancel any pending id.
+  /// The background refresh passes false: it sees only some events (provider
+  /// calendars from the cache; no group events, no location), so it never
+  /// cancels an id that does not belong to an event in [events]. It still
+  /// schedules and replaces planned reminders, and RM-1 and RM-10 apply. A
+  /// pending reminder of an event in [events] that no longer qualifies (moved
+  /// out of the window, now all-day, no location) is still cancelled.
   ///
   /// Calls are serialized and the last call wins: a call that is superseded
   /// before it applies anything completes without touching the scheduler.
@@ -50,11 +62,17 @@ class ReminderSync {
     required List<CalendarEvent> events,
     required AppSettings settings,
     required ReminderCopy copy,
+    bool authoritative = true,
   }) {
     final ticket = ++_latestTicket;
     final run = _tail.then(
-      (_) =>
-          _run(ticket: ticket, events: events, settings: settings, copy: copy),
+      (_) => _run(
+        ticket: ticket,
+        events: events,
+        settings: settings,
+        copy: copy,
+        authoritative: authoritative,
+      ),
     );
     _tail = run;
     return run;
@@ -67,6 +85,7 @@ class ReminderSync {
     required List<CalendarEvent> events,
     required AppSettings settings,
     required ReminderCopy copy,
+    required bool authoritative,
   }) async {
     try {
       if (_superseded(ticket)) return;
@@ -96,7 +115,16 @@ class ReminderSync {
         nowUtc: nowUtc,
         copy: copy,
       );
-      await _apply(plan);
+      // RM-10: no estimate keeps whatever is already pending for the event.
+      final keep = {
+        for (var i = 0; i < candidates.length; i++)
+          if (etas[i] == null) reminderIdFor(candidates[i].id),
+      };
+      // Non-authoritative: only ids of events we were given may be cancelled.
+      final cancellable = authoritative
+          ? null
+          : {for (final event in events) reminderIdFor(event.id)};
+      await _apply(plan, keep: keep, cancellable: cancellable);
     } catch (e) {
       debugPrint('Reminder sync failed: ${e.runtimeType}');
     }
@@ -115,11 +143,17 @@ class ReminderSync {
     }
   }
 
-  Future<void> _apply(List<ScheduledReminder> plan) async {
+  Future<void> _apply(
+    List<ScheduledReminder> plan, {
+    required Set<int> keep,
+    required Set<int>? cancellable,
+  }) async {
     final planned = {for (final r in plan) r.id};
     final pending = await _scheduler.pendingIds();
     for (final id in pending) {
-      if (!planned.contains(id)) await _scheduler.cancel(id);
+      if (planned.contains(id) || keep.contains(id)) continue; // RM-10
+      if (cancellable != null && !cancellable.contains(id)) continue;
+      await _scheduler.cancel(id); // RM-7
     }
     for (final reminder in plan) {
       await _scheduler.schedule(reminder);

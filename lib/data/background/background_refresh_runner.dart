@@ -8,10 +8,8 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
-import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/reminders/reminder_copy.dart';
-import 'package:navigatemyday/data/reminders/reminder_planner.dart';
 import 'package:navigatemyday/data/reminders/reminder_sync_provider.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
@@ -31,15 +29,18 @@ const Duration kBackgroundLiveSyncTimeout = Duration(seconds: 12);
 /// disposes it).
 ///
 /// - RM-1: with `leaveByReminders` off, `ReminderSync` cancels every pending
-///   reminder. This is the only path that cancels without a plan.
+///   reminder.
 /// - Otherwise the active source's events are refreshed when that can run
 ///   headlessly (not Apple Calendar: EventKit is a method channel of the main
 ///   engine only), then read from the on-device cache. A failed or timed-out
 ///   refresh just leaves the cache as it was.
-/// - Never wipes reminders on a failed run: no settings, no calendar chosen,
-///   a cache that never synced, or ETAs that are unavailable for every
-///   candidate (no location in the background, no network) leave the
-///   schedule as it is.
+/// - The sync is non-authoritative (`ReminderSync.sync(authoritative: false)`):
+///   it schedules and replaces planned reminders but never cancels one that
+///   does not belong to an event it was given (group events, which it cannot
+///   see), and an event without an ETA (no location in the background) keeps
+///   its pending reminder (RM-10).
+/// - Touches nothing on a failed run: no settings, no calendar chosen, or a
+///   cache that never synced.
 ///
 /// Returns true unless an unexpected error escaped (logs `runtimeType` only,
 /// no PII). A run that exceeds [timeout] returns true: the schedule is
@@ -79,9 +80,14 @@ Future<void> _run(ProviderContainer c, Duration liveSyncTimeout) async {
   final events = await _loadEvents(c, settings, liveSyncTimeout);
   if (events == null) return; // nothing trustworthy: keep the schedule
 
-  if (!await _etaAvailable(c, events, settings)) return;
-
-  await sync.sync(events: events, settings: settings, copy: copy);
+  // Non-authoritative: this run cannot see group events or the location, so it
+  // never cancels a reminder of an event it does not have (RM-7, RM-10).
+  await sync.sync(
+    events: events,
+    settings: settings,
+    copy: copy,
+    authoritative: false,
+  );
 }
 
 /// The calendar ids of the active source's choice: primary, then extras.
@@ -138,35 +144,4 @@ Future<void> _refresh(
   await c
       .read(calendarSyncRepositoryProvider)
       .refresh(source, ids, nowUtc: c.read(clockProvider).now().toUtc());
-}
-
-/// False when there are reminder candidates and the ETA estimator has an
-/// estimate for none of them. The background engine often has no position
-/// (location is foreground-only) or no network; the planner would then plan
-/// nothing and `ReminderSync` would cancel the reminders the app scheduled in
-/// the foreground. The estimator caches, so the sync that follows reuses these
-/// answers.
-Future<bool> _etaAvailable(
-  ProviderContainer c,
-  List<CalendarEvent> events,
-  AppSettings settings,
-) async {
-  final nowUtc = c.read(clockProvider).now().toUtc();
-  final candidates = remindableEvents(events, nowUtc: nowUtc);
-  if (candidates.isEmpty) return true; // nothing to estimate: sync as planned
-  final estimator = c.read(etaEstimatorProvider);
-  final minutes = await Future.wait([
-    for (final event in candidates)
-      estimator
-          .estimateMinutes(
-            destination: event.location!.trim(),
-            mode:
-                event.travelModeOverride ?? settings.defaultTravelMode, // RM-9
-            eventStart: event.startsAt,
-          )
-          .then<int?>((m) => m, onError: (Object _) => null),
-  ]);
-  if (minutes.any((m) => m != null)) return true;
-  debugPrint('Background refresh: no ETA available, schedule left as is');
-  return false;
 }
