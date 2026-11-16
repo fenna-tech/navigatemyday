@@ -284,7 +284,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [x] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
         Done: `RouteTimeSource`/`GeoPoint` interface; `OrsRouteTimeSource` over the existing NMD dio (no group token), transit → null, Retry-After backoff (a2a652b)
   - [x] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
-        Done: `CachingEtaEstimator` (10/2 min result TTL, 24 h/1 h geocode cache, single-flight, max 3 concurrent) selected per platform via `etaLiveOverrides()` (MapKit iOS, ORS Android) and wired in `main()` with `locationLiveOverrides()`; added `AddressGeocoder.coordinates` (`locationFromAddress`) and `EtaEstimator` `eventStart`
+        Done: `CachingEtaEstimator` (10/2 min result TTL, 24 h/1 h geocode cache, single-flight, max 3 concurrent) selected per platform via `etaLiveOverrides()` (MapKit iOS, ORS Android) and wired in `main()` with `locationLiveOverrides()`; added `AddressGeocoder.coordinates` (`locationFromAddress`) and `EtaEstimator` `eventStart` (d5cd55f)
   - [ ] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
         Done:
   - [ ] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
