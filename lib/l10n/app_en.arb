@@ -874,14 +874,94 @@
   },
   "eventSaveFailed": "Couldn't save the event. Check your connection and try again.",
   "@eventSaveFailed": {
-    "description": "SnackBar shown in the event editor when saving the event to the calendar failed."
+    "description": "Shown inline in the event editor when saving the event to the calendar failed."
   },
   "eventReadOnly": "This calendar is read-only.",
   "@eventReadOnly": {
-    "description": "SnackBar shown in the event editor when the calendar does not allow changes."
+    "description": "Shown inline in the event editor when the calendar does not allow changes."
   },
   "eventDeleteFailed": "Couldn't delete the event. Try again.",
   "@eventDeleteFailed": {
-    "description": "SnackBar shown when deleting an event from the calendar failed."
+    "description": "Shown in the event detail sheet when deleting an event from the calendar failed."
+  },
+  "calendarAccountSection": "Account",
+  "@calendarAccountSection": {
+    "description": "Heading of the account section of the calendar source picker; shown uppercased."
+  },
+  "calendarConnect": "Connect {provider}",
+  "@calendarConnect": {
+    "description": "Button that signs in to a calendar provider. The provider is its short name, for example Google or Microsoft.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarConnecting": "Connecting…",
+  "@calendarConnecting": {
+    "description": "Label of the disabled connect button while the sign-in is in progress."
+  },
+  "calendarConnectFailed": "Couldn't connect. Check your connection and try again.",
+  "@calendarConnectFailed": {
+    "description": "SnackBar shown when signing in to a calendar provider failed."
+  },
+  "calendarDisconnect": "Disconnect",
+  "@calendarDisconnect": {
+    "description": "Button that signs out of a calendar provider; also the confirm action of its dialog."
+  },
+  "calendarDisconnectConfirmTitle": "Disconnect {provider}?",
+  "@calendarDisconnectConfirmTitle": {
+    "description": "Title of the confirmation dialog for disconnecting a calendar provider.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDisconnectConfirmBody": "Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.",
+  "@calendarDisconnectConfirmBody": {
+    "description": "Body of the confirmation dialog for disconnecting a calendar provider."
+  },
+  "calendarDisconnectFailed": "Couldn't disconnect. Try again.",
+  "@calendarDisconnectFailed": {
+    "description": "SnackBar shown when signing out of a calendar provider failed."
+  },
+  "calendarNeedsReauth": "Your {provider} sign-in expired.",
+  "@calendarNeedsReauth": {
+    "description": "Explains why a calendar provider needs the user to sign in again.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSignInAgain": "Sign in again",
+  "@calendarSignInAgain": {
+    "description": "Button that signs in again after the session of a calendar provider expired."
+  },
+  "calendarAdminConsent": "Your organization needs to approve NavigateMyDay. Ask your IT admin.",
+  "@calendarAdminConsent": {
+    "description": "Shown when a Microsoft work or school account cannot sign in until an administrator approves the app."
+  },
+  "calendarManageInSettings": "Manage in iOS Settings",
+  "@calendarManageInSettings": {
+    "description": "Button that opens the iOS Settings page of the app, where Apple Calendar access is managed."
+  },
+  "calendarAllowAccess": "Allow calendar access",
+  "@calendarAllowAccess": {
+    "description": "Button that asks iOS for access to the Apple Calendar."
+  },
+  "eventsLastUpdated": "Offline · Last updated {time}",
+  "@eventsLastUpdated": {
+    "description": "One-line notice above the events list when the last refresh failed because the device is offline. Tapping it tries again.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsOffline": "Offline · Showing saved events",
+  "@eventsOffline": {
+    "description": "One-line notice above the events list when offline and no refresh has succeeded yet. Tapping it tries again."
   }
 }
