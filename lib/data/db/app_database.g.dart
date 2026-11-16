@@ -1603,11 +1603,1352 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   }
 }
 
+class $CachedEventsTable extends CachedEvents
+    with TableInfo<$CachedEventsTable, CachedEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _calendarIdMeta = const VerificationMeta(
+    'calendarId',
+  );
+  @override
+  late final GeneratedColumn<String> calendarId = GeneratedColumn<String>(
+    'calendar_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startsAtMsMeta = const VerificationMeta(
+    'startsAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> startsAtMs = GeneratedColumn<int>(
+    'starts_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsAtMsMeta = const VerificationMeta(
+    'endsAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> endsAtMs = GeneratedColumn<int>(
+    'ends_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isAllDayMeta = const VerificationMeta(
+    'isAllDay',
+  );
+  @override
+  late final GeneratedColumn<bool> isAllDay = GeneratedColumn<bool>(
+    'is_all_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_all_day" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _calendarNameMeta = const VerificationMeta(
+    'calendarName',
+  );
+  @override
+  late final GeneratedColumn<String> calendarName = GeneratedColumn<String>(
+    'calendar_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorValueMeta = const VerificationMeta(
+    'colorValue',
+  );
+  @override
+  late final GeneratedColumn<int> colorValue = GeneratedColumn<int>(
+    'color_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isWritableMeta = const VerificationMeta(
+    'isWritable',
+  );
+  @override
+  late final GeneratedColumn<bool> isWritable = GeneratedColumn<bool>(
+    'is_writable',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_writable" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _groupNameMeta = const VerificationMeta(
+    'groupName',
+  );
+  @override
+  late final GeneratedColumn<String> groupName = GeneratedColumn<String>(
+    'group_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _travelModeOverrideMeta =
+      const VerificationMeta('travelModeOverride');
+  @override
+  late final GeneratedColumn<String> travelModeOverride =
+      GeneratedColumn<String>(
+        'travel_mode_override',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> fetchedAt =
+      GeneratedColumn<int>(
+        'fetched_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CachedEventsTable.$converterfetchedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    calendarId,
+    title,
+    location,
+    startsAtMs,
+    endsAtMs,
+    isAllDay,
+    calendarName,
+    colorValue,
+    isWritable,
+    groupName,
+    travelModeOverride,
+    fetchedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedEventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('calendar_id')) {
+      context.handle(
+        _calendarIdMeta,
+        calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_calendarIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    }
+    if (data.containsKey('starts_at_ms')) {
+      context.handle(
+        _startsAtMsMeta,
+        startsAtMs.isAcceptableOrUnknown(
+          data['starts_at_ms']!,
+          _startsAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startsAtMsMeta);
+    }
+    if (data.containsKey('ends_at_ms')) {
+      context.handle(
+        _endsAtMsMeta,
+        endsAtMs.isAcceptableOrUnknown(data['ends_at_ms']!, _endsAtMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endsAtMsMeta);
+    }
+    if (data.containsKey('is_all_day')) {
+      context.handle(
+        _isAllDayMeta,
+        isAllDay.isAcceptableOrUnknown(data['is_all_day']!, _isAllDayMeta),
+      );
+    }
+    if (data.containsKey('calendar_name')) {
+      context.handle(
+        _calendarNameMeta,
+        calendarName.isAcceptableOrUnknown(
+          data['calendar_name']!,
+          _calendarNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_calendarNameMeta);
+    }
+    if (data.containsKey('color_value')) {
+      context.handle(
+        _colorValueMeta,
+        colorValue.isAcceptableOrUnknown(data['color_value']!, _colorValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorValueMeta);
+    }
+    if (data.containsKey('is_writable')) {
+      context.handle(
+        _isWritableMeta,
+        isWritable.isAcceptableOrUnknown(data['is_writable']!, _isWritableMeta),
+      );
+    }
+    if (data.containsKey('group_name')) {
+      context.handle(
+        _groupNameMeta,
+        groupName.isAcceptableOrUnknown(data['group_name']!, _groupNameMeta),
+      );
+    }
+    if (data.containsKey('travel_mode_override')) {
+      context.handle(
+        _travelModeOverrideMeta,
+        travelModeOverride.isAcceptableOrUnknown(
+          data['travel_mode_override']!,
+          _travelModeOverrideMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedEventRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      calendarId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      ),
+      startsAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}starts_at_ms'],
+      )!,
+      endsAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ends_at_ms'],
+      )!,
+      isAllDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_all_day'],
+      )!,
+      calendarName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_name'],
+      )!,
+      colorValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_value'],
+      )!,
+      isWritable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_writable'],
+      )!,
+      groupName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_name'],
+      ),
+      travelModeOverride: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}travel_mode_override'],
+      ),
+      fetchedAt: $CachedEventsTable.$converterfetchedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}fetched_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $CachedEventsTable createAlias(String alias) {
+    return $CachedEventsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterfetchedAt =
+      const UtcMillisConverter();
+}
+
+class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
+  /// The provider-prefixed `CalendarEvent.id` (`google:<cal>:<id>`,
+  /// `ms:<id>`, `apple:<id>`).
+  final String id;
+
+  /// `CalendarSource.name`.
+  final String source;
+
+  /// The calendar the row is filed under (`CalendarEvent.calendarId`).
+  final String calendarId;
+  final String title;
+  final String? location;
+
+  /// See the class comment.
+  final int startsAtMs;
+
+  /// See the class comment.
+  final int endsAtMs;
+  final bool isAllDay;
+  final String calendarName;
+
+  /// ARGB, as `CalendarEvent.colorValue`.
+  final int colorValue;
+  final bool isWritable;
+  final String? groupName;
+
+  /// `TravelMode.name`; app-local, never sent to a provider. Kept when a
+  /// provider page updates the event.
+  final String? travelModeOverride;
+
+  /// UTC instant the row was last written from a provider.
+  final DateTime fetchedAt;
+  const CachedEventRow({
+    required this.id,
+    required this.source,
+    required this.calendarId,
+    required this.title,
+    this.location,
+    required this.startsAtMs,
+    required this.endsAtMs,
+    required this.isAllDay,
+    required this.calendarName,
+    required this.colorValue,
+    required this.isWritable,
+    this.groupName,
+    this.travelModeOverride,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['source'] = Variable<String>(source);
+    map['calendar_id'] = Variable<String>(calendarId);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || location != null) {
+      map['location'] = Variable<String>(location);
+    }
+    map['starts_at_ms'] = Variable<int>(startsAtMs);
+    map['ends_at_ms'] = Variable<int>(endsAtMs);
+    map['is_all_day'] = Variable<bool>(isAllDay);
+    map['calendar_name'] = Variable<String>(calendarName);
+    map['color_value'] = Variable<int>(colorValue);
+    map['is_writable'] = Variable<bool>(isWritable);
+    if (!nullToAbsent || groupName != null) {
+      map['group_name'] = Variable<String>(groupName);
+    }
+    if (!nullToAbsent || travelModeOverride != null) {
+      map['travel_mode_override'] = Variable<String>(travelModeOverride);
+    }
+    {
+      map['fetched_at'] = Variable<int>(
+        $CachedEventsTable.$converterfetchedAt.toSql(fetchedAt),
+      );
+    }
+    return map;
+  }
+
+  CachedEventsCompanion toCompanion(bool nullToAbsent) {
+    return CachedEventsCompanion(
+      id: Value(id),
+      source: Value(source),
+      calendarId: Value(calendarId),
+      title: Value(title),
+      location: location == null && nullToAbsent
+          ? const Value.absent()
+          : Value(location),
+      startsAtMs: Value(startsAtMs),
+      endsAtMs: Value(endsAtMs),
+      isAllDay: Value(isAllDay),
+      calendarName: Value(calendarName),
+      colorValue: Value(colorValue),
+      isWritable: Value(isWritable),
+      groupName: groupName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupName),
+      travelModeOverride: travelModeOverride == null && nullToAbsent
+          ? const Value.absent()
+          : Value(travelModeOverride),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedEventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedEventRow(
+      id: serializer.fromJson<String>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      calendarId: serializer.fromJson<String>(json['calendarId']),
+      title: serializer.fromJson<String>(json['title']),
+      location: serializer.fromJson<String?>(json['location']),
+      startsAtMs: serializer.fromJson<int>(json['startsAtMs']),
+      endsAtMs: serializer.fromJson<int>(json['endsAtMs']),
+      isAllDay: serializer.fromJson<bool>(json['isAllDay']),
+      calendarName: serializer.fromJson<String>(json['calendarName']),
+      colorValue: serializer.fromJson<int>(json['colorValue']),
+      isWritable: serializer.fromJson<bool>(json['isWritable']),
+      groupName: serializer.fromJson<String?>(json['groupName']),
+      travelModeOverride: serializer.fromJson<String?>(
+        json['travelModeOverride'],
+      ),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'source': serializer.toJson<String>(source),
+      'calendarId': serializer.toJson<String>(calendarId),
+      'title': serializer.toJson<String>(title),
+      'location': serializer.toJson<String?>(location),
+      'startsAtMs': serializer.toJson<int>(startsAtMs),
+      'endsAtMs': serializer.toJson<int>(endsAtMs),
+      'isAllDay': serializer.toJson<bool>(isAllDay),
+      'calendarName': serializer.toJson<String>(calendarName),
+      'colorValue': serializer.toJson<int>(colorValue),
+      'isWritable': serializer.toJson<bool>(isWritable),
+      'groupName': serializer.toJson<String?>(groupName),
+      'travelModeOverride': serializer.toJson<String?>(travelModeOverride),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  CachedEventRow copyWith({
+    String? id,
+    String? source,
+    String? calendarId,
+    String? title,
+    Value<String?> location = const Value.absent(),
+    int? startsAtMs,
+    int? endsAtMs,
+    bool? isAllDay,
+    String? calendarName,
+    int? colorValue,
+    bool? isWritable,
+    Value<String?> groupName = const Value.absent(),
+    Value<String?> travelModeOverride = const Value.absent(),
+    DateTime? fetchedAt,
+  }) => CachedEventRow(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    calendarId: calendarId ?? this.calendarId,
+    title: title ?? this.title,
+    location: location.present ? location.value : this.location,
+    startsAtMs: startsAtMs ?? this.startsAtMs,
+    endsAtMs: endsAtMs ?? this.endsAtMs,
+    isAllDay: isAllDay ?? this.isAllDay,
+    calendarName: calendarName ?? this.calendarName,
+    colorValue: colorValue ?? this.colorValue,
+    isWritable: isWritable ?? this.isWritable,
+    groupName: groupName.present ? groupName.value : this.groupName,
+    travelModeOverride: travelModeOverride.present
+        ? travelModeOverride.value
+        : this.travelModeOverride,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  CachedEventRow copyWithCompanion(CachedEventsCompanion data) {
+    return CachedEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      calendarId: data.calendarId.present
+          ? data.calendarId.value
+          : this.calendarId,
+      title: data.title.present ? data.title.value : this.title,
+      location: data.location.present ? data.location.value : this.location,
+      startsAtMs: data.startsAtMs.present
+          ? data.startsAtMs.value
+          : this.startsAtMs,
+      endsAtMs: data.endsAtMs.present ? data.endsAtMs.value : this.endsAtMs,
+      isAllDay: data.isAllDay.present ? data.isAllDay.value : this.isAllDay,
+      calendarName: data.calendarName.present
+          ? data.calendarName.value
+          : this.calendarName,
+      colorValue: data.colorValue.present
+          ? data.colorValue.value
+          : this.colorValue,
+      isWritable: data.isWritable.present
+          ? data.isWritable.value
+          : this.isWritable,
+      groupName: data.groupName.present ? data.groupName.value : this.groupName,
+      travelModeOverride: data.travelModeOverride.present
+          ? data.travelModeOverride.value
+          : this.travelModeOverride,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedEventRow(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('title: $title, ')
+          ..write('location: $location, ')
+          ..write('startsAtMs: $startsAtMs, ')
+          ..write('endsAtMs: $endsAtMs, ')
+          ..write('isAllDay: $isAllDay, ')
+          ..write('calendarName: $calendarName, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('isWritable: $isWritable, ')
+          ..write('groupName: $groupName, ')
+          ..write('travelModeOverride: $travelModeOverride, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    calendarId,
+    title,
+    location,
+    startsAtMs,
+    endsAtMs,
+    isAllDay,
+    calendarName,
+    colorValue,
+    isWritable,
+    groupName,
+    travelModeOverride,
+    fetchedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedEventRow &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.calendarId == this.calendarId &&
+          other.title == this.title &&
+          other.location == this.location &&
+          other.startsAtMs == this.startsAtMs &&
+          other.endsAtMs == this.endsAtMs &&
+          other.isAllDay == this.isAllDay &&
+          other.calendarName == this.calendarName &&
+          other.colorValue == this.colorValue &&
+          other.isWritable == this.isWritable &&
+          other.groupName == this.groupName &&
+          other.travelModeOverride == this.travelModeOverride &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
+  final Value<String> id;
+  final Value<String> source;
+  final Value<String> calendarId;
+  final Value<String> title;
+  final Value<String?> location;
+  final Value<int> startsAtMs;
+  final Value<int> endsAtMs;
+  final Value<bool> isAllDay;
+  final Value<String> calendarName;
+  final Value<int> colorValue;
+  final Value<bool> isWritable;
+  final Value<String?> groupName;
+  final Value<String?> travelModeOverride;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const CachedEventsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.calendarId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.location = const Value.absent(),
+    this.startsAtMs = const Value.absent(),
+    this.endsAtMs = const Value.absent(),
+    this.isAllDay = const Value.absent(),
+    this.calendarName = const Value.absent(),
+    this.colorValue = const Value.absent(),
+    this.isWritable = const Value.absent(),
+    this.groupName = const Value.absent(),
+    this.travelModeOverride = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedEventsCompanion.insert({
+    required String id,
+    required String source,
+    required String calendarId,
+    required String title,
+    this.location = const Value.absent(),
+    required int startsAtMs,
+    required int endsAtMs,
+    this.isAllDay = const Value.absent(),
+    required String calendarName,
+    required int colorValue,
+    this.isWritable = const Value.absent(),
+    this.groupName = const Value.absent(),
+    this.travelModeOverride = const Value.absent(),
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       source = Value(source),
+       calendarId = Value(calendarId),
+       title = Value(title),
+       startsAtMs = Value(startsAtMs),
+       endsAtMs = Value(endsAtMs),
+       calendarName = Value(calendarName),
+       colorValue = Value(colorValue),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedEventRow> custom({
+    Expression<String>? id,
+    Expression<String>? source,
+    Expression<String>? calendarId,
+    Expression<String>? title,
+    Expression<String>? location,
+    Expression<int>? startsAtMs,
+    Expression<int>? endsAtMs,
+    Expression<bool>? isAllDay,
+    Expression<String>? calendarName,
+    Expression<int>? colorValue,
+    Expression<bool>? isWritable,
+    Expression<String>? groupName,
+    Expression<String>? travelModeOverride,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (calendarId != null) 'calendar_id': calendarId,
+      if (title != null) 'title': title,
+      if (location != null) 'location': location,
+      if (startsAtMs != null) 'starts_at_ms': startsAtMs,
+      if (endsAtMs != null) 'ends_at_ms': endsAtMs,
+      if (isAllDay != null) 'is_all_day': isAllDay,
+      if (calendarName != null) 'calendar_name': calendarName,
+      if (colorValue != null) 'color_value': colorValue,
+      if (isWritable != null) 'is_writable': isWritable,
+      if (groupName != null) 'group_name': groupName,
+      if (travelModeOverride != null)
+        'travel_mode_override': travelModeOverride,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? source,
+    Value<String>? calendarId,
+    Value<String>? title,
+    Value<String?>? location,
+    Value<int>? startsAtMs,
+    Value<int>? endsAtMs,
+    Value<bool>? isAllDay,
+    Value<String>? calendarName,
+    Value<int>? colorValue,
+    Value<bool>? isWritable,
+    Value<String?>? groupName,
+    Value<String?>? travelModeOverride,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedEventsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      calendarId: calendarId ?? this.calendarId,
+      title: title ?? this.title,
+      location: location ?? this.location,
+      startsAtMs: startsAtMs ?? this.startsAtMs,
+      endsAtMs: endsAtMs ?? this.endsAtMs,
+      isAllDay: isAllDay ?? this.isAllDay,
+      calendarName: calendarName ?? this.calendarName,
+      colorValue: colorValue ?? this.colorValue,
+      isWritable: isWritable ?? this.isWritable,
+      groupName: groupName ?? this.groupName,
+      travelModeOverride: travelModeOverride ?? this.travelModeOverride,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (calendarId.present) {
+      map['calendar_id'] = Variable<String>(calendarId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (startsAtMs.present) {
+      map['starts_at_ms'] = Variable<int>(startsAtMs.value);
+    }
+    if (endsAtMs.present) {
+      map['ends_at_ms'] = Variable<int>(endsAtMs.value);
+    }
+    if (isAllDay.present) {
+      map['is_all_day'] = Variable<bool>(isAllDay.value);
+    }
+    if (calendarName.present) {
+      map['calendar_name'] = Variable<String>(calendarName.value);
+    }
+    if (colorValue.present) {
+      map['color_value'] = Variable<int>(colorValue.value);
+    }
+    if (isWritable.present) {
+      map['is_writable'] = Variable<bool>(isWritable.value);
+    }
+    if (groupName.present) {
+      map['group_name'] = Variable<String>(groupName.value);
+    }
+    if (travelModeOverride.present) {
+      map['travel_mode_override'] = Variable<String>(travelModeOverride.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(
+        $CachedEventsTable.$converterfetchedAt.toSql(fetchedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('title: $title, ')
+          ..write('location: $location, ')
+          ..write('startsAtMs: $startsAtMs, ')
+          ..write('endsAtMs: $endsAtMs, ')
+          ..write('isAllDay: $isAllDay, ')
+          ..write('calendarName: $calendarName, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('isWritable: $isWritable, ')
+          ..write('groupName: $groupName, ')
+          ..write('travelModeOverride: $travelModeOverride, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CalendarSyncStatesTable extends CalendarSyncStates
+    with TableInfo<$CalendarSyncStatesTable, CalendarSyncStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarSyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _calendarIdMeta = const VerificationMeta(
+    'calendarId',
+  );
+  @override
+  late final GeneratedColumn<String> calendarId = GeneratedColumn<String>(
+    'calendar_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncTokenMeta = const VerificationMeta(
+    'syncToken',
+  );
+  @override
+  late final GeneratedColumn<String> syncToken = GeneratedColumn<String>(
+    'sync_token',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> windowStart =
+      GeneratedColumn<int>(
+        'window_start',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CalendarSyncStatesTable.$converterwindowStart);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> windowEnd =
+      GeneratedColumn<int>(
+        'window_end',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CalendarSyncStatesTable.$converterwindowEnd);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> lastFullSyncAt =
+      GeneratedColumn<int>(
+        'last_full_sync_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $CalendarSyncStatesTable.$converterlastFullSyncAt,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> lastSuccessAt =
+      GeneratedColumn<int>(
+        'last_success_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $CalendarSyncStatesTable.$converterlastSuccessAt,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    source,
+    calendarId,
+    syncToken,
+    windowStart,
+    windowEnd,
+    lastFullSyncAt,
+    lastSuccessAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarSyncStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('calendar_id')) {
+      context.handle(
+        _calendarIdMeta,
+        calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_calendarIdMeta);
+    }
+    if (data.containsKey('sync_token')) {
+      context.handle(
+        _syncTokenMeta,
+        syncToken.isAcceptableOrUnknown(data['sync_token']!, _syncTokenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {source, calendarId};
+  @override
+  CalendarSyncStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarSyncStateRow(
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      calendarId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_id'],
+      )!,
+      syncToken: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_token'],
+      ),
+      windowStart: $CalendarSyncStatesTable.$converterwindowStart.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}window_start'],
+        )!,
+      ),
+      windowEnd: $CalendarSyncStatesTable.$converterwindowEnd.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}window_end'],
+        )!,
+      ),
+      lastFullSyncAt: $CalendarSyncStatesTable.$converterlastFullSyncAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}last_full_sync_at'],
+        )!,
+      ),
+      lastSuccessAt: $CalendarSyncStatesTable.$converterlastSuccessAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}last_success_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $CalendarSyncStatesTable createAlias(String alias) {
+    return $CalendarSyncStatesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterwindowStart =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterwindowEnd =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterlastFullSyncAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterlastSuccessAt =
+      const UtcMillisConverter();
+}
+
+class CalendarSyncStateRow extends DataClass
+    implements Insertable<CalendarSyncStateRow> {
+  /// `CalendarSource.name`.
+  final String source;
+  final String calendarId;
+
+  /// Google `nextSyncToken` or the Graph `@odata.deltaLink`. Null: the next
+  /// call is a full fetch.
+  final String? syncToken;
+
+  /// UTC window of the last full fetch.
+  final DateTime windowStart;
+  final DateTime windowEnd;
+  final DateTime lastFullSyncAt;
+  final DateTime lastSuccessAt;
+  const CalendarSyncStateRow({
+    required this.source,
+    required this.calendarId,
+    this.syncToken,
+    required this.windowStart,
+    required this.windowEnd,
+    required this.lastFullSyncAt,
+    required this.lastSuccessAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['source'] = Variable<String>(source);
+    map['calendar_id'] = Variable<String>(calendarId);
+    if (!nullToAbsent || syncToken != null) {
+      map['sync_token'] = Variable<String>(syncToken);
+    }
+    {
+      map['window_start'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterwindowStart.toSql(windowStart),
+      );
+    }
+    {
+      map['window_end'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterwindowEnd.toSql(windowEnd),
+      );
+    }
+    {
+      map['last_full_sync_at'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterlastFullSyncAt.toSql(lastFullSyncAt),
+      );
+    }
+    {
+      map['last_success_at'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterlastSuccessAt.toSql(lastSuccessAt),
+      );
+    }
+    return map;
+  }
+
+  CalendarSyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return CalendarSyncStatesCompanion(
+      source: Value(source),
+      calendarId: Value(calendarId),
+      syncToken: syncToken == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncToken),
+      windowStart: Value(windowStart),
+      windowEnd: Value(windowEnd),
+      lastFullSyncAt: Value(lastFullSyncAt),
+      lastSuccessAt: Value(lastSuccessAt),
+    );
+  }
+
+  factory CalendarSyncStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarSyncStateRow(
+      source: serializer.fromJson<String>(json['source']),
+      calendarId: serializer.fromJson<String>(json['calendarId']),
+      syncToken: serializer.fromJson<String?>(json['syncToken']),
+      windowStart: serializer.fromJson<DateTime>(json['windowStart']),
+      windowEnd: serializer.fromJson<DateTime>(json['windowEnd']),
+      lastFullSyncAt: serializer.fromJson<DateTime>(json['lastFullSyncAt']),
+      lastSuccessAt: serializer.fromJson<DateTime>(json['lastSuccessAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'source': serializer.toJson<String>(source),
+      'calendarId': serializer.toJson<String>(calendarId),
+      'syncToken': serializer.toJson<String?>(syncToken),
+      'windowStart': serializer.toJson<DateTime>(windowStart),
+      'windowEnd': serializer.toJson<DateTime>(windowEnd),
+      'lastFullSyncAt': serializer.toJson<DateTime>(lastFullSyncAt),
+      'lastSuccessAt': serializer.toJson<DateTime>(lastSuccessAt),
+    };
+  }
+
+  CalendarSyncStateRow copyWith({
+    String? source,
+    String? calendarId,
+    Value<String?> syncToken = const Value.absent(),
+    DateTime? windowStart,
+    DateTime? windowEnd,
+    DateTime? lastFullSyncAt,
+    DateTime? lastSuccessAt,
+  }) => CalendarSyncStateRow(
+    source: source ?? this.source,
+    calendarId: calendarId ?? this.calendarId,
+    syncToken: syncToken.present ? syncToken.value : this.syncToken,
+    windowStart: windowStart ?? this.windowStart,
+    windowEnd: windowEnd ?? this.windowEnd,
+    lastFullSyncAt: lastFullSyncAt ?? this.lastFullSyncAt,
+    lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
+  );
+  CalendarSyncStateRow copyWithCompanion(CalendarSyncStatesCompanion data) {
+    return CalendarSyncStateRow(
+      source: data.source.present ? data.source.value : this.source,
+      calendarId: data.calendarId.present
+          ? data.calendarId.value
+          : this.calendarId,
+      syncToken: data.syncToken.present ? data.syncToken.value : this.syncToken,
+      windowStart: data.windowStart.present
+          ? data.windowStart.value
+          : this.windowStart,
+      windowEnd: data.windowEnd.present ? data.windowEnd.value : this.windowEnd,
+      lastFullSyncAt: data.lastFullSyncAt.present
+          ? data.lastFullSyncAt.value
+          : this.lastFullSyncAt,
+      lastSuccessAt: data.lastSuccessAt.present
+          ? data.lastSuccessAt.value
+          : this.lastSuccessAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarSyncStateRow(')
+          ..write('source: $source, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('syncToken: $syncToken, ')
+          ..write('windowStart: $windowStart, ')
+          ..write('windowEnd: $windowEnd, ')
+          ..write('lastFullSyncAt: $lastFullSyncAt, ')
+          ..write('lastSuccessAt: $lastSuccessAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    source,
+    calendarId,
+    syncToken,
+    windowStart,
+    windowEnd,
+    lastFullSyncAt,
+    lastSuccessAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarSyncStateRow &&
+          other.source == this.source &&
+          other.calendarId == this.calendarId &&
+          other.syncToken == this.syncToken &&
+          other.windowStart == this.windowStart &&
+          other.windowEnd == this.windowEnd &&
+          other.lastFullSyncAt == this.lastFullSyncAt &&
+          other.lastSuccessAt == this.lastSuccessAt);
+}
+
+class CalendarSyncStatesCompanion
+    extends UpdateCompanion<CalendarSyncStateRow> {
+  final Value<String> source;
+  final Value<String> calendarId;
+  final Value<String?> syncToken;
+  final Value<DateTime> windowStart;
+  final Value<DateTime> windowEnd;
+  final Value<DateTime> lastFullSyncAt;
+  final Value<DateTime> lastSuccessAt;
+  final Value<int> rowid;
+  const CalendarSyncStatesCompanion({
+    this.source = const Value.absent(),
+    this.calendarId = const Value.absent(),
+    this.syncToken = const Value.absent(),
+    this.windowStart = const Value.absent(),
+    this.windowEnd = const Value.absent(),
+    this.lastFullSyncAt = const Value.absent(),
+    this.lastSuccessAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarSyncStatesCompanion.insert({
+    required String source,
+    required String calendarId,
+    this.syncToken = const Value.absent(),
+    required DateTime windowStart,
+    required DateTime windowEnd,
+    required DateTime lastFullSyncAt,
+    required DateTime lastSuccessAt,
+    this.rowid = const Value.absent(),
+  }) : source = Value(source),
+       calendarId = Value(calendarId),
+       windowStart = Value(windowStart),
+       windowEnd = Value(windowEnd),
+       lastFullSyncAt = Value(lastFullSyncAt),
+       lastSuccessAt = Value(lastSuccessAt);
+  static Insertable<CalendarSyncStateRow> custom({
+    Expression<String>? source,
+    Expression<String>? calendarId,
+    Expression<String>? syncToken,
+    Expression<int>? windowStart,
+    Expression<int>? windowEnd,
+    Expression<int>? lastFullSyncAt,
+    Expression<int>? lastSuccessAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (source != null) 'source': source,
+      if (calendarId != null) 'calendar_id': calendarId,
+      if (syncToken != null) 'sync_token': syncToken,
+      if (windowStart != null) 'window_start': windowStart,
+      if (windowEnd != null) 'window_end': windowEnd,
+      if (lastFullSyncAt != null) 'last_full_sync_at': lastFullSyncAt,
+      if (lastSuccessAt != null) 'last_success_at': lastSuccessAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarSyncStatesCompanion copyWith({
+    Value<String>? source,
+    Value<String>? calendarId,
+    Value<String?>? syncToken,
+    Value<DateTime>? windowStart,
+    Value<DateTime>? windowEnd,
+    Value<DateTime>? lastFullSyncAt,
+    Value<DateTime>? lastSuccessAt,
+    Value<int>? rowid,
+  }) {
+    return CalendarSyncStatesCompanion(
+      source: source ?? this.source,
+      calendarId: calendarId ?? this.calendarId,
+      syncToken: syncToken ?? this.syncToken,
+      windowStart: windowStart ?? this.windowStart,
+      windowEnd: windowEnd ?? this.windowEnd,
+      lastFullSyncAt: lastFullSyncAt ?? this.lastFullSyncAt,
+      lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (calendarId.present) {
+      map['calendar_id'] = Variable<String>(calendarId.value);
+    }
+    if (syncToken.present) {
+      map['sync_token'] = Variable<String>(syncToken.value);
+    }
+    if (windowStart.present) {
+      map['window_start'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterwindowStart.toSql(windowStart.value),
+      );
+    }
+    if (windowEnd.present) {
+      map['window_end'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterwindowEnd.toSql(windowEnd.value),
+      );
+    }
+    if (lastFullSyncAt.present) {
+      map['last_full_sync_at'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterlastFullSyncAt.toSql(
+          lastFullSyncAt.value,
+        ),
+      );
+    }
+    if (lastSuccessAt.present) {
+      map['last_success_at'] = Variable<int>(
+        $CalendarSyncStatesTable.$converterlastSuccessAt.toSql(
+          lastSuccessAt.value,
+        ),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarSyncStatesCompanion(')
+          ..write('source: $source, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('syncToken: $syncToken, ')
+          ..write('windowStart: $windowStart, ')
+          ..write('windowEnd: $windowEnd, ')
+          ..write('lastFullSyncAt: $lastFullSyncAt, ')
+          ..write('lastSuccessAt: $lastSuccessAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $SavedPlacesTable savedPlaces = $SavedPlacesTable(this);
   late final $StoredSettingsTable storedSettings = $StoredSettingsTable(this);
+  late final $CachedEventsTable cachedEvents = $CachedEventsTable(this);
+  late final $CalendarSyncStatesTable calendarSyncStates =
+      $CalendarSyncStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1615,6 +2956,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     savedPlaces,
     storedSettings,
+    cachedEvents,
+    calendarSyncStates,
   ];
 }
 
@@ -2357,6 +3700,656 @@ typedef $$StoredSettingsTableProcessedTableManager =
       StoredSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$CachedEventsTableCreateCompanionBuilder =
+    CachedEventsCompanion Function({
+      required String id,
+      required String source,
+      required String calendarId,
+      required String title,
+      Value<String?> location,
+      required int startsAtMs,
+      required int endsAtMs,
+      Value<bool> isAllDay,
+      required String calendarName,
+      required int colorValue,
+      Value<bool> isWritable,
+      Value<String?> groupName,
+      Value<String?> travelModeOverride,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedEventsTableUpdateCompanionBuilder =
+    CachedEventsCompanion Function({
+      Value<String> id,
+      Value<String> source,
+      Value<String> calendarId,
+      Value<String> title,
+      Value<String?> location,
+      Value<int> startsAtMs,
+      Value<int> endsAtMs,
+      Value<bool> isAllDay,
+      Value<String> calendarName,
+      Value<int> colorValue,
+      Value<bool> isWritable,
+      Value<String?> groupName,
+      Value<String?> travelModeOverride,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedEventsTable> {
+  $$CachedEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startsAtMs => $composableBuilder(
+    column: $table.startsAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endsAtMs => $composableBuilder(
+    column: $table.endsAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isAllDay => $composableBuilder(
+    column: $table.isAllDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarName => $composableBuilder(
+    column: $table.calendarName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isWritable => $composableBuilder(
+    column: $table.isWritable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupName => $composableBuilder(
+    column: $table.groupName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get travelModeOverride => $composableBuilder(
+    column: $table.travelModeOverride,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get fetchedAt =>
+      $composableBuilder(
+        column: $table.fetchedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$CachedEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedEventsTable> {
+  $$CachedEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startsAtMs => $composableBuilder(
+    column: $table.startsAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endsAtMs => $composableBuilder(
+    column: $table.endsAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isAllDay => $composableBuilder(
+    column: $table.isAllDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarName => $composableBuilder(
+    column: $table.calendarName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isWritable => $composableBuilder(
+    column: $table.isWritable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupName => $composableBuilder(
+    column: $table.groupName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get travelModeOverride => $composableBuilder(
+    column: $table.travelModeOverride,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedEventsTable> {
+  $$CachedEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<int> get startsAtMs => $composableBuilder(
+    column: $table.startsAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get endsAtMs =>
+      $composableBuilder(column: $table.endsAtMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get isAllDay =>
+      $composableBuilder(column: $table.isAllDay, builder: (column) => column);
+
+  GeneratedColumn<String> get calendarName => $composableBuilder(
+    column: $table.calendarName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isWritable => $composableBuilder(
+    column: $table.isWritable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get groupName =>
+      $composableBuilder(column: $table.groupName, builder: (column) => column);
+
+  GeneratedColumn<String> get travelModeOverride => $composableBuilder(
+    column: $table.travelModeOverride,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$CachedEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedEventsTable,
+          CachedEventRow,
+          $$CachedEventsTableFilterComposer,
+          $$CachedEventsTableOrderingComposer,
+          $$CachedEventsTableAnnotationComposer,
+          $$CachedEventsTableCreateCompanionBuilder,
+          $$CachedEventsTableUpdateCompanionBuilder,
+          (
+            CachedEventRow,
+            BaseReferences<_$AppDatabase, $CachedEventsTable, CachedEventRow>,
+          ),
+          CachedEventRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedEventsTableTableManager(_$AppDatabase db, $CachedEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> calendarId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> location = const Value.absent(),
+                Value<int> startsAtMs = const Value.absent(),
+                Value<int> endsAtMs = const Value.absent(),
+                Value<bool> isAllDay = const Value.absent(),
+                Value<String> calendarName = const Value.absent(),
+                Value<int> colorValue = const Value.absent(),
+                Value<bool> isWritable = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
+                Value<String?> travelModeOverride = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedEventsCompanion(
+                id: id,
+                source: source,
+                calendarId: calendarId,
+                title: title,
+                location: location,
+                startsAtMs: startsAtMs,
+                endsAtMs: endsAtMs,
+                isAllDay: isAllDay,
+                calendarName: calendarName,
+                colorValue: colorValue,
+                isWritable: isWritable,
+                groupName: groupName,
+                travelModeOverride: travelModeOverride,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String source,
+                required String calendarId,
+                required String title,
+                Value<String?> location = const Value.absent(),
+                required int startsAtMs,
+                required int endsAtMs,
+                Value<bool> isAllDay = const Value.absent(),
+                required String calendarName,
+                required int colorValue,
+                Value<bool> isWritable = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
+                Value<String?> travelModeOverride = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedEventsCompanion.insert(
+                id: id,
+                source: source,
+                calendarId: calendarId,
+                title: title,
+                location: location,
+                startsAtMs: startsAtMs,
+                endsAtMs: endsAtMs,
+                isAllDay: isAllDay,
+                calendarName: calendarName,
+                colorValue: colorValue,
+                isWritable: isWritable,
+                groupName: groupName,
+                travelModeOverride: travelModeOverride,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedEventsTable,
+      CachedEventRow,
+      $$CachedEventsTableFilterComposer,
+      $$CachedEventsTableOrderingComposer,
+      $$CachedEventsTableAnnotationComposer,
+      $$CachedEventsTableCreateCompanionBuilder,
+      $$CachedEventsTableUpdateCompanionBuilder,
+      (
+        CachedEventRow,
+        BaseReferences<_$AppDatabase, $CachedEventsTable, CachedEventRow>,
+      ),
+      CachedEventRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CalendarSyncStatesTableCreateCompanionBuilder =
+    CalendarSyncStatesCompanion Function({
+      required String source,
+      required String calendarId,
+      Value<String?> syncToken,
+      required DateTime windowStart,
+      required DateTime windowEnd,
+      required DateTime lastFullSyncAt,
+      required DateTime lastSuccessAt,
+      Value<int> rowid,
+    });
+typedef $$CalendarSyncStatesTableUpdateCompanionBuilder =
+    CalendarSyncStatesCompanion Function({
+      Value<String> source,
+      Value<String> calendarId,
+      Value<String?> syncToken,
+      Value<DateTime> windowStart,
+      Value<DateTime> windowEnd,
+      Value<DateTime> lastFullSyncAt,
+      Value<DateTime> lastSuccessAt,
+      Value<int> rowid,
+    });
+
+class $$CalendarSyncStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $CalendarSyncStatesTable> {
+  $$CalendarSyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncToken => $composableBuilder(
+    column: $table.syncToken,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get windowStart =>
+      $composableBuilder(
+        column: $table.windowStart,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get windowEnd =>
+      $composableBuilder(
+        column: $table.windowEnd,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get lastFullSyncAt =>
+      $composableBuilder(
+        column: $table.lastFullSyncAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get lastSuccessAt =>
+      $composableBuilder(
+        column: $table.lastSuccessAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$CalendarSyncStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CalendarSyncStatesTable> {
+  $$CalendarSyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncToken => $composableBuilder(
+    column: $table.syncToken,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get windowStart => $composableBuilder(
+    column: $table.windowStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get windowEnd => $composableBuilder(
+    column: $table.windowEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastFullSyncAt => $composableBuilder(
+    column: $table.lastFullSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSuccessAt => $composableBuilder(
+    column: $table.lastSuccessAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarSyncStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CalendarSyncStatesTable> {
+  $$CalendarSyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncToken =>
+      $composableBuilder(column: $table.syncToken, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get windowStart =>
+      $composableBuilder(
+        column: $table.windowStart,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get windowEnd =>
+      $composableBuilder(column: $table.windowEnd, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get lastFullSyncAt =>
+      $composableBuilder(
+        column: $table.lastFullSyncAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get lastSuccessAt =>
+      $composableBuilder(
+        column: $table.lastSuccessAt,
+        builder: (column) => column,
+      );
+}
+
+class $$CalendarSyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CalendarSyncStatesTable,
+          CalendarSyncStateRow,
+          $$CalendarSyncStatesTableFilterComposer,
+          $$CalendarSyncStatesTableOrderingComposer,
+          $$CalendarSyncStatesTableAnnotationComposer,
+          $$CalendarSyncStatesTableCreateCompanionBuilder,
+          $$CalendarSyncStatesTableUpdateCompanionBuilder,
+          (
+            CalendarSyncStateRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CalendarSyncStatesTable,
+              CalendarSyncStateRow
+            >,
+          ),
+          CalendarSyncStateRow,
+          PrefetchHooks Function()
+        > {
+  $$CalendarSyncStatesTableTableManager(
+    _$AppDatabase db,
+    $CalendarSyncStatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarSyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarSyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarSyncStatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> source = const Value.absent(),
+                Value<String> calendarId = const Value.absent(),
+                Value<String?> syncToken = const Value.absent(),
+                Value<DateTime> windowStart = const Value.absent(),
+                Value<DateTime> windowEnd = const Value.absent(),
+                Value<DateTime> lastFullSyncAt = const Value.absent(),
+                Value<DateTime> lastSuccessAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarSyncStatesCompanion(
+                source: source,
+                calendarId: calendarId,
+                syncToken: syncToken,
+                windowStart: windowStart,
+                windowEnd: windowEnd,
+                lastFullSyncAt: lastFullSyncAt,
+                lastSuccessAt: lastSuccessAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String source,
+                required String calendarId,
+                Value<String?> syncToken = const Value.absent(),
+                required DateTime windowStart,
+                required DateTime windowEnd,
+                required DateTime lastFullSyncAt,
+                required DateTime lastSuccessAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarSyncStatesCompanion.insert(
+                source: source,
+                calendarId: calendarId,
+                syncToken: syncToken,
+                windowStart: windowStart,
+                windowEnd: windowEnd,
+                lastFullSyncAt: lastFullSyncAt,
+                lastSuccessAt: lastSuccessAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarSyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CalendarSyncStatesTable,
+      CalendarSyncStateRow,
+      $$CalendarSyncStatesTableFilterComposer,
+      $$CalendarSyncStatesTableOrderingComposer,
+      $$CalendarSyncStatesTableAnnotationComposer,
+      $$CalendarSyncStatesTableCreateCompanionBuilder,
+      $$CalendarSyncStatesTableUpdateCompanionBuilder,
+      (
+        CalendarSyncStateRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CalendarSyncStatesTable,
+          CalendarSyncStateRow
+        >,
+      ),
+      CalendarSyncStateRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2365,4 +4358,8 @@ class $AppDatabaseManager {
       $$SavedPlacesTableTableManager(_db, _db.savedPlaces);
   $$StoredSettingsTableTableManager get storedSettings =>
       $$StoredSettingsTableTableManager(_db, _db.storedSettings);
+  $$CachedEventsTableTableManager get cachedEvents =>
+      $$CachedEventsTableTableManager(_db, _db.cachedEvents);
+  $$CalendarSyncStatesTableTableManager get calendarSyncStates =>
+      $$CalendarSyncStatesTableTableManager(_db, _db.calendarSyncStates);
 }

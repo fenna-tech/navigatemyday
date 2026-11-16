@@ -1,5 +1,6 @@
 // Migration v1 -> v2 (Settings S-R43): the settings table is added and the
-// saved places of a v1 database survive.
+// saved places of a v1 database survive. Migration v2 -> v3: the calendar
+// cache tables are added and places and settings survive.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,65 @@ AppDatabase _openV1({bool withPlace = true}) {
   );
 }
 
+/// The v2 schema: `saved_places` and `app_settings`, `user_version = 2`, one
+/// place and one settings row.
+AppDatabase _openV2() {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute('''
+          CREATE TABLE saved_places (
+            id TEXT NOT NULL,
+            name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 120),
+            address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 1 AND 400),
+            lat REAL NULL,
+            lng REAL NULL,
+            google_place_id TEXT NULL,
+            coordinates_fetched_at INTEGER NULL,
+            category TEXT NOT NULL DEFAULT 'other',
+            is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+            siri_phrase TEXT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (id)
+          )
+        ''');
+        raw.execute('''
+          CREATE TABLE app_settings (
+            id INTEGER NOT NULL,
+            default_travel_mode TEXT NOT NULL DEFAULT 'driving',
+            maps_app TEXT NOT NULL,
+            leave_by_reminders INTEGER NOT NULL DEFAULT 1,
+            active_source TEXT NOT NULL,
+            calendar_choices TEXT NOT NULL DEFAULT '{}',
+            assisted_care_enabled INTEGER NOT NULL DEFAULT 0,
+            simple_display INTEGER NOT NULL DEFAULT 1,
+            show_later_today INTEGER NOT NULL DEFAULT 1,
+            assisted_group_id TEXT NULL,
+            theme_preference TEXT NOT NULL DEFAULT 'system',
+            use24_hour_time INTEGER NOT NULL,
+            show_page_bar INTEGER NOT NULL DEFAULT 0,
+            has_onboarded INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id),
+            CHECK (id = 1)
+          )
+        ''');
+        raw.execute(
+          "INSERT INTO saved_places (id, name, address, category, "
+          "is_pinned, created_at, updated_at) "
+          "VALUES ('p1', 'Home', '1 A St', 'home', 1, 1000, 2000)",
+        );
+        raw.execute(
+          "INSERT INTO app_settings (id, maps_app, active_source, "
+          "use24_hour_time, theme_preference, has_onboarded) "
+          "VALUES (1, 'appleMaps', 'google', 1, 'dark', 1)",
+        );
+        raw.execute('PRAGMA user_version = 2');
+      },
+    ),
+  );
+}
+
 Future<List<String>> _tables(AppDatabase db) async {
   final rows = await db
       .customSelect(
@@ -57,11 +117,18 @@ void main() {
   late AppDatabase db;
   tearDown(() => db.close());
 
+  const allTables = [
+    'app_settings',
+    'cached_events',
+    'calendar_sync_states',
+    'saved_places',
+  ];
+
   test('S-R43: opening a v1 database creates the settings table', () async {
     db = _openV1();
-    expect(await _tables(db), ['app_settings', 'saved_places']);
+    expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -112,9 +179,64 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has both tables at version 2', () async {
+  test('a new database has all four tables at version 3', () async {
     db = AppDatabase.inMemory();
-    expect(await _tables(db), ['app_settings', 'saved_places']);
+    expect(await _tables(db), allTables);
+  });
+
+  group('v2 -> v3 (calendar cache)', () {
+    test('creates only the two cache tables', () async {
+      db = _openV2();
+      expect(await _tables(db), allTables);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 3);
+      expect(await db.select(db.cachedEvents).get(), isEmpty);
+      expect(await db.select(db.calendarSyncStates).get(), isEmpty);
+    });
+
+    test('saved places and settings survive unchanged', () async {
+      db = _openV2();
+      final place = await db.select(db.savedPlaces).getSingle();
+      expect(place.id, 'p1');
+      expect(place.name, 'Home');
+      expect(place.isPinned, isTrue);
+      final settings = await db.select(db.storedSettings).getSingle();
+      expect(settings.activeSource, 'google');
+      expect(settings.themePreference, 'dark');
+      expect(settings.hasOnboarded, isTrue);
+    });
+
+    test('the upgraded cache tables match a new database', () async {
+      db = _openV2();
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
+      for (final table in ['cached_events', 'calendar_sync_states']) {
+        Future<List<String>> describe(AppDatabase d) async {
+          final rows = await d.customSelect('PRAGMA table_info($table)').get();
+          return [
+            for (final r in rows)
+              '${r.read<String>('name')} ${r.read<String>('type')} '
+                  'notnull=${r.read<int>('notnull')} pk=${r.read<int>('pk')}',
+          ];
+        }
+
+        expect(await describe(db), await describe(fresh), reason: table);
+        expect(await describe(db), isNotEmpty);
+      }
+    });
+
+    test('the upgraded database accepts cached events', () async {
+      db = _openV2();
+      await db.customStatement(
+        'INSERT INTO cached_events (id, source, calendar_id, title, '
+        'starts_at_ms, ends_at_ms, calendar_name, color_value, fetched_at) '
+        "VALUES ('google:c:e', 'google', 'c', 'T', 1, 2, 'C', 0, 3)",
+      );
+      final row = await db.select(db.cachedEvents).getSingle();
+      expect(row.id, 'google:c:e');
+      expect(row.isAllDay, isFalse);
+      expect(row.isWritable, isTrue);
+    });
   });
 
   group('app_settings table', () {

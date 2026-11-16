@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
 import 'package:navigatemyday/data/db/app_settings_table.dart';
+import 'package:navigatemyday/data/db/calendar_cache_tables.dart';
 import 'package:navigatemyday/data/db/saved_places_table.dart';
 import 'package:navigatemyday/data/places/models/place_category.dart';
 
@@ -9,11 +10,14 @@ part 'app_database.g.dart';
 
 /// The app's SQLite database (drift).
 ///
-/// Holds the private saved places (v1) and the user's settings (v2). The
+/// Holds the private saved places (v1), the user's settings (v2) and the
+/// calendar event cache with its sync state (v3). The
 /// on-device file is opened by `openAppDatabaseConnection`
 /// (`app_database_connection.dart`), which is kept out of this file because it
 /// imports Flutter; tests use [AppDatabase.inMemory].
-@DriftDatabase(tables: [SavedPlaces, StoredSettings])
+@DriftDatabase(
+  tables: [SavedPlaces, StoredSettings, CachedEvents, CalendarSyncStates],
+)
 class AppDatabase extends _$AppDatabase {
   /// Opens the database on [executor].
   AppDatabase(super.executor);
@@ -23,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -33,7 +37,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(storedSettings);
       }
-      // Add `if (from < 3) { ... }` steps here.
+      // v2 -> v3: the calendar event cache and its sync state. Only creates
+      // the new tables; places and settings are kept.
+      if (from < 3) {
+        await m.createTable(cachedEvents);
+        await m.createTable(calendarSyncStates);
+      }
+      // Add `if (from < 4) { ... }` steps here.
     },
   );
 }
