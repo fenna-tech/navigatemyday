@@ -36,13 +36,13 @@ scripts/release_tag.sh minor             # asks "Create and push vX.Y.Z? [y/N]"
 scripts/release_tag.sh patch --yes       # no prompt
 ```
 
-The script fetches `origin main` and tags the resolved `origin/main` commit regardless of your checked-out branch or uncommitted changes (it never touches your working tree). It prints the current tag, the new tag, the target commit and the build number CI will use. It refuses when `origin/main` already carries a release tag, when the new tag already exists locally or on origin, or on bad arguments. If the push fails, it deletes the local tag again.
+The script fetches `origin main` and tags the resolved `origin/main` commit regardless of your checked-out branch or uncommitted changes (it never touches your working tree). Existing tags are read from origin (`git ls-remote`), not from local tags. The tag targets the main SHA fetched at that moment; a push to `main` afterwards is not included. It prints the current tag, the new tag, the target commit and the build number CI will use. It refuses when `origin/main` already carries a release tag, when the new tag already exists locally or on origin, or on bad arguments. If the push fails, it deletes the local tag again.
 
 Watch the run in the repository's Actions tab. The job summary shows tag, version, build number and commit.
 
 ## Re-running a tag
 
-If the workflow failed (for example a missing secret) and you have fixed the cause, re-run it without moving the tag: Actions, **iOS TestFlight**, **Run workflow**, and enter the existing tag (`v0.2.0`). The workflow checks out that tag, so the code is the same as before. Only the workflow file from the branch you run it on is used, so a fix to the workflow itself must be on `main` first.
+If the workflow failed (for example a missing secret) and you have fixed the cause, re-run it without moving the tag: Actions, **iOS TestFlight**, **Run workflow**, and enter the existing tag (`v0.2.0`). The workflow checks out that tag, so the code is the same as before. Run it from `main` only (the job refuses other branches); the tag input selects what to build. "Run workflow" only appears once the workflow file is on the default branch, and the workflow file used is the one on `main`, so a fix to the workflow itself must be merged first.
 
 Do not delete and re-push a tag that has already uploaded a build; create a new release instead.
 
@@ -55,9 +55,11 @@ Do not delete and re-push a tag that has already uploaded a build; create a new 
 3. Download the `.p8` file. Apple lets you download it once; keep it in your password manager.
 4. Note the **Key ID** and the **Issuer ID** (shown at the top of the keys page).
 
-### 2. GitHub repository secrets
+### 2. GitHub environment, secrets and tag protection
 
-Settings, Secrets and variables, Actions, **New repository secret**:
+1. Settings, Environments, **New environment**: `testflight`.
+2. In that environment, under **Deployment branches and tags**, choose "Selected branches and tags" and add a tag rule `v*` only. Optionally add a required reviewer so each upload needs approval.
+3. Add the four secrets to the **environment** (Environment secrets, not repository secrets):
 
 | Secret | Value |
 |---|---|
@@ -65,6 +67,8 @@ Settings, Secrets and variables, Actions, **New repository secret**:
 | `ASC_ISSUER_ID` | the Issuer ID |
 | `ASC_KEY_P8_B64` | `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
 | `ENV_PROD_JSON_B64` | `base64 -i env/prod.json \| pbcopy` (your real, filled-in prod env file; `APP_FLAVOR` must be `prod`) |
+
+4. Settings, Rules, Rulesets, **New tag ruleset**: target tags matching `v*`, restrict creations, deletions and updates so only maintainers can create or delete release tags. Anyone who can push a `v*` tag can start an upload.
 
 No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_B64` whenever `env/prod.json` changes.
 
@@ -77,6 +81,10 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 ### 4. Runner image
 
 The workflow uses `macos-26` and selects Xcode 26.6 explicitly (`XCODE_VERSION` in the workflow). Apple requires App Store uploads to be built with the iOS 26 SDK or later, and Xcode 27 is still a preview on GitHub's images, so it cannot be used for uploads. If GitHub removes Xcode 26.6 from the image, the "Select Xcode" step fails and lists the installed versions; change `XCODE_VERSION`. When Xcode 27 reaches release, move to it deliberately.
+
+## Export compliance
+
+TestFlight builds need the encryption (export compliance) question answered. This is pending Marcus's decision: if he approves, the PM adds `ITSAppUsesNonExemptEncryption` to `Info.plist` on the app branch. Until then, answer the question in App Store Connect for each build.
 
 ## Troubleshooting
 

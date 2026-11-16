@@ -32,26 +32,51 @@ concurrency:
 env:
   # Keep in sync with AGENTS.md and pubspec.yaml (environment.sdk).
   FLUTTER_VERSION: '3.47.9'
-  # Ref to build: the pushed tag, or the tag given to workflow_dispatch.
-  RELEASE_REF: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
-  # Tag name, handed to shell steps through the environment (never interpolated into scripts).
-  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
+  preflight:
+    name: Resolve and validate tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Tag pushes, or manual runs from main only (the tag input selects what to build).
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$REF_NAME"
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag is not vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   checks:
     name: Analyze and test
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_REF }}
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -70,13 +95,17 @@ jobs:
 
   ios:
     name: Build and upload to TestFlight
-    needs: checks
+    needs: [preflight, checks]
+    # Secrets live in the protected "testflight" environment (see docs/release.md).
+    environment: testflight
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     # macos-26 has Xcode 26.x. Apple requires uploads built with the iOS 26 SDK or later,
     # which macos-15 (Xcode 16.x) cannot produce. Xcode 27 is a public preview on the
     # runner images and cannot be used for App Store uploads.
     runs-on: macos-26
     timeout-minutes: 60
     env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
       # Must be a version listed for macos-26 in actions/runner-images
       # (images/macos/macos-26-arm64-Readme.md). The step below lists what is installed on failure.
       XCODE_VERSION: '26.6'
@@ -84,7 +113,7 @@ jobs:
       - name: Check out the tagged commit with full history
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_REF }}
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -128,7 +157,7 @@ jobs:
           sudo xcode-select -s "$app"
           xcodebuild -version
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -237,6 +266,21 @@ jobs:
             echo
             echo "Uploaded to App Store Connect. Processing in TestFlight takes a few minutes."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Redact App Store Connect IDs from logs
+        if: failure()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for f in "$RUNNER_TEMP"/logs/*.log; do
+            [ -f "$f" ] || continue
+            for v in "$ASC_KEY_ID" "$ASC_ISSUER_ID"; do
+              [ -n "$v" ] || continue
+              esc="$(printf '%s' "$v" | sed 's/[][\\.*^$/]/\\&/g')"
+              sed -i '' "s/$esc/***/g" "$f"
+            done
+          done
 
       - name: Upload logs and dSYMs
         if: failure()

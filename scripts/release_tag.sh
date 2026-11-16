@@ -56,8 +56,21 @@ fi
 git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
 git remote get-url origin >/dev/null 2>&1 || die "no 'origin' remote configured"
 
-echo "Fetching origin/main and tags..."
-git fetch origin main --tags >/dev/null 2>&1 || die "git fetch origin main --tags failed"
+echo "Fetching origin/main..."
+fetch_err="$(git fetch --no-tags origin main 2>&1 >/dev/null)" \
+  || { echo "$fetch_err" >&2; die "git fetch origin main failed"; }
+
+# Tags come from origin itself, never from local tags (which may be stale).
+ls_err_file="$(mktemp "${TMPDIR:-/tmp}/release_tag_ls.XXXXXX")"
+trap 'rm -f "$ls_err_file"' EXIT
+remote_raw="$(git ls-remote --tags origin 'refs/tags/v*' 2>"$ls_err_file")" \
+  || { cat "$ls_err_file" >&2; die "git ls-remote --tags origin failed"; }
+# Lines "<sha>\t<ref>"; keep only semver refs. Peeled ("^{}") lines carry the commit
+# of annotated tags.
+remote_tags="$(echo "$remote_raw" | sed -n 's|^\([0-9a-f]*\)[[:space:]]refs/tags/\(.*\)$|\1 \2|p' |
+  awk '{ t=$2; sub(/\^\{\}$/, "", t); print $1, t, ($2 ~ /\^\{\}$/ ? "peeled" : "ref") }' |
+  grep -E " v[0-9]+\.[0-9]+\.[0-9]+ (peeled|ref)$" || true)"
+tag_names="$(echo "$remote_tags" | awk 'NF { print $2 }' | sort -u)"
 
 sha="$(git rev-parse --verify --quiet "refs/remotes/origin/main^{commit}")" \
   || die "origin/main not found after fetch"
@@ -86,7 +99,7 @@ EOF2
     current_tag="$tag"
   fi
 done <<EOF2
-$(git tag --list 'v*' | grep -E "$SEMVER_RE" || true)
+$(echo "$tag_names" | grep -E "$SEMVER_RE" || true)
 EOF2
 
 if [ -z "$current_tag" ]; then
@@ -101,19 +114,27 @@ else
   esac
 fi
 
-# Refuse when origin/main is already released.
-existing_on_sha="$(git tag --points-at "$sha" | grep -E "$SEMVER_RE" || true)"
+# Refuse when origin/main is already released (peeled SHA of any origin tag).
+existing_on_sha=""
+while read -r tsha tname kind; do
+  [ -n "$tname" ] || continue
+  [ "$kind" = "peeled" ] && [ "$tsha" = "$sha" ] && existing_on_sha="$existing_on_sha$tname
+"
+done <<EOF2
+$remote_tags
+EOF2
+# Lightweight tags have no peeled line; their ref SHA is the commit.
+for tname in $(echo "$remote_tags" | awk -v s="$sha" '$3 == "ref" && $1 == s { print $2 }'); do
+  echo "$remote_tags" | grep -q " $tname peeled$" || existing_on_sha="$existing_on_sha$tname
+"
+done
+existing_on_sha="$(echo "$existing_on_sha" | sed '/^$/d' | sort -u)"
 if [ -n "$existing_on_sha" ]; then
   die "origin/main ($(git rev-parse --short "$sha")) is already tagged: $(echo "$existing_on_sha" | tr '\n' ' ')"
 fi
 
-# Refuse when the new tag already exists locally or on origin.
-if git rev-parse --quiet --verify "refs/tags/$new_tag" >/dev/null; then
-  die "tag $new_tag already exists locally"
-fi
-remote_hit="$(git ls-remote --tags origin "refs/tags/$new_tag" 2>/dev/null)" \
-  || die "could not query origin for tags"
-if [ -n "$remote_hit" ]; then
+# Refuse when the new tag already exists on origin.
+if echo "$tag_names" | grep -qx "$new_tag"; then
   die "tag $new_tag already exists on origin"
 fi
 

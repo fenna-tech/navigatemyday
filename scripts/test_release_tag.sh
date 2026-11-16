@@ -203,6 +203,30 @@ assert_rc "push failure exits non-zero" nonzero
 assert_eq "local tag deleted" "" "$(git -C "$WORK" tag --list v0.2.0)"
 assert_eq "origin unchanged" "v0.1.0 " "$(origin_tags)"
 
+echo "tags come from origin, not local tags"
+new_repo; seed_tag v0.1.0
+git -C "$WORK" fetch -q origin --tags
+git -C "$WORK" tag v9.0.0 "$(git -C "$WORK" rev-parse HEAD)"
+run_script patch --dry-run
+assert_eq "stale local higher tag ignored" "v0.1.1" "$(new_tag_of)"
+new_repo; seed_tag v0.1.0
+git -C "$WORK" fetch -q origin main
+git -C "$WORK" tag v0.5.0 "$(git -C "$ORIGIN" rev-parse refs/heads/main)"
+run_script patch --dry-run
+assert_rc "stale local tag on main SHA does not refuse" zero
+assert_eq "bump from origin tags only" "v0.1.1" "$(new_tag_of)"
+new_repo; seed_tag v0.1.0; seed_tag v0.2.0
+git -C "$WORK" fetch -q origin --tags
+git -C "$SEED" push -q origin :refs/tags/v0.2.0
+run_script patch --dry-run
+assert_eq "tag deleted on origin not counted" "v0.1.1" "$(new_tag_of)"
+echo "ls-remote failure shows git's error"
+new_repo
+git -C "$WORK" remote set-url origin "$TMP/does-not-exist.git"
+run_script patch --dry-run
+assert_rc "unreachable origin fails" nonzero
+assert_out "git stderr shown" "does-not-exist"
+
 echo "bad invocations"
 new_repo
 run_script;               assert_rc "no args" nonzero
