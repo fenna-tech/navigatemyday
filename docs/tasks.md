@@ -222,11 +222,11 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Decided (PM, 2026-11-16):** cloud session (Linux, no Xcode): no Swift; iOS changes limited to `Runner.entitlements` and the `Info.plist` camera string. `tester` runs `flutter analyze`, full `flutter test` and `flutter build apk --debug`; `minSdk` raised only if a plugin requires it. iOS build and `mobile_scanner` pod install are verified on Marcus's Mac before merge.
 - **Open:** none.
 - **Subtasks:**
-  - [ ] **M11-1** Draft `apple-app-site-association`, `assetlinks.json` and the fallback page copy for Marcus to deploy · agent: api-integrator · files: `docs/integrations/universal-links.md` · depends on: —
-        Done:
-  - [ ] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
-  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`; approved 2026-11-16) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only) · depends on: M11-2
+  - [x] **M11-1** Draft `apple-app-site-association`, `assetlinks.json` and the fallback page copy for Marcus to deploy · agent: api-integrator · files: `docs/integrations/universal-links.md` · depends on: —
+        Done: AASA (`/join/*`), assetlinks (debug SHA-256 + marked upload/Play placeholders with `keytool`), Vercel headers, `/join/[code]` fallback copy, verification commands, Needs-Marcus checklist (f484e6c)
+  - [x] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` (legacy scheme, `FlutterDeepLinkingEnabled` false), `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: `applinks:fenna.tech`; `autoVerify` https filter (`fenna.tech`, `/join/`); legacy `navigatemyday://join` on iOS and Android; Flutter deep linking off on both; plist/XML parse OK (135fc9d)
+  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`; approved 2026-11-16) · agent: api-integrator · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only), `lib/features/settings/settings_page.dart` (hub route name only) · depends on: M11-2
         Done:
   - [ ] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage), `android/app/src/main/AndroidManifest.xml` (CAMERA) · depends on: M11-3
         Done:
