@@ -38,9 +38,9 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
-| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | PR OPEN |
+| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
-| M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
+| M12 | Announce destination | `feature/announce-destination` | M9 | IN PROGRESS |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
@@ -239,15 +239,17 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### M12: Announce destination
 - **Goal:** optional spoken "Heading to <place>, <address>" before the maps app opens, from the app and from Siri.
 - **Reference:** Swift `NavigateMyDay/Data/Navigation/DestinationAnnouncer.swift` (speak, then open Maps; open anyway if speech fails or takes too long).
-- **Open (PRODUCT DECISION):** default on or off; TTS package (`flutter_tts` recommended) or native `AVSpeechSynthesizer` via channel.
+- **Decided (Marcus, 2026-11-16, /next gate):** setting "Announce destination" defaults **off** (new and existing users). Phone speech uses the `flutter_tts` package (dependency approved). With the setting on, CarPlay speaks the sentence before opening Maps, and Siri's reply becomes the full sentence with the address (Siri's own voice, said once); with it off, Siri keeps "Heading to <name>." and CarPlay stays silent.
+- **Decided (PM, 2026-11-16):** sentence as the Swift reference: "Heading to <address>." when the name is empty or equals the address, else "Heading to <name>, at <address>." (l10n keys in `app_en.arb`, built by a pure Dart function in `lib/data/announce/`). Speak, then open Maps; open anyway on error or after 8 s. Snapshot (additive, `version` stays 1): top-level `announce` bool, and an `announcement` string on `nextStop`, `places`, `upcomingStops` and `carPlaces` entries, built in Dart; Swift only speaks/uses it.
+- **Open:** none.
 - **Subtasks:**
-  - [ ] **M12-1** `DestinationAnnouncer` interface + implementation with timeout fallback · agent: api-integrator · files: `pubspec.yaml`, `lib/data/announce/**` · depends on: —
+  - [ ] **M12-1** `DestinationAnnouncer` interface + `flutter_tts` implementation with timeout fallback, sentence builder and its l10n keys · agent: api-integrator · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/announce/**`, `lib/data/fakes/fake_destination_announcer.dart`, `lib/l10n/**` · depends on: —
         Done:
-  - [ ] **M12-2** Setting "Announce destination" (persisted) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
+  - [ ] **M12-2** Setting "Announce destination" (persisted, default off, drift migration) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**`, `lib/data/fakes/*settings*` · depends on: —
         Done:
-  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
+  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/features/announce/**`, `lib/l10n/**` · depends on: M12-1, M12-2
         Done:
-  - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**`, `lib/features/siri/**` · depends on: M12-2
+  - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `lib/data/siri/**`, `lib/features/siri/**`, `docs/integrations/siri.md` · depends on: M12-1, M12-2
         Done:
   - [ ] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4
         Done:
@@ -354,3 +356,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | M9 | Merged (PR #20); set DONE | https://github.com/mfan88/nmd/pull/20 |
 | 2026-11-15 | M10 | Started; Assisted Care, 3 stops, Google Maps hand-off decided | |
 | 2026-11-16 | M10 | Ready for review (code-reviewer APPROVE, integration-verifier READY) | |
+| 2026-11-16 | M10 | Merged (PR #21); set DONE | https://github.com/mfan88/nmd/pull/21 |
+| 2026-11-16 | M12 | Started; default off, flutter_tts, CarPlay speaks + Siri full sentence | |
