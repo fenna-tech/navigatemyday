@@ -4,7 +4,7 @@ The task queue, worked one task at a time with `/next` (see `.claude/commands/ne
 
 **Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
 **Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
-**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM ticks subtask boxes (see below).
+**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM, or a solo agent in its own commit, ticks subtask boxes (see below).
 
 ## Subtasks (M9 onward)
 
@@ -238,7 +238,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M12-2** Setting "Announce destination" (persisted) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
         Done:
-  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/places_page.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
+  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
         Done:
   - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**`, `lib/features/siri/**` · depends on: M12-2
         Done:
