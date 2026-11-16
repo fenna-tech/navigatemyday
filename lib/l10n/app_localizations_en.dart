@@ -329,6 +329,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsShowLaterTodayTitle => 'Show later today';
 
   @override
+  String get settingsAssistedGroupTitle => 'Assisted group';
+
+  @override
+  String get settingsAssistedGroupNone => 'None';
+
+  @override
+  String get settingsAssistedGroupSheetTitle => 'Assisted group';
+
+  @override
+  String get settingsAssistedGroupSheetMessage =>
+      'Choose whose events and places this screen shows';
+
+  @override
   String get settingsReplayOnboardingTitle => 'Replay onboarding';
 
   @override

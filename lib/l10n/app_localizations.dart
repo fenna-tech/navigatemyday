@@ -670,6 +670,30 @@ abstract class AppLocalizations {
   /// **'Show later today'**
   String get settingsShowLaterTodayTitle;
 
+  /// Settings row: which shared group Assisted Care shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted group'**
+  String get settingsAssistedGroupTitle;
+
+  /// Assisted group value and first sheet option: no group chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get settingsAssistedGroupNone;
+
+  /// Title of the assisted group action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted group'**
+  String get settingsAssistedGroupSheetTitle;
+
+  /// Message of the assisted group action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whose events and places this screen shows'**
+  String get settingsAssistedGroupSheetMessage;
+
   /// Settings row: show the onboarding flow again.
   ///
   /// In en, this message translates to:

@@ -424,6 +424,22 @@
   "@settingsShowLaterTodayTitle": {
     "description": "Settings switch row shown when Assisted Care is on."
   },
+  "settingsAssistedGroupTitle": "Assisted group",
+  "@settingsAssistedGroupTitle": {
+    "description": "Settings row: which shared group Assisted Care shows."
+  },
+  "settingsAssistedGroupNone": "None",
+  "@settingsAssistedGroupNone": {
+    "description": "Assisted group value and first sheet option: no group chosen."
+  },
+  "settingsAssistedGroupSheetTitle": "Assisted group",
+  "@settingsAssistedGroupSheetTitle": {
+    "description": "Title of the assisted group action sheet."
+  },
+  "settingsAssistedGroupSheetMessage": "Choose whose events and places this screen shows",
+  "@settingsAssistedGroupSheetMessage": {
+    "description": "Message of the assisted group action sheet."
+  },
   "settingsReplayOnboardingTitle": "Replay onboarding",
   "@settingsReplayOnboardingTitle": {
     "description": "Settings row: show the onboarding flow again."

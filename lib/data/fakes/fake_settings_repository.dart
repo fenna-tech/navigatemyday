@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show TargetPlatform;
 
 import 'package:navigatemyday/data/fakes/sample_calendars.dart';
+import 'package:navigatemyday/data/fakes/sample_groups.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
@@ -43,6 +44,7 @@ class FakeSettingsRepository implements SettingsRepository {
                activeSource: CalendarSource.google,
                choicesBySource: sampleChoicesBySource,
                hasOnboarded: true,
+               assistedGroupId: sampleGroupId,
              ),
        );
 
