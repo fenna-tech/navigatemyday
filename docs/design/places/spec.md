@@ -6,7 +6,7 @@ Abbreviations: `pl` = `lib/features/places/models/place.dart`, `pg` = `places_pa
 
 Conventions (CLAUDE.md "Current vs target"): Riverpod 2 + codegen; freezed + json_serializable; repositories and interfaces in `lib/data/<domain>/` returning `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/groups/app_failure.dart`); dio in `lib/data/http/`; fakes in `lib/data/fakes/` backed by `test/fixtures/`, wired only for `APP_FLAVOR=demo` and tests; tokens in `lib/theme/` (`docs/design/theme/spec.md`); strings in `lib/l10n/app_en.arb`; `intl` for dates; UTC storage. Generated provider files must not import Flutter widgets (`build.yaml`).
 
-Decisions made before extraction (Marcus, 2026-11-15, `tasks.md` -> "M6: Places migration" -> "Decided") are marked `DECIDED (M6 brief)`:
+Decisions made before extraction (Marcus, 2026-11-15, `docs/tasks.md` -> "M6: Places migration" -> "Decided") are marked `DECIDED (M6 brief)`:
 1. "Go" opens Apple Maps (iOS) / Google Maps (Android) with the place address and the default travel mode, through the M4 launcher (`lib/data/maps/`).
 2. Saved places persist on device with `drift`; sample places only in the demo profile.
 3. Place groups are the real Groups (`GroupPlace`, M3 repository); hidden when the user has no groups; hard-coded group strings removed.

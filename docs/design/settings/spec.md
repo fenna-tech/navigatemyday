@@ -6,7 +6,7 @@ Abbreviations: `st` = `lib/features/settings/models/app_settings.dart`, `sp` = `
 
 Conventions (CLAUDE.md "Current vs target"): Riverpod 2 + codegen; freezed + json_serializable; repositories and interfaces in `lib/data/<domain>/` returning `Result<T, AppFailure>` (`lib/data/result.dart`); fakes in `lib/data/fakes/` backed by `test/fixtures/`, wired only for `APP_FLAVOR=demo` and tests; tokens in `lib/theme/`; strings in `lib/l10n/app_en.arb`; drift for on-device data (M6); UTC for stored dates. Generated provider files must not import Flutter widgets (`build.yaml`).
 
-Decisions made before extraction (Marcus, 2026-11-15, `tasks.md` -> "M7: Settings and onboarding migration" -> "Decided") are marked `DECIDED (M7 brief)`:
+Decisions made before extraction (Marcus, 2026-11-15, `docs/tasks.md` -> "M7: Settings and onboarding migration" -> "Decided") are marked `DECIDED (M7 brief)`:
 1. Onboarding shows on first launch: `hasOnboarded` defaults `false` and is persisted once completed.
 2. Debug/preview controls ("Permission recovery preview", "Preview .writeOnly recovery", "Grant Full Access (Preview)") are shown only when `APP_FLAVOR` is `dev` or `demo`.
 3. The Maps picker is wired up: the Maps launcher (M4/M6) honors `mapsApp` instead of always using the platform Maps app.
@@ -186,7 +186,7 @@ Recommendation that settles most rows at once: do not persist fields marked Remo
 
 ## 6. Target design (decisions made; for `api-integrator` and `feature-builder`)
 
-Described, not invented: these follow `tasks.md` M7 "Decided" and the M3/M6 patterns. Names marked (proposed) are not decided.
+Described, not invented: these follow `docs/tasks.md` M7 "Decided" and the M3/M6 patterns. Names marked (proposed) are not decided.
 
 - **Settings repository.** `lib/data/settings/settings_repository.dart` (interface; reads all `AppSettings` fields plus `hasOnboarded`, and writes them, returning `Result<T, AppFailure>`); `lib/data/settings/drift_settings_repository.dart` (impl on the existing `AppDatabase`, new table file in `lib/data/db/`, `schemaVersion` 2, S-R43); `lib/data/settings/models/app_settings.dart` (freezed `AppSettings`; proposed); provider file under `lib/data/settings/` (hand-written if it imports Flutter, per `build.yaml`). The M6 database is `lib/data/db/app_database.dart` (`@DriftDatabase(tables: [SavedPlaces])`, `schemaVersion => 1`), provider `lib/data/db/app_database_provider.dart`, connection `lib/data/db/app_database_connection.dart`, table pattern `lib/data/db/saved_places_table.dart`. Fake: `lib/data/fakes/fake_settings_repository.dart` (in-memory, optional seed values for tests).
 - **State.** A Riverpod notifier under `lib/features/settings/providers/` replaces the `ChangeNotifier`; `settingsControllerProvider` (`scp`) and its consumers (Events listener `ep:49-56`, Home, Places, Groups detail, Assisted Care, the shell, `main:60`) move to it in the same change. Pages read it with `ref.watch`, not by constructor. The test seam of injecting a controller into `NavigateMyDayApp` (`main:25`) becomes a provider override.
@@ -261,7 +261,7 @@ Keys go in `lib/l10n/app_en.arb`, lowerCamelCase, prefixes `settings...`, `onboa
 
 Pending (2026-11-15): Q1-Q20 await Marcus. The six M7 brief decisions above are recorded as `DECIDED (M7 brief)`.
 
-- 2026-11-15 (Marcus, `tasks.md` M7 "Decided"):
+- 2026-11-15 (Marcus, `docs/tasks.md` M7 "Decided"):
   - Onboarding shows on first launch: `hasOnboarded` defaults `false`, persisted once completed (S-R2). Resolves inventory Q1 (#22).
   - Debug/preview controls ("Permission recovery preview", "Preview .writeOnly recovery", "Grant Full Access (Preview)") only when `APP_FLAVOR` is dev or demo (S-R12, S-R23, S-R37, S-R38). Resolves inventory Q4.
   - The Maps picker is wired: the launcher honors `SettingsController.mapsApp` (S-R30). Supersedes M4's "Home uses the platform Maps app".
