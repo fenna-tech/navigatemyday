@@ -30,6 +30,10 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   int _currentIndex = 0;
 
+  /// The coordinator this shell started; stopped in [dispose] so no debounce
+  /// timer or listener outlives the shell.
+  ReminderCoordinator? _reminders;
+
   @override
   void initState() {
     super.initState();
@@ -43,11 +47,19 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// Starts the foreground reminder sync and the reminder tap handling.
   Future<void> _startReminders() async {
     if (!mounted) return;
-    ref.read(reminderCoordinatorProvider).start(AppLocalizations.of(context));
+    final reminders = ref.read(reminderCoordinatorProvider);
+    _reminders = reminders;
+    reminders.start(AppLocalizations.of(context));
     final scheduler = ref.read(notificationSchedulerProvider);
     await scheduler.initialize(onTap: _openEventFromReminder);
     final launchPayload = await scheduler.takeLaunchPayload();
     if (launchPayload != null) _openEventFromReminder(launchPayload);
+  }
+
+  @override
+  void dispose() {
+    _reminders?.stop();
+    super.dispose();
   }
 
   void _onSwitchTab(int index) {

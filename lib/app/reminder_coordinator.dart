@@ -24,28 +24,47 @@ class ReminderCoordinator with WidgetsBindingObserver {
   AppLocalizations? _l10n;
   Timer? _debounce;
   bool _started = false;
+  final List<ProviderSubscription<Object?>> _subscriptions = [];
 
-  /// Starts listening and syncs once. Later calls only refresh the copy.
+  /// Starts listening and syncs once, right away (later changes go through
+  /// the [kReminderSyncDebounce]). Later calls only refresh the copy.
   void start(AppLocalizations l10n) {
     _l10n = l10n;
     if (_started) return;
     _started = true;
 
-    _ref.listen(eventsProvider, (_, _) => _schedule());
-    _ref.listen(
-      settingsNotifierProvider.select(
-        (s) => (s.leaveByReminders, s.leaveByLeadMinutes, s.defaultTravelMode),
+    _subscriptions.addAll([
+      _ref.listen(eventsProvider, (_, _) => _schedule()),
+      _ref.listen(
+        settingsNotifierProvider.select(
+          (s) =>
+              (s.leaveByReminders, s.leaveByLeadMinutes, s.defaultTravelMode),
+        ),
+        (_, _) => _schedule(),
       ),
-      (_, _) => _schedule(),
-    );
-    _ref.listen(
-      permissionStatusNotifierProvider.select(
-        (s) => s.valueOrNull?.notifications,
+      _ref.listen(
+        permissionStatusNotifierProvider.select(
+          (s) => s.valueOrNull?.notifications,
+        ),
+        (_, _) => _schedule(),
       ),
-      (_, _) => _schedule(),
-    );
+    ]);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_sync());
+  }
+
+  /// Stops listening and cancels a pending debounced sync. Called when the
+  /// shell that started it is disposed, and when the provider is disposed;
+  /// [start] may run again afterwards.
+  void stop() {
+    _debounce?.cancel();
+    _debounce = null;
+    for (final subscription in _subscriptions) {
+      subscription.close();
+    }
+    _subscriptions.clear();
+    if (_started) WidgetsBinding.instance.removeObserver(this);
+    _started = false;
   }
 
   @override
@@ -58,6 +77,7 @@ class ReminderCoordinator with WidgetsBindingObserver {
   }
 
   void _schedule() {
+    if (!_started) return;
     _debounce?.cancel();
     _debounce = Timer(kReminderSyncDebounce, () => unawaited(_sync()));
   }
@@ -74,10 +94,7 @@ class ReminderCoordinator with WidgetsBindingObserver {
         );
   }
 
-  void dispose() {
-    _debounce?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-  }
+  void dispose() => stop();
 }
 
 /// The app's [ReminderCoordinator]. Kept alive for the session.
