@@ -42,8 +42,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
-| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | PR OPEN |
-| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -380,3 +380,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M13 | Merged (PR #25); set DONE | https://github.com/mfan88/nmd/pull/25 |
 | 2026-11-16 | M14 | Started; lead times 5/10/15/20/30, toggle is master switch, prompt on toggle-on, 4 deps approved | |
 | 2026-11-16 | M14 | Ready for review (code-reviewer APPROVE x2 after fixes, integration-verifier READY; 3451 tests, 10 skips; not tested on device) | |
+| 2026-11-16 | M14 | Merged (PR #26); set DONE | https://github.com/mfan88/nmd/pull/26 |
+| 2026-11-16 | M15 | Started; no open decisions | |
