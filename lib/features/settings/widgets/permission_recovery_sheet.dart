@@ -18,6 +18,9 @@ const double _handleHeight = 5;
 const double _warningIconSize = 24;
 const double _stepBadgeSize = 24;
 
+/// What the recovery sheet helps the user re-allow.
+enum PermissionRecoveryKind { calendar, notifications }
+
 /// Modal bottom sheet guiding the user through fixing a denied or restricted
 /// permission in the OS settings, with platform-specific steps (S15, S-R36).
 ///
@@ -27,8 +30,10 @@ class PermissionRecoverySheet extends ConsumerWidget {
     super.key,
     this.titleOverride,
     this.descriptionOverride,
+    this.kind = PermissionRecoveryKind.calendar,
   });
 
+  final PermissionRecoveryKind kind;
   final String? titleOverride;
   final String? descriptionOverride;
 
@@ -37,6 +42,7 @@ class PermissionRecoverySheet extends ConsumerWidget {
     BuildContext context, {
     String? titleOverride,
     String? descriptionOverride,
+    PermissionRecoveryKind kind = PermissionRecoveryKind.calendar,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -45,6 +51,7 @@ class PermissionRecoverySheet extends ConsumerWidget {
       builder: (ctx) => PermissionRecoverySheet(
         titleOverride: titleOverride,
         descriptionOverride: descriptionOverride,
+        kind: kind,
       ),
     );
   }
@@ -56,9 +63,17 @@ class PermissionRecoverySheet extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     final showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
-    final headline = titleOverride ?? l10n.permissionRecoveryTitle;
+    final isNotifications = kind == PermissionRecoveryKind.notifications;
+    final headline =
+        titleOverride ??
+        (isNotifications
+            ? l10n.permissionRecoveryNotificationsTitle
+            : l10n.permissionRecoveryTitle);
     final description =
-        descriptionOverride ?? l10n.permissionRecoveryDescription;
+        descriptionOverride ??
+        (isNotifications
+            ? l10n.permissionRecoveryNotificationsDescription
+            : l10n.permissionRecoveryDescription);
 
     final steps = isIos
         ? <(String, String)>[
@@ -66,14 +81,25 @@ class PermissionRecoverySheet extends ConsumerWidget {
               l10n.permissionRecoveryIosStep1Title,
               l10n.permissionRecoveryIosStep1Body,
             ),
-            (
-              l10n.permissionRecoveryIosStep2Title,
-              l10n.permissionRecoveryIosStep2Body,
-            ),
-            (
-              l10n.permissionRecoveryIosStep3Title,
-              l10n.permissionRecoveryIosStep3Body,
-            ),
+            if (isNotifications) ...[
+              (
+                l10n.permissionRecoveryIosNotificationsStep2Title,
+                l10n.permissionRecoveryIosNotificationsStep2Body,
+              ),
+              (
+                l10n.permissionRecoveryIosNotificationsStep3Title,
+                l10n.permissionRecoveryIosNotificationsStep3Body,
+              ),
+            ] else ...[
+              (
+                l10n.permissionRecoveryIosStep2Title,
+                l10n.permissionRecoveryIosStep2Body,
+              ),
+              (
+                l10n.permissionRecoveryIosStep3Title,
+                l10n.permissionRecoveryIosStep3Body,
+              ),
+            ],
           ]
         : <(String, String)>[
             (
@@ -84,10 +110,16 @@ class PermissionRecoverySheet extends ConsumerWidget {
               l10n.permissionRecoveryAndroidStep2Title,
               l10n.permissionRecoveryAndroidStep2Body,
             ),
-            (
-              l10n.permissionRecoveryAndroidStep3Title,
-              l10n.permissionRecoveryAndroidStep3Body,
-            ),
+            if (isNotifications)
+              (
+                l10n.permissionRecoveryAndroidNotificationsStep3Title,
+                l10n.permissionRecoveryAndroidNotificationsStep3Body,
+              )
+            else
+              (
+                l10n.permissionRecoveryAndroidStep3Title,
+                l10n.permissionRecoveryAndroidStep3Body,
+              ),
           ];
     final openSettingsLabel = isIos
         ? l10n.permissionRecoveryIosOpenSettings
@@ -219,9 +251,14 @@ class PermissionRecoverySheet extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 OutlinedButton(
                   onPressed: () {
-                    ref
-                        .read(permissionStatusNotifierProvider.notifier)
-                        .requestCalendar();
+                    final permissions = ref.read(
+                      permissionStatusNotifierProvider.notifier,
+                    );
+                    if (isNotifications) {
+                      permissions.requestNotifications();
+                    } else {
+                      permissions.requestCalendar();
+                    }
                     Navigator.of(context).pop();
                   },
                   style: OutlinedButton.styleFrom(

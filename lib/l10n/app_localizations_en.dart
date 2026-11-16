@@ -831,4 +831,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String reminderBody(int travelMinutes, String location) {
     return '$travelMinutes min trip to $location';
   }
+
+  @override
+  String get settingsLeaveByLeadLabel => 'Remind me';
+
+  @override
+  String settingsLeaveByLeadValue(int minutes) {
+    return '$minutes min before leave-by';
+  }
+
+  @override
+  String get settingsLeaveByLeadPickerTitle => 'Remind me before leave-by';
+
+  @override
+  String get settingsRemindersPermissionHint =>
+      'Allow notifications to get reminders';
+
+  @override
+  String get settingsRemindersPermissionAllow => 'Allow';
+
+  @override
+  String get permissionRecoveryNotificationsTitle => 'Allow notifications';
+
+  @override
+  String get permissionRecoveryNotificationsDescription =>
+      'NavigateMyDay needs notifications to remind you when it is time to leave.';
+
+  @override
+  String get permissionRecoveryIosNotificationsStep2Title =>
+      '2. Tap NavigateMyDay > Notifications';
+
+  @override
+  String get permissionRecoveryIosNotificationsStep2Body =>
+      'Find NavigateMyDay in the app list and open Notifications.';
+
+  @override
+  String get permissionRecoveryIosNotificationsStep3Title =>
+      '3. Turn on Allow Notifications';
+
+  @override
+  String get permissionRecoveryIosNotificationsStep3Body =>
+      'Switch on Allow Notifications to get leave-by reminders.';
+
+  @override
+  String get permissionRecoveryAndroidNotificationsStep3Title =>
+      '3. Tap Permissions > Notifications';
+
+  @override
+  String get permissionRecoveryAndroidNotificationsStep3Body =>
+      'Allow notifications for NavigateMyDay.';
 }

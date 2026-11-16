@@ -1091,5 +1091,62 @@
   "@reminderBody": {
     "description": "Body of the leave-by local notification; travelMinutes is the estimated trip time, location is the event location.",
     "placeholders": {"travelMinutes": {"type": "int"}, "location": {"type": "String"}}
+  },
+  "settingsLeaveByLeadLabel": "Remind me",
+  "@settingsLeaveByLeadLabel": {
+    "description": "Settings row label: how long before the leave-by time the reminder fires."
+  },
+  "settingsLeaveByLeadValue": "{minutes} min before leave-by",
+  "@settingsLeaveByLeadValue": {
+    "description": "Value of the lead time row; minutes is the chosen lead time.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLeaveByLeadPickerTitle": "Remind me before leave-by",
+  "@settingsLeaveByLeadPickerTitle": {
+    "description": "Title of the lead time picker sheet."
+  },
+  "settingsRemindersPermissionHint": "Allow notifications to get reminders",
+  "@settingsRemindersPermissionHint": {
+    "description": "Hint under the leave-by switch when notifications are not allowed."
+  },
+  "settingsRemindersPermissionAllow": "Allow",
+  "@settingsRemindersPermissionAllow": {
+    "description": "Button in the hint that asks for notification permission."
+  },
+  "permissionRecoveryNotificationsTitle": "Allow notifications",
+  "@permissionRecoveryNotificationsTitle": {
+    "description": "Headline of the permission recovery sheet for notifications."
+  },
+  "permissionRecoveryNotificationsDescription": "NavigateMyDay needs notifications to remind you when it is time to leave.",
+  "@permissionRecoveryNotificationsDescription": {
+    "description": "Description in the warning card of the notifications recovery sheet."
+  },
+  "permissionRecoveryIosNotificationsStep2Title": "2. Tap NavigateMyDay > Notifications",
+  "@permissionRecoveryIosNotificationsStep2Title": {
+    "description": "Notifications recovery step 2 on iOS."
+  },
+  "permissionRecoveryIosNotificationsStep2Body": "Find NavigateMyDay in the app list and open Notifications.",
+  "@permissionRecoveryIosNotificationsStep2Body": {
+    "description": "Notifications recovery step 2 detail on iOS."
+  },
+  "permissionRecoveryIosNotificationsStep3Title": "3. Turn on Allow Notifications",
+  "@permissionRecoveryIosNotificationsStep3Title": {
+    "description": "Notifications recovery step 3 on iOS."
+  },
+  "permissionRecoveryIosNotificationsStep3Body": "Switch on Allow Notifications to get leave-by reminders.",
+  "@permissionRecoveryIosNotificationsStep3Body": {
+    "description": "Notifications recovery step 3 detail on iOS."
+  },
+  "permissionRecoveryAndroidNotificationsStep3Title": "3. Tap Permissions > Notifications",
+  "@permissionRecoveryAndroidNotificationsStep3Title": {
+    "description": "Notifications recovery step 3 on Android."
+  },
+  "permissionRecoveryAndroidNotificationsStep3Body": "Allow notifications for NavigateMyDay.",
+  "@permissionRecoveryAndroidNotificationsStep3Body": {
+    "description": "Notifications recovery step 3 detail on Android."
   }
 }
