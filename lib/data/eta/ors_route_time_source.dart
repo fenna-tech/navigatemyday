@@ -57,7 +57,7 @@ class OrsRouteTimeSource implements RouteTimeSource {
 
     try {
       final response = await _dio.get<Object?>(
-        'eta',
+        '/eta',
         queryParameters: {
           'from': _point(from),
           'to': _point(to),

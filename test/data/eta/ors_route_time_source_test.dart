@@ -17,7 +17,7 @@ void main() {
 
   OrsRouteTimeSource build(Reply Function(SentRequest r, int i) script) {
     adapter = ScriptedAdapter(script);
-    final dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/nmd/'))
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/nmd'))
       ..httpClientAdapter = adapter;
     return OrsRouteTimeSource(dio, now: clock.call);
   }
@@ -154,10 +154,6 @@ void main() {
         await ask();
         expect(nmdAdapter.requests.single.uri.path, '/api/nmd/eta');
       },
-      skip:
-          'BUG: ors_route_time_source.dart calls dio.get("eta") with no '
-          'leading slash, so the default base URL gives /api/nmdeta (404): '
-          'Android ETAs are always null',
     );
 
     test('does not retry a 503 itself: it backs off instead', () async {
