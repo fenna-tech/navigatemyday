@@ -52,6 +52,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
       final catalog = next.valueOrNull;
       if (catalog != null) _pruneAgainst(catalog);
     });
+    // No loop: prune returns the identical instance when nothing changes, and
+    // _update skips equal state, so the listen above cannot re-trigger itself.
     final catalog = ref.read(calendarsBySourceProvider).valueOrNull;
     if (catalog == null) return initial;
 

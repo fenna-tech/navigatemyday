@@ -43,18 +43,22 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsNotifierProvider);
+    final (assistedCareEnabled, showPageBar) = ref.watch(
+      settingsNotifierProvider.select(
+        (s) => (s.assistedCareEnabled, s.showPageBar),
+      ),
+    );
     // Refreshers are mounted once here so "now" stays current (resume,
     // midnight, and when a stop starts or ends, H-R12, H-R13) on every tab.
     return NowRefresher(
       child: HomeRefresher(
         child: Builder(
           builder: (context) {
-            if (settings.assistedCareEnabled && !settings.showPageBar) {
+            if (assistedCareEnabled && !showPageBar) {
               return const Scaffold(body: AssistedCareHomePage());
             }
 
-            final Widget tab0 = settings.assistedCareEnabled
+            final Widget tab0 = assistedCareEnabled
                 ? const AssistedCareHomePage()
                 : HomePage(onSwitchTab: _onSwitchTab);
 

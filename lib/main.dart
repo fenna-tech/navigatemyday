@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,7 @@ class NavigateMyDayApp extends ConsumerStatefulWidget {
 class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _joinPushPending = false;
 
   @override
   void initState() {
@@ -74,15 +77,25 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(permissionStatusNotifierProvider.notifier).onAppResumed();
+      unawaited(
+        ref
+            .read(permissionStatusNotifierProvider.notifier)
+            .onAppResumed()
+            .catchError((Object e) {
+              debugPrint('Permission refresh on resume failed: $e');
+            }),
+      );
     }
   }
 
   /// "Join a shared group" (S-R4): completes onboarding, then opens the Groups
   /// hub, whose join section is the entry point, once the shell is in place.
   void _joinGroupAfterOnboarding() {
+    if (_joinPushPending) return; // a double tap pushes once
+    _joinPushPending = true;
     ref.read(settingsNotifierProvider.notifier).completeOnboarding();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _joinPushPending = false;
       _navigatorKey.currentState?.push(
         CupertinoPageRoute<void>(builder: (ctx) => const GroupsHubPage()),
       );
