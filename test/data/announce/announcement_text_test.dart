@@ -13,6 +13,9 @@ class _SyncThrowingGeocoder implements AddressGeocoder {
   @override
   Future<GeocodedAddress?> reverse(double lat, double lng) =>
       throw StateError('sync');
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async => null;
 }
 
 /// Fails every lookup with an error future.
@@ -24,6 +27,9 @@ class _ErrorFutureGeocoder implements AddressGeocoder {
   @override
   Future<GeocodedAddress?> reverse(double lat, double lng) =>
       Future<GeocodedAddress?>.error(StateError('async'));
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async => null;
 }
 
 void main() {

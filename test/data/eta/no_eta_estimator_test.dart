@@ -4,16 +4,19 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 void main() {
   group('NoEtaEstimator', () {
-    test('returns null for every mode and destination (R43)', () {
+    test('returns null for every mode and destination (R43)', () async {
       const estimator = NoEtaEstimator();
       for (final mode in TravelMode.values) {
         expect(
-          estimator.estimateMinutes(destination: '10 Test Street', mode: mode),
+          await estimator.estimateMinutes(
+            destination: '10 Test Street',
+            mode: mode,
+          ),
           isNull,
           reason: mode.name,
         );
         expect(
-          estimator.estimateMinutes(
+          await estimator.estimateMinutes(
             origin: 'Home',
             destination: '',
             mode: mode,

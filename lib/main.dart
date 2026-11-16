@@ -11,9 +11,11 @@ import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
+import 'package:navigatemyday/data/eta/eta_live_overrides.dart';
 import 'package:navigatemyday/data/links/app_links_deep_link_source.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/join_link.dart';
+import 'package:navigatemyday/data/location/location_live_overrides.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
@@ -44,6 +46,8 @@ Future<void> main() async {
       // The real calendar providers and, on iOS, the EventKit permission
       // service: their plugins cannot be imported from provider files either.
       ...calendarLiveOverrides(),
+      ...locationLiveOverrides(),
+      ...etaLiveOverrides(),
     ],
   );
   startupSettings = await container

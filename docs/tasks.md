@@ -40,8 +40,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
-| M12 | Announce destination | `feature/announce-destination` | M9 | PR OPEN |
-| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
+| M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | PR OPEN |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
@@ -269,29 +269,30 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** real ETAs and leave-by times for events and stops, replacing `NoEtaEstimator`.
 - **Decided (Marcus, 2026-11-15):** iOS uses Apple MapKit (`MKDirections`, with traffic) via a native channel. Android uses open-source OSM routing with **no traffic** (accepted Android drawback): OpenRouteService behind a proxy endpoint on `fenna.tech/api` (key `ORS_API_KEY` in Vercel env, already created; never in the app). Self-hosted Valhalla later if volume grows. Caching as Swift: 10 min per (destination, mode, ~500 m origin cell), 2 min within 30 min of an event; identical in-flight requests share one call; max 3 concurrent.
 - **Reference:** Swift `NavigateMyDay/Data/Navigation/TravelEstimator.swift`.
+- **Decided (Marcus, 2026-11-16):** location via the `geolocator` package (foreground, while-in-use). The proxy lives at `/api/nmd/eta` under the existing `NMD_API_BASE_URL` (no new app env key), requires the `X-Device-Id` header the app already sends, and is rate limited per device and per IP. The location prompt happens in onboarding: the existing Location switch on the permissions step (S0) calls `PermissionService.requestLocation`, which M13-1 makes real; ETA code never prompts, and without permission ETAs are unknown (`null`).
 - **Needs:** location permission (foreground) — real permission service for location lands here; the proxy endpoint in the fenna.tech repo (PM drafts the handler).
 - **Open (design, for the redesign):** an Android "times exclude traffic" note.
 - **Subtasks:**
-  - [ ] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
-  - [ ] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
-        Done:
-  - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
-        Done:
-  - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
-        Done:
-  - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
-        Done:
-  - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
-        Done:
-  - [ ] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
-        Done:
-  - [ ] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
-        Done:
-  - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
-        Done:
-  - [ ] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
-        Done:
+  - [x] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: geolocator ^14.1.2; `LocationService`/`GeolocatorLocationService` (2 min cache, single-flight, never prompts), `LocationAwarePermissionService` decorator; live classes injected via `locationLiveOverrides()` (EventKit pattern, build.yaml generator limit); location provider stays a plain `Provider`; Info.plist when-in-use string, Android coarse+fine (1b5e092)
+  - [x] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
+        Done: `EtaEstimator` async; fakes return `SynchronousFuture`; `EventsNotifier` keeps sync `etaMinutes`/`etaMinutesFor` via a (destination, mode) memo that publishes when async results land (1826d01)
+  - [x] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
+        Done: `MapKitRouteTimeSource` + `ios/Runner/EtaChannel.swift` (`MKDirections.calculateETA`, traffic-aware driving, 10 s timeout, errors → null); swiftc typecheck only, full iOS build pending (758be96)
+  - [x] **M13-3** Draft the fenna.tech proxy handler (`/api/nmd/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
+        Done: `docs/integrations/eta-proxy.md`: contract, Next.js route handler, Upstash rate limit (needs `UPSTASH_REDIS_REST_URL`/`_TOKEN`), deploy steps, curl smoke tests; error bodies `{error, code}` (18cc556)
+  - [x] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
+        Done: `RouteTimeSource`/`GeoPoint` interface; `OrsRouteTimeSource` over the existing NMD dio (no group token), transit → null, Retry-After backoff (a2a652b)
+  - [x] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
+        Done: `CachingEtaEstimator` (10/2 min result TTL, 24 h/1 h geocode cache, single-flight, max 3 concurrent) selected per platform via `etaLiveOverrides()` (MapKit iOS, ORS Android) and wired in `main()` with `locationLiveOverrides()`; added `AddressGeocoder.coordinates` (`locationFromAddress`) and `EtaEstimator` `eventStart` (d5cd55f)
+  - [x] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
+        Done: `Events.etaMinutesFor(eventStart:)` with a 2 min stale-while-revalidate memo (pending shows nothing), Home passes stop start, `AnnouncedDirections` and Siri sync pass `CurrentAreaResolver`; Assisted Care untouched (no ETA, AC-R8) (d4897de)
+  - [x] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
+        Done: ~281 tests: caching estimator (TTLs, cells, single flight, concurrency, cap), ORS/MapKit sources, flavor/platform selection, geolocator service and permission, location-aware permission service, geocoder `coordinates`, out-of-area suffix and area resolver, Events ETA memo, Home stops, announce and Siri area; 1 skipped for a BUG: ORS source requests `eta` without a leading slash (`/api/nmdeta` under the default base URL) (83213ad)
+  - [x] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
+        Done: tester 3187 pass / 0 fail / 10 pre-existing skips, iOS sim + Android debug builds OK; integration-verifier READY; code-reviewer APPROVE x2 + re-review (fixes 35bc8bd, 77ad7d1, 65c6838, 58424d4; tests b2d983d); ORS path bug fixed (226fae6)
+  - [x] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
+        Done: `CurrentAreaResolver` (30 min cache, 1.5 s budget), pure `outOfAreaSuffix`, `buildAnnouncement(userArea:)`, `computeSiriAnnouncements(areaResolver:)`; callers wired in M13-6 (e69e24f)
 - **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
 
 ### M14: Leave-by reminders and real OS permissions
@@ -373,3 +374,6 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M12 | Started; default off, flutter_tts, CarPlay speaks + Siri full sentence | |
 | 2026-11-16 | M12 | Ready for review (code-reviewer APPROVE after fixes) | |
 | 2026-11-16 | M11 | Merged (PR #22); set DONE | https://github.com/mfan88/nmd/pull/22 |
+| 2026-11-16 | M12 | Merged (PR #24); set DONE | https://github.com/mfan88/nmd/pull/24 |
+| 2026-11-16 | M13 | Started; geolocator, proxy at /api/nmd/eta + X-Device-Id, location prompt in onboarding decided | |
+| 2026-11-16 | M13 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; 3187 tests, 10 skips); ETA engine MIGRATED; proxy not yet deployed | |

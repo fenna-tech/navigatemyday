@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod/riverpod.dart';
 
+import 'package:navigatemyday/data/announce/current_area_resolver_provider.dart';
 import 'package:navigatemyday/data/geocoding/address_geocoder_provider.dart';
 import 'package:navigatemyday/data/maps/car_maps_urls.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
@@ -192,6 +193,7 @@ class SiriSnapshotSync {
         places: places,
         carPlaces: carPlaces,
         geocoder: _container.read(addressGeocoderProvider),
+        areaResolver: _container.read(currentAreaResolverProvider),
       );
       // A change arrived while geocoding: this state is stale. Its own
       // notification (timer or dirty flag) re-runs with the latest state.

@@ -21,9 +21,11 @@ class PlatformAddressGeocoder implements AddressGeocoder {
     Future<List<geo.Placemark>> Function(String text)? placemarksFromText,
     Future<List<geo.Placemark>> Function(double lat, double lng)?
     placemarksFromCoordinates,
+    Future<List<geo.Location>> Function(String text)? locationsFromText,
     DateTime Function()? now,
   }) : _fromText = placemarksFromText ?? _defaultFromText,
        _fromCoordinates = placemarksFromCoordinates ?? _defaultFromCoordinates,
+       _locationsFromText = locationsFromText ?? _defaultLocationsFromText,
        _now = now ?? DateTime.now;
 
   /// Budget per lookup.
@@ -37,10 +39,11 @@ class PlatformAddressGeocoder implements AddressGeocoder {
   final Future<List<geo.Placemark>> Function(String text) _fromText;
   final Future<List<geo.Placemark>> Function(double lat, double lng)
   _fromCoordinates;
+  final Future<List<geo.Location>> Function(String text) _locationsFromText;
   final DateTime Function() _now;
 
   // Insertion-ordered; re-inserted on hit so the first key is least recent.
-  final LinkedHashMap<String, _Entry> _cache = LinkedHashMap();
+  final LinkedHashMap<String, _Entry<Object>> _cache = LinkedHashMap();
 
   static Future<List<geo.Placemark>> _defaultFromText(String text) =>
       geo.Geocoding().placemarkFromAddress(text);
@@ -50,41 +53,60 @@ class PlatformAddressGeocoder implements AddressGeocoder {
     double lng,
   ) => geo.Geocoding().placemarkFromCoordinates(lat, lng);
 
+  static Future<List<geo.Location>> _defaultLocationsFromText(String text) =>
+      geo.Geocoding().locationFromAddress(text);
+
   @override
   Future<GeocodedAddress?> forward(String text) {
     final key = 't:${text.trim().toLowerCase()}';
     if (text.trim().isEmpty) return Future<GeocodedAddress?>.value();
-    return _lookup(key, () => _fromText(text.trim()));
+    return _lookup<GeocodedAddress>(key, () async {
+      final placemarks = await _fromText(text.trim());
+      return placemarks.isEmpty ? null : _map(placemarks.first);
+    });
   }
 
   @override
   Future<GeocodedAddress?> reverse(double lat, double lng) {
     final key = 'c:${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
-    return _lookup(key, () => _fromCoordinates(lat, lng));
+    return _lookup<GeocodedAddress>(key, () async {
+      final placemarks = await _fromCoordinates(lat, lng);
+      return placemarks.isEmpty ? null : _map(placemarks.first);
+    });
   }
 
-  Future<GeocodedAddress?> _lookup(
+  @override
+  Future<GeoPoint?> coordinates(String text) {
+    if (text.trim().isEmpty) return Future<GeoPoint?>.value();
+    final key = 'll:${text.trim().toLowerCase()}';
+    return _lookup<GeoPoint>(key, () async {
+      final locations = await _locationsFromText(text.trim());
+      if (locations.isEmpty) return null;
+      final first = locations.first;
+      return (latitude: first.latitude, longitude: first.longitude);
+    });
+  }
+
+  Future<T?> _lookup<T extends Object>(
     String key,
-    Future<List<geo.Placemark>> Function() fetch,
+    Future<T?> Function() fetch,
   ) async {
     final hit = _cache.remove(key);
     if (hit != null) {
-      final expired =
-          hit.address == null && _now().difference(hit.at) > missTtl;
+      final expired = hit.value == null && _now().difference(hit.at) > missTtl;
       if (!expired) {
         _cache[key] = hit;
-        return hit.address;
+        return hit.value as T?;
       }
     }
-    GeocodedAddress? result;
+    T? result;
     try {
-      final placemarks = await fetch().timeout(timeout);
-      result = placemarks.isEmpty ? null : _map(placemarks.first);
+      result = await fetch().timeout(timeout);
     } on Object catch (e) {
       debugPrint('Geocoder lookup failed: ${e.runtimeType}');
       return null; // Not cached: the failure may be transient (offline).
     }
-    _cache[key] = _Entry(result, _now());
+    _cache[key] = _Entry<Object>(result, _now());
     while (_cache.length > maxEntries) {
       _cache.remove(_cache.keys.first);
     }
@@ -92,9 +114,9 @@ class PlatformAddressGeocoder implements AddressGeocoder {
   }
 }
 
-class _Entry {
-  _Entry(this.address, this.at);
-  final GeocodedAddress? address;
+class _Entry<T extends Object> {
+  _Entry(this.value, this.at);
+  final T? value;
   final DateTime at;
 }
 
