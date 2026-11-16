@@ -62,6 +62,12 @@ abstract final class AppEnv {
     defaultValue: '',
   );
 
+  /// The tenant segment of the Microsoft authority
+  /// (`https://login.microsoftonline.com/<tenant>`): [msalTenantId], or
+  /// `common` (work, school and personal accounts) when it is empty.
+  static String get msalTenant =>
+      msalTenantId.isEmpty ? 'common' : msalTenantId;
+
   static const String nmdApiBaseUrl = String.fromEnvironment(
     'NMD_API_BASE_URL',
     defaultValue: 'https://fenna.tech/api/nmd',

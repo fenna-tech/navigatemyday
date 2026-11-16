@@ -17,7 +17,13 @@ abstract final class GroupStrings {
     GoneFailure() => 'Your groups are out of date. Pull down to refresh.',
     BadRequestFailure() =>
       "Something about that didn't look right. Check it and try again.",
-    ServerFailure() || InvalidResponseFailure() || UnknownFailure() =>
+    ServerFailure() ||
+    InvalidResponseFailure() ||
+    UnknownFailure() ||
+    SignedOutFailure() ||
+    NeedsReauthFailure() ||
+    NotConfiguredFailure() ||
+    CancelledFailure() =>
       'Something went wrong on our end. Try again in a moment.',
     StorageFailure() => "Couldn't read secure storage on this device.",
   };

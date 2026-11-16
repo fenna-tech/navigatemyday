@@ -6,7 +6,7 @@ part of 'home_stops_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$homeStopsHash() => r'0d1ec3fd37c24f8d5a089c436151f6ac68372c16';
+String _$homeStopsHash() => r'b22673394c19d85fdaa5a6f14fd6c72598d699bd';
 
 /// Home's Next Up stops, derived from [eventsProvider] (H-R1).
 ///
