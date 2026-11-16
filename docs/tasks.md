@@ -4,7 +4,7 @@ The task queue, worked one task at a time with `/next` (see `.claude/commands/ne
 
 **Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
 **Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
-**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. Subagents tick their own subtask boxes (see below).
+**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM ticks subtask boxes (see below).
 
 ## Subtasks (M9 onward)
 
@@ -15,7 +15,8 @@ Each task is split into subtasks `M<n>-<k>`:
       Done: <one line: what the agent did> (<commit SHA>)
 ```
 
-- The agent that does a subtask ticks its box and fills in **Done:** in the same commit as its work (one line, then the SHA in the next commit or by the PM).
+- **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
+- **Parallel batch (2+ agents in one checkout):** agents do **not** commit and do not edit `docs/tasks.md`; each reports its changed files and a one-line Done note. After the batch, the PM commits each subtask separately (only that subtask's files, with that agent's `Co-Authored-By` trailer) and ticks its box. This avoids git `index.lock` races and mixed staging.
 - `/next` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
 - Review, `tester`, `integration-verifier` and the PR stay once per task, after its subtasks, as the last subtasks.
 
@@ -44,7 +45,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
-Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 can run any time in its own session (no shared files with M9–M12 except `lib/l10n/app_en.arb`; sequence the arb edits). Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
+Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
 ---
 
@@ -178,19 +179,19 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
         Done:
-  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `ios/Runner/SiriSnapshotChannel.swift`, `AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
+  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
         Done:
   - [ ] **M9-4** Publish the snapshot whenever Home's next stop, saved places or the maps-app setting change; also call `updateAppShortcutParameters` · agent: feature-builder · files: `lib/features/siri/**`, `lib/main.dart` · depends on: M9-3
         Done:
   - [ ] **M9-5** Tests: snapshot serialization, publish triggers, channel contract · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M9-4
         Done:
-  - [ ] **M9-6** `tester` (analyze, suite, iOS build) → `integration-verifier` (plist, intents target) → `code-reviewer` → PR · agent: PM · depends on: M9-5
+  - [ ] **M9-6** `tester` (analyze, suite, iOS build) → `integration-verifier` (plist, intents target) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M9-5
         Done:
 - **How to test (device):** "Hey Siri, next stop in My Day" opens Maps to the next stop; "Go to Home with My Day" opens Maps to Home; both appear in the Shortcuts app.
 
 ### M10: CarPlay (Driving Task)
 - **Goal:** CarPlay scene listing the next stop and saved places; tap to navigate in the user's maps app.
-- **Decided:** CarPlay Driving Task capability is available on the App ID `tech.fenna.navigatemyday` (Marcus confirmed). Apple templates only (`CPListTemplate`, `CPPointOfInterestTemplate`/alerts); no custom UI. iOS only. No ETAs until M13 (slot for them in the row subtitle).
+- **Decided:** CarPlay Driving Task capability is available on the App ID `tech.fenna.navigatemyday` (Marcus confirmed). Apple templates only (`CPListTemplate`, `CPPointOfInterestTemplate`/alerts); no custom UI. iOS only. No ETAs until M13 (slot for them in the row subtitle). Builds on M9's snapshot (`lib/data/siri/**`, M9-3), hence the task-level dependency on M9.
 - **Reference:** Swift `NavigateMyDay/CarPlay/CarPlaySceneDelegate.swift` (scene wiring and data flow only).
 - **Open:** whether to include the group/Assisted Care stops (PRODUCT DECISION, ask at start).
 - **Subtasks:**
@@ -202,7 +203,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
         Done:
-  - [ ] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · depends on: M10-1, M10-4
+  - [ ] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M10-1, M10-4
         Done:
 - **How to test:** Xcode → I/O → External Displays → CarPlay (or CarPlay Simulator from Additional Tools); then a real head unit.
 
@@ -216,17 +217,17 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `android/app/src/main/AndroidManifest.xml` · depends on: —
         Done:
-  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled · agent: api-integrator · files: `pubspec.yaml`, `lib/data/links/**`, `lib/main.dart` · depends on: M11-2
+  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`, pending approval) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only) · depends on: M11-2
         Done:
-  - [ ] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage) · depends on: M11-3 (pubspec)
+  - [ ] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage), `android/app/src/main/AndroidManifest.xml` (CAMERA) · depends on: M11-3
         Done:
-  - [ ] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart` · depends on: M11-3 (pubspec)
+  - [ ] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/l10n/app_en.arb` (share text) · depends on: M11-4 (arb)
         Done:
   - [ ] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
         Done:
-  - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · depends on: M11-1, M11-6
+  - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
         Done:
-- **Parallel:** M11-1 ∥ M11-2; then M11-3; then M11-4 ∥ M11-5 (only M11-4 edits the arb and Info.plist).
+- **Parallel:** M11-1 ∥ M11-2; then M11-3, M11-4, M11-5 in sequence (they share `groups_hub_page.dart`, the arb and the manifest).
 
 ### M12: Announce destination
 - **Goal:** optional spoken "Heading to <place>, <address>" before the maps app opens, from the app and from Siri.
@@ -237,13 +238,13 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M12-2** Setting "Announce destination" (persisted) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
         Done:
-  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/**` (hand-off call sites), `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
+  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/places_page.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
         Done:
-  - [ ] **M12-4** Siri/CarPlay: speak in Swift before opening maps when the snapshot says announce is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**` · depends on: M12-2
+  - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**`, `lib/features/siri/**` · depends on: M12-2
         Done:
   - [ ] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4
         Done:
-  - [ ] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · depends on: M12-5
+  - [ ] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M12-5
         Done:
 
 ### M13: Live travel times (ETA)
@@ -255,21 +256,23 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Subtasks:**
   - [ ] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
         Done:
-  - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: —
+  - [ ] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
+        Done:
+  - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
         Done:
   - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
         Done:
-  - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-3
+  - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
         Done:
-  - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators; async `EtaEstimator` contract and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator*.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
+  - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
         Done:
   - [ ] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
         Done:
   - [ ] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
         Done:
-  - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · depends on: M13-7
+  - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
         Done:
-- **Parallel:** M13-1 ∥ M13-2 ∥ M13-3 (M13-1 and M13-2 both touch iOS files: M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` — no overlap).
+- **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
 
 ### M14: Leave-by reminders and real OS permissions
 - **Goal:** one local notification before leave-by for each upcoming event with a location.
@@ -289,7 +292,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
         Done:
-  - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · depends on: M14-6
+  - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
         Done:
 
 ### M15: Leftover l10n/token debt
@@ -301,11 +304,11 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
         Done:
-  - [ ] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: —
+  - [ ] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
         Done:
   - [ ] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
         Done:
-  - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · depends on: M15-5
+  - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
         Done:
 
 ## Log

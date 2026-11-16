@@ -100,7 +100,7 @@ Pick the smallest flow that covers the request. Do not run design or bridge pass
 
 ## Task queue and legacy history
 
-**Task queue:** `docs/tasks.md` lists the tasks (M9 onward: Swift-app feature parity before the UI redesign) with branch, dependencies, decisions and numbered subtasks (`M9-1`, `M9-2`, …). Run `/next` (or `/next M10`) to pick up the next eligible task; it runs independent subtasks in parallel (one subagent each, no shared files), does one task per run, and ends with an open PR. Agents tick their subtask box and write a one-line **Done:** note.
+**Task queue:** `docs/tasks.md` lists the tasks (M9 onward: Swift-app feature parity before the UI redesign) with branch, dependencies, decisions and numbered subtasks (`M9-1`, `M9-2`, …). Run `/next` (or `/next M10`) to pick up the next eligible task; it runs independent subtasks in parallel (one subagent each, no shared files), does one task per run, and ends with an open PR. A solo agent commits and ticks its own subtask; in a parallel batch agents don't commit, and the PM commits each subtask and ticks it (see `/next` step 4).
 
 **Legacy migration is complete** (M1–M8, PRs #4–#17; summary in `docs/legacy-inventory.md`). The legacy Swift app (`github.com/mfan88/navigatemyday`, cloned locally at `.swift-ref/`, git-ignored) is a reference for **middleware only**: never read or replicate its UI. A bug fix in old code stays a minimal fix (`bug-fixer`).
 
