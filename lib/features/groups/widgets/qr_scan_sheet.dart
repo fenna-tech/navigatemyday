@@ -28,21 +28,29 @@ final class QrManualEntry extends QrScanResult {
   const QrManualEntry();
 }
 
+/// Builds a stand-in for the camera preview; receives the raw-value callback.
+typedef QrScannerBuilder = Widget Function(ValueChanged<String> onRawValue);
+
 /// Bottom sheet with a camera preview that reads a group invite QR code.
 class QrScanSheet extends StatefulWidget {
   const QrScanSheet({super.key, @visibleForTesting this.scannerOverride});
 
   /// Replaces the camera preview in tests. Receives the raw-value callback.
-  final Widget Function(ValueChanged<String> onRawValue)? scannerOverride;
+  final QrScannerBuilder? scannerOverride;
 
-  static Future<QrScanResult?> show(BuildContext context) {
+  static Future<QrScanResult?> show(
+    BuildContext context, {
+    QrScannerBuilder? scannerOverride,
+  }) {
     return showModalBottomSheet<QrScanResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: context.palette.surface,
-      builder: (ctx) =>
-          FractionallySizedBox(heightFactor: 0.9, child: const QrScanSheet()),
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: 0.9,
+        child: QrScanSheet(scannerOverride: scannerOverride),
+      ),
     );
   }
 

@@ -17,7 +17,10 @@ import 'package:navigatemyday/features/groups/widgets/qr_scan_sheet.dart';
 /// tokens when none are stored and then syncs (G-R54); later opens just sync
 /// (G-R41).
 class GroupsHubPage extends ConsumerStatefulWidget {
-  const GroupsHubPage({super.key});
+  const GroupsHubPage({super.key, @visibleForTesting this.qrScannerOverride});
+
+  /// Replaces the camera preview in the QR scanner sheet in tests.
+  final QrScannerBuilder? qrScannerOverride;
 
   /// Route name of the hub, so an invite link can find an open hub instead of
   /// stacking a second one.
@@ -178,7 +181,10 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   }
 
   Future<void> _openQrScanner() async {
-    final result = await QrScanSheet.show(context);
+    final result = await QrScanSheet.show(
+      context,
+      scannerOverride: widget.qrScannerOverride,
+    );
     if (!mounted) return;
     switch (result) {
       case QrScannedCode(:final code):
