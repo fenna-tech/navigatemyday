@@ -20,7 +20,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | DONE |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | DONE |
-| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | IN PROGRESS |
+| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | PR OPEN |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
 
 M2 and M3 touch different files and can run in parallel sessions once M1 is merged. The same holds for M5 alongside M1–M3.
@@ -161,3 +161,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M6 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1193 tests, 9 skips); Places MIGRATED | |
 | 2026-11-15 | M6 | Merged (PR #15); set DONE | https://github.com/mfan88/nmd/pull/15 |
 | 2026-11-15 | M7 | Started; onboarding default, debug gating, Maps picker, persistence, permissions decided | |
+| 2026-11-15 | M7 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1419 tests, 9 skips); Settings/onboarding MIGRATED | |
