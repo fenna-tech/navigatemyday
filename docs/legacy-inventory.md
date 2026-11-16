@@ -28,7 +28,7 @@ Each spec's behavior rules are pinned by one test per rule in `test/features/<fe
 
 ## Planned, not built
 
-These are unbuilt plans from the former Gemini docs (`storyboard-v1.md`, `technical-architecture.md`, now deleted; history keeps them). Nothing here is a commitment until a feature spec adopts it.
+These are unbuilt plans from the former Gemini docs. `storyboard-v1.md` is deleted (history keeps it); `technical-architecture.md` stays in place until PR #18 lands and is then removed. Nothing here is a commitment until a feature spec adopts it.
 
 - Storage recovery (storyboard S16): offer `Reset Local Data` if local storage fails to load, keeping the device ID so groups can be restored via `/groups/restore`. Likely not applicable (the app uses drift, not a JSON store); dropped unless Marcus wants it.
 - iOS surfaces (S17): home-screen widget `NavigateMyDayNextUp` (dropped, see `docs/tasks.md`); CarPlay list (Next Event and Places, filtered by Assisted Care); Siri / App Intents `NextStopIntent` ("Next stop") and `NavigateToPlaceIntent` ("Take me to <place>").
