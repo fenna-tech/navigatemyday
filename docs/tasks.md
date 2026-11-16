@@ -1,0 +1,344 @@
+# Tasks
+
+The task queue, worked one task at a time with `/next` (see `.claude/commands/next.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
+
+**Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
+**Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
+**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM, or a solo agent in its own commit, ticks subtask boxes (see below).
+
+## Subtasks (M9 onward)
+
+Each task is split into subtasks `M<n>-<k>`:
+
+```
+- [ ] **M9-1** <what> · agent: <agent> · files: <paths> · depends on: <subtask IDs or —>
+      Done: <one line: what the agent did> (<commit SHA>)
+```
+
+- **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
+- **Parallel batch (2+ agents in one checkout):** agents do **not** commit and do not edit `docs/tasks.md`; each reports its changed files and a one-line Done note. After the batch, the PM commits each subtask separately (only that subtask's files, with that agent's `Co-Authored-By` trailer) and ticks its box. This avoids git `index.lock` races and mixed staging.
+- `/next` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
+- Review, `tester`, `integration-verifier` and the PR stay once per task, after its subtasks, as the last subtasks.
+
+## G0: Conventions gate (before any migration)
+
+Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task may not start until the rows it lists under **Decides** have a decision recorded in that table.
+
+## Queue
+
+| ID | Task | Branch | Depends on | Status |
+|---|---|---|---|---|
+| M1 | Flavors and env config (revised: single app identity) | `misc/flavors-and-env` | G0 rows | DONE |
+| M2 | Events migration | `feature/events-migration` | M1 | DONE |
+| M3 | Groups data layer | `feature/groups-data-layer` | M1 | DONE |
+| M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
+| M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | DONE |
+| M6 | Places migration | `feature/places-migration` | M1, M5 | DONE |
+| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
+| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
+| C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
+| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | TODO |
+| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | TODO |
+| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
+| M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
+
+Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
+
+---
+
+### M1: Flavors and env config
+- **Goal:** ~~add `dev`, `beta`, `prod` and `demo` flavors on iOS and Android, with config from `--dart-define-from-file=env/<flavor>.json`~~ → revised: one app identity; profiles dev/prod/demo via env/<name>.json; `flutter run --dart-define-from-file=env/dev.json` (`env/*.example.json` tracked; real files ignored). ~~The demo flavor is how sample data and fakes get wired in from M2 onward.~~ → revised: the demo profile (`APP_FLAVOR=demo`) is how sample data and fakes get wired in from M2 onward.
+- **Scope:** `android/app/build.gradle.kts`, iOS schemes/xcconfigs, `env/*.example.json`, `lib/core/config/app_env.dart` (or its target location), and the CLAUDE.md "Flavors" and "Commands" sections.
+- **Decides:** the "Flavors / env" row and the "Android release signing" row.
+- **Needs Marcus first:** ~~flavor names, ID suffixes, release signing~~. Answered 2026-11-15: ~~`dev`/`beta`/`prod`/`demo`; `.dev`/`.beta`/`.demo` suffixes on iOS bundle ID and Android applicationId, prod unchanged~~ → revised: one app identity; profiles dev/prod/demo via env/<name>.json; `flutter run --dart-define-from-file=env/dev.json`; release signing from untracked `android/key.properties`, debug fallback when absent.
+- **Flow:** `api-integrator` (env/config) → `integration-verifier` → `code-reviewer` (focus: config correctness, security).
+- **Done when:** ~~`flutter run --flavor dev --dart-define-from-file=env/dev.json`~~ → revised: one app identity; profiles dev/prod/demo via env/<name>.json; `flutter run --dart-define-from-file=env/dev.json` builds on both platforms; `flutter analyze` is clean and tests pass; `integration-verifier` returns `READY`; there is no change to app behavior.
+- **Out of scope:** moving sample data (that's M2 onward) and adding Google/Microsoft sign-in.
+- Revised 2026-11-15 (fix/single-bundle-id): native flavors removed; single app identity.
+
+### M2: Events migration
+- **Goal:** migrate `lib/features/events/` per the five legacy steps. The key file is `lib/features/events/models/calendar_event.dart`, which mixes models, a controller, sample events and fixed ETAs.
+- **Inventory hotspots:**
+  - sample events;
+  - the fixed ETA table, duplicated in `event_editor_sheet.dart`;
+  - stale "now";
+  - the 30-day filter drops multi-day events;
+  - no all-day mapping;
+  - hand-rolled 12/24h formatting;
+  - local `DateTime` with no UTC;
+  - the source/primary/extra calendar selection is ignored.
+- **Decides:** the "State management", "Models", "Dates", "Sample data" and "Architecture / folders" rows. Answered 2026-11-15: Riverpod 2 + codegen; freezed + json_serializable; add `intl`; `lib/data/` + `lib/data/fakes/` (demo flavor and tests only). New deps approved: `flutter_riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl`; dev: `riverpod_generator`, `freezed`, `json_serializable`, `build_runner`.
+- **PRODUCT DECISIONs:**
+  - Should Events honor the selected calendar source and primary/extra calendars (inventory Q2)?
+  - Multi-day and all-day behavior.
+- **Flow:**
+  1. `app-bridge` (extract) → `docs/design/events/spec.md`.
+  2. Marcus answers the PRODUCT DECISIONs.
+  3. `test-writer` pins the current behavior.
+  4. `feature-builder` moves the scaffolding into `test/fixtures/` and `lib/data/fakes/`, and puts the ETA interface plus a fake in place.
+  5. `feature-builder` refactors in small diffs.
+  6. `code-reviewer`, scoped per diff.
+- **Done when:** every Events rule is `DECIDED` and tested; no sample data is left in production paths; the inventory rows are `MIGRATED`.
+- **Out of scope:** a real ETA engine and real calendar providers.
+
+### M3: Groups data layer
+- **Goal:** move `NmdApiClient` into `lib/data/` behind a repository and a Result type; wire it into `GroupsController`, which today is built with no client; take the fake `token_$id` tokens and the seeded sample group out of production paths.
+- **Inventory hotspots:**
+  - the 401 → restore path is untested;
+  - `syncAll` retries on 410 with no cap and swallows its errors;
+  - `loadMembers` has no caller;
+  - `GroupRole.canEdit` is unused;
+  - `toIso8601String()` on local times sends no offset;
+  - nothing is persisted.
+- **Decides:** the "HTTP", "Errors", "Repositories" and "Persistence" rows. Token storage needs secure storage, which means adding a dependency: ask Marcus first. Answered 2026-11-15: dio (interceptors in `lib/data/http/`); sealed `Result<T, AppFailure>`; repositories in `lib/data/groups/`; `flutter_secure_storage` for device ID + tokens, group data in memory. New deps approved: `dio`, `flutter_secure_storage`.
+- **PRODUCT DECISIONs:**
+  - Do viewers get a read-only UI (Q5)? Answered 2026-11-15: yes, via `GroupRole.canEdit`.
+  - Where does the backend contract doc live (Q6)? Decided 2026-11-15: `docs/integrations/nmd-backend.md`.
+- **Flow:**
+  1. `app-bridge` (extract) → `docs/design/groups/spec.md`.
+  2. `test-writer` pins the current behavior, including the 401 and 410 paths.
+  3. `api-integrator` builds the data layer.
+  4. `feature-builder` rewires the controller and UI.
+  5. `code-reviewer`, scoped per diff (`integration-verifier` too, if token storage changes).
+- **Done when:** the UI never sees transport exceptions; the 401 and 410 paths are tested and capped; no fake tokens are left in production paths.
+
+### M4: Home (Next Up) migration
+- **Goal:** migrate `lib/features/home/`: sample Next Up stops and ETAs (`home_stop.dart`), literal leave-by strings, and "Route all" / "Start directions" stubs. Derive stops from the migrated Events data; today the two datasets disagree.
+- **Decides:** nothing new (uses M2's decisions).
+- **PRODUCT DECISIONs:** where the leave-by computation comes from, and the Maps handoff (planned in the legacy architecture doc, since removed). Answered 2026-11-15 (Marcus): hide leave-by until a real ETA engine exists; "Start directions"/"Go" open Apple Maps (iOS) / Google Maps (Android) via `url_launcher` with the event address and travel mode (new dep `url_launcher` approved; needs iOS `LSApplicationQueriesSchemes` and Android `<queries>`, so `integration-verifier` runs); remove "Route all"; Home shows today's remaining timed events with an address from the primary + extra calendars (all-day and multi-day excluded).
+- **Flow:** same five legacy steps as M2.
+- **Decided (Marcus, 2026-11-15, during M2):** multi-day events (all-day spanning several days, or timed spanning 2+ nights) do **not** appear on Home, even though the Events tab repeats them on each day.
+- **Done when:** Home reads from the events repository or fake; no sample stops are left in production paths.
+
+### M5: Theme tokens and l10n foundation
+- **Goal:** add spacing, radius and type tokens; set up `flutter_localizations` + `intl` + `.arb`. Do not sweep every widget: feature migrations adopt the tokens and strings as they go. Optionally convert one small screen (e.g. `appearance_page.dart`) as the reference.
+- **Decides:** the "Theme tokens location", "Hard-coded colors/spacing" and "l10n" rows. Adding `intl`/`flutter_localizations` is a dependency change: ask Marcus. Answered 2026-11-15: `lib/theme/`; literals banned in new/migrated widgets (no sweep); `flutter_localizations` (SDK) approved, en only; reference screen `appearance_page.dart`.
+- **Flow:**
+  1. `color-designer` / `ui-layout-engineer`, if their agent files exist; otherwise ask Marcus.
+  2. `feature-builder` (tokens, l10n setup).
+  3. `quick-edit` (`.arb` strings for the reference screen).
+  4. `code-reviewer`.
+- **Carried from M2:** call `initializeDateFormatting` at startup when adding locales (`lib/features/events/event_time_format.dart` throws for non-en_US locales without it).
+- **Done when:** the tokens and l10n setup exist; the conventions in CLAUDE.md are updated; `flutter analyze` is clean.
+
+### M6: Places migration
+- **Goal:** migrate `lib/features/places/`: sample places in `place.dart` and the Go SnackBar stub. Adopt the M5 tokens and strings.
+- **Decided (Marcus, 2026-11-15):**
+  - "Go" opens Apple Maps (iOS) / Google Maps (Android) with the place address and the default travel mode, reusing M4's Maps launcher.
+  - Saved places persist on the device with `drift` (SQLite + codegen; new deps `drift`, `drift_flutter` or `sqlite3_flutter_libs`, dev `drift_dev`, approved). Sample places only in the demo profile.
+  - Place groups use the real Groups from the M3 repository (shared places = `GroupPlace`); hidden when the user has no groups. Hard-coded group strings removed.
+  - Address autocomplete uses Google Places API (New) (Autocomplete + Place Details) through the existing dio stack. Key `GOOGLE_PLACES_API_KEY` in `env/<name>.json` (real files untracked, example tracked); Marcus creates and restricts the key (bundle ID / package + SHA-1). Interface + fake for demo/tests. `integration-verifier` runs.
+  - Revised 2026-11-15: two keys (`GOOGLE_PLACES_API_KEY_IOS` / `_ANDROID`); `package_info_plus` approved for the Android SHA-1 header; Google lat/lng refreshed within 30 days (see `docs/design/places/spec.md` → Decisions log).
+- **Flow:** `app-bridge` (extract) → `test-writer` (pin) → `api-integrator` (drift store, places repository, Google Places client, env key) → `feature-builder` slices (UI, tokens, l10n) → `tester` → `code-reviewer` → `integration-verifier`.
+- **Carried from M5:** test apps built in `test/features/places/` need `AppLocalizations` delegates once strings move to `.arb` (same for Groups/Home/Events tests when those screens adopt l10n).
+- **Flow:** same five legacy steps as M2.
+
+### M7: Settings and onboarding migration
+- **Goal:** migrate `lib/features/settings/` and `lib/features/onboarding/`: 9 fake calendars, unused settings fields, OS permission state that is never read, and debug/preview controls in the production UI.
+- **Carried from M5:** `settings_page.dart:260` still shows `AppIconOption.label` (hard-coded English); switch to the localized lookup used in `appearance_page.dart`, then remove `label` from `app_settings.dart`. Hero-card text alpha 0.82 (4.01:1) is still open for Home (`docs/design/theme/tokens.md` §3).
+- **Carried from M4 (Marcus, 2026-11-15):** Home uses the platform Maps app; reconcile or remove the unused `SettingsController.mapsApp` picker in Settings and onboarding.
+- **Carried from M2 (Marcus, 2026-11-15):** with Events showing only primary + extra calendars (D1), the demo's read-only "US Holidays" sample is hidden because the holidays calendar is not an extra in the default settings. Revisit the default/demo settings here.
+- **PRODUCT DECISIONs:**
+  - Should onboarding be skipped by default (`hasOnboarded = true`, Q1)?
+  - Remove or gate the preview controls (Q4)?
+- **Decided (Marcus, 2026-11-15):**
+  - Spec questions Q1–Q20 (`docs/design/settings/spec.md` §9) all decided as recommended.
+  - Onboarding shows on first launch (`hasOnboarded` defaults `false`, persisted once completed).
+  - Debug/preview controls ("Permission recovery preview", "Preview .writeOnly recovery", "Grant Full Access (Preview)") shown only when `APP_FLAVOR` is dev or demo.
+  - Maps picker is wired up: the M4/M6 Maps launcher honors `SettingsController.mapsApp` (instead of always using the platform Maps app).
+  - Settings and `hasOnboarded` persist in the existing drift DB (no new dependency).
+  - OS permissions are not made real in M7: a `PermissionService` interface + fake replaces the in-memory bools; real OS permissions come with calendar-provider work.
+  - Demo default settings unchanged: "US Holidays" stays hidden.
+- **Flow:** same five legacy steps as M2.
+
+### M8: Assisted Care migration
+- **Goal:** migrate `lib/features/assisted_care/` on top of the migrated Home, Places and Groups.
+- **PRODUCT DECISIONs:** where the Quick Places and Later Today data come from (Q3).
+- **Decided (Marcus, 2026-11-15):**
+  - Later Today = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) plus the assisted group's events when `assistedGroupId` is set.
+  - Quick Places = the assisted group's shared places when set; otherwise pinned/saved places; max 4.
+  - Add an assisted-group selector in Settings → Assisted Care over the user's real groups (Groups repository), with "None"; hidden when the user has no groups.
+  - Spec questions Q1–Q17 (`docs/design/assisted-care/spec.md`) all decided as recommended (Q6 sync once per launch + pull to refresh; Q3 no other groups' places in the fallback).
+- **Flow:** same five legacy steps as M2.
+
+### C1: Calendar integration
+Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph and Apple EventKit providers; accounts and sync repository with an offline drift cache; Events/Home wired to sync; temporary connect controls. Specs: `docs/integrations/calendar-sync.md`, `google.md`, `microsoft.md`, `apple-calendar.md`; reference `docs/design/calendar-integration/swift-reference.md`.
+
+---
+
+### M9: Siri and Shortcuts ("My Day")
+- **Goal:** two App Shortcuts that work hands-free: start navigation to the next stop, and navigate to a saved place. No ETA or "leave in" speech.
+- **Decided (Marcus, 2026-11-15):** alias "My Day" (`INAlternativeAppNames`); default phrases "Next stop in My Day" and "Go to <place> with My Day"; `<place>` is an App Intents entity from saved places (one parameter per phrase, Apple limit). iOS only.
+- **Reference:** Swift `NavigateMyDay/Intents/NextStopIntent.swift`, `PlaceIntent.swift`, `Shared/WidgetSnapshot.swift` (middleware only).
+- **Open:** none.
+- **Subtasks:**
+  - [ ] **M9-1** App Intents in Swift: `NextStopIntent`, `GoToPlaceIntent`, `PlaceEntity` + query, `AppShortcutsProvider` with both phrases (`\(.applicationName)`); intents open the user's maps app directly from the snapshot (M9-3), app not launched · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
+        Done:
+  - [ ] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
+        Done:
+  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
+        Done:
+  - [ ] **M9-4** Publish the snapshot whenever Home's next stop, saved places or the maps-app setting change; also call `updateAppShortcutParameters` · agent: feature-builder · files: `lib/features/siri/**`, `lib/main.dart` · depends on: M9-3
+        Done:
+  - [ ] **M9-5** Tests: snapshot serialization, publish triggers, channel contract · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M9-4
+        Done:
+  - [ ] **M9-6** `tester` (analyze, suite, iOS build) → `integration-verifier` (plist, intents target) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M9-5
+        Done:
+- **How to test (device):** "Hey Siri, next stop in My Day" opens Maps to the next stop; "Go to Home with My Day" opens Maps to Home; both appear in the Shortcuts app.
+
+### M10: CarPlay (Driving Task)
+- **Goal:** CarPlay scene listing the next stop and saved places; tap to navigate in the user's maps app.
+- **Decided:** CarPlay Driving Task capability is available on the App ID `tech.fenna.navigatemyday` (Marcus confirmed). Apple templates only (`CPListTemplate`, `CPPointOfInterestTemplate`/alerts); no custom UI. iOS only. No ETAs until M13 (slot for them in the row subtitle). Builds on M9's snapshot (`lib/data/siri/**`, M9-3), hence the task-level dependency on M9.
+- **Reference:** Swift `NavigateMyDay/CarPlay/CarPlaySceneDelegate.swift` (scene wiring and data flow only).
+- **Open:** whether to include the group/Assisted Care stops (PRODUCT DECISION, ask at start).
+- **Subtasks:**
+  - [ ] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
+        Done:
+  - [ ] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
+        Done:
+  - [ ] **M10-3** Snapshot additions CarPlay needs (e.g. next 3 stops, place addresses) · agent: api-integrator · files: `lib/data/siri/**`, `lib/features/siri/**`, `docs/integrations/siri.md` · depends on: M10-2
+        Done:
+  - [ ] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
+        Done:
+  - [ ] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M10-1, M10-4
+        Done:
+- **How to test:** Xcode → I/O → External Displays → CarPlay (or CarPlay Simulator from Additional Tools); then a real head unit.
+
+### M11: Join flow (QR, share sheet, universal links)
+- **Goal:** replace the dead join UI: real QR scanner, generated QR code, system share sheet, and invite links that open the app.
+- **Decided (Marcus, 2026-11-15):** invite links are `https://fenna.tech/join/<code>` (universal links on iOS, App Links on Android); the QR encodes the same URL. fenna.tech is Vercel + Neon and hosts `/.well-known/apple-app-site-association` (app ID `Q6VDNMF2TC.tech.fenna.navigatemyday`, paths `/join/*`), `/.well-known/assetlinks.json` (SHA-256 per signing key) and a `/join/[code]` fallback page. The website files live in the fenna.tech repo, not here.
+- **Needs Marcus:** enable **Associated Domains** on the App ID; SHA-256 fingerprints (debug now, upload/Play later); deploy the two `.well-known` files and fallback page (the PM drafts them).
+- **Open (PRODUCT DECISION):** QR scanner package (`mobile_scanner` recommended) and QR generator (`qr_flutter`); dependency approval.
+- **Subtasks:**
+  - [ ] **M11-1** Draft `apple-app-site-association`, `assetlinks.json` and the fallback page copy for Marcus to deploy · agent: api-integrator · files: `docs/integrations/universal-links.md` · depends on: —
+        Done:
+  - [ ] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done:
+  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`, pending approval) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only) · depends on: M11-2
+        Done:
+  - [ ] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage), `android/app/src/main/AndroidManifest.xml` (CAMERA) · depends on: M11-3
+        Done:
+  - [ ] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/l10n/app_en.arb` (share text) · depends on: M11-4 (arb)
+        Done:
+  - [ ] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
+        Done:
+  - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
+        Done:
+- **Parallel:** M11-1 ∥ M11-2; then M11-3, M11-4, M11-5 in sequence (they share `groups_hub_page.dart`, the arb and the manifest).
+
+### M12: Announce destination
+- **Goal:** optional spoken "Heading to <place>, <address>" before the maps app opens, from the app and from Siri.
+- **Reference:** Swift `NavigateMyDay/Data/Navigation/DestinationAnnouncer.swift` (speak, then open Maps; open anyway if speech fails or takes too long).
+- **Open (PRODUCT DECISION):** default on or off; TTS package (`flutter_tts` recommended) or native `AVSpeechSynthesizer` via channel.
+- **Subtasks:**
+  - [ ] **M12-1** `DestinationAnnouncer` interface + implementation with timeout fallback · agent: api-integrator · files: `pubspec.yaml`, `lib/data/announce/**` · depends on: —
+        Done:
+  - [ ] **M12-2** Setting "Announce destination" (persisted) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
+        Done:
+  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
+        Done:
+  - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**`, `lib/features/siri/**` · depends on: M12-2
+        Done:
+  - [ ] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4
+        Done:
+  - [ ] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M12-5
+        Done:
+
+### M13: Live travel times (ETA)
+- **Goal:** real ETAs and leave-by times for events and stops, replacing `NoEtaEstimator`.
+- **Decided (Marcus, 2026-11-15):** iOS uses Apple MapKit (`MKDirections`, with traffic) via a native channel. Android uses open-source OSM routing with **no traffic** (accepted Android drawback): OpenRouteService behind a proxy endpoint on `fenna.tech/api` (key `ORS_API_KEY` in Vercel env, already created; never in the app). Self-hosted Valhalla later if volume grows. Caching as Swift: 10 min per (destination, mode, ~500 m origin cell), 2 min within 30 min of an event; identical in-flight requests share one call; max 3 concurrent.
+- **Reference:** Swift `NavigateMyDay/Data/Navigation/TravelEstimator.swift`.
+- **Needs:** location permission (foreground) — real permission service for location lands here; the proxy endpoint in the fenna.tech repo (PM drafts the handler).
+- **Open (design, for the redesign):** an Android "times exclude traffic" note.
+- **Subtasks:**
+  - [ ] **M13-1** Location: real location permission + current position service (replace the "unknown" location part of `PermissionService`) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/location/**`, `lib/data/permissions/**`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done:
+  - [ ] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
+        Done:
+  - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
+        Done:
+  - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
+        Done:
+  - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
+        Done:
+  - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
+        Done:
+  - [ ] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
+        Done:
+  - [ ] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
+        Done:
+  - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
+        Done:
+- **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
+
+### M14: Leave-by reminders and real OS permissions
+- **Goal:** one local notification before leave-by for each upcoming event with a location.
+- **Decided (Marcus, 2026-11-15):** default 10 minutes before leave-by, user-adjustable; no separate "leave now" alert; **local notifications + background refresh** first (server push only later, if testers report late/missed reminders). Calendar data stays on device.
+- **Reference:** Swift `AppModel.swift` (reminder scheduling), `NavigateMyDayTests/BackgroundRefreshTests.swift` (15–60 min cadence).
+- **Open (PRODUCT DECISION):** lead-time choices offered (e.g. 5/10/15/20/30 min); whether the existing "Leave-by reminders" toggle gates all reminders.
+- **Subtasks:**
+  - [ ] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done:
+  - [ ] **M14-2** Lead-time setting (persisted, default 10) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
+        Done:
+  - [ ] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
+        Done:
+  - [ ] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
+        Done:
+  - [ ] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3
+        Done:
+  - [ ] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
+        Done:
+  - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
+        Done:
+
+### M15: Leftover l10n/token debt
+- **Goal:** finish what the migrations left: no hard-coded user strings or spacing in these files.
+- **Subtasks:**
+  - [ ] **M15-1** `lib/app/app_shell.dart` tab labels → l10n, literals → tokens · agent: feature-builder · files: `lib/app/app_shell.dart`, `lib/l10n/app_en.arb` · depends on: —
+        Done:
+  - [ ] **M15-2** Move `events_strings.dart`, `home_strings.dart`, `group_strings.dart` (`TODO(M5)`) into the arb and delete them · agent: quick-edit · files: those three files, their importers, `lib/l10n/app_en.arb` · depends on: M15-1 (arb)
+        Done:
+  - [ ] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
+        Done:
+  - [ ] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
+        Done:
+  - [ ] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
+        Done:
+  - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
+        Done:
+
+## Log
+
+| Date | Task | Event | PR |
+|---|---|---|---|
+| 2026-11-15 | M1 | Started; decisions recorded | |
+| 2026-11-15 | M1 | Ready for review (code-reviewer APPROVE, integration-verifier READY; static only) | |
+| 2026-11-15 | M1 | Merged (PR #4); set DONE | https://github.com/mfan88/nmd/pull/4 |
+| 2026-11-15 | M2 | Started; convention decisions recorded | |
+| 2026-11-15 | M2 | Ready for review (code-reviewer APPROVE on every diff; 210 tests, 0 skips); Events MIGRATED | |
+| 2026-11-15 | M2 | Merged (PR #9); set DONE | https://github.com/mfan88/nmd/pull/9 |
+| 2026-11-15 | M3 | Started; HTTP/Errors/Repositories/Persistence decided | |
+| 2026-11-15 | M3 | Ready for review (code-reviewer APPROVE on both diffs + re-reviews, integration-verifier READY; 636 tests, 19 a11y skips); Groups MIGRATED | |
+| 2026-11-15 | M3 | PR review: Day sheet removed, 48 dp targets, server contract fixed (api-structure), owner-only members; code-reviewer APPROVE; 676 tests, 6 a11y skips | https://github.com/mfan88/nmd/pull/11 |
+| 2026-11-15 | M3 | Merged (PR #11); set DONE | https://github.com/mfan88/nmd/pull/11 |
+| 2026-11-15 | M4 | Started; leave-by, Maps, Route all, event selection decided | |
+| 2026-11-15 | M4 | Ready for review (code-reviewer APPROVE on both diffs + re-review, integration-verifier READY; 778 tests, 9 skips); Home MIGRATED | |
+| 2026-11-15 | M4 | Merged (PR #12); set DONE | https://github.com/mfan88/nmd/pull/12 |
+| 2026-11-15 | M5 | Started; tokens location, literals policy, l10n decided | |
+| 2026-11-15 | M5 | Ready for review (code-reviewer APPROVE; 790 tests, 9 skips); theme MIGRATED | |
+| 2026-11-15 | M5 | Merged (PR #13); set DONE | https://github.com/mfan88/nmd/pull/13 |
+| 2026-11-15 | M6 | Started; Go, persistence (drift), groups, Google Places decided | |
+| 2026-11-15 | M6 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1193 tests, 9 skips); Places MIGRATED | |
+| 2026-11-15 | M6 | Merged (PR #15); set DONE | https://github.com/mfan88/nmd/pull/15 |
+| 2026-11-15 | M7 | Started; onboarding default, debug gating, Maps picker, persistence, permissions decided | |
+| 2026-11-15 | M7 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1419 tests, 9 skips); Settings/onboarding MIGRATED | |
+| 2026-11-15 | M7 | Merged (PR #16); set DONE | https://github.com/mfan88/nmd/pull/16 |
+| 2026-11-15 | M8 | Started; Later Today, Quick Places, assisted-group selector decided | |
+| 2026-11-15 | M8 | Ready for review (code-reviewer APPROVE; 1543 tests, 9 skips); Assisted Care MIGRATED | |
+| 2026-11-15 | M8 | Merged (PR #17); set DONE | https://github.com/mfan88/nmd/pull/17 |
+| 2026-11-15 | C1 | Calendar integration merged (PR #18); set DONE | https://github.com/mfan88/nmd/pull/18 |
+| 2026-11-15 | M9–M15 | Added with subtasks; tasks.md moved to docs/ | |

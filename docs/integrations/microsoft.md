@@ -14,7 +14,7 @@ No secrets in this file. Client IDs and tenant IDs are fine to record here.
 - Microsoft Graph v1.0: event id format `ms:<eventId>` (calendar ids are the raw Graph ids); one account; read and write.
 
 ## Registration
-All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one redirect URI per signing key (debug, upload, Play app signing). IDs are recorded below and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `.env.example` lists `MSAL_CLIENT_ID=` and `MSAL_TENANT_ID=` with no values).
+All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one redirect URI per signing key (debug, upload, Play app signing). IDs are recorded below and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `env/<name>.example.json` lists `MSAL_CLIENT_ID` and `MSAL_TENANT_ID` with no values).
 
 | Build | Bundle ID / package | Client ID | Authority (common / organizations / consumers / tenant) | iOS redirect | Android redirects (debug / upload / Play hash) |
 |---|---|---|---|---|---|

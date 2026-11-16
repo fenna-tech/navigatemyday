@@ -6,7 +6,7 @@ Abbreviations: `ac` = `lib/features/assisted_care/assisted_care_home_page.dart`,
 
 Conventions (CLAUDE.md "Current vs target"): Riverpod 2 + codegen (provider files must not import Flutter widgets, `build.yaml`); freezed; repositories in `lib/data/<domain>/` returning `Result<T, AppFailure>`; fakes in `lib/data/fakes/` backed by `test/fixtures/`; tokens in `lib/theme/`; strings in `lib/l10n/app_en.arb`; UTC for stored dates, `intl` for display.
 
-Decisions made before extraction (Marcus, 2026-11-15, `tasks.md` -> "M8: Assisted Care migration" -> "Decided") are marked `DECIDED (M8 brief)`:
+Decisions made before extraction (Marcus, 2026-11-15, `docs/tasks.md` -> "M8: Assisted Care migration" -> "Decided") are marked `DECIDED (M8 brief)`:
 1. **Later Today** = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) **plus the assisted group's events** when `assistedGroupId` is set.
 2. **Quick Places** = the assisted group's shared places when set; otherwise pinned/saved places; max 4.
 3. **Assisted-group selector** in Settings -> Assisted Care, over the user's real groups (Groups repository), with "None"; hidden when the user has no groups.
@@ -242,8 +242,8 @@ Keys go in `lib/l10n/app_en.arb`, lowerCamelCase, prefix `assistedCare...` (sele
 
 Pending (2026-11-15): Q1-Q17 await Marcus. The three M8 brief decisions are recorded below.
 
-- 2026-11-15 (Marcus, `tasks.md` M8 "Decided"):
-  - **Later Today** = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) plus the assisted group's events when `assistedGroupId` is set (AC-R11..AC-R13). Resolves legacy-inventory open question 3 (Later Today part) and item #30.
+- 2026-11-15 (Marcus, `docs/tasks.md` M8 "Decided"):
+  - **Later Today** = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) plus the assisted group's events when `assistedGroupId` is set (AC-R11..AC-R13). Resolves the open Later Today question from the legacy migration (Later Today part).
   - **Quick Places** = the assisted group's shared places when set; otherwise pinned/saved places; max 4 (AC-R17..AC-R19). Resolves open question 3 (Quick Places part).
   - **Assisted-group selector** in Settings -> Assisted Care over the user's real groups (Groups repository), with "None"; hidden when the user has no groups (AC-R32..AC-R34). Resolves the missing selector in inventory item #50 and gives `assistedGroupId` (kept in Settings Q2) its meaning.
 - 2026-11-15 (carried from earlier specs, no new decision): the three stubs become `MapsLauncher` hand-offs in M8 (Places P-R55, Home H-R36); the Maps launcher honors `mapsApp` (Settings S-R30); `LEAVE AT` stays removed (Home H-R16).

@@ -42,7 +42,7 @@ Input: legacy code in `lib/` (paths from `docs/legacy-inventory.md`, or as given
 - List the scaffolding separately under "Fixtures and fakes needed".
 
 ## Inventory mode
-Write `docs/legacy-inventory.md`, with columns `| Path | Live? (imported from main.dart or reachable from a route) | Contains (model / controller / UI / sample data / stubs) | Spec exists? | Status (LEGACY/MIGRATING/MIGRATED) |`. Decide whether each file is live by tracing imports from `main.dart` and the route table. Then read the legacy docs in `docs/`, merge whatever the code confirms into `app-map.md`, `spec.md`, or `docs/integrations/*.md`, and list every disagreement between a doc and the code (code wins). Recommend which docs to move to `docs/legacy/`. The PM moves them; you only write new files.
+Write `docs/legacy-inventory.md`, with columns `| Path | Live? (imported from main.dart or reachable from a route) | Contains (model / controller / UI / sample data / stubs) | Spec exists? | Status (LEGACY/MIGRATING/MIGRATED) |`. Decide whether each file is live by tracing imports from `main.dart` and the route table. Then read the legacy docs in `docs/`, merge whatever the code confirms into `app-map.md`, `spec.md`, or `docs/integrations/*.md`, and list every disagreement between a doc and the code (code wins). List superseded docs for the PM to delete (git history keeps them); you only write new files.
 
 ## app-map.md
 Keep `docs/app-map.md` current. Whenever you learn something it lacks (a route, a state owner, a screen's data sources, a provider capability), add it. Keep it terse: tables and bullets, with paths.

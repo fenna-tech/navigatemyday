@@ -4,7 +4,7 @@ description: Rules and checklists for Google Sign-In, OAuth scopes, and Google A
 ---
 # Google integration
 
-This project's actual usage (scopes, client IDs per flavor, APIs called) is in `docs/integrations/google.md`. Read it first. This skill holds the general rules. Before relying on any API detail, verify it against the current package changelog or Google's docs.
+This project's actual usage (scopes, client IDs for the single app identity, values supplied via `env/<name>.json`, APIs called) is in `docs/integrations/google.md`. Read it first. This skill holds the general rules. Before relying on any API detail, verify it against the current package changelog or Google's docs.
 
 ## Packages
 - `google_sign_in` (v7+): authentication and authorization are separate steps.
@@ -15,7 +15,7 @@ This project's actual usage (scopes, client IDs per flavor, APIs called) is in `
 - `googleapis` with `extension_google_sign_in_as_googleapis_auth` gives typed REST clients. Alternatively, call REST through our dio client with the bearer token.
 - Firebase (`google-services.json` / `GoogleService-Info.plist`) is only relevant if the project uses Firebase Auth. Do not mix the two setups by accident.
 
-## Platform config checklist (per flavor)
+## Platform config checklist (one app identity; per signing key)
 **Android**
 - An OAuth client of type *Android* in the Cloud console for each package name.
 - SHA-1 fingerprints registered for **debug**, the **upload key**, and the **Play App Signing key**. That is three distinct fingerprints. A missing Play signing SHA-1 is the classic "works locally, fails from Play" bug.

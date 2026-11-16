@@ -4,13 +4,13 @@ description: Rules and checklists for Microsoft identity platform (Entra ID / MS
 ---
 # Microsoft integration
 
-This project's actual usage (client ID, authority, scopes, and Graph endpoints per flavor) is in `docs/integrations/microsoft.md`. Read it first. Before relying on any detail here, verify it against current Microsoft docs.
+This project's actual usage (client ID, authority, scopes, and Graph endpoints; one app identity, values supplied via `env/<name>.json`) is in `docs/integrations/microsoft.md`. Read it first. Before relying on any detail here, verify it against current Microsoft docs.
 
 ## Packages
 - There is no first-party Microsoft Flutter SDK. The common choices are a community wrapper around native MSAL (e.g. `msal_auth`) or `flutter_appauth` against the Microsoft identity platform. The choice is recorded in the integration doc. Do not switch without PM approval.
 - Graph is called over REST through our dio client with the bearer token.
 
-## App registration (Entra admin center), per flavor
+## App registration (Entra admin center), one per app identity
 - **Public client** app. **Never** embed a client secret in the app.
 - Supported account types must match the authority:
   - `https://login.microsoftonline.com/common`: work/school and personal accounts

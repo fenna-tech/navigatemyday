@@ -42,7 +42,7 @@ enum GroupRole {
 
 // ---------------------------------------------------------------------------
 // JSON helpers. The backend contract (docs/integrations/nmd-backend.md
-// section 4) accepts camelCase and snake_case keys.
+// section 2, row 15 "Casing") accepts camelCase and snake_case keys.
 // ---------------------------------------------------------------------------
 
 final RegExp _upper = RegExp('[A-Z]');

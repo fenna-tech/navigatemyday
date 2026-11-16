@@ -6,7 +6,7 @@
 #   pubspec.lock                   app, not a package: pin resolved versions
 #   **/*.g.dart, **/*.freezed.dart generated code is committed (CLAUDE.md:
 #   **/*.mocks.dart                "regenerate, don't edit")
-#   .env.example, env/*.example.json   secret-free templates
+#   env/*.example.json              secret-free templates
 # =============================================================================
 
 # --- OS / editors -------------------------------------------------------------
@@ -92,7 +92,6 @@ key.properties
 # Values come in via --dart-define-from-file=env/<flavor>.json (see CLAUDE.md).
 .env
 .env.*
-!.env.example
 env/*.json
 !env/*.example.json
 dart_defines*.json
@@ -134,7 +133,3 @@ GoogleService-Info.plist
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
-
-# Former Gemini / Antigravity tool folders
-.gemini/
-.antigravity/

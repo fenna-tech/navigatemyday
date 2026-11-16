@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 /// What the NMD backend said about a failed request (`docs/integrations/
-/// nmd-backend.md` section 3). For logs and classification only; the message
-/// is never shown to users.
+/// nmd-backend.md` section 2, row 18 "Error shape"). For logs and
+/// classification only; the message is never shown to users.
 class NmdErrorInfo {
   const NmdErrorInfo({
     required this.statusCode,

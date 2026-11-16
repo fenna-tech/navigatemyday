@@ -70,8 +70,6 @@ Skills named above are **project skills**: sources in `.agents/skills/<name>/` (
 
 **Figma editing is `canvas-designer`'s alone.** Every other agent, and you, only view the file (see `AGENTS.md` → Figma). Route any `FIGMA CHANGE:` item from another agent's report to `canvas-designer` as a work order. When `canvas-designer` reports `DECISION NEEDED`, send Marcus the decision section and prototype links with the options, wait for his choice, then send `canvas-designer` a work order to finalize it. Don't let later passes build on an undecided option.
 
-Until an agent file exists for a pass, skip that pass and ask Marcus for direction on it.
-
 When to run them: a new feature or new screens runs 1–5. A change to an existing screen runs 3–5. A theme change runs 4–5. Bug fixes and copy edits run none (5 only if the UI changed).
 
 ## Standard flows
@@ -100,33 +98,11 @@ The PM makes every decision; `feature-builder` (Sonnet) only executes. This keep
 
 Pick the smallest flow that covers the request. Do not run design or bridge passes for a padding fix.
 
-## Legacy code and docs (former Gemini output)
+## Task queue and legacy history
 
-An external agent previously wrote code directly into `lib/` and left notes in `docs/`. That code is likely **live**: it is imported by real features and runs in TestFlight / Play internal-testing builds. It mixes product decisions with storyboard scaffolding (e.g. `lib/.../calendar_event.dart`, which holds models, a `ChangeNotifier` controller, hard-coded sample events, and fixed ETAs per travel mode).
+**Task queue:** `docs/tasks.md` lists the tasks (M9 onward: Swift-app feature parity before the UI redesign) with branch, dependencies, decisions and numbered subtasks (`M9-1`, `M9-2`, …). Run `/next` (or `/next M10`) to pick up the next eligible task; it runs independent subtasks in parallel (one subagent each, no shared files), does one task per run, and ends with an open PR. A solo agent commits and ticks its own subtask; in a parallel batch agents don't commit, and the PM commits each subtask and ticks it (see `/next` section 4, item 3).
 
-### Step 0: Inventory (once, before any legacy migration)
-`app-bridge` writes `docs/legacy-inventory.md`, with one row per legacy file:
-
-| Path | Live? (imported from `main.dart` or reachable from a route) | Contains (model / controller / UI / sample data / stubs) | Spec exists? | Status |
-|---|---|---|---|---|
-
-Status is one of `LEGACY`, `MIGRATING`, or `MIGRATED`. Live code is never moved or deleted wholesale. Dead code (unreachable) is listed for Marcus to approve deletion.
-
-### Gemini docs in `docs/`
-- `app-bridge` reads them and **merges anything still true** into `docs/app-map.md`, the relevant `spec.md`, or `docs/integrations/*.md`, citing code to confirm each point. Code wins over docs when they disagree, and every disagreement is listed in the inventory.
-- Then the originals move to `docs/legacy/`, with a header: `// SUPERSEDED. See <new path>`. Agents do not use `docs/legacy/` as context, except `app-bridge` when tracing history.
-- Moving the docs needs no code changes, so it can happen in one pass.
-
-### Migrating legacy code, one feature at a time (when that feature is next touched)
-1. **Extract.** `app-bridge` (extract mode) drafts `spec.md` → Behavior rules from the live code. Gaps become `PRODUCT DECISION`.
-2. **Pin current behavior.** `test-writer` writes the rule tests against the **existing** code first, so the refactor has a safety net. Tests for rules that the existing code gets wrong are marked `skip: 'KNOWN BUG: …'`.
-3. **Pull out the scaffolding.** Sample data moves to `test/fixtures/` and `lib/data/fakes/`, wired in only through the dev/demo profile (`APP_FLAVOR`). Stubbed services (fixed ETAs) become an interface plus a fake, with the real implementation owned by `api-integrator`.
-4. **Refactor in place** (`feature-builder`, or `api-integrator` for the data layer). Bring the code to the project conventions (state management, freezed, `intl`, l10n, tokens, repositories) behind the same public surface, so callers keep working. Use small diffs, each passing `code-reviewer` with the rule tests green.
-5. **Mark it** `MIGRATED` in the inventory once its rules are all `DECIDED`, tested, and implemented, and no scaffolding remains in production paths.
-
-**Migration queue:** `tasks.md` (repo root) lists the migrations as M1, M2, … with branch, dependencies, decisions and flow. Run `/next` (or `/next M3`) to pick up the next eligible one; it does one task per run and ends with an open PR.
-
-Do not migrate everything at once unless Marcus asks. A bug fix in legacy code stays a minimal fix (`bug-fixer`). It does not turn into a migration.
+**Legacy migration is complete** (M1–M8, PRs #4–#17; summary in `docs/legacy-inventory.md`). The legacy Swift app (`github.com/mfan88/navigatemyday`, cloned locally at `.swift-ref/`, git-ignored) is a reference for **middleware only**: never read or replicate its UI. A bug fix in old code stays a minimal fix (`bug-fixer`).
 
 ## Git workflow
 
@@ -164,7 +140,6 @@ Never call the merge endpoint.
 
 Current conventions live in `AGENTS.md`. This table lists where the legacy code differs from the target.
 
-
 | Area | Current (legacy code) | Prescribed elsewhere in CLAUDE.md / options | Decision |
 |---|---|---|---|
 | State management | `ChangeNotifier` + `ListenableBuilder`, constructor-passed | Not specified (template example: Riverpod 2 + codegen) | DECIDED (2026-11-15, M2): Riverpod 2 + codegen (`flutter_riverpod`, `riverpod_annotation`, `riverpod_generator`, `build_runner`), adopted feature by feature as each is migrated; `ProviderScope` at the root; unmigrated features keep their `ChangeNotifier` until their task |
@@ -180,5 +155,5 @@ Current conventions live in `AGENTS.md`. This table lists where the legacy code 
 | l10n | None; literal strings | `lib/l10n/*.arb`, no hard-coded user-facing strings | DECIDED (2026-11-15, M5): `flutter_localizations` + gen-l10n, `lib/l10n/app_en.arb`, English only; no hard-coded user-facing strings in new/migrated code; `initializeDateFormatting` at startup |
 | Dates | Hand-rolled formatting, local `DateTime` | Store UTC, format with `intl` (locale, 24-hour setting) | DECIDED (2026-11-15, M2): add `intl` (not `flutter_localizations`/`.arb`, which is M5); store UTC, convert to local for display, format with `DateFormat` honoring the 24-hour setting |
 | Sample data | In production model/controller files (events, home, places, groups, settings) | Only in `test/fixtures/` + `lib/data/fakes/` via the dev/demo profile | DECIDED (2026-11-15, M2): fakes in `lib/data/fakes/` backed by `test/fixtures/`, wired in only for the demo profile (`APP_FLAVOR=demo`) and tests; other profiles get no sample data |
-| Persistence | None (in-memory) | Not specified (`docs/technical-architecture.md` describes Keychain storage) | DECIDED (2026-11-15, M3): `flutter_secure_storage` for device ID and per-group tokens (`nmd.deviceID`, `nmd.token.<groupId>`); group data stays in memory for now. M6 (2026-11-15): `drift` (SQLite, codegen) for on-device data, starting with saved places in `lib/data/places/`; later features may move onto it |
+| Persistence | None (in-memory) | Not specified (legacy plan: Keychain storage) | DECIDED (2026-11-15, M3): `flutter_secure_storage` for device ID and per-group tokens (`nmd.deviceID`, `nmd.token.<groupId>`); group data stays in memory for now. M6 (2026-11-15): `drift` (SQLite, codegen) for on-device data, starting with saved places in `lib/data/places/`; later features may move onto it |
 | Android release signing | Debug signing config | Not specified; signing changes need Marcus's approval | DECIDED (2026-11-15): release keystore read from untracked `android/key.properties` (example file tracked); falls back to debug signing when absent (M1) |

@@ -1,17 +1,32 @@
-# navigatemyday
+# NavigateMyDay
 
-A new Flutter project.
+NavigateMyDay is a Flutter app for iOS and Android that shows your day at a glance: upcoming events with their addresses, a "Next Up" view with leave-by times, saved places, shared groups (family or care teams), and an Assisted Care view.
 
-## Getting Started
+## Run it
 
-This project is a starting point for a Flutter application.
+Flutter 3.47.9 / Dart 3.13.7 (see `pubspec.yaml`).
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+for f in dev prod demo; do cp env/$f.example.json env/$f.json; done   # then fill in the values
+flutter run --dart-define-from-file=env/dev.json
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Runtime profiles are chosen with `APP_FLAVOR` in the env file:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- `dev`: development builds, debug-only controls enabled.
+- `prod`: release builds, the ones TestFlight and Play internal testing use.
+- `demo`: sample data from `lib/data/fakes/`, no real data.
+
+Real `env/<name>.json` files and `android/key.properties` are untracked. Never commit them or put secrets in the repo.
+
+Other commands: `flutter analyze`, `flutter test`, and `dart run build_runner build --delete-conflicting-outputs` after changing freezed, JSON or Riverpod code.
+
+## Where to look
+
+- `AGENTS.md`: project conventions, hard rules and commands.
+- `docs/design/<feature>/spec.md`: behavior rules for each feature (the contract).
+- `docs/tasks.md`: migration queue.
+- `docs/integrations/`: Google, Microsoft, Maps, Places and the group backend contract.
+- `docs/legacy-inventory.md`: summary of the migration from the earlier code.
+- `CHANGELOG.md`: user-visible changes under `[Unreleased]`.
