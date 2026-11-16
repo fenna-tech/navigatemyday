@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -18,6 +20,7 @@ import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +54,11 @@ Future<void> main() async {
       debugPrint('Calendar account restore failed: $e');
     }),
   );
+
+  // Siri / Shortcuts read the snapshot on iOS only; it lives as long as the app.
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    SiriSnapshotSync(container).start();
+  }
 
   runApp(
     UncontrolledProviderScope(
