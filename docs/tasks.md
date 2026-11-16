@@ -43,7 +43,19 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
-| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | PR OPEN |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
+| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | TODO |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | TODO |
+| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
+| R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
+| R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
+| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
+| R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
+| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
+| R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
+| R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
+| R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -332,6 +344,116 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [x] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
         Done: tester 3481 passed / 9 skipped, integration-verifier READY (env key removal), code-reviewer APPROVE + re-review after fixes
 
+### D1: Redesign storyboard (navigation, color, branding)
+- **Goal:** design-only (Figma + `docs/design/redesign/`, nothing under `lib/`): explore navigation without a bottom bar, an earth-tone default theme plus alternates, and logo concepts, so Marcus can choose before any build task.
+- **Decided (Marcus, 2026-11-16):** navigation is either a **floating** bar (detached pill, not edge-docked) or **no bar at all**: 3 contrasting clickable options (1 floating-bar, 2 no-bar) after Mobbin research; earth tones are the default theme, plus 3 user-selectable alternates (Settings → Appearance), each light and dark; Branding page refines the legacy route-and-stops mark (2–3 refinements) plus 3–4 fresh directions; research runs through the connected claude.ai Mobbin connector (the project Mobbin MCP is not authorized). Baseline: Figma page "Current State" (`docs/design/current-state/flow.md`).
+- **Decided after review (Marcus, 2026-11-16):**
+  - **Navigation:** floating pill (Option A family) that **auto-hides** after a few seconds of inactivity and returns on any tap (the tap still acts on content). It never hides with VoiceOver/TalkBack on, follows Reduce Motion, and never hides while a sheet or keyboard is open. Order: **Places | Home | Events**, Home in the middle and the default.
+  - **Settings:** a header gear icon on Home opens Settings; Groups is reached from Settings.
+  - **Home:** pinned places shown as pills.
+  - **Create place:** the user picks a name, an address and an icon.
+  - **Themes:** Earth (default) plus Forest, Coast and Dusk, all selectable in Appearance, each in light and dark.
+  - **Colour calls (tokens.md):** accepted all three. Dark `primaryFill` is a light accent with a dark label; badges are retuned to the earth family; Earth/Forest status colours rely on icon + label under CVD.
+  - **Logo:** **F1 Sunrise with a stop** (Branding `95:2`).
+  - **Icons:** **Phosphor** (`phosphor_flutter`, MIT) replaces CupertinoIcons in the redesign: regular weight by default, fill for selected states. The dependency is approved; there was no comparison page.
+  - **Mocks:** the exploration pages stay unchanged. The finalized redesign gets a new Figma page (next task).
+- **Subtasks:**
+  - [x] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
+        Done: `context.md` with NC-1..NC-16 must-haves (deep links, Assisted Care precedent, back/a11y gaps, routing constraints); app-map.md found stale
+  - [x] **D1-2** Mobbin research: iOS floating tab bars and navigation without a tab bar (planner, calendar, maps, travel apps) · agent: ui-researcher brief via a research agent (connected Mobbin) · files: `docs/design/redesign/research.md` · depends on: —
+        Done: `research.md`: 18 Mobbin searches, ~55 cited screens, 7 pattern families; recommends floating 3-tab pill, "today" feed, home hub
+  - [x] **D1-3** Palettes: Earth (default) + 3 alternates, light and dark, semantic roles mapped to `AppPalette`, measured contrast · agent: color-designer · files: `docs/design/redesign/tokens.md` · depends on: —
+        Done: `tokens.md`: Earth (default), Forest, Coast, Dusk × light/dark, 35 roles + `navSurface`/`navShadow`, contrast all passing, CVD notes, Figma variable plan; 3 PRODUCT DECISIONs deferred to D1-6
+  - [x] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
+        Done: Figma page "Branding" (`93:16`): current mark + R1–R3 refinements + F1–F4 new directions, theme variants; designer picks R2, F4 (`7fc239d`)
+  - [x] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
+        Done: Figma page "Redesign – Navigation" (`94:519`): options A floating pill, B today feed, C hub (11 frames each, 148 links), `Theme` variables (4 schemes × light/dark), swatches, decision frame (`0f5cdaa`)
+  - [x] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
+        Done: decisions recorded above; design PR pending the finalized page
+
+### R-series: v2 redesign build (from Figma page `v2`)
+Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/design/v2/flow.md`, `docs/design/redesign/tokens.md`, `docs/design/redesign/context.md` (NC-1..NC-16). Design decisions are in D1 above. The legacy Swift app is not a reference for any of this.
+- **Decided (Marcus, 2026-11-16, v2 review):**
+  - Events editor has **no all-day toggle** (spec D3 stands; remove the row from v2 during R0).
+  - Save is **disabled until there is a title** (replaces R29's error).
+  - A last group owner sees **"Delete the group instead"** (with confirmation) rather than an owner-transfer screen.
+  - Group roles (Owner/Editor/Viewer) **are shown** to users.
+- **Still to ask Marcus (gate for R3):** the routing model (CLAUDE.md "Current vs target" Routing row). Options: a custom shell with `IndexedStack` and the pill (no router), or `go_router` with `StatefulShellRoute`. Deep links (reminder tap, join links) must work either way.
+
+### R0: v2 specs
+- **Goal:** turn the v2 Figma flows into checkable specs before any build.
+- **Subtasks:**
+  - [ ] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
+        Done:
+  - [ ] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
+        Done:
+  - [ ] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
+        Done:
+  - [ ] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
+        Done:
+  - [ ] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
+        Done:
+
+### R1: Theme foundation
+- **Goal:** the four schemes in code, selectable and persisted; no screen redesign yet.
+- **Subtasks:**
+  - [ ] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
+        Done:
+  - [ ] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
+        Done:
+  - [ ] **R1-3** Type scale and spacing tokens from the v2 text styles (`text/section-label` and the others) · agent: feature-builder · files: `lib/theme/**` · depends on: R1-1
+        Done:
+  - [ ] **R1-4** Root wiring: `MaterialApp` reads the scheme and mode; a temporary scheme row in Appearance (the full Appearance redesign is R7) · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/settings/appearance_page.dart`, `lib/l10n/app_en.arb` · depends on: R1-1, R1-2
+        Done:
+  - [ ] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4
+        Done:
+
+### R2: Icons and shared components
+- **Goal:** Phosphor everywhere, plus the v2 component library as Flutter widgets mapped to the Figma components.
+- **Subtasks:**
+  - [ ] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
+        Done:
+  - [ ] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1
+        Done:
+  - [ ] **R2-3** Widget and golden tests for every shared widget (light/dark, 1.3× text) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/ui/**` · depends on: R2-2
+        Done:
+
+### R3: App shell and navigation
+- **Needs Marcus first:** the routing model (see the R-series gate).
+- **Subtasks:**
+  - [ ] **R3-1** Floating pill Places | Home | Events, Home the default; selected-state semantics ("Home, tab 2 of 3"); grows with text; content bottom padding (NC-10..12) · agent: feature-builder · files: `lib/app/**` · depends on: —
+        Done:
+  - [ ] **R3-2** Auto-hide: 5 s idle fade, any pointer restores it (the tap still acts); never hides with an accessible navigation service on, with a sheet or keyboard open, or on pushed pages; Reduce Motion means no fade · agent: feature-builder · files: `lib/app/**` · depends on: R3-1
+        Done:
+  - [ ] **R3-3** Home header gear → Settings push; Groups via Settings; Android back (PopScope: back from Places/Events returns to Home, then exits); reminder-tap and join deep links; Assisted Care modes and what "Show page bar" means now · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/assisted_care/**` · depends on: R3-1
+        Done:
+  - [ ] **R3-4** Tests for the R0 V-NAV rules → tester → integration-verifier (deep links) → code-reviewer → PR · agent: test-writer, then PM · files: `test/app/**` · depends on: R3-2, R3-3
+        Done:
+
+### R4: Home v2
+- **Subtasks:** R4-1 header + date + gear; R4-2 pinned place pills row (+ Pin) from R5's model; R4-3 hero (leave-by, updating, empty) and Later today; R4-4 skeleton and banners; R4-5 tests → review → PR. Agents: feature-builder slices, test-writer. Files: `lib/features/home/**`.
+
+### R5: Places v2
+- **Subtasks:**
+  - [ ] **R5-1** Place model: `icon` (Phosphor key), `pinned`, `pinOrder`; drift migration; `pinnedPlacesProvider` · agent: api-integrator · files: `lib/data/places/**`, `lib/data/db/**` · depends on: —
+        Done:
+  - R5-2 list (pin button, empty state); R5-3 editor (name, address autocomplete, icon picker, Pin to Home, save loading, toast); R5-4 unpin and delete confirmation sheets; R5-5 tests → review → PR. Files: `lib/features/places/**`.
+
+### R6: Events v2
+- **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
+
+### R7: Settings v2
+- **Subtasks:** R7-1 root with 7 grouped rows; R7-2 Navigation, Reminders (lead-time chips, permission hint), Calendars (+ disconnect sheet), Assisted Care, Appearance (theme cards, mode, 24 h), About & support pages; R7-3 tests → review → PR. Files: `lib/features/settings/**`.
+
+### R8: Groups v2
+- **Subtasks:** R8-1 hub (roles shown, empty); R8-2 create (name, invite with QR/share); R8-3 join (code, error, QR scan, flashlight); R8-4 detail (members with role chips, shared places/events) and leave; the last owner gets "Delete the group instead" (check the delete endpoint first: `NEEDS API` via api-integrator); R8-5 tests → integration-verifier if an endpoint changes → review → PR. Files: `lib/features/groups/**`, `lib/data/groups/**` (R8-4 only).
+
+### R9: Onboarding v2 and app icon
+- **Subtasks:** R9-1 splash/launch with F1 (legibility-tuned version from `v2` `122:118`); R9-2 the 6 steps (welcome, calendar, location, maps + mode, theme pick) and the coach mark; R9-3 F1 app icon assets (iOS light/dark/tinted, Android adaptive): **Needs Marcus first** for the exported artwork; R9-4 tests → review → PR. Files: `lib/features/onboarding/**`, `ios/Runner/Assets.xcassets/**`, `android/app/src/main/res/**`.
+
+### R10: Start directions, system states and final pass
+- **Subtasks:** R10-1 the "Starting directions" sheet (announce line, maps app) before hand-off; R10-2 banner/toast/confirmation-sheet usage sweep across features; R10-3 a11y-designer audit of the built app against `a11y.md`; R10-4 full tester run + integration-verifier + code-reviewer → PR; then a beta release.
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -383,3 +505,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M14 | Merged (PR #26); set DONE | https://github.com/mfan88/nmd/pull/26 |
 | 2026-11-16 | M15 | Started; no open decisions | |
 | 2026-11-16 | M15 | Ready for review (code-reviewer APPROVE + re-review, integration-verifier READY; 3481 tests, 9 skips) | |
+| 2026-11-16 | M15 | Merged (PR #27); set DONE | https://github.com/mfan88/nmd/pull/27 |
+| 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
+| 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
+| 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
