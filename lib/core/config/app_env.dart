@@ -32,11 +32,6 @@ abstract final class AppEnv {
     defaultValue: '',
   );
 
-  static const String googleMapsApiKey = String.fromEnvironment(
-    'GOOGLE_MAPS_API_KEY',
-    defaultValue: '',
-  );
-
   /// Places API (New) key for iOS builds, restricted in Google Cloud to the
   /// iOS bundle ID. Empty disables suggestions on iOS (manual entry only). See
   /// `docs/integrations/google-places.md`.

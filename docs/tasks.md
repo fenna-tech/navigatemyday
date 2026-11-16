@@ -323,8 +323,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: tab labels localized (`navTabNextUp`, `navTabEvents`, reused `placesTitle`/`settingsTitle`), border width → `AppStroke.hairline`; nav-bar metrics tokenized in a follow-up
   - [ ] **M15-2** Move `events_strings.dart`, `home_strings.dart`, `group_strings.dart` (`TODO(M5)`) into the arb and delete them · agent: quick-edit · files: those three files, their importers, `lib/l10n/app_en.arb` · depends on: M15-1 (arb)
         Done:
-  - [ ] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
-        Done:
+  - [x] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
+        Done: removed unused `GOOGLE_MAPS_API_KEY` (`AppEnv.googleMapsApiKey`) and its example entries; all other keys have readers
   - [ ] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
         Done:
   - [ ] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
