@@ -109,7 +109,7 @@ There is no user sign-in anywhere in the app. Group access is by per-group beare
 
 ## Platform differences
 
-- **Bundle / application IDs**: iOS `PRODUCT_BUNDLE_IDENTIFIER = tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`; tests target `.RunnerTests`); Android `applicationId` and `namespace` `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`). They differ in case; `docs/legacy/README.md` wrongly says both are the iOS form.
+- **Bundle / application IDs**: iOS `PRODUCT_BUNDLE_IDENTIFIER = tech.fenna.navigatemyday` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`; tests target `.RunnerTests`); Android `applicationId` and `namespace` `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:8,19`). They differ in case; `docs/legacy/README.md` wrongly says both are the iOS form.
 - **No flavors**: no `productFlavors` in `android/app/build.gradle.kts`; iOS has only the default scheme. Config comes from `--dart-define` via `String.fromEnvironment` (`lib/core/config/app_env.dart`): `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `NMD_API_BASE_URL`. `.env.example` lists them; nothing loads a file.
 - **Android release signing** uses the debug config (`android/app/build.gradle.kts:34-36`). Not for store release.
 - **Permissions and deep links**: none declared. `AndroidManifest.xml` has no `<uses-permission>` and only the MAIN/LAUNCHER intent filter (`:23-26`); `ios/Runner/Info.plist` has no calendar, location, camera usage strings and no URL types. The only Swift sources in `ios/Runner/` are `AppDelegate.swift` and `SceneDelegate.swift`; no widget, CarPlay, intents, entitlements or native channels.

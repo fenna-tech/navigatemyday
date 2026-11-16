@@ -20,7 +20,7 @@ final class EventKitChannel {
   private let store = EKEventStore()
   /// One serial queue for every store call: EKEventStore is not documented as
   /// thread-safe, and the calls can block.
-  private let queue = DispatchQueue(label: "tech.fenna.NavigateMyDay.eventkit", qos: .userInitiated)
+  private let queue = DispatchQueue(label: "tech.fenna.navigatemyday.eventkit", qos: .userInitiated)
 
   private struct ChannelError: Error {
     let code: String

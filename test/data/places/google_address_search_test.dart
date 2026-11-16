@@ -86,7 +86,7 @@ void main() {
       );
       final result = await _client(
         adapter,
-        appHeaders: {'X-Ios-Bundle-Identifier': 'tech.fenna.NavigateMyDay'},
+        appHeaders: {'X-Ios-Bundle-Identifier': 'tech.fenna.navigatemyday'},
       ).suggest('  742 ever ', sessionToken: _token, languageCode: 'en-US');
 
       final request = adapter.requests.single;
@@ -100,7 +100,7 @@ void main() {
       expect(request.header('Content-Type'), contains('application/json'));
       expect(
         request.header('X-Ios-Bundle-Identifier'),
-        'tech.fenna.NavigateMyDay',
+        'tech.fenna.navigatemyday',
       );
       final body = jsonDecode(request.body as String) as Map<String, dynamic>;
       expect(body, {
@@ -475,7 +475,7 @@ void main() {
 
     test('iOS sends the bundle id only', () {
       expect(googleAppRestrictionHeaders(isIos: true, isAndroid: false), {
-        'X-Ios-Bundle-Identifier': 'tech.fenna.NavigateMyDay',
+        'X-Ios-Bundle-Identifier': 'tech.fenna.navigatemyday',
       });
       // A cert is irrelevant on iOS.
       expect(
