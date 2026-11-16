@@ -277,12 +277,12 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: geolocator ^14.1.2; `LocationService`/`GeolocatorLocationService` (2 min cache, single-flight, never prompts), `LocationAwarePermissionService` decorator; live classes injected via `locationLiveOverrides()` (EventKit pattern, build.yaml generator limit); location provider stays a plain `Provider`; Info.plist when-in-use string, Android coarse+fine (1b5e092)
   - [x] **M13-0** Async `EtaEstimator` contract (`Future<int?> estimateMinutes(...)`), callers adapted with no behavior change (`NoEtaEstimator`/demo fake) · agent: api-integrator · files: `lib/data/eta/eta_estimator.dart`, `lib/data/eta/no_eta_estimator.dart`, `lib/data/fakes/fixed_eta_estimator.dart`, `lib/features/events/providers/events_provider.dart` · depends on: —
         Done: `EtaEstimator` async; fakes return `SynchronousFuture`; `EventsNotifier` keeps sync `etaMinutes`/`etaMinutesFor` via a (destination, mode) memo that publishes when async results land (1826d01)
-  - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
-        Done:
+  - [x] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
+        Done: `MapKitRouteTimeSource` + `ios/Runner/EtaChannel.swift` (`MKDirections.calculateETA`, traffic-aware driving, 10 s timeout, errors → null); swiftc typecheck only, full iOS build pending (758be96)
   - [x] **M13-3** Draft the fenna.tech proxy handler (`/api/nmd/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
         Done: `docs/integrations/eta-proxy.md`: contract, Next.js route handler, Upstash rate limit (needs `UPSTASH_REDIS_REST_URL`/`_TOKEN`), deploy steps, curl smoke tests; error bodies `{error, code}` (18cc556)
-  - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
-        Done:
+  - [x] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
+        Done: `RouteTimeSource`/`GeoPoint` interface; `OrsRouteTimeSource` over the existing NMD dio (no group token), transit → null, Retry-After backoff (a2a652b)
   - [ ] **M13-5** Caching / single-flight / concurrency layer over both estimators, and provider selection per platform · agent: api-integrator · files: `lib/data/eta/eta_estimator_provider.dart`, `lib/data/eta/caching_eta_estimator.dart` · depends on: M13-2, M13-4
         Done:
   - [ ] **M13-6** Wire async ETAs into Events, Home, Assisted Care (loading state, null = unknown) · agent: feature-builder · files: `lib/features/{events,home,assisted_care}/**` · depends on: M13-5, M13-1
@@ -291,8 +291,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
         Done:
-  - [ ] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
-        Done:
+  - [x] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
+        Done: `CurrentAreaResolver` (30 min cache, 1.5 s budget), pure `outOfAreaSuffix`, `buildAnnouncement(userArea:)`, `computeSiriAnnouncements(areaResolver:)`; callers wired in M13-6 (e69e24f)
 - **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
 
 ### M14: Leave-by reminders and real OS permissions
