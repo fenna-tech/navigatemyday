@@ -13,9 +13,11 @@ import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
@@ -152,8 +154,12 @@ class HomeHarness {
     FakePlacesRepository? places,
     FakeGroupsRepository? groups,
     AddressSearch? search,
+    FakeDestinationAnnouncer? announcer,
+    FakeAddressGeocoder? geocoder,
   }) : clock = clock ?? MutableClock(now ?? eventsFixtureNow),
-       maps = maps ?? FakeMapsLauncher() {
+       maps = maps ?? FakeMapsLauncher(),
+       announcer = announcer ?? FakeDestinationAnnouncer(),
+       geocoder = geocoder ?? FakeAddressGeocoder() {
     permissions = FakePermissionService(calendar: calendarPermission);
     // Calendar events come from the sync repository (group events from the
     // local list). Access follows the active source: Apple the OS permission
@@ -176,6 +182,8 @@ class HomeHarness {
           places: places,
           search: search,
           groups: groups ?? FakeGroupsRepository.empty(),
+          announcer: this.announcer,
+          geocoder: this.geocoder,
         ),
         ...fxSettingsOverrides(
           settings: fxDemoSettings(activeSource: activeSource),
@@ -197,6 +205,12 @@ class HomeHarness {
 
   final MutableClock clock;
   final FakeMapsLauncher maps;
+
+  /// Records what Announce destination speaks (never real speech).
+  final FakeDestinationAnnouncer announcer;
+
+  /// Canned geocoder results for announcements (finds nothing by default).
+  final FakeAddressGeocoder geocoder;
   late final FakePermissionService permissions;
   late final FxCalendar calendar;
   late final ProviderContainer container;

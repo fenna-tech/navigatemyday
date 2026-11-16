@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
@@ -20,6 +22,7 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
+import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import 'support/places_test_support.dart';
@@ -74,9 +77,12 @@ class _Setup {
     MapsLauncher? launcher,
   }) : places = places ?? FakePlacesRepository(seed: [fxHome, fxGym]),
        groups = groups ?? FakeGroupsRepository.empty(),
-       maps = FakeMapsLauncher() {
+       maps = FakeMapsLauncher(),
+       announcer = FakeDestinationAnnouncer(),
+       geocoder = FakeAddressGeocoder() {
     container = ProviderContainer(
       overrides: [
+        ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
         placesRepositoryProvider.overrideWithValue(this.places),
         groupsRepositoryProvider.overrideWithValue(this.groups),
         mapsLauncherProvider.overrideWithValue(launcher ?? maps),
@@ -92,6 +98,8 @@ class _Setup {
   final FakePlacesRepository places;
   final FakeGroupsRepository groups;
   final FakeMapsLauncher maps;
+  final FakeDestinationAnnouncer announcer;
+  final FakeAddressGeocoder geocoder;
   late final ProviderContainer container;
 
   SettingsNotifier get settings =>
@@ -780,6 +788,106 @@ void main() {
         expect(result.errorOrNull, isA<UnknownFailure>());
       },
     );
+  });
+
+  group('PlacesActions.go announces the place name only (M12)', () {
+    test('with the setting on it speaks the name, then opens maps', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+
+      final result = await s.actions.go(PlaceEntry.private(fxHome));
+
+      expect(result.isOk, isTrue);
+      expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
+      expect(s.maps.calls.single.address, '742 Evergreen Ter');
+    });
+
+    test('never speaks the address and never geocodes', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+
+      await s.actions.go(
+        PlaceEntry.private(
+          fxHome.copyWith(address: '742 Evergreen Ter, Springfield, IL 62704'),
+        ),
+      );
+
+      expect(s.announcer.spoken.single, isNot(contains('Evergreen')));
+      expect(s.announcer.spoken.single, isNot(contains('62704')));
+      expect(s.geocoder.forwardCalls, isEmpty);
+      expect(s.geocoder.reverseCalls, isEmpty);
+    });
+
+    test('a place whose address is coordinates still says the name only',
+        () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+
+      await s.actions.go(
+        PlaceEntry.private(fxHome.copyWith(address: '45.5, -122.6')),
+      );
+
+      expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
+      expect(s.geocoder.reverseCalls, isEmpty);
+      expect(s.maps.calls.single.address, '45.5, -122.6');
+    });
+
+    test('a shared place says its name only', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '450 Oak Ave')],
+      );
+
+      await s.actions.go(s.sharedEntry(group.id, 'sp'));
+
+      expect(s.announcer.spoken, ['Heading to Clinic.']);
+    });
+
+    test('with the setting off nothing is spoken', () async {
+      final s = _Setup();
+      await s.actions.go(PlaceEntry.private(fxHome));
+      expect(s.announcer.spoken, isEmpty);
+      expect(s.maps.calls, hasLength(1));
+    });
+
+    test('a blank address is badRequest and nothing is spoken', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+      final result = await s.actions.go(
+        PlaceEntry.private(fxHome.copyWith(address: '  ')),
+      );
+      expect(result.errorOrNull, isA<BadRequestFailure>());
+      expect(s.announcer.spoken, isEmpty);
+    });
+
+    test('a double tap is Ok (silent) and opens maps once', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+      s.announcer.gated = true;
+
+      final first = s.actions.go(PlaceEntry.private(fxHome));
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final second = await s.actions.go(PlaceEntry.private(fxGym));
+
+      expect(second.isOk, isTrue, reason: 'busy must not show a failure');
+      expect(s.announcer.spoken, hasLength(1));
+      expect(s.maps.calls, isEmpty);
+
+      s.announcer.release();
+      expect((await first).isOk, isTrue);
+      expect(s.maps.calls, hasLength(1));
+    });
+
+    test('a launcher that fails after speaking is an Err', () async {
+      final s = _Setup();
+      s.settings.setAnnounceDestination(true);
+      s.maps.result = false;
+      final result = await s.actions.go(PlaceEntry.private(fxHome));
+      expect(result.errorOrNull, isA<UnknownFailure>());
+      expect(s.announcer.spoken, hasLength(1));
+    });
   });
 
   group('PlacesActions when Groups throws', () {

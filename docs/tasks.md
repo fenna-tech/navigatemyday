@@ -258,8 +258,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `AnnouncedDirections` (single-flight; opened/failed/busy) wraps every in-app maps hand-off (Home, Event detail, Assisted Care, Places); Settings switch after Leave-by alerts; `setAnnounceDestination`
   - [x] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `lib/data/siri/**`, `lib/features/siri/**`, `docs/integrations/siri.md` · depends on: M12-1, M12-2, M12-7, M12-8
         Done: snapshot `announce` + per-entry `announcement` (Dart builds via `buildAnnouncement`, `SiriSnapshotSync` computes concurrently only when on, latest state wins); Siri dialog = sentence, CarPlay speaks via `CarPlayAnnouncer` then opens Maps; docs/integrations/siri.md updated; analyze, siri tests, iOS debug build OK
-  - [ ] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4, M12-7, M12-8
-        Done:
+  - [x] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4, M12-7, M12-8
+        Done: 353 new tests (speech, short address, coordinates, buildAnnouncement, geocoder cache, TTS announcer, AnnouncedDirections, callers, Settings row, Siri/CarPlay snapshot, stale-geocode race); `announce_fixtures.dart` overrides the announcer and geocoder in shared harnesses (fixed the 5 failing places go tests); full suite and analyze green, no bugs found
   - [ ] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M12-5
         Done:
 

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
+import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
+import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
@@ -30,6 +32,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
+import '../../../fixtures/announce_fixtures.dart';
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
 
@@ -47,6 +50,8 @@ class PlacesHarness {
     FakeGroupsRepository? groups,
     GroupsRepository? groupsOverride,
     DateTime? now,
+    FakeDestinationAnnouncer? announcer,
+    FakeAddressGeocoder? geocoder,
   }) : repo =
            repo ??
            FakePlacesRepository(
@@ -55,9 +60,15 @@ class PlacesHarness {
            ),
        search = search ?? FakeAddressSearch(),
        maps = maps ?? FakeMapsLauncher(),
-       groups = groups ?? FakeGroupsRepository.empty() {
+       groups = groups ?? FakeGroupsRepository.empty(),
+       announcer = announcer ?? FakeDestinationAnnouncer(),
+       geocoder = geocoder ?? FakeAddressGeocoder() {
     container = ProviderContainer(
       overrides: [
+        ...fxAnnounceOverrides(
+          announcer: this.announcer,
+          geocoder: this.geocoder,
+        ),
         placesRepositoryProvider.overrideWithValue(this.repo),
         addressSearchProvider.overrideWithValue(this.search),
         mapsLauncherProvider.overrideWithValue(this.maps),
@@ -75,6 +86,10 @@ class PlacesHarness {
   final AddressSearch search;
   final FakeMapsLauncher maps;
   final FakeGroupsRepository groups;
+
+  /// Records what Announce destination speaks (never real speech).
+  final FakeDestinationAnnouncer announcer;
+  final FakeAddressGeocoder geocoder;
   late final ProviderContainer container;
 
   SettingsNotifier get settings =>
