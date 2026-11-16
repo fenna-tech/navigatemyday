@@ -16,7 +16,7 @@ Stack in one line: Flutter 3.47 / Dart 3.13, Riverpod 2 (codegen plus a few hand
 | Android release signing | `android/key.properties` when present, else the debug config | `build.gradle.kts:42-59` |
 | Native flavors | none: one identity for every build | `docs/tasks.md` M1 |
 | Profile | `APP_FLAVOR` = `dev` (default, also for unknown values) / `prod` / `demo`, from `--dart-define-from-file=env/<name>.json` | `lib/core/config/app_env.dart:2-23`, `env/*.example.json` |
-| Other compile-time keys | `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACES_API_KEY_IOS/_ANDROID`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID` (empty means `common`), `NMD_API_BASE_URL` (default `https://fenna.tech/api/nmd`) | `app_env.dart:25-74` |
+| Other compile-time keys | `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_PLACES_API_KEY_IOS/_ANDROID`, `MSAL_CLIENT_ID`, `MSAL_TENANT_ID` (empty means `common`), `NMD_API_BASE_URL` (default `https://fenna.tech/api/nmd`) | `app_env.dart:25-74` |
 
 ## Routes
 

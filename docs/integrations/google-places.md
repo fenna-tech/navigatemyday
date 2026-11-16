@@ -17,7 +17,7 @@ No OAuth, no user data, no scope. Authentication is an **API key** sent in a hea
 | Keys | `GOOGLE_PLACES_API_KEY_IOS` and `GOOGLE_PLACES_API_KEY_ANDROID` in `env/<name>.json` (read by `AppEnv.googlePlacesApiKeyIos` / `...Android`). The app uses the one for the platform it runs on; an empty key means `NoAddressSearch`. Example files carry empty values; real files are untracked |
 | 30-day coordinate refresh | `lib/data/places/place_coordinate_refresher.dart` (`PlaceCoordinateRefresher`, `placeCoordinateRefresherProvider`) |
 
-`GOOGLE_MAPS_API_KEY` is a different, still unused key.
+`GOOGLE_MAPS_API_KEY` was a different key that nothing read; it was removed in M15.
 
 ## Endpoints
 Base URL `https://places.googleapis.com`. Both calls use the same session token (a UUID v4, `AddressSearch.newSessionToken()`): many Autocomplete calls, then one Details call that ends the session. A new token starts after a choice or when the editor closes.
