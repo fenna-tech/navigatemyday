@@ -19,6 +19,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     list.emptyViewSubtitleVariants = [String(localized: "Open NavigateMyDay on your iPhone")]
     updateSections()
     interfaceController.setRootTemplate(list, animated: false, completion: nil)
+    if let observer { NotificationCenter.default.removeObserver(observer) }
     observer = NotificationCenter.default.addObserver(
       forName: .nmdSiriSnapshotDidChange, object: nil, queue: .main
     ) { [weak self] _ in self?.updateSections() }
@@ -43,8 +44,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     let stopItems = stops.prefix(max(0, itemRoom)).map { stop -> CPListItem in
       // M13: append the ETA to detailText here.
-      let detail = [stop.timeLabel, stop.address].compactMap { $0 }.filter { !$0.isEmpty }
+      let joined = [stop.timeLabel, stop.address].compactMap { $0 }.filter { !$0.isEmpty }
         .joined(separator: " · ")
+      let detail: String? = joined.isEmpty ? nil : joined
       return makeItem(text: stop.title, detail: detail, url: stop.carUrl, fallback: stop.carFallbackUrl)
     }
     if !stopItems.isEmpty {
@@ -73,12 +75,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func open(url: String, fallback: String?) {
-    for candidate in [url, fallback] {
-      guard let candidate, let target = URL(string: candidate), canOpen(target) else { continue }
-      scene?.open(target, options: nil, completionHandler: nil)
+    open(candidates: [url, fallback].compactMap { $0 })
+  }
+
+  private func open(candidates: [String]) {
+    var remaining = candidates
+    while !remaining.isEmpty {
+      let candidate = remaining.removeFirst()
+      guard let target = URL(string: candidate), canOpen(target) else { continue }
+      let rest = remaining
+      scene?.open(target, options: nil, completionHandler: { [weak self] success in
+        guard !success else { return }
+        DispatchQueue.main.async { self?.open(candidates: rest) }
+      })
       return
     }
-    showCouldNotOpen()
+    DispatchQueue.main.async { [weak self] in self?.showCouldNotOpen() }
   }
 
   private func canOpen(_ url: URL) -> Bool {
@@ -87,6 +99,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func showCouldNotOpen() {
+    guard interfaceController?.presentedTemplate == nil else { return }
     let ok = CPAlertAction(title: String(localized: "OK"), style: .default) { [weak self] _ in
       self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
     }
