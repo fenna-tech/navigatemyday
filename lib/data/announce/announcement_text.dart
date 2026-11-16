@@ -32,7 +32,9 @@ const announceGeocodeBudget = Duration(seconds: 3);
 /// * [PlaceAnnounceTarget]: "Heading to {name}." No geocoding.
 /// * [EventAnnounceTarget] whose location is raw coordinates: the phone's
 ///   reverse geocoder gives the area: "Heading to {title}. In the area of:
-///   {area}." ("Heading to {title}." when nothing is found).
+///   {area}." ("Heading to {title}." when nothing is found). The area is
+///   street and city only ("Robson Street, Vancouver"): a reverse-geocoded
+///   house number is a guess, so it is dropped.
 /// * Other events: "Heading to {title}, at {short address}." (or "Heading to
 ///   {short address}." when the title is empty or equals the location). The
 ///   short address is "unit, number street, city" from the forward geocoder
@@ -81,7 +83,9 @@ Future<String> _eventAnnouncement(
       () => geocoder.reverse(point.lat, point.lng),
       budget,
     );
-    final area = found == null ? '' : shortAddressFromGeocoded(found);
+    final area = found == null
+        ? ''
+        : shortAddressFromGeocoded(found, streetLevel: true);
     if (area.isEmpty) {
       return title.isEmpty ? '' : l10n.announceTitleOnly(title);
     }
@@ -147,7 +151,14 @@ bool _agreesWithText(GeocodedAddress g, String text) {
       .split(RegExp(r'[^a-z0-9À-ɏ]+'))
       .where((w) => w.length >= 3 && !_streetFiller.contains(w))
       .toList();
-  if (words.isNotEmpty && !words.any(lower.contains)) return false;
+  if (words.isNotEmpty &&
+      !words.any(
+        (w) =>
+            RegExp('(^|[^0-9a-zÀ-ɏ])${RegExp.escape(w)}(\$|[^0-9a-zÀ-ɏ])')
+                .hasMatch(lower),
+      )) {
+    return false;
+  }
   final number = g.streetNumber?.trim() ?? '';
   if (number.isNotEmpty &&
       !RegExp(

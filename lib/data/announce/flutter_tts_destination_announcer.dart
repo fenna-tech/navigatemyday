@@ -24,6 +24,15 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
 
   Future<void> _configure() async {
     if (_configured) return;
+    try {
+      await _configureOnce();
+      _configured = true;
+    } catch (e) {
+      debugPrint('DestinationAnnouncer: setup failed (${e.runtimeType})');
+    }
+  }
+
+  Future<void> _configureOnce() async {
     await _tts.awaitSpeakCompletion(true);
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
@@ -32,7 +41,6 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
             .interruptSpokenAudioAndMixWithOthers,
       ], IosTextToSpeechAudioMode.voicePrompt);
     }
-    _configured = true;
   }
 
   Future<void> _stopQuietly() async {
@@ -47,9 +55,11 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
   Future<void> announce(String text) async {
     final id = ++_generation;
     try {
-      await _stopQuietly();
-      await _configure();
-      await _tts.speak(text).timeout(timeout);
+      await () async {
+        await _stopQuietly();
+        await _configure();
+        await _tts.speak(text);
+      }().timeout(timeout);
     } on TimeoutException {
       debugPrint('DestinationAnnouncer: timed out');
       if (id == _generation) await _stopQuietly();

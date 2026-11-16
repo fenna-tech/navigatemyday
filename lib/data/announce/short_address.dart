@@ -3,12 +3,16 @@ import 'package:navigatemyday/data/geocoding/models/geocoded_address.dart';
 /// "{unit}, {streetNumber} {street}, {city}" from geocoder parts, skipping
 /// missing ones. Province/state, postal code and country are never included.
 ///
+/// With [streetLevel] the unit and house number are dropped ("Robson Street,
+/// Vancouver"): used for reverse-geocoded coordinates, where the number is a
+/// guess.
+///
 /// The unit is its own leading segment ("Apt 4, 123 Main St, Springfield") so
 /// `speakableAddress` still reads the house number. Returns an empty string
 /// when there is neither a street nor a city.
-String shortAddressFromGeocoded(GeocodedAddress a) {
-  final unit = _t(a.unit);
-  final number = _t(a.streetNumber);
+String shortAddressFromGeocoded(GeocodedAddress a, {bool streetLevel = false}) {
+  final unit = streetLevel ? null : _t(a.unit);
+  final number = streetLevel ? null : _t(a.streetNumber);
   final street = _t(a.street);
   final city = _t(a.city);
   if (street == null && city == null) return '';
@@ -225,12 +229,17 @@ final _regionNames = _split(const [
 /// ("Apt 4B", "Unit 12", "Suite 200", "#4"), or the Canadian "205-1234 Main
 /// St" prefix as "#205". `null` when there is none.
 ///
+/// The designator must contain a digit or be a single letter ("Apt E"), and
+/// may not start with `-`, so "Suite Hotel", "Ste-Anne" and "Unit Park" are not
+/// units.
+///
 /// The phone geocoder does not return units, so the announcement keeps the
 /// one from the text.
 String? extractUnit(String text) {
   final t = text.trim();
   final word = RegExp(
-    r'(?:^|[\s,])((?:apt|apartment|unit|suite|ste)\.?\s*#?\s*[A-Za-z0-9-]{1,6})(?=$|[\s,])',
+    r'(?:^|[\s,])((?:apt|apartment|unit|suite|ste)\.?\s*#?\s*(?!-)'
+    r'(?:[A-Za-z0-9-]*\d[A-Za-z0-9-]*|[A-Za-z]))(?=$|[\s,])',
     caseSensitive: false,
   ).firstMatch(t);
   if (word != null) return word.group(1)!.replaceAll(RegExp(r'\s+'), ' ');
