@@ -200,8 +200,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Decided (Marcus, 2026-11-16):** iPhone only (App Store Connect already iPhone-only): `TARGETED_DEVICE_FAMILY = 1`, iPad orientations removed; this keeps `UIApplicationSupportsMultipleScenes = true` (needed for the CarPlay scene) from enabling iPad multi-window. Signing moves to Xcode automatic signing (`CODE_SIGN_STYLE = Automatic`, team Q6VDNMF2TC) so profiles pick up the CarPlay Driving Task entitlement.
 - **Open:** none.
 - **Subtasks:**
-  - [ ] **M10-6** iPhone-only + explicit automatic signing on the Runner target · agent: api-integrator · files: `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist` · depends on: M10-1, M10-2
-        Done:
+  - [x] **M10-6** iPhone-only + explicit automatic signing on the Runner target · agent: api-integrator · files: `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist` · depends on: M10-1, M10-2
+        Done: `TARGETED_DEVICE_FAMILY = 1` in all project configs, iPad orientations removed from Info.plist, `CODE_SIGN_STYLE = Automatic` added to Runner Debug/Release/Profile; plist lint OK, `flutter build ios --no-codesign --debug` OK
   - [x] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) + `LSApplicationQueriesSchemes` `comgooglemaps` · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
         Done: `com.apple.developer.carplay-driving-task` entitlement, CarPlay scene config (`CarPlaySceneDelegate`), `comgooglemaps` query scheme; `UIApplicationSupportsMultipleScenes` set to true for the CarPlay scene (verify on device); plists lint OK
   - [x] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppIntents/SiriSnapshot.swift` (decode new fields), `ios/Runner/SiriSnapshotChannel.swift` (post notification) · depends on: —
