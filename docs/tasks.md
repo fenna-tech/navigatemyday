@@ -37,8 +37,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
-| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | PR OPEN |
-| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | TODO |
+| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
+| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | IN PROGRESS |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
@@ -195,13 +195,15 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** CarPlay scene listing the next stop and saved places; tap to navigate in the user's maps app.
 - **Decided:** CarPlay Driving Task capability is available on the App ID `tech.fenna.navigatemyday` (Marcus confirmed). Apple templates only (`CPListTemplate`, `CPPointOfInterestTemplate`/alerts); no custom UI. iOS only. No ETAs until M13 (slot for them in the row subtitle). Builds on M9's snapshot (`lib/data/siri/**`, M9-3), hence the task-level dependency on M9.
 - **Reference:** Swift `NavigateMyDay/CarPlay/CarPlaySceneDelegate.swift` (scene wiring and data flow only).
-- **Open:** whether to include the group/Assisted Care stops (PRODUCT DECISION, ask at start).
+- **Decided (Marcus, 2026-11-15, /next gate):** CarPlay follows the phone's mode: with Assisted Care on (`assistedCareEnabled`), the stops and places Assisted Care shows (`assistedCareStopsProvider`, `assistedCarePlacesProvider`); otherwise Home's stops and all place entries in Places order. An "Upcoming" section with up to 3 stops, then "Places". With Google Maps selected, the car opens `comgooglemaps://` (driving) and falls back to Apple Maps when Google Maps is not installed (`LSApplicationQueriesSchemes` `comgooglemaps`); Apple Maps otherwise. Always driving mode in the car.
+- **Decided (PM, 2026-11-15):** additive snapshot fields, `version` stays 1: `upcomingStops` (≤3; `title`, `address?`, `timeLabel` preformatted by Dart with the 24-hour setting, `carUrl`, `carFallbackUrl?`) and `carPlaces` (`id`, `name`, `address?`, `carUrl`, `carFallbackUrl?`); entries without `carUrl` dropped. Siri's `nextStop` = first of the same stop list, so Siri and CarPlay agree (in Assisted Care too); Siri `places` unchanged. Car URLs built in `lib/data/maps/` (pure). `SiriSnapshotChannel` posts `nmd.siri.snapshotDidChange` after each write; CarPlay observes it. Contract fixed up front, so M10-1..3 run in parallel.
+- **Open:** none.
 - **Subtasks:**
-  - [ ] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
+  - [ ] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) + `LSApplicationQueriesSchemes` `comgooglemaps` · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
         Done:
-  - [ ] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
+  - [ ] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppIntents/SiriSnapshot.swift` (decode new fields), `ios/Runner/SiriSnapshotChannel.swift` (post notification) · depends on: —
         Done:
-  - [ ] **M10-3** Snapshot additions CarPlay needs (e.g. next 3 stops, place addresses) · agent: api-integrator · files: `lib/data/siri/**`, `lib/features/siri/**`, `docs/integrations/siri.md` · depends on: M10-2
+  - [ ] **M10-3** Snapshot additions CarPlay needs (`upcomingStops`, `carPlaces`, car URLs, Assisted Care source) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**`, `lib/features/siri/**`, `docs/integrations/siri.md`, `docs/integrations/maps.md` · depends on: —
         Done:
   - [ ] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
         Done:
@@ -346,3 +348,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | M9–M15 | Added with subtasks; tasks.md moved to docs/ | |
 | 2026-11-15 | M9 | Started; iOS 18+ only decided | |
 | 2026-11-15 | M9 | Ready for review (code-reviewer APPROVE x2, integration-verifier READY) | |
+| 2026-11-15 | M9 | Merged (PR #20); set DONE | https://github.com/mfan88/nmd/pull/20 |
+| 2026-11-15 | M10 | Started; Assisted Care, 3 stops, Google Maps hand-off decided | |
