@@ -2,7 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/announce/announced_directions.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
@@ -54,19 +55,21 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// Opens directions to [stop]'s address with its travel mode (H-R23); shows
   /// a SnackBar when the maps app cannot be opened (H-R26).
   Future<void> _startDirections(HomeStop stop) async {
-    var opened = false;
+    var result = AnnouncedOpenResult.failed;
     try {
-      opened = await ref
-          .read(mapsLauncherProvider)
-          .openDirections(
+      result = await ref
+          .read(announcedDirectionsProvider)
+          .open(
+            target: EventAnnounceTarget(stop.title, stop.address),
             address: stop.address,
             mode: stop.travelMode,
-            app: ref.read(settingsNotifierProvider).mapsApp,
+            settings: ref.read(settingsNotifierProvider),
+            l10n: AppLocalizations.of(context),
           );
     } on Object {
-      opened = false;
+      result = AnnouncedOpenResult.failed;
     }
-    if (opened || !mounted) return;
+    if (result != AnnouncedOpenResult.failed || !mounted) return;
     _showSnackBar(HomeStrings.mapsOpenFailed);
   }
 

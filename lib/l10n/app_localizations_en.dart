@@ -303,6 +303,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLeaveByTitle => 'Leave-by alerts';
 
   @override
+  String get settingsAnnounceDestination => 'Announce destination';
+
+  @override
+  String get settingsAnnounceDestinationSubtitle =>
+      'Say where you\'re going before Maps opens';
+
+  @override
   String get settingsCalendarSourceTitle => 'Calendar source';
 
   @override
@@ -737,6 +744,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventsOffline => 'Offline · Showing saved events';
+
+  @override
+  String announceDestinationNamed(String name, String address) {
+    return 'Heading to $name, at $address.';
+  }
+
+  @override
+  String announceDestinationAddressOnly(String address) {
+    return 'Heading to $address.';
+  }
+
+  @override
+  String announcePlaceName(String name) {
+    return 'Heading to $name.';
+  }
+
+  @override
+  String announceEventArea(String title, String area) {
+    return 'Heading to $title. In the area of: $area.';
+  }
+
+  @override
+  String announceTitleOnly(String title) {
+    return 'Heading to $title.';
+  }
 
   @override
   String get qrScanTitle => 'Scan invite QR code';

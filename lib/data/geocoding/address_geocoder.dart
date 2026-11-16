@@ -1,0 +1,16 @@
+import 'package:navigatemyday/data/geocoding/models/geocoded_address.dart';
+
+export 'package:navigatemyday/data/geocoding/models/geocoded_address.dart';
+
+/// Looks up structured address parts with the phone's own geocoder.
+///
+/// Implementations never throw and never block longer than their budget: a
+/// failure, a timeout or "nothing found" is `null`, and callers fall back to
+/// rules on the raw text.
+abstract interface class AddressGeocoder {
+  /// Forward lookup: free-form address [text] to its parts.
+  Future<GeocodedAddress?> forward(String text);
+
+  /// Reverse lookup: coordinates to the address there.
+  Future<GeocodedAddress?> reverse(double lat, double lng);
+}

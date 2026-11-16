@@ -23,10 +23,13 @@ struct GoToPlaceIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
     // Prefer the current snapshot entry (the URL may have been refreshed since the entity was made).
-    let current = SiriSnapshotReader.load()?.places.first { $0.id == place.id }
+    let snapshot = SiriSnapshotReader.load()
+    let current = snapshot?.places.first { $0.id == place.id }
     guard let current, let url = URL(string: current.url) else {
       throw SiriIntentError.placeNotFound
     }
-    return .result(opensIntent: OpenURLIntent(url), dialog: "Heading to \(place.name).")
+    // With Announce destination on, Siri's reply is the full sentence (said once, by Siri).
+    let spoken = snapshot?.spokenAnnouncement(current.announcement) ?? "Heading to \(place.name)."
+    return .result(opensIntent: OpenURLIntent(url), dialog: "\(spoken)")
   }
 }

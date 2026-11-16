@@ -35,6 +35,7 @@ abstract class AppSettings with _$AppSettings {
     @Default(TravelMode.driving) TravelMode defaultTravelMode,
     required MapsAppPreference mapsApp,
     @Default(true) bool leaveByReminders,
+    @Default(false) bool announceDestination,
 
     // Calendars
     required CalendarSource activeSource,

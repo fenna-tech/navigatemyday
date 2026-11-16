@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Announce destination (Settings → Navigation, off by default): before Maps opens, the app says where you're going, for example "Heading to Home." for a saved place or "Heading to Dentist, at 12 34 North Main Street, Springfield." for an event (street and city only; "In the area of …" for events located by coordinates). With it on, CarPlay speaks the same sentence and Siri's reply includes it.
 - Groups: invite links (`https://fenna.tech/join/<code>`) open the app on Groups with the join code filled in; the older `navigatemyday://join/<code>` links still work.
 - Groups: scan an invite QR code with the camera to fill in the join code, with a flashlight toggle and an "Enter code instead" option.
 - Groups: the invite screen shows a real QR code of the invite link, and Share opens the system share sheet.

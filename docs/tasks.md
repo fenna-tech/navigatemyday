@@ -39,8 +39,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
-| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | PR OPEN |
-| M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
+| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
+| M12 | Announce destination | `feature/announce-destination` | M9 | PR OPEN |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
@@ -241,20 +241,29 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### M12: Announce destination
 - **Goal:** optional spoken "Heading to <place>, <address>" before the maps app opens, from the app and from Siri.
 - **Reference:** Swift `NavigateMyDay/Data/Navigation/DestinationAnnouncer.swift` (speak, then open Maps; open anyway if speech fails or takes too long).
-- **Open (PRODUCT DECISION):** default on or off; TTS package (`flutter_tts` recommended) or native `AVSpeechSynthesizer` via channel.
+- **Decided (Marcus, 2026-11-16, /next gate):** setting "Announce destination" defaults **off** (new and existing users). Phone speech uses the `flutter_tts` package (dependency approved). With the setting on, CarPlay speaks the sentence before opening Maps, and Siri's reply becomes the full sentence with the address (Siri's own voice, said once); with it off, Siri keeps "Heading to <name>." and CarPlay stays silent.
+- **Decided (PM, 2026-11-16):** sentence as the Swift reference: "Heading to <address>." when the name is empty or equals the address, else "Heading to <name>, at <address>." (l10n keys in `app_en.arb`, built by a pure Dart function in `lib/data/announce/`). Speak, then open Maps; open anyway on error or after 8 s. Snapshot (additive, `version` stays 1): top-level `announce` bool, and an `announcement` string on `nextStop`, `places`, `upcomingStops` and `carPlaces` entries, built in Dart; Swift only speaks/uses it.
+- **Decided (Marcus, 2026-11-16):** keep `flutter_tts` even though it is CocoaPods-only: iOS now uses CocoaPods (`ios/Podfile`) alongside Swift Package Manager plugins; builds run `pod install`. Address pronunciation cleanup is in M12 (M12-7): a pure Dart normalizer used by `destinationAnnouncement()`, so app, Siri and CarPlay speak the same cleaned text. A per-place "Say it as" field is a later task.
+- **Decided (Marcus, 2026-11-16, later):** every saved place announces its **name only** ("Heading to Home."), coordinates or not. An event whose location text is raw coordinates is reverse-geocoded with the phone's geocoder (`geocoding` package: iOS CLGeocoder, Android Geocoder; no key, dependency approved) and announces "Heading to <title>. In the area of: <address>." ("Heading to <title>." if no address is found). Other events keep "Heading to <title>, at <address>.".
+- **Decided (Marcus, 2026-11-16, later):** spoken event addresses are shortened to **unit + street, city**: no province/state, postal/ZIP code or country. The event text is looked up with the phone's geocoder (`geocoding`, forward for text, reverse for coordinates) to get structured parts; if that fails or exceeds its time budget, trailing postal code, state/province and country are stripped from the text by rules. The out-of-area check (say province/state/country when it differs from the user's) is **not** in M12: it is M13-9, after M13-1 adds location.
+- **Open:** none.
 - **Subtasks:**
-  - [ ] **M12-1** `DestinationAnnouncer` interface + implementation with timeout fallback · agent: api-integrator · files: `pubspec.yaml`, `lib/data/announce/**` · depends on: —
-        Done:
-  - [ ] **M12-2** Setting "Announce destination" (persisted) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
-        Done:
-  - [ ] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/l10n/app_en.arb` · depends on: M12-1, M12-2
-        Done:
-  - [ ] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `lib/data/siri/**`, `lib/features/siri/**` · depends on: M12-2
-        Done:
-  - [ ] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4
-        Done:
-  - [ ] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M12-5
-        Done:
+  - [x] **M12-8** Announce targets: place (name only) vs event (shortened "unit + street, city" via forward geocoding with text-rule fallback, or reverse-geocoded area for coordinate locations); geocoder result keeps province/state/country for M13-9; `geocoding` package, coordinate detection, geocode cache and timeout within the 8 s budget; callers pass the target kind · agent: api-integrator · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/announce/**`, `lib/data/geocoding/**`, `lib/data/fakes/fake_reverse_geocoder.dart`, `lib/features/announce/**`, `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/l10n/**`, `ios/Podfile.lock`, `ios/Runner/Info.plist` (only if the geocoder needs a usage string) · depends on: M12-3, M12-7
+        Done: `AnnounceTarget` (place: name only; event: title + short address) + async `buildAnnouncement`; `geocoding ^5.0.1` behind `AddressGeocoder` (3 s budget, LRU cache, text-rule fallback `stripRegionSuffix`, coordinate detection, reverse "In the area of"); callers pass the target; analyze, iOS and APK builds OK (af0e724, 0361e56, a8186d2)
+  - [x] **M12-7** Address speech normalizer (St/Ave/Dr/Blvd…, N/S/E/W, `#`/unit, house numbers in pairs; "St" before a name → Saint) used by `destinationAnnouncement()`; Android TTS `<queries>`; finish CocoaPods integration (`pod install` changes to `project.pbxproj`, `Podfile.lock`) · agent: api-integrator · files: `lib/data/announce/**`, `android/app/src/main/AndroidManifest.xml`, `ios/Podfile`, `ios/Podfile.lock`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner.xcworkspace/**`, `.gitignore` · depends on: M12-1
+        Done: `speakableAddress` (street types, directionals, units, house numbers in pairs, Saint) used by `destinationAnnouncement`; Android TTS `<queries>`; CocoaPods integrated (Podfile `platform :ios, '16.0'`, Podfile.lock, pbxproj, workspace); iOS + APK builds OK (87f9d4d, 321a9b6)
+  - [x] **M12-1** `DestinationAnnouncer` interface + `flutter_tts` implementation with timeout fallback, sentence builder and its l10n keys · agent: api-integrator · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/announce/**`, `lib/data/fakes/fake_destination_announcer.dart`, `lib/l10n/**` · depends on: —
+        Done: `DestinationAnnouncer` + `FlutterTtsDestinationAnnouncer` (8 s timeout, never throws), provider, fake, `destinationAnnouncement()` + 2 l10n keys; `flutter_tts ^4.2.5` (CocoaPods Podfile + xcconfig includes) (e711372)
+  - [x] **M12-2** Setting "Announce destination" (persisted, default off, drift migration) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**`, `lib/data/fakes/*settings*` · depends on: —
+        Done: `announceDestination` (default false) in `AppSettings`, drift column, schema v4 migration (guarded `from >= 2`), repository; migration tests (0aef7c8)
+  - [x] **M12-3** Call the announcer before every maps hand-off (Home, Events detail, Places, Assisted Care) + Settings toggle row · agent: feature-builder · files: `lib/features/settings/providers/settings_notifier.dart`, `lib/features/home/home_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/places/providers/places_notifier.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/features/announce/**`, `lib/l10n/**` · depends on: M12-1, M12-2
+        Done: `AnnouncedDirections` (single-flight; opened/failed/busy) wraps every in-app maps hand-off (Home, Event detail, Assisted Care, Places); Settings switch after Leave-by alerts; `setAnnounceDestination` (daa7737)
+  - [x] **M12-4** Siri/CarPlay: add the `announce` flag to the snapshot and its publisher; Swift speaks before opening maps when it is on · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `lib/data/siri/**`, `lib/features/siri/**`, `docs/integrations/siri.md` · depends on: M12-1, M12-2, M12-7, M12-8
+        Done: snapshot `announce` + per-entry `announcement` (Dart builds via `buildAnnouncement`, `SiriSnapshotSync` computes concurrently only when on, latest state wins); Siri dialog = sentence, CarPlay speaks via `CarPlayAnnouncer` then opens Maps; docs/integrations/siri.md updated; analyze, siri tests, iOS debug build OK (afe44be, fa2bf9e)
+  - [x] **M12-5** Tests · agent: test-writer · files: `test/data/announce/**`, `test/features/**` · depends on: M12-3, M12-4, M12-7, M12-8
+        Done: 353 new tests (speech, short address, coordinates, buildAnnouncement, geocoder cache, TTS announcer, AnnouncedDirections, callers, Settings row, Siri/CarPlay snapshot, stale-geocode race); `announce_fixtures.dart` overrides the announcer and geocoder in shared harnesses (fixed the 5 failing places go tests); full suite and analyze green, no bugs found (d8d13c9, bdd70c0)
+  - [x] **M12-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M12-5
+        Done: tester PASS (analyze clean, 2825 pass / 10 pre-existing skips, timer tests stable x3, iOS + APK builds OK); code-reviewer 3 scoped reviews (APPROVE, APPROVE, CHANGES REQUESTED) → fixes → re-review APPROVE; integration-verifier not required (no auth/signing/env; manifest `<queries>` + CocoaPods only); PR opened
 
 ### M13: Live travel times (ETA)
 - **Goal:** real ETAs and leave-by times for events and stops, replacing `NoEtaEstimator`.
@@ -280,6 +289,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [ ] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
         Done:
   - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
+        Done:
+  - [ ] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
         Done:
 - **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
 
@@ -359,3 +370,6 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M10 | Merged (PR #21); set DONE | https://github.com/mfan88/nmd/pull/21 |
 | 2026-11-16 | M11 | Started; dependencies, debug SHA-256 decided | |
 | 2026-11-16 | M11 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; iOS build unverified) | |
+| 2026-11-16 | M12 | Started; default off, flutter_tts, CarPlay speaks + Siri full sentence | |
+| 2026-11-16 | M12 | Ready for review (code-reviewer APPROVE after fixes) | |
+| 2026-11-16 | M11 | Merged (PR #22); set DONE | https://github.com/mfan88/nmd/pull/22 |

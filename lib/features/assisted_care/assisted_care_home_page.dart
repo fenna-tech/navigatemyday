@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
-import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/assisted_care/providers/assisted_care_places_provider.dart';
@@ -79,19 +79,21 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
 
   /// Opens directions to [stop] (AC-R9, AC-R15); SnackBar on failure (AC-R38).
   Future<void> _openStop(HomeStop stop) async {
-    var opened = false;
+    var result = AnnouncedOpenResult.failed;
     try {
-      opened = await ref
-          .read(mapsLauncherProvider)
-          .openDirections(
+      result = await ref
+          .read(announcedDirectionsProvider)
+          .open(
+            target: EventAnnounceTarget(stop.title, stop.address),
             address: stop.address,
             mode: stop.travelMode,
-            app: ref.read(settingsNotifierProvider).mapsApp,
+            settings: ref.read(settingsNotifierProvider),
+            l10n: AppLocalizations.of(context),
           );
     } on Object {
-      opened = false;
+      result = AnnouncedOpenResult.failed;
     }
-    if (opened || !mounted) return;
+    if (result != AnnouncedOpenResult.failed || !mounted) return;
     _showFailure();
   }
 

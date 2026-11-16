@@ -4,10 +4,23 @@ import Foundation
 /// Stored as a JSON string in `UserDefaults.standard` under `nmd.siri.snapshot`.
 /// Swift never builds directions URLs; it only opens the ready-made `url`.
 struct SiriSnapshot: Decodable {
+  /// `announcement` on every entry type (M12) is optional and lenient: absent, null or the wrong
+  /// type decodes to nil, so bad optional data never breaks Siri or CarPlay.
   struct NextStop: Decodable {
     let title: String
     let address: String?
     let url: String
+    let announcement: String?
+
+    private enum CodingKeys: String, CodingKey { case title, address, url, announcement }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      title = try c.decode(String.self, forKey: .title)
+      address = try c.decodeIfPresent(String.self, forKey: .address)
+      url = try c.decode(String.self, forKey: .url)
+      announcement = c.lenientString(forKey: .announcement)
+    }
   }
 
   struct Place: Decodable {
@@ -15,6 +28,18 @@ struct SiriSnapshot: Decodable {
     let name: String
     let address: String?
     let url: String
+    let announcement: String?
+
+    private enum CodingKeys: String, CodingKey { case id, name, address, url, announcement }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      id = try c.decode(String.self, forKey: .id)
+      name = try c.decode(String.self, forKey: .name)
+      address = try c.decodeIfPresent(String.self, forKey: .address)
+      url = try c.decode(String.self, forKey: .url)
+      announcement = c.lenientString(forKey: .announcement)
+    }
   }
 
   /// CarPlay rows (M10). `carUrl` is the ready-made handoff URL; Swift never builds URLs.
@@ -24,6 +49,21 @@ struct SiriSnapshot: Decodable {
     let timeLabel: String
     let carUrl: String
     let carFallbackUrl: String?
+    let announcement: String?
+
+    private enum CodingKeys: String, CodingKey {
+      case title, address, timeLabel, carUrl, carFallbackUrl, announcement
+    }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      title = try c.decode(String.self, forKey: .title)
+      address = try c.decodeIfPresent(String.self, forKey: .address)
+      timeLabel = try c.decode(String.self, forKey: .timeLabel)
+      carUrl = try c.decode(String.self, forKey: .carUrl)
+      carFallbackUrl = try c.decodeIfPresent(String.self, forKey: .carFallbackUrl)
+      announcement = c.lenientString(forKey: .announcement)
+    }
   }
 
   struct CarPlace: Decodable {
@@ -32,6 +72,21 @@ struct SiriSnapshot: Decodable {
     let address: String?
     let carUrl: String
     let carFallbackUrl: String?
+    let announcement: String?
+
+    private enum CodingKeys: String, CodingKey {
+      case id, name, address, carUrl, carFallbackUrl, announcement
+    }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      id = try c.decode(String.self, forKey: .id)
+      name = try c.decode(String.self, forKey: .name)
+      address = try c.decodeIfPresent(String.self, forKey: .address)
+      carUrl = try c.decode(String.self, forKey: .carUrl)
+      carFallbackUrl = try c.decodeIfPresent(String.self, forKey: .carFallbackUrl)
+      announcement = c.lenientString(forKey: .announcement)
+    }
   }
 
   static let supportedVersion = 1
@@ -39,6 +94,8 @@ struct SiriSnapshot: Decodable {
   let version: Int
   let updatedAt: String?
   let mapsApp: String?
+  /// Settings > Announce destination (M12). False when absent or malformed.
+  let announce: Bool
   let nextStop: NextStop?
   let places: [Place]
   /// Optional, absent in older snapshots. A malformed array decodes to nil so Siri keeps working.
@@ -46,7 +103,7 @@ struct SiriSnapshot: Decodable {
   let carPlaces: [CarPlace]?
 
   private enum CodingKeys: String, CodingKey {
-    case version, updatedAt, mapsApp, nextStop, places, upcomingStops, carPlaces
+    case version, updatedAt, mapsApp, announce, nextStop, places, upcomingStops, carPlaces
   }
 
   init(from decoder: Decoder) throws {
@@ -54,10 +111,29 @@ struct SiriSnapshot: Decodable {
     version = try c.decode(Int.self, forKey: .version)
     updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
     mapsApp = try c.decodeIfPresent(String.self, forKey: .mapsApp)
+    announce = (try? c.decodeIfPresent(Bool.self, forKey: .announce)) ?? false
     nextStop = try c.decodeIfPresent(NextStop.self, forKey: .nextStop)
     places = try c.decode([Place].self, forKey: .places)
     upcomingStops = try? c.decodeIfPresent([CarStop].self, forKey: .upcomingStops)
     carPlaces = try? c.decodeIfPresent([CarPlace].self, forKey: .carPlaces)
+  }
+}
+
+extension KeyedDecodingContainer {
+  /// An optional string that never fails the decode: absent, null or a wrong type is nil.
+  fileprivate func lenientString(forKey key: Key) -> String? {
+    (try? decodeIfPresent(String.self, forKey: key)) ?? nil
+  }
+}
+
+extension SiriSnapshot {
+  /// The sentence to speak for an entry's `announcement`: only when the setting is on and the
+  /// sentence is not blank. Dart builds the text; Swift never composes it.
+  func spokenAnnouncement(_ announcement: String?) -> String? {
+    guard announce, let text = announcement?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !text.isEmpty
+    else { return nil }
+    return text
   }
 }
 

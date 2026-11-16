@@ -50,10 +50,12 @@ void main() {
         'version': 1,
         'updatedAt': '2026-11-15T08:00:00.000Z',
         'mapsApp': 'appleMaps',
+        'announce': false,
         'nextStop': {
           'title': 'Dentist',
           'address': '1 Main St',
           'url': 'https://maps.apple.com/a',
+          'announcement': null,
         },
         'places': [
           {
@@ -61,6 +63,7 @@ void main() {
             'name': 'Home',
             'address': '2 Oak Ave',
             'url': 'https://maps.apple.com/b',
+            'announcement': null,
           },
         ],
         'upcomingStops': <Object?>[],
@@ -70,6 +73,7 @@ void main() {
         'version',
         'updatedAt',
         'mapsApp',
+        'announce',
         'nextStop',
         'places',
         'upcomingStops',
@@ -178,6 +182,7 @@ void main() {
           'carUrl':
               'comgooglemaps://?daddr=1%20Main%20St&directionsmode=driving',
           'carFallbackUrl': 'https://maps.apple.com/directions?destination=x',
+          'announcement': null,
         },
       ]);
       expect(json['carPlaces'], [
@@ -187,6 +192,7 @@ void main() {
           'address': '2 Oak Ave',
           'carUrl': 'https://maps.apple.com/directions?destination=y',
           'carFallbackUrl': null,
+          'announcement': null,
         },
       ]);
     });
@@ -223,6 +229,7 @@ void main() {
         'timeLabel',
         'carUrl',
         'carFallbackUrl',
+        'announcement',
       });
       expect(place.keys.toSet(), {
         'id',
@@ -230,6 +237,7 @@ void main() {
         'address',
         'carUrl',
         'carFallbackUrl',
+        'announcement',
       });
       expect(stop['address'], isNull);
       expect(place['address'], isNull);
@@ -242,6 +250,7 @@ void main() {
         'version',
         'updatedAt',
         'mapsApp',
+        'announce',
         'nextStop',
         'places',
         'upcomingStops',

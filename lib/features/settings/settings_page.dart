@@ -238,6 +238,15 @@ class SettingsPage extends ConsumerWidget {
                   value: settings.leaveByReminders,
                   onChanged: notifier.setLeaveByReminders,
                 ),
+                _buildDivider(context),
+                _SettingsSwitchRow(
+                  badgeColor: palette.badgeBlue,
+                  icon: CupertinoIcons.speaker_2_fill,
+                  title: l10n.settingsAnnounceDestination,
+                  subtitle: l10n.settingsAnnounceDestinationSubtitle,
+                  value: settings.announceDestination,
+                  onChanged: notifier.setAnnounceDestination,
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -534,11 +543,13 @@ class _SettingsSwitchRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.subtitle,
   });
 
   final Color badgeColor;
   final IconData icon;
   final String title;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -546,33 +557,48 @@ class _SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            _SettingsBadge(color: badgeColor, icon: icon),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(color: palette.foreground),
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: <Widget>[
+              _SettingsBadge(color: badgeColor, icon: icon),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: palette.foreground),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        subtitle!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.mutedForeground),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              height: _switchBoxHeight,
-              child: CupertinoSwitch(
-                value: value,
-                activeTrackColor: palette.primaryFill,
-                onChanged: onChanged,
+              SizedBox(
+                height: _switchBoxHeight,
+                child: CupertinoSwitch(
+                  value: value,
+                  activeTrackColor: palette.primaryFill,
+                  onChanged: onChanged,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

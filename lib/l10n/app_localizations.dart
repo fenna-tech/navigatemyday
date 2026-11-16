@@ -634,6 +634,18 @@ abstract class AppLocalizations {
   /// **'Leave-by alerts'**
   String get settingsLeaveByTitle;
 
+  /// Settings switch row: speak the destination before Maps opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Announce destination'**
+  String get settingsAnnounceDestination;
+
+  /// Subtitle of the announce destination switch row.
+  ///
+  /// In en, this message translates to:
+  /// **'Say where you\'re going before Maps opens'**
+  String get settingsAnnounceDestinationSubtitle;
+
   /// Settings row: which calendar provider is active.
   ///
   /// In en, this message translates to:
@@ -1383,6 +1395,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline · Showing saved events'**
   String get eventsOffline;
+
+  /// Sentence spoken before the maps app opens when the destination has a name that differs from its address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {name}, at {address}.'**
+  String announceDestinationNamed(String name, String address);
+
+  /// Sentence spoken before the maps app opens when the destination has no name, or its name equals the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {address}.'**
+  String announceDestinationAddressOnly(String address);
+
+  /// Sentence spoken before the maps app opens for a saved place: its name only, never the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {name}.'**
+  String announcePlaceName(String name);
+
+  /// Sentence spoken before the maps app opens for an event whose location is raw coordinates; area is the reverse-geocoded short address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {title}. In the area of: {area}.'**
+  String announceEventArea(String title, String area);
+
+  /// Sentence spoken before the maps app opens for an event whose coordinate location could not be turned into an address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {title}.'**
+  String announceTitleOnly(String title);
 
   /// Title of the sheet that scans a group invite QR code.
   ///

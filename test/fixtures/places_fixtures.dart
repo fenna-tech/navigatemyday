@@ -4,10 +4,12 @@
 // the fixtures and the demo profile agree. `fxPlacesOverrides` wires the fakes
 // into a ProviderContainer for the Events, Home and Assisted Care tests.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/data/announce/destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_places.dart';
+import 'package:navigatemyday/data/geocoding/address_geocoder.dart';
 import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
@@ -17,6 +19,8 @@ import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/places/places_repository.dart';
 import 'package:navigatemyday/data/result.dart';
+
+import 'announce_fixtures.dart';
 
 /// The instant the Places fixtures are built relative to (UTC).
 final DateTime fxPlacesNow = DateTime.utc(2026, 11, 15, 12);
@@ -128,7 +132,11 @@ List<Override> fxPlacesOverrides({
   PlacesRepository? places,
   AddressSearch? search,
   GroupsRepository? groups,
+  DestinationAnnouncer? announcer,
+  AddressGeocoder? geocoder,
 }) => [
+  // The announcer and geocoder plugins never run in tests (M12).
+  ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
   placesRepositoryProvider.overrideWithValue(
     places ?? FakePlacesRepository(seed: fxDefaultPlaces()),
   ),
