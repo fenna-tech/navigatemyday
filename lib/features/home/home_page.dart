@@ -12,7 +12,7 @@ import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/widgets/later_today_stop_card.dart';
 import 'package:navigatemyday/features/home/widgets/next_stop_hero_card.dart';
-import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
@@ -199,11 +199,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     final palette = context.palette;
     final settings = ref.watch(settingsNotifierProvider);
     // Null until the OS status is read: no body yet, so the "Allow" empty
-    // state never flashes before the real one.
-    final calendarPermission = ref
-        .watch(permissionStatusNotifierProvider)
-        .valueOrNull
-        ?.calendar;
+    // state never flashes before the real one. For Google and Microsoft it
+    // follows the account of the active source.
+    final calendarPermission = ref.watch(activeCalendarAccessProvider);
     final homeState = ref.watch(homeStopsProvider);
     // The headline depends on "now" even when the stops do not change.
     final now = ref.watch(currentNowProvider);

@@ -318,51 +318,36 @@ void main() {
 
         // `testWidgets` takes only a bool for `skip`; a group carries the
         // reason for the dark theme.
-        group(
-          '$name ($themeName) text contrast',
-          () {
-            testWidgets('meets the contrast guideline', (tester) async {
-              final handle = tester.ensureSemantics();
-              final c = _Case(
-                tester,
-                source: source,
-                connection: connection,
-                theme: theme,
-              );
-              await c.pump();
-              await expectLater(tester, meetsGuideline(textContrastGuideline));
-              handle.dispose();
-            });
-          },
-          skip: themeName == 'dark'
-              ? 'BUG: PermissionEmptyState action is white on palette.primary '
-                    '(3.04:1 in dark, needs 4.5:1; permission_empty_state.dart '
-                    'color: palette.primary, other filled buttons use primaryFill)'
-              : null,
-        );
+        group('$name ($themeName) text contrast', () {
+          testWidgets('meets the contrast guideline', (tester) async {
+            final handle = tester.ensureSemantics();
+            final c = _Case(
+              tester,
+              source: source,
+              connection: connection,
+              theme: theme,
+            );
+            await c.pump();
+            await expectLater(tester, meetsGuideline(textContrastGuideline));
+            handle.dispose();
+          });
+        });
       }
     }
 
-    group(
-      'the action is a 48 dp tap target',
-      () {
-        testWidgets('meets the Android 48 dp guideline', (tester) async {
-          final handle = tester.ensureSemantics();
-          final c = _Case(
-            tester,
-            source: CalendarSource.google,
-            connection: CalendarConnection.signedOut,
-          );
-          await c.pump();
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          handle.dispose();
-        });
-      },
-      skip:
-          'BUG: PermissionEmptyState action button is 44x44 '
-          '(permission_empty_state.dart minimumSize), below the 48 dp '
-          'minimum in AGENTS.md',
-    );
+    group('the action is a 48 dp tap target', () {
+      testWidgets('meets the Android 48 dp guideline', (tester) async {
+        final handle = tester.ensureSemantics();
+        final c = _Case(
+          tester,
+          source: CalendarSource.google,
+          connection: CalendarConnection.signedOut,
+        );
+        await c.pump();
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        handle.dispose();
+      });
+    });
 
     testWidgets('renders without overflow at a 2.0 text scale', (tester) async {
       final c = _Case(

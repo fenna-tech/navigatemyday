@@ -5,6 +5,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 /// Shown by the Events page in place of the event list (and of the old
@@ -122,9 +123,9 @@ class PermissionEmptyState extends ConsumerWidget {
                   horizontal: 20,
                   vertical: 10,
                 ),
-                color: palette.primary,
+                color: palette.primaryFill,
                 borderRadius: BorderRadius.circular(10),
-                minimumSize: const Size(44, 44),
+                minimumSize: const Size.square(AppSizes.minTapTarget),
                 onPressed: onAction,
                 child: Text(
                   actionLabel,

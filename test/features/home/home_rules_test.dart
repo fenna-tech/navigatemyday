@@ -1290,30 +1290,19 @@ void main() {
           );
         });
       },
-      skip:
-          'BUG: HomePage picks the empty-state copy from the OS permission '
-          '(home_page.dart:203) instead of activeCalendarAccessProvider, so a '
-          'signed-out Google account shows "Calendar access denied. Tap Fix"',
     );
 
-    group(
-      'H-R31: Google: while the account is restoring (connecting)',
-      () {
-        testWidgets('Home shows no Connect state yet', (tester) async {
-          final h = HomeHarness(
-            events: threeStopsToday(),
-            connection: CalendarConnection.connecting,
-          );
-          await pumpHome(tester, h);
-          expect(find.byType(PermissionEmptyState), findsNothing);
-          expect(find.text('Connect Google'), findsNothing);
-        });
-      },
-      skip:
-          'BUG: HomePage gates its body on the OS permission status '
-          '(home_page.dart:203), so a Google account that is still '
-          'connecting shows the permission empty state with Connect',
-    );
+    group('H-R31: Google: while the account is restoring (connecting)', () {
+      testWidgets('Home shows no Connect state yet', (tester) async {
+        final h = HomeHarness(
+          events: threeStopsToday(),
+          connection: CalendarConnection.connecting,
+        );
+        await pumpHome(tester, h);
+        expect(find.byType(PermissionEmptyState), findsNothing);
+        expect(find.text('Connect Google'), findsNothing);
+      });
+    });
 
     testWidgets('H-R31: Apple Calendar: the permission action opens the '
         'recovery sheet', (tester) async {
