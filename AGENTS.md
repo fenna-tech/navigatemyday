@@ -77,7 +77,12 @@ for f in dev prod demo; do cp env/$f.example.json env/$f.json; done
 flutter run --dart-define-from-file=env/dev.json   # or env/prod.json / env/demo.json
 flutter build appbundle --dart-define-from-file=env/prod.json
 flutter build ipa --dart-define-from-file=env/prod.json
+
+# Release: tags origin/main with the next vX.Y.Z and pushes the tag; CI then builds and uploads to TestFlight
+scripts/release_tag.sh major|minor|patch [--yes] [--dry-run]
 ```
+
+TestFlight uploads happen only from CI on a `v*` tag (`.github/workflows/ios-testflight.yml`, setup in `docs/release.md`); never upload from a local machine.
 
 Not available yet: no `integration_test/` directory (real `env/<name>.json` files are local and untracked). Update this section when they are added.
 

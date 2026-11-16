@@ -1,0 +1,299 @@
+# Build the iOS app and upload it to TestFlight when a version tag is pushed.
+#
+# Trigger: push of a tag vMAJOR.MINOR.PATCH (create it with scripts/release_tag.sh),
+# or "Run workflow" with an existing tag. Setup and troubleshooting: docs/release.md.
+#
+# Version rules:
+#   CFBundleShortVersionString = tag without the leading "v"   (pubspec.yaml is not used)
+#   CFBundleVersion            = git rev-list --count <tagged commit>
+#
+# Signing: App Store Connect API key + Xcode cloud-managed signing. No certificates or
+# provisioning profiles are stored in secrets.
+name: iOS TestFlight
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build and upload (vMAJOR.MINOR.PATCH)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Keep in sync with AGENTS.md and pubspec.yaml (environment.sdk).
+  FLUTTER_VERSION: '3.47.9'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preflight:
+    name: Resolve and validate tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Tag pushes, or manual runs from main only (the tag input selects what to build).
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$REF_NAME"
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag is not vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Analyze and test
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze
+
+      # No env/prod.json here on purpose: the tests assume the default (dev) profile
+      # (test/core/config/app_env_test.dart, events_wiring_test.dart).
+      - name: flutter test
+        run: flutter test
+
+  ios:
+    name: Build and upload to TestFlight
+    needs: [preflight, checks]
+    # Secrets live in the protected "testflight" environment (see docs/release.md).
+    environment: testflight
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    # macos-26 has Xcode 26.x. Apple requires uploads built with the iOS 26 SDK or later,
+    # which macos-15 (Xcode 16.x) cannot produce. Xcode 27 is a public preview on the
+    # runner images and cannot be used for App Store uploads.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+      # Must be a version listed for macos-26 in actions/runner-images
+      # (images/macos/macos-26-arm64-Readme.md). The step below lists what is installed on failure.
+      XCODE_VERSION: '26.6'
+    steps:
+      - name: Check out the tagged commit with full history
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Require the tagged commit to be on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$(git rev-parse --short HEAD) is not an ancestor of origin/main. Release tags must be on main."
+            exit 1
+          fi
+
+      - name: Derive version and build number
+        run: |
+          if ! [[ "$RELEASE_TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::'$RELEASE_TAG' is not a vMAJOR.MINOR.PATCH tag."
+            exit 1
+          fi
+          BUILD_NAME="${RELEASE_TAG#v}"
+          BUILD_NUMBER="$(git rev-list --count HEAD)"
+          {
+            echo "BUILD_NAME=$BUILD_NAME"
+            echo "BUILD_NUMBER=$BUILD_NUMBER"
+          } >> "$GITHUB_ENV"
+          echo "Tag $RELEASE_TAG -> version $BUILD_NAME, build $BUILD_NUMBER, commit $(git rev-parse HEAD)"
+
+      - name: Require the CocoaPods setup
+        run: |
+          if [ ! -f ios/Podfile ]; then
+            echo "::error::ios/Podfile is not committed on this tag. The CocoaPods integration must be on main before releasing."
+            exit 1
+          fi
+
+      - name: Select Xcode
+        run: |
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::$app not found on this runner image. Installed:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Write env/prod.json from secret
+        env:
+          ENV_PROD_JSON_B64: ${{ secrets.ENV_PROD_JSON_B64 }}
+        run: |
+          if [ -z "$ENV_PROD_JSON_B64" ]; then
+            echo "::error::Secret ENV_PROD_JSON_B64 is missing. See docs/release.md."
+            exit 1
+          fi
+          mkdir -p env
+          printf '%s' "$ENV_PROD_JSON_B64" | base64 --decode > env/prod.json
+          # Validate without printing any value.
+          python3 -I - <<'PY'
+          import json, sys
+          try:
+              with open("env/prod.json") as f:
+                  data = json.load(f)
+          except Exception:
+              print("::error::ENV_PROD_JSON_B64 does not decode to valid JSON.")
+              sys.exit(1)
+          if data.get("APP_FLAVOR") != "prod":
+              print("::error::env/prod.json must set APP_FLAVOR to \"prod\".")
+              sys.exit(1)
+          PY
+
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_B64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is missing. See docs/release.md."
+              exit 1
+            fi
+          done
+          key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          (umask 077; printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$key_path")
+          chmod 600 "$key_path"
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # Generates ios/Flutter/Generated.xcconfig (version, build number, DART_DEFINES) and
+      # runs pod install. Compiling here also fails fast on Dart errors before signing.
+      - name: Flutter build (no codesign)
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name "$BUILD_NAME" \
+            --build-number "$BUILD_NUMBER" \
+            --dart-define-from-file=env/prod.json
+
+      - name: Archive (cloud-managed signing)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -destination 'generic/platform=iOS' \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/logs/archive.log"
+
+      # destination=upload in ExportOptions.plist makes this upload to App Store Connect.
+      - name: Export and upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/logs/export.log"
+
+      - name: Job summary
+        if: success()
+        run: |
+          {
+            echo "## iOS TestFlight upload"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tag | \`$RELEASE_TAG\` |"
+            echo "| Version (CFBundleShortVersionString) | $BUILD_NAME |"
+            echo "| Build number (CFBundleVersion) | $BUILD_NUMBER |"
+            echo "| Commit | \`$(git rev-parse HEAD)\` |"
+            echo
+            echo "Uploaded to App Store Connect. Processing in TestFlight takes a few minutes."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Redact App Store Connect IDs from logs
+        if: failure()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for f in "$RUNNER_TEMP"/logs/*.log; do
+            [ -f "$f" ] || continue
+            for v in "$ASC_KEY_ID" "$ASC_ISSUER_ID"; do
+              [ -n "$v" ] || continue
+              esc="$(printf '%s' "$v" | sed 's/[][\\.*^$/]/\\&/g')"
+              sed -i '' "s/$esc/***/g" "$f"
+            done
+          done
+
+      - name: Upload logs and dSYMs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-diagnostics-${{ env.RELEASE_TAG }}
+          path: |
+            ${{ runner.temp }}/logs
+            ${{ runner.temp }}/Runner.xcarchive/dSYMs
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove secrets from the runner
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 env/prod.json
