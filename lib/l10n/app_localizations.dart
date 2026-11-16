@@ -1275,6 +1275,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{group} places'**
   String assistedCareGroupPlaces(String group);
+
+  /// SnackBar shown in the event editor when saving the event to the calendar failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the event. Check your connection and try again.'**
+  String get eventSaveFailed;
+
+  /// SnackBar shown in the event editor when the calendar does not allow changes.
+  ///
+  /// In en, this message translates to:
+  /// **'This calendar is read-only.'**
+  String get eventReadOnly;
+
+  /// SnackBar shown when deleting an event from the calendar failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the event. Try again.'**
+  String get eventDeleteFailed;
 }
 
 class _AppLocalizationsDelegate

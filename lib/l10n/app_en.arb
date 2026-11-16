@@ -871,5 +871,17 @@
         "type": "String"
       }
     }
+  },
+  "eventSaveFailed": "Couldn't save the event. Check your connection and try again.",
+  "@eventSaveFailed": {
+    "description": "SnackBar shown in the event editor when saving the event to the calendar failed."
+  },
+  "eventReadOnly": "This calendar is read-only.",
+  "@eventReadOnly": {
+    "description": "SnackBar shown in the event editor when the calendar does not allow changes."
+  },
+  "eventDeleteFailed": "Couldn't delete the event. Try again.",
+  "@eventDeleteFailed": {
+    "description": "SnackBar shown when deleting an event from the calendar failed."
   }
 }

@@ -1,18 +1,31 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:riverpod/riverpod.dart';
+
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_info.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
-import 'package:navigatemyday/data/events/events_repository.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
+import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
-part 'events_provider.g.dart';
+// Hand-written (not `@riverpod`) on purpose: it reads
+// `calendarSyncRepositoryProvider` and `calendarAccountsProvider`, which reach
+// `drift_flutter` through the cache provider and crash riverpod_generator's
+// analyzer (see build.yaml). Same as the Settings and Places providers; it is
+// used exactly like a generated one (`ref.watch(eventsProvider)` is the list,
+// `ref.read(eventsProvider.notifier)` the notifier).
 
 /// Whether [event] belongs in the Events list and on Home (R9, D1, H-R2):
 /// every group event (one with a `groupName`), plus events on [choice]'s
@@ -23,49 +36,264 @@ bool isEventVisible(CalendarEvent event, CalendarChoice choice) {
       choice.extraIds.contains(event.calendarId);
 }
 
-/// Events state: the stored events (unmodifiable, insertion order), plus the
-/// derived views and mutations the Events screens use.
+/// Events state: the events to show (unmodifiable), plus the derived views
+/// and mutations the Events screens use.
 ///
-/// Events come from [eventsRepositoryProvider]. "Now" comes from
-/// [currentNowProvider], refreshed on app resume and at local midnight
-/// (R28); the notifier rebuilds when it changes. ETAs are derived on
-/// read from [etaEstimatorProvider] ([etaMinutes]), never stored.
+/// Where events come from (calendar integration):
+///
+/// - **Calendar events** of the active source: the cached events of the
+///   chosen calendars, streamed from [calendarSyncRepositoryProvider]
+///   (`watchEvents`, which never waits for the network). The stream is
+///   subscribed again when the active source or its calendar choice changes.
+/// - **Group events** (D1, destination is the group): a local in-memory list
+///   (`InMemoryEventsRepository`), unchanged legacy behavior. They never go to
+///   a calendar provider. In the demo profile the list is seeded with the
+///   group events of [eventsRepositoryProvider] (the sample "Care Team
+///   Check-in"); other profiles start it empty. The sample events of calendars
+///   come from the fake sync repository instead, so only group events are
+///   taken from the seed. When both lists hold an id, the local one wins.
+///
+/// The state is the merge of both. It is a plain list (the old `Events`
+/// shape), so callers keep `ref.watch(eventsProvider)`; a new list instance is
+/// published after every stream event, local change, settings change, "now"
+/// change, catalog change and finished refresh.
+///
+/// [refresh] fills the cache from the providers; see it for when it runs.
+/// Mutations are asynchronous and return a [Result].
+///
+/// "Now" comes from [currentNowProvider], refreshed on app resume and at local
+/// midnight (R28). ETAs are derived on read from [etaEstimatorProvider]
+/// ([etaMinutes]), never stored.
 ///
 /// The getters ([events], [groupedEvents], [etaMinutes], ...) read the
-/// snapshot taken by the last build or `_reload` (`state`), not the
-/// repository; every mutation reloads that snapshot before notifying.
+/// snapshot in `state`.
 ///
-/// Listeners are notified on every successful mutation and on every settings
-/// change (R7): the notifier listens to [settingsNotifierProvider] and
-/// reloads, and likewise when the calendar catalog finishes loading.
-@riverpod
-class Events extends _$Events {
-  late EventsRepository _repository;
+/// Listeners are notified on every settings change (R7): the notifier listens
+/// to [settingsNotifierProvider] and republishes, and likewise when the
+/// calendar catalog finishes loading.
+///
+/// Auto-disposed like before: `AppShell` keeps it alive for the session. A
+/// notifier that is disposed drops its local group events.
+class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
+  late CalendarSyncRepository _repository;
   late EtaEstimator _eta;
   late DateTime _now;
 
+  /// Group events (D1). Created once, on the first build, so it survives
+  /// rebuilds of this notifier.
+  InMemoryEventsRepository? _local;
+
+  /// The last events of the active source's chosen calendars, from the cache.
+  List<CalendarEvent> _providerEvents = const <CalendarEvent>[];
+  StreamSubscription<List<CalendarEvent>>? _subscription;
+
+  /// Active source and calendar ids of the current subscription.
+  String? _subscribedKey;
+
+  bool _alive = false;
+  Future<SyncOutcome?>? _refreshing;
+  String? _refreshingKey;
+  bool _rerun = false;
+  SyncOutcome? _lastOutcome;
+  DateTime? _lastSuccessAt;
+
   @override
   List<CalendarEvent> build() {
-    _repository = ref.watch(eventsRepositoryProvider);
+    _alive = true;
+    ref.onDispose(() {
+      _alive = false;
+      unawaited(_subscription?.cancel());
+      _subscription = null;
+    });
+
+    _repository = ref.watch(calendarSyncRepositoryProvider);
     _eta = ref.watch(etaEstimatorProvider);
-    _now = ref.watch(currentNowProvider);
+    _now = ref.read(currentNowProvider);
+    _local ??= InMemoryEventsRepository([
+      for (final event in ref.watch(eventsRepositoryProvider).loadEvents())
+        if (event.groupName != null) event,
+    ]);
 
-    ref.listen(settingsNotifierProvider, (_, _) => _reload());
-    ref.listen(calendarsBySourceProvider, (_, _) => _reload());
+    // "Now" moved (resume, midnight, R28): the window and the labels follow,
+    // and a new local day needs a refresh (the daily reset of the sync).
+    ref.listen(currentNowProvider, (_, next) {
+      _now = next;
+      _publish();
+      unawaited(refresh());
+    });
+    ref.listen(settingsNotifierProvider, (_, _) => _onSettingsChanged());
+    ref.listen(calendarsBySourceProvider, (_, _) => _publish());
+    // A source that has just connected has nothing cached yet.
+    ref.listen(calendarAccountsProvider, (previous, next) {
+      final source = _settings.activeSource;
+      final wasConnected =
+          previous?[source]?.connection == CalendarConnection.connected;
+      final isConnected =
+          next[source]?.connection == CalendarConnection.connected;
+      if (isConnected && !wasConnected) unawaited(refresh());
+    });
 
-    return _repository.loadEvents();
+    _subscribe();
+    scheduleMicrotask(() {
+      if (_alive) unawaited(refresh());
+    });
+    return _merge();
   }
 
-  /// The current settings, read at use (not watched: changes reload).
+  /// The current settings, read at use (not watched: changes republish).
   AppSettings get _settings => ref.read(settingsNotifierProvider);
 
   /// The calendars of the active source from the catalog; empty until loaded.
   List<CalendarInfo> get activeCalendars =>
       ref.read(calendarsBySourceProvider).of(_settings.activeSource);
 
-  void _reload() {
-    state = _repository.loadEvents();
+  // -- sources ----------------------------------------------------------------
+
+  /// The calendar ids of the active source's choice: primary, then extras.
+  static Set<String> _calendarIds(AppSettings settings) {
+    final choice = settings.activeChoice;
+    return {
+      if (choice.primaryId.isNotEmpty) choice.primaryId,
+      ...choice.extraIds,
+    };
   }
+
+  static String _key(AppSettings settings) {
+    final ids = _calendarIds(settings).toList()..sort();
+    return '${settings.activeSource.name}\u0000${ids.join('\u0000')}';
+  }
+
+  /// (Re)subscribes to the cache of the active source and choice. Events and
+  /// the sync outcome of an earlier source or choice are dropped.
+  void _subscribe() {
+    final settings = _settings;
+    final key = _key(settings);
+    if (key != _subscribedKey) {
+      _subscribedKey = key;
+      _providerEvents = const <CalendarEvent>[];
+      _lastOutcome = null;
+      _lastSuccessAt = null;
+    }
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+
+    final ids = _calendarIds(settings);
+    if (ids.isEmpty) return;
+    _subscription = _repository
+        .watchEvents(settings.activeSource, ids)
+        .listen(
+          (events) {
+            if (!_alive) return;
+            _providerEvents = events;
+            _publish();
+          },
+          onError: (Object error) {
+            debugPrint('Calendar events stream failed: $error');
+          },
+        );
+  }
+
+  void _onSettingsChanged() {
+    if (!_alive) return;
+    if (_key(_settings) != _subscribedKey) {
+      _subscribe();
+      unawaited(refresh());
+    }
+    _publish();
+  }
+
+  /// The calendar events plus the local group events, as a new list.
+  List<CalendarEvent> _merge() {
+    final local = _local!.loadEvents();
+    final localIds = {for (final event in local) event.id};
+    return List<CalendarEvent>.unmodifiable([
+      for (final event in _providerEvents)
+        if (!localIds.contains(event.id)) event,
+      ...local,
+    ]);
+  }
+
+  void _publish() {
+    if (_alive) state = _merge();
+  }
+
+  // -- refresh ----------------------------------------------------------------
+
+  /// What the last [refresh] of the active source and choice reported, or null
+  /// before one finished (or when none ran). For the stale notice: a
+  /// non-empty `failures` means some cached events are out of date.
+  SyncOutcome? get lastOutcome => _lastOutcome;
+
+  /// The latest successful sync of the active source's calendars, from the
+  /// last [lastOutcome]; null before one finished.
+  DateTime? get lastSuccessAt => _lastSuccessAt;
+
+  /// Fills the cache from the active source's provider (the window, the
+  /// daily reset and partial failures are the repository's, see
+  /// `CalendarSyncRepository.refresh`) and returns its outcome. Null when
+  /// nothing was refreshed: the source is not `connected`, no calendar is
+  /// chosen, or the call threw.
+  ///
+  /// Single flight: a call while one runs joins it, unless the active source
+  /// or choice changed meanwhile, in which case one more run follows. The
+  /// state is republished when it finishes, so [lastOutcome] and
+  /// [lastSuccessAt] changes reach listeners.
+  ///
+  /// Runs when this notifier is built, when the app resumes (`main.dart`),
+  /// when the active source connects, when the source or choice changes, when
+  /// "now" changes, after every successful write, and from pull-to-refresh.
+  Future<SyncOutcome?> refresh() {
+    if (!_alive) return Future<SyncOutcome?>.value();
+    final running = _refreshing;
+    if (running != null) {
+      if (_key(_settings) != _refreshingKey) _rerun = true;
+      return running;
+    }
+    final future = _refreshLoop().whenComplete(() {
+      _refreshing = null;
+      _refreshingKey = null;
+    });
+    _refreshing = future;
+    return future;
+  }
+
+  Future<SyncOutcome?> _refreshLoop() async {
+    SyncOutcome? outcome;
+    do {
+      _rerun = false;
+      outcome = await _refreshOnce();
+    } while (_rerun && _alive);
+    return outcome;
+  }
+
+  Future<SyncOutcome?> _refreshOnce() async {
+    if (!_alive) return null;
+    final settings = _settings;
+    final source = settings.activeSource;
+    final ids = _calendarIds(settings);
+    if (ids.isEmpty) return null;
+    final connection = ref.read(calendarAccountsProvider)[source]?.connection;
+    if (connection != CalendarConnection.connected) return null;
+
+    final key = _key(settings);
+    _refreshingKey = key;
+    final nowUtc = ref.read(clockProvider).now().toUtc();
+    final SyncOutcome outcome;
+    try {
+      outcome = await _repository.refresh(source, ids, nowUtc: nowUtc);
+    } on Object catch (error) {
+      debugPrint('Calendar refresh failed: $error');
+      return null;
+    }
+    // Another source or choice is shown now: this outcome is not about it.
+    if (!_alive || key != _subscribedKey) return outcome;
+    _lastOutcome = outcome;
+    _lastSuccessAt = outcome.lastSuccessAt ?? _lastSuccessAt;
+    _publish();
+    return outcome;
+  }
+
+  // -- reads ------------------------------------------------------------------
 
   DateTime get now => _now;
   List<CalendarEvent> get events => state;
@@ -227,47 +455,96 @@ class Events extends _$Events {
     return event.travelModeOverride ?? _settings.defaultTravelMode;
   }
 
-  /// Sets ([mode]) or clears (null) the event's travel mode override and
-  /// notifies; a no-op for an unknown id. The ETA follows on read (R19).
-  void setTravelModeOverride(String eventId, TravelMode? mode) {
-    final matches = _repository.loadEvents().where((e) => e.id == eventId);
-    if (matches.isEmpty) return;
+  // -- mutations --------------------------------------------------------------
 
-    _repository.updateEvent(matches.first.copyWith(travelModeOverride: mode));
-    _reload();
-  }
+  /// Whether [id] is one of the local group events.
+  bool _isLocal(String id) => _local!.loadEvents().any((e) => e.id == id);
 
-  /// Adds a new calendar event and notifies listeners.
-  void addEvent(CalendarEvent event) {
-    _repository.addEvent(event);
-    _reload();
-  }
-
-  /// Updates an existing calendar event matching by id.
-  void updateEvent(CalendarEvent updated) {
-    if (_repository.updateEvent(updated)) {
-      _reload();
+  /// Sets ([mode]) or clears (null) the event's travel mode override; a no-op
+  /// for an unknown id. The ETA follows on read (R19).
+  ///
+  /// Local only: a calendar event's override is kept by the sync repository
+  /// (never sent to a provider), a group event's in the local list.
+  Future<void> setTravelModeOverride(String eventId, TravelMode? mode) async {
+    final local = _local!.loadEvents().where((e) => e.id == eventId);
+    if (local.isNotEmpty) {
+      _local!.updateEvent(local.first.copyWith(travelModeOverride: mode));
+      _publish();
+      return;
     }
+    if (!state.any((e) => e.id == eventId)) return;
+    await _repository.setTravelModeOverride(eventId, mode);
   }
 
-  /// Deletes an event by id. Returns false if event does not exist or !isWritable.
-  bool deleteEvent(String id) {
-    final matches = _repository.loadEvents().where((e) => e.id == id);
-    if (matches.isEmpty || !matches.first.isWritable) {
-      return false;
+  /// Adds a new event. A group event (`groupName` set, D1) goes to the local
+  /// list; any other is created at the active source's provider, which
+  /// assigns the real id (the id of [event] is ignored) and the saved event is
+  /// returned. Needs the network for calendar events: a failure leaves
+  /// everything unchanged.
+  Future<Result<CalendarEvent, AppFailure>> addEvent(
+    CalendarEvent event,
+  ) async {
+    if (event.groupName != null) {
+      _local!.addEvent(event);
+      _publish();
+      return Ok<CalendarEvent, AppFailure>(event);
     }
-    _repository.deleteEvent(id);
-    _reload();
-    return true;
+    final result = await _repository.createEvent(_settings.activeSource, event);
+    if (result.isOk) unawaited(refresh());
+    return result;
   }
 
-  /// Replaces the entire list of events.
+  /// Updates the event with the id of [updated]: a local group event in the
+  /// local list (`Err(notFound)` if it is not there), any other at its
+  /// provider, which rejects a changed calendar (`Err(badRequest)`) or a
+  /// read-only event (`Err(forbidden)`).
+  Future<Result<CalendarEvent, AppFailure>> updateEvent(
+    CalendarEvent updated,
+  ) async {
+    if (_isLocal(updated.id)) {
+      _local!.updateEvent(updated);
+      _publish();
+      return Ok<CalendarEvent, AppFailure>(updated);
+    }
+    if (updated.groupName != null) {
+      return const Err<CalendarEvent, AppFailure>(AppFailure.notFound());
+    }
+    final result = await _repository.updateEvent(updated);
+    if (result.isOk) unawaited(refresh());
+    return result;
+  }
+
+  /// Deletes an event by id: `Err(notFound)` for an unknown id,
+  /// `Err(forbidden)` when it is not writable, otherwise the local list or the
+  /// provider removes it.
+  Future<Result<void, AppFailure>> deleteEvent(String id) async {
+    final matches = state.where((e) => e.id == id);
+    if (matches.isEmpty) {
+      return const Err<void, AppFailure>(AppFailure.notFound());
+    }
+    final event = matches.first;
+    if (!event.isWritable) {
+      return const Err<void, AppFailure>(AppFailure.forbidden());
+    }
+    if (_isLocal(id)) {
+      _local!.deleteEvent(id);
+      _publish();
+      return const Ok<void, AppFailure>(null);
+    }
+    final result = await _repository.deleteEvent(event);
+    if (result.isOk) unawaited(refresh());
+    return result;
+  }
+
+  /// Replaces the local list (group events, D1) only; calendar events are not
+  /// touched. For tests.
   void setEvents(List<CalendarEvent> events) {
-    for (final event in _repository.loadEvents()) {
-      _repository.deleteEvent(event.id);
+    final local = _local!;
+    for (final event in local.loadEvents()) {
+      local.deleteEvent(event.id);
     }
-    events.forEach(_repository.addEvent);
-    _reload();
+    events.forEach(local.addEvent);
+    _publish();
   }
 
   /// Formats the time range according to 12-hour/24-hour preferences or all-day.
@@ -324,3 +601,7 @@ class Events extends _$Events {
     }
   }
 }
+
+/// The [Events] provider. Auto-disposed;  keeps it alive.
+final eventsProvider =
+    NotifierProvider.autoDispose<Events, List<CalendarEvent>>(Events.new);

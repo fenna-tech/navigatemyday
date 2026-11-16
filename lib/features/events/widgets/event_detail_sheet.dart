@@ -10,6 +10,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
 class EventDetailSheet extends ConsumerWidget {
@@ -71,7 +72,17 @@ class EventDetailSheet extends ConsumerWidget {
       },
     );
     if (confirmed != true || !context.mounted) return;
-    controller.deleteEvent(event.id);
+    final result = await controller.deleteEvent(event.id);
+    if (!context.mounted) return;
+    if (result.isErr) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).eventDeleteFailed),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     Navigator.of(context).pop();
   }
 

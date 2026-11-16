@@ -37,6 +37,24 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
 
   AppSettings get _settings => ref.read(settingsNotifierProvider);
 
+  /// The destinations the editor offers. A new event: the list's writable
+  /// calendars and the group (R33). An existing event keeps its calendar (or
+  /// group): events never move between calendars, so only its own
+  /// destination is offered.
+  List<({String id, String name, bool isGroup})> get _destinations {
+    final event = widget.existingEvent;
+    if (event == null) return _events.writableDestinations;
+    return [
+      (
+        id: event.calendarId,
+        name: event.calendarName,
+        isGroup: event.groupName != null,
+      ),
+    ];
+  }
+
+  bool _saving = false;
+
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
 
@@ -84,7 +102,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     _endsAt = event?.endsAt.toLocal() ?? defaultEnd;
     _travelModeOverride = event?.travelModeOverride;
 
-    final destinations = _events.writableDestinations;
+    final destinations = _destinations;
     if (event != null) {
       final matching = destinations.where((d) => d.id == event.calendarId);
       if (matching.isNotEmpty) {
@@ -215,14 +233,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     return result.take(_maxSuggestions).toList();
   }
 
-  void _onSave() {
+  Future<void> _onSave() async {
+    if (_saving) return;
     final title = _titleController.text.trim();
     if (title.isEmpty) {
       setState(() => _hasValidationError = true);
       return;
     }
 
-    final destinations = _events.writableDestinations;
+    final destinations = _destinations;
     final destination = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty
@@ -234,15 +253,18 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         ? null
         : _locationController.text.trim();
 
-    // Determine color
-    int colorValue = 0xFF2563EB;
-    if (destination.isGroup) {
-      colorValue = 0xFF0D9488;
-    } else {
-      final active = _events.activeCalendars;
-      final match = active.where((c) => c.id == destination.id);
-      if (match.isNotEmpty) {
-        colorValue = match.first.colorValue;
+    // Determine color. An existing event keeps its own: it keeps its
+    // destination too.
+    int colorValue = widget.existingEvent?.colorValue ?? 0xFF2563EB;
+    if (widget.existingEvent == null) {
+      if (destination.isGroup) {
+        colorValue = 0xFF0D9488;
+      } else {
+        final active = _events.activeCalendars;
+        final match = active.where((c) => c.id == destination.id);
+        if (match.isNotEmpty) {
+          colorValue = match.first.colorValue;
+        }
       }
     }
 
@@ -260,7 +282,10 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
     endsAt = isAllDay ? endsAt : endsAt.toUtc();
 
+    final events = _events;
+    final Future<Result<CalendarEvent, AppFailure>> saving;
     if (widget.existingEvent == null) {
+      // A temporary id: the provider assigns the real one.
       final newEvent = CalendarEvent(
         id: 'event-${DateTime.now().microsecondsSinceEpoch}',
         title: title,
@@ -274,7 +299,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         groupName: destination.isGroup ? destination.name : null,
         travelModeOverride: _travelModeOverride,
       );
-      _events.addEvent(newEvent);
+      saving = events.addEvent(newEvent);
     } else {
       final updated = widget.existingEvent!.copyWith(
         title: title,
@@ -287,10 +312,29 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         groupName: destination.isGroup ? destination.name : null,
         travelModeOverride: _travelModeOverride,
       );
-      _events.updateEvent(updated);
+      saving = events.updateEvent(updated);
     }
 
-    Navigator.of(context).pop();
+    setState(() => _saving = true);
+    final result = await saving;
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        Navigator.of(context).pop();
+      case Err(:final error):
+        setState(() => _saving = false);
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is ForbiddenFailure
+                  ? l10n.eventReadOnly
+                  : l10n.eventSaveFailed,
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   /// Opens the start or end picker on a draft (R32, D6): scrolling changes
@@ -409,7 +453,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   }
 
   void _pickDestination() {
-    final destinations = _events.writableDestinations;
+    final destinations = _destinations;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) {
@@ -454,7 +498,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final destinations = _events.writableDestinations;
+    final destinations = _destinations;
     final currentDest = destinations.firstWhere(
       (d) => d.id == _selectedDestinationId,
       orElse: () => destinations.isNotEmpty
@@ -512,7 +556,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                   CupertinoButton(
                     minimumSize: const Size(44, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    onPressed: _onSave,
+                    onPressed: _saving ? null : _onSave,
                     child: Text(
                       'Save',
                       style: TextStyle(

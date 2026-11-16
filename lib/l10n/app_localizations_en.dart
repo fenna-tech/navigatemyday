@@ -671,4 +671,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String assistedCareGroupPlaces(String group) {
     return '$group places';
   }
+
+  @override
+  String get eventSaveFailed =>
+      'Couldn\'t save the event. Check your connection and try again.';
+
+  @override
+  String get eventReadOnly => 'This calendar is read-only.';
+
+  @override
+  String get eventDeleteFailed => 'Couldn\'t delete the event. Try again.';
 }

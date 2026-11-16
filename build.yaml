@@ -27,10 +27,7 @@ targets:
           - lib/data/groups/groups_repository_provider.dart
           - lib/data/permissions/permission_service_provider.dart
           - lib/data/storage/secure_store_provider.dart
-          - lib/features/events/providers/**.dart
           - lib/features/groups/providers/**.dart
-          - lib/features/home/providers/**.dart
-          - lib/features/settings/providers/calendars_provider.dart
           - lib/features/settings/providers/permission_status_provider.dart
       # drift_dev analyzes every input it is given, so list only the database
       # and its table files. The connection and provider files import
