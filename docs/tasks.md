@@ -12,7 +12,7 @@ Each task is split into subtasks `M<n>-<k>`:
 
 ```
 - [ ] **M9-1** <what> · agent: <agent> · files: <paths> · depends on: <subtask IDs or —>
-      Done: <one line: what the agent did> (<commit SHA>)
+      Done: iOS 18+ App Intents (Next stop, Go to place), `PlaceEntity` query and `MyDayShortcuts` in the Runner target; read `nmd.siri.snapshot` and open its URL via `OpenURLIntent`; failures thrown as `SiriIntentError` (dialog-only results don't unify with `OpensIntent`); iOS debug build OK <one line: what the agent did> (<commit SHA>)
 ```
 
 - **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
@@ -177,7 +177,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Reference:** Swift `NavigateMyDay/Intents/NextStopIntent.swift`, `PlaceIntent.swift`, `Shared/WidgetSnapshot.swift` (middleware only).
 - **Open:** none.
 - **Subtasks:**
-  - [ ] **M9-1** App Intents in Swift: `NextStopIntent`, `GoToPlaceIntent`, `PlaceEntity` + query, `AppShortcutsProvider` with both phrases (`\(.applicationName)`); intents open the user's maps app directly from the snapshot (M9-3), app not launched · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
+  - [x] **M9-1** App Intents in Swift: `NextStopIntent`, `GoToPlaceIntent`, `PlaceEntity` + query, `AppShortcutsProvider` with both phrases (`\(.applicationName)`); intents open the user's maps app directly from the snapshot (M9-3), app not launched · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
         Done:
   - [x] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
         Done: added `INAlternativeAppNames` ("My Day", hint "my day"); no `NSSiriUsageDescription` or entitlement needed for App Intents; plist lints OK

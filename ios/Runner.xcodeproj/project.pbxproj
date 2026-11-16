@@ -17,6 +17,11 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		5C0A71FA12F1E4B6A00A1B2C3 /* SiriSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA12F1E4B6A00A1B2C3 /* SiriSnapshot.swift */; };
+		5C0A71FA22F1E4B6A00A1B2C3 /* PlaceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA22F1E4B6A00A1B2C3 /* PlaceEntity.swift */; };
+		5C0A71FA32F1E4B6A00A1B2C3 /* NextStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA32F1E4B6A00A1B2C3 /* NextStopIntent.swift */; };
+		5C0A71FA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift */; };
+		5C0A71FA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +67,11 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5C0A71D12F1E4B6A00A1B2C3 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		5C0A71EA12F1E4B6A00A1B2C3 /* SiriSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriSnapshot.swift; sourceTree = "<group>"; };
+		5C0A71EA22F1E4B6A00A1B2C3 /* PlaceEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceEntity.swift; sourceTree = "<group>"; };
+		5C0A71EA32F1E4B6A00A1B2C3 /* NextStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextStopIntent.swift; sourceTree = "<group>"; };
+		5C0A71EA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoToPlaceIntent.swift; sourceTree = "<group>"; };
+		5C0A71EA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyDayShortcuts.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,9 +138,22 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				5C0A71D22F1E4B6A00A1B2C3 /* EventKitChannel.swift */,
+				5C0A71E02F1E4B6A00A1B2C3 /* AppIntents */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		5C0A71E02F1E4B6A00A1B2C3 /* AppIntents */ = {
+			isa = PBXGroup;
+			children = (
+				5C0A71EA12F1E4B6A00A1B2C3 /* SiriSnapshot.swift */,
+				5C0A71EA22F1E4B6A00A1B2C3 /* PlaceEntity.swift */,
+				5C0A71EA32F1E4B6A00A1B2C3 /* NextStopIntent.swift */,
+				5C0A71EA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift */,
+				5C0A71EA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift */,
+			);
+			path = AppIntents;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -290,6 +313,11 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				5C0A71D32F1E4B6A00A1B2C3 /* EventKitChannel.swift in Sources */,
+				5C0A71FA12F1E4B6A00A1B2C3 /* SiriSnapshot.swift in Sources */,
+				5C0A71FA22F1E4B6A00A1B2C3 /* PlaceEntity.swift in Sources */,
+				5C0A71FA32F1E4B6A00A1B2C3 /* NextStopIntent.swift in Sources */,
+				5C0A71FA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift in Sources */,
+				5C0A71FA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
