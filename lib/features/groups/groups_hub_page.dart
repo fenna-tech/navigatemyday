@@ -106,7 +106,9 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   void _showFailure(AppFailure failure) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(groupFailureMessage(AppLocalizations.of(context), failure)),
+        content: Text(
+          groupFailureMessage(AppLocalizations.of(context), failure),
+        ),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );

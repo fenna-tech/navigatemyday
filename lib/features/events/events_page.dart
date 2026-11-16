@@ -170,7 +170,7 @@ class EventsPage extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              'Events',
+                              l10n.navTabEvents,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

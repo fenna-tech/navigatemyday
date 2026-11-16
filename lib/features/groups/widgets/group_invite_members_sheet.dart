@@ -84,7 +84,9 @@ class _GroupInviteMembersSheetState
   void _showFailure(AppFailure failure) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(groupFailureMessage(AppLocalizations.of(context), failure)),
+        content: Text(
+          groupFailureMessage(AppLocalizations.of(context), failure),
+        ),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
@@ -608,7 +610,10 @@ class _GroupInviteMembersSheetState
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    groupFailureMessage(AppLocalizations.of(context), _membersFailure!),
+                    groupFailureMessage(
+                      AppLocalizations.of(context),
+                      _membersFailure!,
+                    ),
                     style: TextStyle(fontSize: 13, color: palette.error),
                   ),
                 ),

@@ -31,6 +31,8 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
   /// A delete (confirm dialog or request) is in flight; guards double taps.
   bool _deleting = false;
 
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
       case TravelMode.driving:
@@ -142,8 +144,6 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       ),
     );
   }
-
-  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   Widget build(BuildContext context) {
@@ -564,11 +564,16 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: GestureDetector(
+          excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).pop(),
           child: Align(
             alignment: Alignment.bottomCenter,
-            child: GestureDetector(onTap: () {}, child: sheet),
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: () {},
+              child: sheet,
+            ),
           ),
         ),
       ),

@@ -77,7 +77,9 @@ class NextStopHeroCard extends StatelessWidget {
                   runSpacing: 8,
                   children: <Widget>[
                     Text(
-                      l10n.homeHeroOverline(stop.travelMode.label).toUpperCase(),
+                      l10n
+                          .homeHeroOverline(stop.travelMode.label)
+                          .toUpperCase(),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,

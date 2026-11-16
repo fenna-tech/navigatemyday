@@ -74,7 +74,9 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     if (failure != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(groupFailureMessage(AppLocalizations.of(context), failure)),
+          content: Text(
+            groupFailureMessage(AppLocalizations.of(context), failure),
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
