@@ -134,7 +134,3 @@ GoogleService-Info.plist
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
-
-# Former Gemini / Antigravity tool folders
-.gemini/
-.antigravity/
