@@ -314,7 +314,10 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     if (!_alive || key != _subscribedKey) return outcome;
     _lastOutcome = outcome;
     _lastSuccessAt = outcome.lastSuccessAt ?? _lastSuccessAt;
-    _etaMemo.clear();
+    // Stale, not removed: the next read still serves the old value while a
+    // background re-estimate runs (no flicker to null).
+    final stale = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    _etaMemo.updateAll((_, e) => (minutes: e.minutes, storedAt: stale));
     _publish();
     return outcome;
   }
@@ -382,7 +385,11 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
         storedAt: ref.read(clockProvider).now(),
       );
       final changed = previous == null || previous.minutes != minutes;
-      if (!reading && changed) scheduleMicrotask(_publish);
+      // A first answer read synchronously needs no publish (the reader has it).
+      // A changed re-estimate does, even when it resolved during the read.
+      if (changed && (!reading || previous != null)) {
+        scheduleMicrotask(_publish);
+      }
     }
 
     try {
