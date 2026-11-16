@@ -400,8 +400,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:**
   - [x] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
         Done: `AppPalette` has 37 roles (+`navSurface`/`navShadow`); eight instances `earthLight`…`duskDark` from tokens.md; `light`/`dark` alias Earth
-  - [ ] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
-        Done:
+  - [x] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
+        Done: `colorScheme` (earth/forest/coast/dusk, default earth) persisted in drift, schema v6 with migration and tests.
   - [ ] **R1-3** Type scale and spacing tokens from the v2 text styles (`text/section-label` and the others) · agent: feature-builder · files: `lib/theme/**` · depends on: R1-1
         Done:
   - [ ] **R1-4** Root wiring: `MaterialApp` reads the scheme and mode; a temporary scheme row in Appearance (the full Appearance redesign is R7) · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/settings/appearance_page.dart`, `lib/l10n/app_en.arb` · depends on: R1-1, R1-2

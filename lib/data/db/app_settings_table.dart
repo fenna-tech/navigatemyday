@@ -65,6 +65,10 @@ class StoredSettings extends Table {
   TextColumn get themePreference =>
       text().withDefault(const Constant('system'))();
 
+  /// v2 colour scheme by name. Default `earth`, also for existing databases
+  /// (added in schema v6).
+  TextColumn get colorScheme => text().withDefault(const Constant('earth'))();
+
   /// Taken from the OS clock format on first launch, so the repository always
   /// writes it.
   BoolColumn get use24HourTime => boolean()();

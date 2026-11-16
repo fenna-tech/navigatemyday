@@ -904,6 +904,18 @@ class $StoredSettingsTable extends StoredSettings
     requiredDuringInsert: false,
     defaultValue: const Constant('system'),
   );
+  static const VerificationMeta _colorSchemeMeta = const VerificationMeta(
+    'colorScheme',
+  );
+  @override
+  late final GeneratedColumn<String> colorScheme = GeneratedColumn<String>(
+    'color_scheme',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('earth'),
+  );
   static const VerificationMeta _use24HourTimeMeta = const VerificationMeta(
     'use24HourTime',
   );
@@ -963,6 +975,7 @@ class $StoredSettingsTable extends StoredSettings
     showLaterToday,
     assistedGroupId,
     themePreference,
+    colorScheme,
     use24HourTime,
     showPageBar,
     hasOnboarded,
@@ -1091,6 +1104,15 @@ class $StoredSettingsTable extends StoredSettings
         ),
       );
     }
+    if (data.containsKey('color_scheme')) {
+      context.handle(
+        _colorSchemeMeta,
+        colorScheme.isAcceptableOrUnknown(
+          data['color_scheme']!,
+          _colorSchemeMeta,
+        ),
+      );
+    }
     if (data.containsKey('use24_hour_time')) {
       context.handle(
         _use24HourTimeMeta,
@@ -1181,6 +1203,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.string,
         data['${effectivePrefix}theme_preference'],
       )!,
+      colorScheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_scheme'],
+      )!,
       use24HourTime: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}use24_hour_time'],
@@ -1233,6 +1259,10 @@ class StoredSettingsRow extends DataClass
   final String? assistedGroupId;
   final String themePreference;
 
+  /// v2 colour scheme by name. Default `earth`, also for existing databases
+  /// (added in schema v6).
+  final String colorScheme;
+
   /// Taken from the OS clock format on first launch, so the repository always
   /// writes it.
   final bool use24HourTime;
@@ -1252,6 +1282,7 @@ class StoredSettingsRow extends DataClass
     required this.showLaterToday,
     this.assistedGroupId,
     required this.themePreference,
+    required this.colorScheme,
     required this.use24HourTime,
     required this.showPageBar,
     required this.hasOnboarded,
@@ -1274,6 +1305,7 @@ class StoredSettingsRow extends DataClass
       map['assisted_group_id'] = Variable<String>(assistedGroupId);
     }
     map['theme_preference'] = Variable<String>(themePreference);
+    map['color_scheme'] = Variable<String>(colorScheme);
     map['use24_hour_time'] = Variable<bool>(use24HourTime);
     map['show_page_bar'] = Variable<bool>(showPageBar);
     map['has_onboarded'] = Variable<bool>(hasOnboarded);
@@ -1297,6 +1329,7 @@ class StoredSettingsRow extends DataClass
           ? const Value.absent()
           : Value(assistedGroupId),
       themePreference: Value(themePreference),
+      colorScheme: Value(colorScheme),
       use24HourTime: Value(use24HourTime),
       showPageBar: Value(showPageBar),
       hasOnboarded: Value(hasOnboarded),
@@ -1326,6 +1359,7 @@ class StoredSettingsRow extends DataClass
       showLaterToday: serializer.fromJson<bool>(json['showLaterToday']),
       assistedGroupId: serializer.fromJson<String?>(json['assistedGroupId']),
       themePreference: serializer.fromJson<String>(json['themePreference']),
+      colorScheme: serializer.fromJson<String>(json['colorScheme']),
       use24HourTime: serializer.fromJson<bool>(json['use24HourTime']),
       showPageBar: serializer.fromJson<bool>(json['showPageBar']),
       hasOnboarded: serializer.fromJson<bool>(json['hasOnboarded']),
@@ -1348,6 +1382,7 @@ class StoredSettingsRow extends DataClass
       'showLaterToday': serializer.toJson<bool>(showLaterToday),
       'assistedGroupId': serializer.toJson<String?>(assistedGroupId),
       'themePreference': serializer.toJson<String>(themePreference),
+      'colorScheme': serializer.toJson<String>(colorScheme),
       'use24HourTime': serializer.toJson<bool>(use24HourTime),
       'showPageBar': serializer.toJson<bool>(showPageBar),
       'hasOnboarded': serializer.toJson<bool>(hasOnboarded),
@@ -1368,6 +1403,7 @@ class StoredSettingsRow extends DataClass
     bool? showLaterToday,
     Value<String?> assistedGroupId = const Value.absent(),
     String? themePreference,
+    String? colorScheme,
     bool? use24HourTime,
     bool? showPageBar,
     bool? hasOnboarded,
@@ -1387,6 +1423,7 @@ class StoredSettingsRow extends DataClass
         ? assistedGroupId.value
         : this.assistedGroupId,
     themePreference: themePreference ?? this.themePreference,
+    colorScheme: colorScheme ?? this.colorScheme,
     use24HourTime: use24HourTime ?? this.use24HourTime,
     showPageBar: showPageBar ?? this.showPageBar,
     hasOnboarded: hasOnboarded ?? this.hasOnboarded,
@@ -1428,6 +1465,9 @@ class StoredSettingsRow extends DataClass
       themePreference: data.themePreference.present
           ? data.themePreference.value
           : this.themePreference,
+      colorScheme: data.colorScheme.present
+          ? data.colorScheme.value
+          : this.colorScheme,
       use24HourTime: data.use24HourTime.present
           ? data.use24HourTime.value
           : this.use24HourTime,
@@ -1456,6 +1496,7 @@ class StoredSettingsRow extends DataClass
           ..write('showLaterToday: $showLaterToday, ')
           ..write('assistedGroupId: $assistedGroupId, ')
           ..write('themePreference: $themePreference, ')
+          ..write('colorScheme: $colorScheme, ')
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
           ..write('hasOnboarded: $hasOnboarded')
@@ -1478,6 +1519,7 @@ class StoredSettingsRow extends DataClass
     showLaterToday,
     assistedGroupId,
     themePreference,
+    colorScheme,
     use24HourTime,
     showPageBar,
     hasOnboarded,
@@ -1499,6 +1541,7 @@ class StoredSettingsRow extends DataClass
           other.showLaterToday == this.showLaterToday &&
           other.assistedGroupId == this.assistedGroupId &&
           other.themePreference == this.themePreference &&
+          other.colorScheme == this.colorScheme &&
           other.use24HourTime == this.use24HourTime &&
           other.showPageBar == this.showPageBar &&
           other.hasOnboarded == this.hasOnboarded);
@@ -1518,6 +1561,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<bool> showLaterToday;
   final Value<String?> assistedGroupId;
   final Value<String> themePreference;
+  final Value<String> colorScheme;
   final Value<bool> use24HourTime;
   final Value<bool> showPageBar;
   final Value<bool> hasOnboarded;
@@ -1535,6 +1579,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.showLaterToday = const Value.absent(),
     this.assistedGroupId = const Value.absent(),
     this.themePreference = const Value.absent(),
+    this.colorScheme = const Value.absent(),
     this.use24HourTime = const Value.absent(),
     this.showPageBar = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
@@ -1553,6 +1598,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.showLaterToday = const Value.absent(),
     this.assistedGroupId = const Value.absent(),
     this.themePreference = const Value.absent(),
+    this.colorScheme = const Value.absent(),
     required bool use24HourTime,
     this.showPageBar = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
@@ -1573,6 +1619,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<bool>? showLaterToday,
     Expression<String>? assistedGroupId,
     Expression<String>? themePreference,
+    Expression<String>? colorScheme,
     Expression<bool>? use24HourTime,
     Expression<bool>? showPageBar,
     Expression<bool>? hasOnboarded,
@@ -1594,6 +1641,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       if (showLaterToday != null) 'show_later_today': showLaterToday,
       if (assistedGroupId != null) 'assisted_group_id': assistedGroupId,
       if (themePreference != null) 'theme_preference': themePreference,
+      if (colorScheme != null) 'color_scheme': colorScheme,
       if (use24HourTime != null) 'use24_hour_time': use24HourTime,
       if (showPageBar != null) 'show_page_bar': showPageBar,
       if (hasOnboarded != null) 'has_onboarded': hasOnboarded,
@@ -1614,6 +1662,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<bool>? showLaterToday,
     Value<String?>? assistedGroupId,
     Value<String>? themePreference,
+    Value<String>? colorScheme,
     Value<bool>? use24HourTime,
     Value<bool>? showPageBar,
     Value<bool>? hasOnboarded,
@@ -1632,6 +1681,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       showLaterToday: showLaterToday ?? this.showLaterToday,
       assistedGroupId: assistedGroupId ?? this.assistedGroupId,
       themePreference: themePreference ?? this.themePreference,
+      colorScheme: colorScheme ?? this.colorScheme,
       use24HourTime: use24HourTime ?? this.use24HourTime,
       showPageBar: showPageBar ?? this.showPageBar,
       hasOnboarded: hasOnboarded ?? this.hasOnboarded,
@@ -1680,6 +1730,9 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     if (themePreference.present) {
       map['theme_preference'] = Variable<String>(themePreference.value);
     }
+    if (colorScheme.present) {
+      map['color_scheme'] = Variable<String>(colorScheme.value);
+    }
     if (use24HourTime.present) {
       map['use24_hour_time'] = Variable<bool>(use24HourTime.value);
     }
@@ -1708,6 +1761,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('showLaterToday: $showLaterToday, ')
           ..write('assistedGroupId: $assistedGroupId, ')
           ..write('themePreference: $themePreference, ')
+          ..write('colorScheme: $colorScheme, ')
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
           ..write('hasOnboarded: $hasOnboarded')
@@ -3657,6 +3711,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       Value<bool> showLaterToday,
       Value<String?> assistedGroupId,
       Value<String> themePreference,
+      Value<String> colorScheme,
       required bool use24HourTime,
       Value<bool> showPageBar,
       Value<bool> hasOnboarded,
@@ -3676,6 +3731,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<bool> showLaterToday,
       Value<String?> assistedGroupId,
       Value<String> themePreference,
+      Value<String> colorScheme,
       Value<bool> use24HourTime,
       Value<bool> showPageBar,
       Value<bool> hasOnboarded,
@@ -3752,6 +3808,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<String> get themePreference => $composableBuilder(
     column: $table.themePreference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3845,6 +3906,11 @@ class $$StoredSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get use24HourTime => $composableBuilder(
     column: $table.use24HourTime,
     builder: (column) => ColumnOrderings(column),
@@ -3931,6 +3997,11 @@ class $$StoredSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get use24HourTime => $composableBuilder(
     column: $table.use24HourTime,
     builder: (column) => column,
@@ -3997,6 +4068,7 @@ class $$StoredSettingsTableTableManager
                 Value<bool> showLaterToday = const Value.absent(),
                 Value<String?> assistedGroupId = const Value.absent(),
                 Value<String> themePreference = const Value.absent(),
+                Value<String> colorScheme = const Value.absent(),
                 Value<bool> use24HourTime = const Value.absent(),
                 Value<bool> showPageBar = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
@@ -4014,6 +4086,7 @@ class $$StoredSettingsTableTableManager
                 showLaterToday: showLaterToday,
                 assistedGroupId: assistedGroupId,
                 themePreference: themePreference,
+                colorScheme: colorScheme,
                 use24HourTime: use24HourTime,
                 showPageBar: showPageBar,
                 hasOnboarded: hasOnboarded,
@@ -4033,6 +4106,7 @@ class $$StoredSettingsTableTableManager
                 Value<bool> showLaterToday = const Value.absent(),
                 Value<String?> assistedGroupId = const Value.absent(),
                 Value<String> themePreference = const Value.absent(),
+                Value<String> colorScheme = const Value.absent(),
                 required bool use24HourTime,
                 Value<bool> showPageBar = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
@@ -4050,6 +4124,7 @@ class $$StoredSettingsTableTableManager
                 showLaterToday: showLaterToday,
                 assistedGroupId: assistedGroupId,
                 themePreference: themePreference,
+                colorScheme: colorScheme,
                 use24HourTime: use24HourTime,
                 showPageBar: showPageBar,
                 hasOnboarded: hasOnboarded,
