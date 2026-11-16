@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
@@ -141,7 +142,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 52,
+          height: AppSizes.navBarHeight,
           child: Row(
             children: <Widget>[
               _NavBarItem(
@@ -209,12 +210,16 @@ class _NavBarItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(isSelected ? activeIcon : icon, size: 22, color: color),
-            const SizedBox(height: 3),
+            Icon(
+              isSelected ? activeIcon : icon,
+              size: AppSizes.navBarIconSize,
+              color: color,
+            ),
+            const SizedBox(height: AppSizes.navBarLabelGap),
             Text(
               label,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppSizes.navBarLabelFontSize,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: color,
               ),
