@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- mobile_scanner: invite QR scanning. Optional so camera-less devices can install. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- geolocator: foreground location for live ETA. No background location. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="NavigateMyDay"

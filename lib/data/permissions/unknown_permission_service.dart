@@ -6,7 +6,8 @@ import 'package:navigatemyday/data/permissions/permission_service.dart';
 /// permissions ship (Settings Q18).
 ///
 /// It never talks to the OS and reports the conservative truth: nothing has
-/// been granted. Calendar is `notDetermined`; location and notifications are
+/// been granted. (In dev and prod, `LocationAwarePermissionService` wraps this
+/// and answers location with the real OS state.) Calendar is `notDetermined`; location and notifications are
 /// `notDetermined` (not granted); every request comes back denied; settings
 /// cannot be opened. So in these profiles Home and Events show their "Allow"
 /// empty state instead of claiming access that does not exist.

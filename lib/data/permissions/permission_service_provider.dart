@@ -5,6 +5,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
+import 'package:navigatemyday/data/location/location_permission_source.dart';
+import 'package:navigatemyday/data/permissions/location_aware_permission_service.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 
@@ -21,18 +23,31 @@ final livePermissionServiceProvider = Provider<PermissionService>(
   (ref) => const UnknownPermissionService(),
 );
 
+/// The real foreground location permission, wired at the app root by
+/// `locationLiveOverrides()` (`location_live_overrides.dart`): `geolocator`
+/// cannot be imported from a file a Riverpod generator input reaches (see
+/// `build.yaml`). Null (the default) leaves location to the inner service.
+/// Dev and prod only.
+final liveLocationPermissionProvider = Provider<LocationPermissionSource?>(
+  (ref) => null,
+);
+
 /// Picks the [PermissionService] for [flavor]: the fake (everything granted)
 /// in the demo flavor only; otherwise what [live] gives (the platform's real
-/// service), or the conservative "unknown" service (Settings Q18).
+/// service), or the conservative "unknown" service (Settings Q18), wrapped by
+/// [LocationAwarePermissionService] so location is always the real OS state.
 @visibleForTesting
 PermissionService permissionServiceForFlavor(
   AppFlavor flavor, {
   PermissionService Function()? live,
+  LocationPermissionSource? location,
 }) {
   if (flavor == AppFlavor.demo) {
     return FakePermissionService();
   }
-  return live?.call() ?? const UnknownPermissionService();
+  final inner = live?.call() ?? const UnknownPermissionService();
+  if (location == null) return inner;
+  return LocationAwarePermissionService(inner: inner, location: location);
 }
 
 /// The [PermissionService] for the current flavor. Kept alive for the
@@ -43,7 +58,9 @@ PermissionService permissionService(Ref ref) {
   final service = permissionServiceForFlavor(
     flavor,
     live: () => ref.watch(livePermissionServiceProvider),
+    location: ref.watch(liveLocationPermissionProvider),
   );
   if (service is FakePermissionService) ref.onDispose(service.dispose);
+  if (service is LocationAwarePermissionService) ref.onDispose(service.dispose);
   return service;
 }
