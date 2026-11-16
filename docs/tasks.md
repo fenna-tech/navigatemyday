@@ -307,8 +307,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `AppSettings.leaveByLeadMinutes` (choices 5/10/15/20/30, default 10), drift column + schema v5 migration, repo normalizes on read
   - [x] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
         Done: `planReminders` (pure, RM-2..RM-6) plus `ReminderSync` (RM-1, RM-7..RM-9, serialized, last call wins) and `reminderSyncProvider` in `lib/data/reminders/`; copy via `ReminderCopy` and arb keys `reminderTitle`/`reminderBody`
-  - [ ] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
-        Done:
+  - [x] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
+        Done: `workmanager` periodic refresh (30 min, `tech.fenna.navigatemyday.refresh`) re-syncs calendars (cache fallback; Apple via cache) and reschedules; shared `liveOverrides()`; AGP 9.1.1 + compileSdk 37
   - [x] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3
         Done: "Remind me" lead-time picker, permission request on toggle-on (recovery sheet when refused, inline Allow hint), `ReminderCoordinator` foreground sync, reminder tap opens the event (cold start included)
   - [ ] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
