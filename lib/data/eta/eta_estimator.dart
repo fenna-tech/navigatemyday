@@ -2,13 +2,17 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Estimates travel time to an event location.
 ///
-/// Synchronous for now so the events notifier keeps its current
-/// synchronous behavior (spec R19, R35). A real, network-backed estimator is
-/// owned by `api-integrator` and out of scope for M2.
+/// Asynchronous so network- or MapKit-backed estimators can be plugged in.
+/// The events notifier keeps a synchronous read API on top of it (spec R19,
+/// R35): estimators that already know the answer (the fixed and "no estimate"
+/// ones) return a `SynchronousFuture`, so their value is available in the same
+/// frame.
 abstract interface class EtaEstimator {
   /// Minutes from [origin] (null: the user's current position) to
   /// [destination] using [mode], or null when no estimate is available.
-  int? estimateMinutes({
+  ///
+  /// Never throws: every failure completes with null.
+  Future<int?> estimateMinutes({
     String? origin,
     required String destination,
     required TravelMode mode,

@@ -5,6 +5,7 @@
 // target behavior and skipped; today's behavior is pinned separately in the
 // "current behavior (legacy)" group so the refactor shows when it changes.
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,18 +59,18 @@ class _StubEtaEstimator implements EtaEstimator {
   final List<({String destination, TravelMode mode})> calls = [];
 
   @override
-  int? estimateMinutes({
+  Future<int?> estimateMinutes({
     String? origin,
     required String destination,
     required TravelMode mode,
   }) {
     calls.add((destination: destination, mode: mode));
-    return switch (mode) {
+    return SynchronousFuture<int?>(switch (mode) {
       TravelMode.driving => 7,
       TravelMode.walking => 9,
       TravelMode.transit => 11,
       TravelMode.cycling => 13,
-    };
+    });
   }
 }
 
@@ -78,11 +79,11 @@ class _NullEtaEstimator implements EtaEstimator {
   const _NullEtaEstimator();
 
   @override
-  int? estimateMinutes({
+  Future<int?> estimateMinutes({
     String? origin,
     required String destination,
     required TravelMode mode,
-  }) => null;
+  }) => SynchronousFuture<int?>(null);
 }
 
 class _Harness {
@@ -1812,18 +1813,18 @@ void main() {
       },
     );
 
-    test('R43: outside the demo flavor the default estimator returns null for every input', () {
+    test('R43: outside the demo flavor the default estimator returns null for every input', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final eta = container.read(etaEstimatorProvider);
       for (final mode in TravelMode.values) {
         expect(
-          eta.estimateMinutes(destination: '10 Test Street', mode: mode),
+          await eta.estimateMinutes(destination: '10 Test Street', mode: mode),
           isNull,
           reason: mode.name,
         );
         expect(
-          eta.estimateMinutes(
+          await eta.estimateMinutes(
             origin: '1 A St',
             destination: '10 Test Street',
             mode: mode,

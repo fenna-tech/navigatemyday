@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
@@ -10,9 +12,9 @@ final class NoEtaEstimator implements EtaEstimator {
   const NoEtaEstimator();
 
   @override
-  int? estimateMinutes({
+  Future<int?> estimateMinutes({
     String? origin,
     required String destination,
     required TravelMode mode,
-  }) => null;
+  }) => SynchronousFuture<int?>(null);
 }

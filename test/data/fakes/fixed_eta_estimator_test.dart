@@ -17,23 +17,32 @@ void main() {
     });
 
     for (final entry in expected.entries) {
-      test('estimateMinutes for ${entry.key.name} returns ${entry.value}', () {
-        expect(
-          estimator.estimateMinutes(destination: 'Anywhere', mode: entry.key),
-          entry.value,
-        );
-        expect(FixedEtaEstimator.minutesFor(entry.key), entry.value);
-      });
+      test(
+        'estimateMinutes for ${entry.key.name} returns ${entry.value}',
+        () async {
+          expect(
+            await estimator.estimateMinutes(
+              destination: 'Anywhere',
+              mode: entry.key,
+            ),
+            entry.value,
+          );
+          expect(FixedEtaEstimator.minutesFor(entry.key), entry.value);
+        },
+      );
     }
 
-    test('estimateMinutes ignores origin and destination', () {
+    test('estimateMinutes ignores origin and destination', () async {
       expect(
-        estimator.estimateMinutes(
+        await estimator.estimateMinutes(
           origin: 'A',
           destination: 'B',
           mode: TravelMode.driving,
         ),
-        estimator.estimateMinutes(destination: 'C', mode: TravelMode.driving),
+        await estimator.estimateMinutes(
+          destination: 'C',
+          mode: TravelMode.driving,
+        ),
       );
     });
   });

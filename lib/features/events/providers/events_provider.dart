@@ -36,6 +36,9 @@ bool isEventVisible(CalendarEvent event, CalendarChoice choice) {
       choice.extraIds.contains(event.calendarId);
 }
 
+/// Memo key of an ETA: the trimmed destination and the travel mode.
+typedef _EtaKey = (String, TravelMode);
+
 /// Events state: the events to show (unmodifiable), plus the derived views
 /// and mutations the Events screens use.
 ///
@@ -91,6 +94,12 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   String? _subscribedKey;
 
   bool _alive = false;
+
+  /// ETAs by (trimmed destination, mode), filled by [_eta]; the synchronous
+  /// reads ([etaMinutesFor]) serve from it. Cleared when the estimator or the
+  /// events change so ETAs refresh with the data.
+  final Map<_EtaKey, int?> _etaMemo = <_EtaKey, int?>{};
+  final Set<_EtaKey> _etaPending = <_EtaKey>{};
   Future<SyncOutcome?>? _refreshing;
   String? _refreshingKey;
   bool _rerun = false;
@@ -100,6 +109,11 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   @override
   List<CalendarEvent> build() {
     _alive = true;
+    // A new estimator (or a rebuild) invalidates every memoized ETA. Pending
+    // lookups of the old estimator still complete into the memo; they are
+    // dropped from the pending set so the new estimator is asked again.
+    _etaMemo.clear();
+    _etaPending.clear();
     ref.onDispose(() {
       _alive = false;
       unawaited(_subscription?.cancel());
@@ -293,6 +307,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     if (!_alive || key != _subscribedKey) return outcome;
     _lastOutcome = outcome;
     _lastSuccessAt = outcome.lastSuccessAt ?? _lastSuccessAt;
+    _etaMemo.clear();
     _publish();
     return outcome;
   }
@@ -304,10 +319,47 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
 
   /// ETA in minutes to [location] using [mode] from [etaEstimatorProvider];
   /// null when the location is missing or blank, or when the estimator has no
-  /// estimate (R19, R43).
+  /// estimate yet or at all (R19, R43).
+  ///
+  /// Synchronous: it serves from a memo of the estimator's answers. An
+  /// estimator that answers in the same frame (`SynchronousFuture`, as the
+  /// fixed and "no estimate" ones do) gives its value on the first read. A
+  /// slower one gives null until its answer arrives, then the state is
+  /// republished so listeners read again.
   int? etaMinutesFor({required String? location, required TravelMode mode}) {
-    if (location == null || location.trim().isEmpty) return null;
-    return _eta.estimateMinutes(destination: location, mode: mode);
+    if (location == null) return null;
+    final destination = location.trim();
+    if (destination.isEmpty) return null;
+    final key = (destination, mode);
+    if (_etaMemo.containsKey(key)) return _etaMemo[key];
+    if (_etaPending.add(key)) _lookUpEta(key);
+    return _etaMemo[key];
+  }
+
+  /// Asks the estimator for [key] and memoizes the answer. Never publishes
+  /// while the caller is still reading (reads happen during build); an answer
+  /// that arrives later is published on a microtask.
+  void _lookUpEta(_EtaKey key) {
+    final estimator = _eta;
+    var reading = true;
+    void store(int? minutes) {
+      // Dropped when the notifier was rebuilt or disposed meanwhile.
+      if (!_alive || !identical(estimator, _eta) || !_etaPending.remove(key)) {
+        return;
+      }
+      _etaMemo[key] = minutes;
+      if (!reading) scheduleMicrotask(_publish);
+    }
+
+    try {
+      estimator
+          .estimateMinutes(destination: key.$1, mode: key.$2)
+          .then<void>(store, onError: (Object _) => store(null));
+    } on Object {
+      // Estimators must not throw; be safe.
+      store(null);
+    }
+    reading = false;
   }
 
   /// [event]'s ETA, derived on read for its effective travel mode (override,
