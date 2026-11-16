@@ -218,6 +218,19 @@ void main() {
       expect(platform.spoken, isEmpty);
     });
 
+    test('completes near the timeout when every stop stalls', () async {
+      platform.onCall = (call) {
+        if (call.method == 'stop') return Completer<Object?>().future;
+        return _noOverride;
+      };
+      final announcer = build(timeout: const Duration(milliseconds: 50));
+      await expectLater(
+        announcer.announce('Hi.').timeout(const Duration(seconds: 3)),
+        completes,
+      );
+      expect(platform.spoken, isEmpty);
+    });
+
     test('timeout covers a stalled configure step', () async {
       platform.onCall = (call) {
         if (call.method == 'awaitSpeakCompletion') {

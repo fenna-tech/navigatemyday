@@ -62,7 +62,15 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
       }().timeout(timeout);
     } on TimeoutException {
       debugPrint('DestinationAnnouncer: timed out');
-      if (id == _generation) await _stopQuietly();
+      // The cleanup stop gets its own short bound so a stalled platform stop
+      // cannot keep announce() from completing.
+      if (id == _generation) {
+        try {
+          await _stopQuietly().timeout(const Duration(seconds: 1));
+        } on TimeoutException {
+          debugPrint('DestinationAnnouncer: cleanup stop timed out');
+        }
+      }
     } catch (e) {
       debugPrint('DestinationAnnouncer: speech failed (${e.runtimeType})');
     }
