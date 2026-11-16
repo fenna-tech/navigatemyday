@@ -12,7 +12,7 @@ Each task is split into subtasks `M<n>-<k>`:
 
 ```
 - [ ] **M9-1** <what> · agent: <agent> · files: <paths> · depends on: <subtask IDs or —>
-      Done: iOS 18+ App Intents (Next stop, Go to place), `PlaceEntity` query and `MyDayShortcuts` in the Runner target; read `nmd.siri.snapshot` and open its URL via `OpenURLIntent`; failures thrown as `SiriIntentError` (dialog-only results don't unify with `OpensIntent`); iOS debug build OK <one line: what the agent did> (<commit SHA>)
+      Done: <one line: what the agent did> (<commit SHA>)
 ```
 
 - **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
@@ -37,7 +37,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
-| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | IN PROGRESS |
+| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | PR OPEN |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | TODO |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
@@ -178,17 +178,17 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Open:** none.
 - **Subtasks:**
   - [x] **M9-1** App Intents in Swift: `NextStopIntent`, `GoToPlaceIntent`, `PlaceEntity` + query, `AppShortcutsProvider` with both phrases (`\(.applicationName)`); intents open the user's maps app directly from the snapshot (M9-3), app not launched · agent: api-integrator · files: `ios/Runner/AppIntents/**`, `ios/Runner.xcodeproj/project.pbxproj` · depends on: —
-        Done:
+        Done: iOS 18+ App Intents (Next stop, Go to place), `PlaceEntity` query and `MyDayShortcuts` in the Runner target; read `nmd.siri.snapshot` and open its URL via `OpenURLIntent`; failures thrown as `SiriIntentError` (dialog-only results don't unify with `OpensIntent`); iOS debug build OK; nits in review follow-up (66d5b7f, 2a20e0f)
   - [x] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
-        Done: added `INAlternativeAppNames` ("My Day", hint "my day"); no `NSSiriUsageDescription` or entitlement needed for App Intents; plist lints OK
+        Done: added `INAlternativeAppNames` ("My Day", hint "my day"); no `NSSiriUsageDescription` or entitlement needed for App Intents; plist lints OK (3177f3a)
   - [x] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**` (expose a pure URL builder only), `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
-        Done: `SiriSnapshot` models, `MethodChannelSiriSnapshotPublisher` (`nmd/siri` `publishSnapshot`), fake, `UrlMapsLauncher.directionsUri`, `SiriSnapshotChannel.swift` + pbxproj, `docs/integrations/siri.md`; analyze, maps tests and iOS debug build OK
+        Done: `SiriSnapshot` models, `MethodChannelSiriSnapshotPublisher` (`nmd/siri` `publishSnapshot`), fake, `UrlMapsLauncher.directionsUri`, `SiriSnapshotChannel.swift` + pbxproj, `docs/integrations/siri.md`; analyze, maps tests and iOS debug build OK (adcee23)
   - [x] **M9-4** Publish the snapshot whenever Home's next stop, saved places or the maps-app setting change; also call `updateAppShortcutParameters` · agent: feature-builder · files: `lib/features/siri/**`, `lib/main.dart` · depends on: M9-3
-        Done: `SiriSnapshotSync` (`lib/features/siri/`) listens to Home stops, saved places and settings, builds via `buildSiriSnapshot`, dedupes ignoring `updatedAt`, serializes publishes; started in `main.dart` on iOS
+        Done: `SiriSnapshotSync` (`lib/features/siri/`) listens to Home stops, saved places and settings, builds via `buildSiriSnapshot`, dedupes ignoring `updatedAt`, serializes publishes; started in `main.dart` on iOS (312eb61)
   - [x] **M9-5** Tests: snapshot serialization, publish triggers, channel contract · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M9-4
-        Done: tests for snapshot JSON contract, publisher channel, `directionsUri`, builder and sync (69 pass); places-error bug fixed in the follow-up fix commit
-  - [ ] **M9-6** `tester` (analyze, suite, iOS build) → `integration-verifier` (plist, intents target) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M9-5
-        Done:
+        Done: tests for snapshot JSON contract, publisher channel, `directionsUri`, builder and sync (70 pass in siri + maps folders); places-error bug found and fixed by bug-fixer; helpers moved to `test/fixtures/siri_fixtures.dart` (7460d81, f70bef1, 3c24abd)
+  - [x] **M9-6** `tester` (analyze, suite, iOS build) → `integration-verifier` (plist, intents target) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M9-5
+        Done: tester PASS (analyze clean, 2387 pass / 10 pre-existing skips, iOS build OK); integration-verifier READY; code-reviewer APPROVE (Swift and Dart); PR opened
 - **How to test (device):** "Hey Siri, next stop in My Day" opens Maps to the next stop; "Go to Home with My Day" opens Maps to Home; both appear in the Shortcuts app.
 
 ### M10: CarPlay (Driving Task)
@@ -345,3 +345,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | C1 | Calendar integration merged (PR #18); set DONE | https://github.com/mfan88/nmd/pull/18 |
 | 2026-11-15 | M9–M15 | Added with subtasks; tasks.md moved to docs/ | |
 | 2026-11-15 | M9 | Started; iOS 18+ only decided | |
+| 2026-11-15 | M9 | Ready for review (code-reviewer APPROVE x2, integration-verifier READY) | |

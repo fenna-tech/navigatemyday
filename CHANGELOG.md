@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- iOS 18+: Siri and Shortcuts. "Next stop in My Day" and "Go to <place> with My Day" open your maps app with directions, without opening the app.
 - iOS: requires iOS 16 or later (Microsoft sign-in).
 - iOS bundle identifier is now `tech.fenna.navigatemyday` (new App Store app).
 - Places: address search with Google suggestions when adding or editing a place, and in the event editor's Search tab.
