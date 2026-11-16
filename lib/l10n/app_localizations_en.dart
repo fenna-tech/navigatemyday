@@ -28,6 +28,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceThemeDark => 'Dark';
 
   @override
+  String get appearanceColorSchemeLabel => 'Color scheme';
+
+  @override
+  String get appearanceColorSchemeEarth => 'Earth';
+
+  @override
+  String get appearanceColorSchemeForest => 'Forest';
+
+  @override
+  String get appearanceColorSchemeCoast => 'Coast';
+
+  @override
+  String get appearanceColorSchemeDusk => 'Dusk';
+
+  @override
   String get appearanceSectionContrastDensity => 'Contrast & density';
 
   @override

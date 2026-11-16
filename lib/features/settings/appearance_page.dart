@@ -82,6 +82,46 @@ class AppearancePage extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: _cardDecoration(palette),
+                child: Semantics(
+                  label: l10n.appearanceColorSchemeLabel,
+                  container: true,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: CupertinoSlidingSegmentedControl<AppColorScheme>(
+                      groupValue: settings.colorScheme,
+                      backgroundColor: palette.border.withValues(alpha: 0.5),
+                      thumbColor: palette.surface,
+                      children: <AppColorScheme, Widget>{
+                        AppColorScheme.earth: _SegmentLabel(
+                          l10n.appearanceColorSchemeEarth,
+                          wide: true,
+                        ),
+                        AppColorScheme.forest: _SegmentLabel(
+                          l10n.appearanceColorSchemeForest,
+                          wide: true,
+                        ),
+                        AppColorScheme.coast: _SegmentLabel(
+                          l10n.appearanceColorSchemeCoast,
+                          wide: true,
+                        ),
+                        AppColorScheme.dusk: _SegmentLabel(
+                          l10n.appearanceColorSchemeDusk,
+                          wide: true,
+                        ),
+                      },
+                      onValueChanged: (scheme) {
+                        if (scheme != null) {
+                          notifier.setColorScheme(scheme);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xxl),
 
               // Display Section

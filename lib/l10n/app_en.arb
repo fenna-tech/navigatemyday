@@ -24,6 +24,26 @@
   "@appearanceThemeDark": {
     "description": "Theme option: dark mode."
   },
+  "appearanceColorSchemeLabel": "Color scheme",
+  "@appearanceColorSchemeLabel": {
+    "description": "Accessibility label for the color scheme picker on the Appearance page."
+  },
+  "appearanceColorSchemeEarth": "Earth",
+  "@appearanceColorSchemeEarth": {
+    "description": "Color scheme option: Earth (default, terracotta)."
+  },
+  "appearanceColorSchemeForest": "Forest",
+  "@appearanceColorSchemeForest": {
+    "description": "Color scheme option: Forest (pine green)."
+  },
+  "appearanceColorSchemeCoast": "Coast",
+  "@appearanceColorSchemeCoast": {
+    "description": "Color scheme option: Coast (sea-glass teal)."
+  },
+  "appearanceColorSchemeDusk": "Dusk",
+  "@appearanceColorSchemeDusk": {
+    "description": "Color scheme option: Dusk (plum)."
+  },
   "appearanceSectionContrastDensity": "Contrast & density",
   "@appearanceSectionContrastDensity": {
     "description": "Section header for contrast and density; shown uppercased."

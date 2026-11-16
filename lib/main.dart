@@ -220,8 +220,8 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.build(settings.colorScheme, Brightness.light),
+      darkTheme: AppTheme.build(settings.colorScheme, Brightness.dark),
       themeMode: themeMode,
       debugShowCheckedModeBanner: false,
       home: !settings.hasOnboarded
