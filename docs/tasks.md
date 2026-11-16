@@ -343,8 +343,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `research.md`: 18 Mobbin searches, ~55 cited screens, 7 pattern families; recommends floating 3-tab pill, "today" feed, home hub
   - [x] **D1-3** Palettes: Earth (default) + 3 alternates, light and dark, semantic roles mapped to `AppPalette`, measured contrast · agent: color-designer · files: `docs/design/redesign/tokens.md` · depends on: —
         Done: `tokens.md`: Earth (default), Forest, Coast, Dusk × light/dark, 35 roles + `navSurface`/`navShadow`, contrast all passing, CVD notes, Figma variable plan; 3 PRODUCT DECISIONs deferred to D1-6
-  - [ ] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
-        Done:
+  - [x] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
+        Done: Figma page "Branding" (`93:16`): current mark + R1–R3 refinements + F1–F4 new directions, theme variants; designer picks R2, F4 (`7fc239d`)
   - [ ] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
         Done:
   - [ ] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
