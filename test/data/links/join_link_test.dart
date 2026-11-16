@@ -61,6 +61,9 @@ void main() {
       'navigatemyday://other/ABC123',
       'navigatemyday://join/',
       'mailto:a@b.c',
+      'https://fenna.tech:8443/join/ABC123',
+      'https://u@fenna.tech/join/ABC123',
+      'navigatemyday://u@join/ABC123',
     ]) {
       test('rejects $bad', () {
         expect(_code(bad), isNull);

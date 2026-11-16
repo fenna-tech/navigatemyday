@@ -27,6 +27,17 @@ class _FakeLinks implements DeepLinkSource {
   Stream<Uri> get links => controller.stream;
 }
 
+/// Emits [uri] as soon as it is listened to, like a cold-start link.
+class _ColdLinks implements DeepLinkSource {
+  _ColdLinks(this.uri);
+  final Uri uri;
+
+  @override
+  Stream<Uri> get links => Stream<Uri>.multi((c) {
+    c.add(uri);
+  });
+}
+
 class _CountingGroups extends FakeGroupsRepository {
   _CountingGroups() : super.empty();
 
@@ -47,7 +58,11 @@ void main() {
   late _CountingGroups repo;
   late ProviderContainer container;
 
-  Future<void> pumpApp(WidgetTester tester, {bool hasOnboarded = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool hasOnboarded = true,
+    DeepLinkSource? source,
+  }) async {
     GroupsHubPage.resetColdStartForTest();
     links = _FakeLinks();
     repo = _CountingGroups();
@@ -60,7 +75,7 @@ void main() {
             catalog: FakeCalendarCatalog.empty(),
           ),
           secureStoreProvider.overrideWithValue(FakeSecureStore()),
-          deepLinkSourceProvider.overrideWithValue(links),
+          deepLinkSourceProvider.overrideWithValue(source ?? links),
           groupsRepositoryProvider.overrideWithValue(repo),
         ],
         child: const NavigateMyDayApp(),
@@ -164,4 +179,72 @@ void main() {
     expect(find.byType(GroupsHubPage), findsNothing);
     expect(container.read(pendingJoinCodeProvider), isNull);
   });
+
+  testWidgets('cold-start link when onboarded opens the hub with the code', (
+    tester,
+  ) async {
+    await pumpApp(tester, source: _ColdLinks(Uri.parse(link)));
+    expect(find.byType(GroupsHubPage), findsOneWidget);
+    expect(codeField(tester), 'ABC123');
+    expect(repo.joinCalls, 0);
+  });
+
+  testWidgets(
+    'cold-start link before onboarding completes it and shows the hub',
+    (tester) async {
+      await pumpApp(
+        tester,
+        hasOnboarded: false,
+        source: _ColdLinks(Uri.parse(link)),
+      );
+      expect(container.read(settingsNotifierProvider).hasOnboarded, isTrue);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
+      expect(codeField(tester), 'ABC123');
+    },
+  );
+
+  testWidgets(
+    'invite link with a modal sheet above the hub closes it and sets the code',
+    (tester) async {
+      await pumpApp(tester);
+      await send(tester, link);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      Object? sheetResult = 'unset';
+      unawaited(
+        showModalBottomSheet<String>(
+          context: navigator.context,
+          builder: (_) => const SizedBox(height: 200, child: Text('A sheet')),
+        ).then((r) => sheetResult = r),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('A sheet'), findsOneWidget);
+
+      await send(tester, 'https://fenna.tech/join/MODAL9');
+      expect(find.text('A sheet'), findsNothing);
+      expect(sheetResult, isNull);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
+      expect(codeField(tester), 'MODAL9');
+    },
+  );
+
+  testWidgets(
+    'invite link with a non-hub route on top and no hub pushes exactly one hub',
+    (tester) async {
+      await pumpApp(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Dummy page')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupsHubPage), findsNothing);
+
+      await send(tester, link);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
+      expect(codeField(tester), 'ABC123');
+    },
+  );
 }

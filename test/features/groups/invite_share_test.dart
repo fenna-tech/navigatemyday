@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,29 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../fixtures/settings_fixtures.dart';
+
+class _ThrowingShare implements InviteShareService {
+  @override
+  Future<void> shareInvite({
+    required String text,
+    required String subject,
+    Rect? origin,
+  }) async => throw Exception('no share sheet');
+}
+
+class _PendingShare extends _RecordingShare {
+  final Completer<void> completer = Completer<void>();
+
+  @override
+  Future<void> shareInvite({
+    required String text,
+    required String subject,
+    Rect? origin,
+  }) {
+    super.shareInvite(text: text, subject: subject, origin: origin);
+    return completer.future;
+  }
+}
 
 class _RecordingShare implements InviteShareService {
   final List<({String text, String subject, Rect? origin})> calls = [];
@@ -32,8 +57,12 @@ void main() {
   late _RecordingShare share;
   late String groupName;
 
-  Future<void> openSheet(WidgetTester tester) async {
-    share = _RecordingShare();
+  Future<void> openSheet(
+    WidgetTester tester, {
+    _RecordingShare? fake,
+    InviteShareService? service,
+  }) async {
+    share = fake ?? _RecordingShare();
     final repo = FakeGroupsRepository();
     final group = repo.groups.firstWhere((g) => g.id == sampleGroupId);
     groupName = group.name;
@@ -41,7 +70,7 @@ void main() {
       ProviderScope(
         overrides: [
           groupsRepositoryProvider.overrideWithValue(repo),
-          inviteShareServiceProvider.overrideWithValue(share),
+          inviteShareServiceProvider.overrideWithValue(service ?? share),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
         ],
         child: MaterialApp(
@@ -75,6 +104,37 @@ void main() {
     expect(share.calls.single.text, contains(groupName));
     expect(share.calls.single.subject, contains(groupName));
     expect(share.calls.single.text, isNot(contains('navigatemyday://')));
+    expect(share.calls.single.origin, isNotNull);
+    expect(share.calls.single.origin!.isEmpty, isFalse);
+  });
+
+  testWidgets(
+    'invite sheet Share shows the failure SnackBar when sharing throws',
+    (tester) async {
+      await openSheet(tester, service: _ThrowingShare());
+      await tester.tap(find.text('Share'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text("Couldn't open the share sheet. Use Copy link instead."),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('invite sheet Share ignores a second tap while one is pending', (
+    tester,
+  ) async {
+    final pending = _PendingShare();
+    await openSheet(tester, fake: pending);
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    expect(pending.calls, hasLength(1));
+    pending.completer.complete();
+    await tester.pump();
   });
 
   testWidgets('invite sheet Copy link puts the https URL on the clipboard', (
