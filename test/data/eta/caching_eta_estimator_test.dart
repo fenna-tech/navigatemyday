@@ -473,6 +473,66 @@ void main() {
     });
   });
 
+  group('CachingEtaEstimator sourceTimeout', () {
+    const timeout = Duration(milliseconds: 100);
+    late CachingEtaEstimator e;
+
+    setUp(() {
+      source.manual = true;
+      e = CachingEtaEstimator(
+        source: source,
+        location: location,
+        geocoder: geocoder,
+        now: clock.call,
+        sourceTimeout: timeout,
+      );
+    });
+
+    Future<int?> askE(String destination) => e.estimateMinutes(
+      origin: etaOrigin,
+      destination: destination,
+      mode: TravelMode.driving,
+    );
+
+    String dest(int i) => '49.3${i.toString().padLeft(3, '0')}, -123.0000';
+
+    test('a source that never completes yields null after it', () async {
+      expect(await askE(dest(0)), isNull);
+      expect(source.calls, hasLength(1));
+    });
+
+    test('a timed-out call frees its permit for a queued call', () async {
+      final results = [for (var i = 0; i < 4; i++) askE(dest(i))];
+      await etaSettle();
+      expect(source.calls, hasLength(3), reason: 'the 4th is queued');
+
+      // The first three time out; the 4th then proceeds and is answered.
+      while (source.calls.length < 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      source.pending[3].complete(7);
+      expect(await Future.wait(results), [null, null, null, 7]);
+    });
+
+    test('the timeout null is cached for 2 minutes', () async {
+      expect(await askE(dest(0)), isNull);
+      clock.advance(const Duration(minutes: 1, seconds: 59));
+      expect(await askE(dest(0)), isNull);
+      expect(source.calls, hasLength(1));
+
+      clock.advance(const Duration(seconds: 1));
+      final again = askE(dest(0));
+      await etaSettle();
+      expect(source.calls, hasLength(2));
+      source.pending.last.complete(5);
+      expect(await again, 5);
+    });
+
+    test('the default timeout is 15 seconds', () {
+      expect(estimator.sourceTimeout, const Duration(seconds: 15));
+    });
+  });
+
   group('CachingEtaEstimator size cap', () {
     test('keeps 256 results and evicts the oldest first', () async {
       final e = CachingEtaEstimator(

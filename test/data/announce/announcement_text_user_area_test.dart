@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/announce/announcement_text.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -19,6 +21,25 @@ const _seattle = GeocodedAddress(
   country: 'United States',
   isoCountryCode: 'US',
 );
+
+/// Geocoder whose forward answer the test hands over by hand.
+class _ManualGeocoder implements AddressGeocoder {
+  final Completer<GeocodedAddress?> forwardAnswer =
+      Completer<GeocodedAddress?>();
+  int forwardCalls = 0;
+
+  @override
+  Future<GeocodedAddress?> forward(String text) {
+    forwardCalls++;
+    return forwardAnswer.future;
+  }
+
+  @override
+  Future<GeocodedAddress?> reverse(double lat, double lng) async => null;
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async => null;
+}
 
 void main() {
   final l10n = fxL10n();
@@ -181,6 +202,143 @@ void main() {
           const PlaceAnnounceTarget('Home'),
           FakeAddressGeocoder(),
           userArea: _portland,
+        ),
+        'Heading to Home.',
+      );
+    });
+  });
+
+  group('buildAnnouncement with userAreaFuture', () {
+    const vancouverText = '1234 Main St, Vancouver, BC V6A 2T1, Canada';
+    const suffixed =
+        'Heading to Clinic, at 12 34 Main Street, Vancouver, '
+        'British Columbia, Canada.';
+    const plain = 'Heading to Clinic, at 12 34 Main Street, Vancouver.';
+    const target = EventAnnounceTarget('Clinic', vancouverText);
+
+    test('the area is used when the future resolves', () async {
+      final g = FakeAddressGeocoder(
+        forwardResults: {vancouverText.toLowerCase(): fxVancouver},
+      );
+      expect(
+        await buildAnnouncement(
+          target,
+          fxL10n(),
+          g,
+          userAreaFuture: Future.value(_portland),
+        ),
+        suffixed,
+      );
+    });
+
+    test('a future that completes with null adds no suffix', () async {
+      final g = FakeAddressGeocoder(
+        forwardResults: {vancouverText.toLowerCase(): fxVancouver},
+      );
+      expect(
+        await buildAnnouncement(
+          target,
+          fxL10n(),
+          g,
+          userAreaFuture: Future<GeocodedAddress?>.value(),
+        ),
+        plain,
+      );
+    });
+
+    test('a throwing future adds no suffix', () async {
+      final g = FakeAddressGeocoder(
+        forwardResults: {vancouverText.toLowerCase(): fxVancouver},
+      );
+      final area = Completer<GeocodedAddress?>();
+      final result = buildAnnouncement(
+        target,
+        fxL10n(),
+        g,
+        userAreaFuture: area.future,
+      );
+      area.completeError(StateError('area failed'));
+      expect(await result, plain);
+    });
+
+    test('userArea wins over userAreaFuture', () async {
+      final g = FakeAddressGeocoder(
+        forwardResults: {vancouverText.toLowerCase(): fxVancouver},
+      );
+      const burnaby = GeocodedAddress(
+        city: 'Burnaby',
+        province: 'British Columbia',
+        country: 'Canada',
+        isoCountryCode: 'CA',
+      );
+      expect(
+        await buildAnnouncement(
+          target,
+          fxL10n(),
+          g,
+          userArea: burnaby,
+          userAreaFuture: Future.value(_portland),
+        ),
+        plain,
+      );
+    });
+
+    test('a slow area and a slow geocode overlap, not add up', () async {
+      final g = _ManualGeocoder();
+      final area = Completer<GeocodedAddress?>();
+      String? said;
+      unawaited(
+        buildAnnouncement(
+          target,
+          fxL10n(),
+          g,
+          userAreaFuture: area.future,
+        ).then((v) => said = v),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(g.forwardCalls, 1, reason: 'geocode started without the area');
+
+      // The area lands first, while the geocode is still pending ...
+      area.complete(_portland);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, isNull);
+
+      // ... so the geocode alone decides when the sentence is done.
+      g.forwardAnswer.complete(fxVancouver);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, suffixed);
+    });
+
+    test('the sentence waits for a slow area after the geocode', () async {
+      final g = _ManualGeocoder();
+      final area = Completer<GeocodedAddress?>();
+      String? said;
+      unawaited(
+        buildAnnouncement(
+          target,
+          fxL10n(),
+          g,
+          userAreaFuture: area.future,
+        ).then((v) => said = v),
+      );
+      await Future<void>.delayed(Duration.zero);
+      g.forwardAnswer.complete(fxVancouver);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, isNull);
+
+      area.complete(_portland);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, suffixed);
+    });
+
+    test('a saved place never awaits the area future', () async {
+      final area = Completer<GeocodedAddress?>(); // never completes
+      expect(
+        await buildAnnouncement(
+          const PlaceAnnounceTarget('Home'),
+          fxL10n(),
+          FakeAddressGeocoder(),
+          userAreaFuture: area.future,
         ),
         'Heading to Home.',
       );

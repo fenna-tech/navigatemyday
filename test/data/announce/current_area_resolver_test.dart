@@ -104,11 +104,68 @@ void main() {
       expect(geocoder.reverseCalls, hasLength(2));
     });
 
-    test('does not cache an unknown area', () async {
+    test('an unknown area is looked up again after the miss TTL', () async {
       location.position = null;
       expect(await resolver.currentArea(), isNull);
       location.position = FakeLocationService.fixed;
+      clock.advance(const Duration(minutes: 1));
       expect(await resolver.currentArea(), fxVancouver);
+    });
+
+    test('a miss is cached for 1 minute', () async {
+      location.position = null;
+      expect(await resolver.currentArea(), isNull);
+      location.position = FakeLocationService.fixed;
+      clock.advance(const Duration(seconds: 59));
+      expect(await resolver.currentArea(), isNull);
+      expect(geocoder.reverseCalls, isEmpty);
+
+      clock.advance(const Duration(seconds: 1));
+      expect(await resolver.currentArea(), fxVancouver);
+    });
+
+    test('a geocoder miss is cached for 1 minute too', () async {
+      geocoder.reverseResults.clear();
+      expect(await resolver.currentArea(), isNull);
+      geocoder.reverseResults[key] = fxVancouver;
+      expect(await resolver.currentArea(), isNull);
+      expect(geocoder.reverseCalls, hasLength(1));
+      clock.advance(const Duration(minutes: 1));
+      expect(await resolver.currentArea(), fxVancouver);
+    });
+
+    test('a thrown lookup is not cached', () async {
+      geocoder.throwOnLookup = true;
+      expect(await resolver.currentArea(), isNull);
+      geocoder.throwOnLookup = false;
+      expect(await resolver.currentArea(), fxVancouver);
+    });
+
+    test('a success clears the miss', () async {
+      location.position = null;
+      await resolver.currentArea();
+      location.position = FakeLocationService.fixed;
+      clock.advance(const Duration(minutes: 1));
+      expect(await resolver.currentArea(), fxVancouver);
+
+      // Past the area TTL: a new lookup runs, the old miss does not return.
+      clock.advance(currentAreaTtl);
+      geocoder.reverseResults[key] = fxSpringfield;
+      expect(await resolver.currentArea(), fxSpringfield);
+    });
+
+    test('a custom miss TTL is honoured', () async {
+      final r = CurrentAreaResolver(
+        location,
+        geocoder,
+        now: clock.call,
+        missTtl: const Duration(seconds: 5),
+      );
+      location.position = null;
+      await r.currentArea();
+      location.position = FakeLocationService.fixed;
+      clock.advance(const Duration(seconds: 5));
+      expect(await r.currentArea(), fxVancouver);
     });
 
     test('a custom ttl is honoured', () async {
@@ -144,6 +201,7 @@ void main() {
       manual.pending.single.complete(null); // no position
       expect(await first, isNull);
 
+      clock.advance(const Duration(minutes: 1)); // past the miss TTL
       final second = r.currentArea();
       expect(manual.calls, 2);
       manual.pending.last.complete(FakeLocationService.fixed);

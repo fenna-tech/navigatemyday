@@ -148,6 +148,27 @@ void main() {
     });
   });
 
+  group('AnnouncedDirections geocoding', () {
+    test('geocodes the destination once, not again for the area', () async {
+      final d = AnnouncedDirections(announcer, maps, geocoder, resolver());
+      await open(d);
+      expect(geocoder.forwardCalls, [vancouverText]);
+      expect(geocoder.reverseCalls, hasLength(1), reason: 'the user area only');
+    });
+
+    test('a slow position does not delay the destination geocode', () async {
+      final slow = _SlowLocation();
+      final d = AnnouncedDirections(announcer, maps, geocoder, resolver(slow));
+      final result = open(d);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(geocoder.forwardCalls, [vancouverText]);
+      slow.fix.complete(FakeLocationService.fixed);
+      expect(await result, AnnouncedOpenResult.opened);
+      expect(announcer.spoken, [outOfArea]);
+    });
+  });
+
   group('announcedDirectionsProvider', () {
     test('uses the current area resolver provider', () async {
       final container = ProviderContainer(

@@ -436,28 +436,116 @@ void main() {
   });
 
   group('Events ETA memo and refresh', () {
-    test(
-      'a finished refresh clears the memo so ETAs are asked again',
-      () async {
-        final eta = _ManualEta();
-        final h = await _Harness.start(eta);
-        await h.settle();
-        h.read();
-        eta.calls.single.answer.complete(10);
-        await h.settle();
-        expect(h.read(), 10);
-        final asked = eta.calls.length;
+    Future<_Harness> primed(_ManualEta eta, {int value = 10}) async {
+      final h = await _Harness.start(eta);
+      await h.settle();
+      h.read();
+      eta.calls.single.answer.complete(value);
+      await h.settle();
+      expect(h.read(), value);
+      return h;
+    }
 
-        final outcome = await h.events.refresh();
-        await h.settle();
-        expect(outcome, isNotNull, reason: 'the harness source is connected');
+    test('a finished refresh keeps the visible ETA (no flicker)', () async {
+      final eta = _ManualEta();
+      final h = await primed(eta);
 
-        expect(h.read(), isNull, reason: 'memo cleared: pending again');
-        expect(eta.calls.length, asked + 1);
-        eta.calls.last.answer.complete(14);
-        await h.settle();
-        expect(h.read(), 14);
-      },
-    );
+      final outcome = await h.events.refresh();
+      expect(outcome, isNotNull, reason: 'the harness source is connected');
+
+      expect(h.read(), 10, reason: 'stale value served, not null');
+    });
+
+    test('a finished refresh starts a background re-estimate', () async {
+      final eta = _ManualEta();
+      final h = await primed(eta);
+      final asked = eta.calls.length;
+
+      await h.events.refresh();
+      expect(h.read(), 10);
+      expect(eta.calls.length, asked + 1);
+      expect(h.read(), 10);
+      expect(eta.calls.length, asked + 1, reason: 'one re-estimate at a time');
+    });
+
+    test('a changed re-estimate notifies listeners and shows', () async {
+      final eta = _ManualEta();
+      final h = await primed(eta);
+      await h.events.refresh();
+      h.read();
+      await h.settle();
+      final before = h.notifications;
+
+      eta.calls.last.answer.complete(14);
+      await h.settle();
+
+      expect(h.notifications, before + 1);
+      expect(h.read(), 14);
+    });
+
+    test('an unchanged re-estimate does not notify', () async {
+      final eta = _ManualEta();
+      final h = await primed(eta);
+      await h.events.refresh();
+      h.read();
+      await h.settle();
+      final before = h.notifications;
+
+      eta.calls.last.answer.complete(10);
+      await h.settle();
+
+      expect(h.notifications, before);
+      expect(h.read(), 10);
+    });
+
+    test('a re-estimate that changes while reading notifies', () async {
+      final eta = _SyncEta(10);
+      final h = await _Harness.start(eta);
+      await h.settle();
+      expect(h.read(), 10);
+      await h.events.refresh();
+      await h.settle();
+      final before = h.notifications;
+
+      eta.minutes = 12;
+      expect(h.read(), 12, reason: 'a synchronous answer is served at once');
+      await h.settle();
+      expect(h.notifications, greaterThan(before));
+    });
+
+    test('an estimator change clears the memo fully', () async {
+      final first = _ManualEta();
+      final second = _ManualEta();
+      final holder = StateProvider<EtaEstimator>((_) => first);
+      final container = ProviderContainer(
+        overrides: [
+          ...fxSettingsOverrides(settings: fxDemoSettings()),
+          clockProvider.overrideWithValue(_MutableClock(eventsFixtureNow)),
+          etaEstimatorProvider.overrideWith((ref) => ref.watch(holder)),
+          ...fxCalendarOverrides(events: const []),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(eventsProvider, (_, _) {});
+      Events events() => container.read(eventsProvider.notifier);
+      int? read() =>
+          events().etaMinutesFor(location: 'Oak', mode: TravelMode.driving);
+      Future<void> settle() async {
+        for (var i = 0; i < 6; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+
+      await settle();
+      read();
+      first.calls.single.answer.complete(10);
+      await settle();
+      expect(read(), 10);
+
+      container.read(holder.notifier).state = second;
+      await settle();
+      expect(read(), isNull, reason: 'cleared, not stale');
+      expect(second.calls, hasLength(1));
+    });
   });
 }
