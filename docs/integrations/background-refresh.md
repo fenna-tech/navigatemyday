@@ -20,7 +20,9 @@ Code: `lib/data/background/` (`background_refresh.dart` registration and dispatc
 
 ## Rules
 - **Non-authoritative.** The background run cannot see everything (group events are in memory only; no location). It never cancels an id that does not belong to an event it was given, so it never wipes reminders the foreground scheduled. It still schedules and replaces planned reminders. The foreground (`authoritative: true`) keeps cancelling any pending id not in its plan (RM-7).
-- **RM-10:** an event with no ETA keeps its pending reminder, in both modes.
+- **RM-10:** an event with no ETA keeps its pending reminder, in both modes, but only when the reminder was planned for the event's current start time. The notification payload is `v1|<startsAtMs>|<eventId>` (`startsAtMs` is the event start in UTC ms; the event id comes last, so a `|` inside it is safe; `lib/data/notifications/reminder_payload.dart`). A pending reminder whose payload start differs (the event moved) or that cannot be decoded is stale and is cancelled. The schedulers decode the payload themselves: taps and the launch payload still hand back the bare event id.
+- **Schedule before cancel (RM-7).** A sync schedules the planned reminders first, then cancels the stale ids, so a failure part-way never leaves fewer reminders than before. A run that is cancelled (the background timeout) stops before its next scheduler call.
+- **Cap of 32 (RM-5).** At most 32 reminders are planned. Because the new plan is scheduled before the stale ids are cancelled, the plan plus the previous plan's stale ids can be pending together; 2 x 32 = 64 stays within iOS's limit of 64 pending notifications (which silently drops the overflow).
 - **No location in the background.** The app has foreground location permission only, so in the background the ETA estimator usually has no origin. ETAs then come from its cache or are absent (RM-10 keeps the existing reminder).
 - Notification permission is only read, never requested (RM-8).
 - No tokens, event titles or locations are logged; only exception `runtimeType`.

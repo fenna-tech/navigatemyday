@@ -9,8 +9,11 @@ import 'package:navigatemyday/data/reminders/reminder_copy.dart';
 const Duration kReminderHorizon = Duration(hours: 48);
 
 /// Most reminders kept pending at once (RM-5). iOS caps pending local
-/// notifications at 64; this leaves headroom.
-const int kMaxReminders = 50;
+/// notifications at 64 and silently drops the overflow. `ReminderSync`
+/// schedules the new plan before it cancels the stale ids, so the new plan
+/// plus the previous plan's stale ids can be pending together: 2 x 32 = 64
+/// stays within the cap.
+const int kMaxReminders = 32;
 
 /// The events that can get a leave-by reminder (RM-2, RM-5 window).
 ///

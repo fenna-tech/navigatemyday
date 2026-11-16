@@ -188,7 +188,7 @@ void main() {
       expect(remindableEvents([e], nowUtc: now), isEmpty);
     });
 
-    test('more than 50 candidates keep the 50 earliest by fire time', () {
+    test('more than 32 candidates keep the 32 earliest by fire time', () {
       final events = [
         // Built latest first, so the sort has to reorder them.
         for (var i = 60; i >= 1; i--)
@@ -198,28 +198,28 @@ void main() {
           ),
       ];
       final reminders = plan(events);
-      expect(kMaxReminders, 50);
-      expect(reminders, hasLength(50));
+      expect(kMaxReminders, 32);
+      expect(reminders, hasLength(32));
       expect(eventIdOf(reminders.first), 'e1');
-      expect(eventIdOf(reminders.last), 'e50');
-      expect(reminders.map((r) => eventIdOf(r)), isNot(contains('e51')));
+      expect(eventIdOf(reminders.last), 'e32');
+      expect(reminders.map((r) => eventIdOf(r)), isNot(contains('e33')));
     });
 
-    test('exactly 50 candidates are all kept', () {
+    test('exactly 32 candidates are all kept', () {
       final events = [
-        for (var i = 1; i <= 50; i++)
+        for (var i = 1; i <= 32; i++)
           reminderEvent(
             'e$i',
             startsAtUtc: now.add(Duration(hours: 1, minutes: i)),
           ),
       ];
-      expect(plan(events), hasLength(50));
+      expect(plan(events), hasLength(32));
     });
 
     test('the cap ranks by fire time, not by start time', () {
       // A later event with a long trip fires before an earlier short one.
       final events = [
-        for (var i = 1; i <= 50; i++)
+        for (var i = 1; i <= 32; i++)
           reminderEvent(
             'e$i',
             startsAtUtc: now.add(Duration(hours: 2, minutes: i)),
@@ -231,11 +231,11 @@ void main() {
         'long': 38 * 60 + 5, // fires 1 h 45 min from now, after e5
       };
       final reminders = plan(events, etas: etas);
-      expect(reminders, hasLength(50));
+      expect(reminders, hasLength(32));
       final payloads = reminders.map((r) => eventIdOf(r)).toList();
       // e<i> fires at 1 h 40 min + i; 'long' at 1 h 45 min: after e5.
       expect(payloads.indexOf('long'), 5);
-      expect(payloads, isNot(contains('e50')));
+      expect(payloads, isNot(contains('e32')));
     });
   });
 
