@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Assisted Care: Later Today includes the assisted group's events, and Quick Places show the group's shared places (else your pinned places).
 - Settings: choose the assisted group for Assisted Care.
 - Assisted Care: "Take me there", Later Today and place cards open directions in Maps; pull down to refresh groups.
+- Connect Google Calendar, Microsoft Outlook/365 (personal and work/school accounts) and Apple Calendar (iOS) to see and edit your real events. Create, edit and delete sync back to your calendar; editing a recurring event changes only that occurrence.
+- Events stay available offline, with an "Offline · Last updated …" notice; pull down on Events to refresh.
+- Connect, Disconnect and Sign in again controls in the calendar picker (temporary until the UI redesign).
 
 ### Changed
 
@@ -53,8 +56,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Onboarding and Settings no longer claim calendar sync or on-device travel times; permission help shows iOS or Android steps and opens system Settings.
 - Settings: removed options that had no effect (auto-start navigation, speak destination, Siri, contrast, density, emphasize places, app icon).
 - Preview and debug controls are hidden in release builds.
+- Saving or deleting an event now waits for your calendar and shows an error inside the sheet if it fails.
 
 ### Fixed
 
 - Android release builds can reach the network (missing INTERNET permission).
 - Places: Go, filter and add buttons work with screen readers.
+- Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
