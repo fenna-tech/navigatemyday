@@ -11,6 +11,9 @@ import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
+import 'package:navigatemyday/data/links/app_links_deep_link_source.dart';
+import 'package:navigatemyday/data/links/deep_link_providers.dart';
+import 'package:navigatemyday/data/links/join_link.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
@@ -36,6 +39,8 @@ Future<void> main() async {
       // Keychain / Keystore for the device id and group tokens. Wired here
       // because the plugin cannot be imported from provider files (build.yaml).
       secureStoreProvider.overrideWithValue(const FlutterSecureStore()),
+      // Universal / App Links and the legacy scheme (plugin: same reason).
+      deepLinkSourceProvider.overrideWithValue(AppLinksDeepLinkSource()),
       // The real calendar providers and, on iOS, the EventKit permission
       // service: their plugins cannot be imported from provider files either.
       ...calendarLiveOverrides(),
@@ -83,15 +88,25 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   bool _joinPushPending = false;
+  StreamSubscription<Uri>? _linkSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Subscribed at startup so a cold-start link (the first event) is caught.
+    _linkSubscription = ref
+        .read(deepLinkSourceProvider)
+        .links
+        .listen(
+          _onLink,
+          onError: (Object e) => debugPrint('Deep link stream failed: $e'),
+        );
   }
 
   @override
   void dispose() {
+    unawaited(_linkSubscription?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -131,6 +146,53 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     }
   }
 
+  /// An invite link (`https://fenna.tech/join/<code>` or the legacy scheme):
+  /// stores the code, then brings the Groups hub to the front, where the code
+  /// is prefilled (never joined automatically). Other links are ignored.
+  void _onLink(Uri uri) {
+    final code = JoinLinks.codeFromUri(uri);
+    if (code == null) {
+      debugPrint('Ignoring a link that is not a group invite');
+      return;
+    }
+    ref.read(pendingJoinCodeProvider.notifier).offer(code);
+    // After the frame, so a cold-start link finds the navigator.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!ref.read(settingsNotifierProvider).hasOnboarded) {
+        _joinGroupAfterOnboarding();
+        return;
+      }
+      _showGroupsHub();
+    });
+  }
+
+  /// Pops back to the open Groups hub, or pushes it when none is open, so a
+  /// link never stacks a second hub. An open hub applies the pending code
+  /// through its own listener.
+  void _showGroupsHub() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    var hubOnTop = false;
+    navigator.popUntil((route) {
+      if (route.settings.name == GroupsHubPage.routeName) {
+        hubOnTop = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+    if (!hubOnTop) _pushGroupsHub(navigator);
+  }
+
+  void _pushGroupsHub(NavigatorState navigator) {
+    navigator.push(
+      CupertinoPageRoute<void>(
+        settings: const RouteSettings(name: GroupsHubPage.routeName),
+        builder: (ctx) => const GroupsHubPage(),
+      ),
+    );
+  }
+
   /// "Join a shared group" (S-R4): completes onboarding, then opens the Groups
   /// hub, whose join section is the entry point, once the shell is in place.
   void _joinGroupAfterOnboarding() {
@@ -139,9 +201,8 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     ref.read(settingsNotifierProvider.notifier).completeOnboarding();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _joinPushPending = false;
-      _navigatorKey.currentState?.push(
-        CupertinoPageRoute<void>(builder: (ctx) => const GroupsHubPage()),
-      );
+      final navigator = _navigatorKey.currentState;
+      if (navigator != null) _pushGroupsHub(navigator);
     });
   }
 

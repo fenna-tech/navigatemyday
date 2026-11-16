@@ -769,4 +769,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String announceTitleOnly(String title) {
     return 'Heading to $title.';
   }
+
+  @override
+  String get qrScanTitle => 'Scan invite QR code';
+
+  @override
+  String get qrScanHint =>
+      'Point the camera at the QR code on the group\'s invite screen.';
+
+  @override
+  String get qrScanNotInvite => 'This QR code isn\'t a NavigateMyDay invite.';
+
+  @override
+  String get qrScanEnterCode => 'Enter code instead';
+
+  @override
+  String get qrScanCancel => 'Cancel';
+
+  @override
+  String get qrScanTorchOn => 'Turn on flashlight';
+
+  @override
+  String get qrScanTorchOff => 'Turn off flashlight';
+
+  @override
+  String get qrScanPermissionDenied => 'Camera access is off';
+
+  @override
+  String get qrScanPermissionDeniedBody =>
+      'To scan invite codes, allow camera access for NavigateMyDay in Settings. You can also enter the code by hand.';
+
+  @override
+  String get qrScanCameraUnavailable =>
+      'The camera isn\'t available right now. Enter the code by hand instead.';
+
+  @override
+  String inviteShareSubject(String groupName) {
+    return 'Join $groupName on NavigateMyDay';
+  }
+
+  @override
+  String get inviteShareFailed =>
+      'Couldn\'t open the share sheet. Use Copy link instead.';
+
+  @override
+  String inviteShareText(String groupName, String url) {
+    return 'Join my group \"$groupName\" on NavigateMyDay: $url';
+  }
+
+  @override
+  String inviteQrSemantics(String groupName) {
+    return 'QR code to join $groupName';
+  }
 }

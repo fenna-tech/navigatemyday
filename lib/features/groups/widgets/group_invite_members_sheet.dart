@@ -2,6 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:navigatemyday/data/links/invite_share_service.dart';
+import 'package:navigatemyday/data/links/join_link.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
@@ -36,6 +40,8 @@ class _GroupInviteMembersSheetState
     extends ConsumerState<GroupInviteMembersSheet> {
   int _selectedSegment = 0;
   bool _isActionInProgress = false;
+  bool _isSharing = false;
+  final GlobalKey _shareButtonKey = GlobalKey();
 
   /// True while the member list loads; [_membersFailure] is the last failure.
   bool _loadingMembers = false;
@@ -101,9 +107,11 @@ class _GroupInviteMembersSheetState
     );
   }
 
+  String get _inviteUrl =>
+      JoinLinks.inviteUrl(_currentGroup.joinCode).toString();
+
   Future<void> _copyInviteLink() async {
-    final link = 'navigatemyday://join/${_currentGroup.joinCode}';
-    await Clipboard.setData(ClipboardData(text: link));
+    await Clipboard.setData(ClipboardData(text: _inviteUrl));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -115,15 +123,30 @@ class _GroupInviteMembersSheetState
   }
 
   Future<void> _shareInvite() async {
-    final link = 'navigatemyday://join/${_currentGroup.joinCode}';
-    await Clipboard.setData(ClipboardData(text: link));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invite link ready to share'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+    if (_isSharing) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final group = _currentGroup;
+    final url = _inviteUrl;
+    final box = _shareButtonKey.currentContext?.findRenderObject();
+    final origin = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    _isSharing = true;
+    try {
+      await ref
+          .read(inviteShareServiceProvider)
+          .shareInvite(
+            text: l10n.inviteShareText(group.name, url),
+            subject: l10n.inviteShareSubject(group.name),
+            origin: origin,
+          );
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.inviteShareFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
     }
   }
 
@@ -340,6 +363,10 @@ class _GroupInviteMembersSheetState
   Widget _buildInviteTab(BuildContext context, SharedGroup group) {
     final palette = context.palette;
     final isOwner = group.role.isOwner;
+    final l10n = AppLocalizations.of(context);
+    final url = _inviteUrl;
+    // The QR is always dark on light, in both themes, so every camera reads it.
+    final qrInk = AppPalette.light;
 
     return Column(
       children: <Widget>[
@@ -359,7 +386,7 @@ class _GroupInviteMembersSheetState
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
-                  color: palette.surface,
+                  color: qrInk.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: palette.border),
                   boxShadow: <BoxShadow>[
@@ -371,17 +398,32 @@ class _GroupInviteMembersSheetState
                   ],
                 ),
                 child: Center(
-                  child: Icon(
-                    CupertinoIcons.qrcode,
-                    size: 88,
-                    color: palette.foreground,
+                  child: Semantics(
+                    label: l10n.inviteQrSemantics(group.name),
+                    image: true,
+                    excludeSemantics: true,
+                    child: QrImageView(
+                      data: url,
+                      version: QrVersions.auto,
+                      size: 116,
+                      gapless: true,
+                      eyeStyle: QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: qrInk.foreground,
+                      ),
+                      dataModuleStyle: QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: qrInk.foreground,
+                      ),
+                      backgroundColor: qrInk.surface,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
               // Deep link
               Text(
-                'navigatemyday://join/${group.joinCode}',
+                url,
                 style: AppTextStyles.tabular(
                   TextStyle(
                     fontSize: 12,
@@ -466,6 +508,7 @@ class _GroupInviteMembersSheetState
                   color: palette.surface,
                 ),
                 child: CupertinoButton(
+                  key: _shareButtonKey,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   minimumSize: const Size(0, 48),
                   onPressed: _shareInvite,

@@ -2,6 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- msal_auth: browser-delegated sign-in. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- mobile_scanner: invite QR scanning. Optional so camera-less devices can install. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="NavigateMyDay"
         android:name="${applicationName}"
@@ -28,6 +31,21 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- Invite App Links (see docs/integrations/universal-links.md). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="fenna.tech" android:pathPrefix="/join/" />
+            </intent-filter>
+            <!-- Legacy custom-scheme fallback for invite links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="navigatemyday" android:host="join" />
             </intent-filter>
         </activity>
         <!-- Microsoft sign-in (msal_auth) returns here. The path is the signature
