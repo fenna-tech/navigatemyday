@@ -1,23 +1,23 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 /// Appearance, theme, and visual customization page (S14).
-class AppearancePage extends StatelessWidget {
-  const AppearancePage({super.key, required this.controller});
-
-  final SettingsController controller;
+class AppearancePage extends ConsumerWidget {
+  const AppearancePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    final settings = ref.watch(settingsNotifierProvider);
+    final notifier = ref.read(settingsNotifierProvider.notifier);
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -41,9 +41,8 @@ class AppearancePage extends StatelessWidget {
           child: Container(color: palette.border, height: AppStroke.hairline),
         ),
       ),
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
+      body: Builder(
+        builder: (context) {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: <Widget>[
@@ -58,7 +57,7 @@ class AppearancePage extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: CupertinoSlidingSegmentedControl<AppThemePreference>(
-                    groupValue: controller.themePreference,
+                    groupValue: settings.themePreference,
                     backgroundColor: palette.border.withValues(alpha: 0.5),
                     thumbColor: palette.surface,
                     children: <AppThemePreference, Widget>{
@@ -77,103 +76,10 @@ class AppearancePage extends StatelessWidget {
                     },
                     onValueChanged: (pref) {
                       if (pref != null) {
-                        controller.setThemePreference(pref);
+                        notifier.setThemePreference(pref);
                       }
                     },
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-
-              // Contrast & Density Section
-              _buildSectionHeader(
-                context,
-                l10n.appearanceSectionContrastDensity.toUpperCase(),
-              ),
-              Container(
-                decoration: _cardDecoration(palette),
-                child: Column(
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Text(
-                            l10n.appearanceContrastLabel,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: palette.foreground,
-                            ),
-                          ),
-                          const Spacer(),
-                          CupertinoSlidingSegmentedControl<
-                            AppContrastPreference
-                          >(
-                            groupValue: controller.contrastPreference,
-                            backgroundColor: palette.border.withValues(
-                              alpha: 0.5,
-                            ),
-                            thumbColor: palette.surface,
-                            children: <AppContrastPreference, Widget>{
-                              AppContrastPreference.standard: _SegmentLabel(
-                                l10n.appearanceContrastStandard,
-                              ),
-                              AppContrastPreference.high: _SegmentLabel(
-                                l10n.appearanceContrastHigh,
-                              ),
-                            },
-                            onValueChanged: (val) {
-                              if (val != null) {
-                                controller.setContrastPreference(val);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildDivider(palette),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Text(
-                            l10n.appearanceDensityLabel,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: palette.foreground,
-                            ),
-                          ),
-                          const Spacer(),
-                          CupertinoSlidingSegmentedControl<
-                            AppDensityPreference
-                          >(
-                            groupValue: controller.densityPreference,
-                            backgroundColor: palette.border.withValues(
-                              alpha: 0.5,
-                            ),
-                            thumbColor: palette.surface,
-                            children: <AppDensityPreference, Widget>{
-                              AppDensityPreference.comfortable: _SegmentLabel(
-                                l10n.appearanceDensityComfortable,
-                              ),
-                              AppDensityPreference.compact: _SegmentLabel(
-                                l10n.appearanceDensityCompact,
-                              ),
-                            },
-                            onValueChanged: (val) {
-                              if (val != null) {
-                                controller.setDensityPreference(val);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -191,68 +97,19 @@ class AppearancePage extends StatelessWidget {
                       context,
                       title: l10n.appearanceTime24Title,
                       subtitle: l10n.appearanceTime24Subtitle,
-                      value: controller.use24HourTime,
-                      onChanged: controller.setUse24HourTime,
-                    ),
-                    _buildDivider(palette),
-                    _buildSwitchRow(
-                      context,
-                      title: l10n.appearanceEmphasizePlacesTitle,
-                      subtitle: l10n.appearanceEmphasizePlacesSubtitle,
-                      value: controller.emphasizePlaces,
-                      onChanged: controller.setEmphasizePlaces,
+                      value: settings.use24HourTime,
+                      onChanged: notifier.setUse24HourTime,
                     ),
                     _buildDivider(palette),
                     _buildSwitchRow(
                       context,
                       title: l10n.appearanceShowPageBarTitle,
                       subtitle: l10n.appearanceShowPageBarSubtitle,
-                      value: controller.showPageBar,
-                      onChanged: controller.setShowPageBar,
+                      value: settings.showPageBar,
+                      onChanged: notifier.setShowPageBar,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-
-              // App Icon Section
-              _buildSectionHeader(
-                context,
-                l10n.appearanceSectionAppIcon.toUpperCase(),
-              ),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _AppIconCard(
-                      label: l10n.appearanceIconStandard,
-                      isSelected: controller.appIcon == AppIconOption.standard,
-                      color: palette.appIconStandard,
-                      onTap: () =>
-                          controller.setAppIcon(AppIconOption.standard),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: _AppIconCard(
-                      label: l10n.appearanceIconMonochrome,
-                      isSelected:
-                          controller.appIcon == AppIconOption.monochrome,
-                      color: palette.appIconMonochrome,
-                      onTap: () =>
-                          controller.setAppIcon(AppIconOption.monochrome),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: _AppIconCard(
-                      label: l10n.appearanceIconFounders,
-                      isSelected: controller.appIcon == AppIconOption.founders,
-                      color: palette.appIconFounders,
-                      onTap: () =>
-                          controller.setAppIcon(AppIconOption.founders),
-                    ),
-                  ),
-                ],
               ),
             ],
           );
@@ -366,93 +223,6 @@ class _SegmentLabel extends StatelessWidget {
         vertical: wide ? AppSpacing.md : AppSpacing.sm,
       ),
       child: Text(text, style: Theme.of(context).textTheme.labelMedium),
-    );
-  }
-}
-
-class _AppIconCard extends StatelessWidget {
-  const _AppIconCard({
-    required this.label,
-    required this.isSelected,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.lg,
-            horizontal: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: isSelected ? palette.primary : palette.border,
-              width: isSelected ? AppStroke.selected : AppStroke.hairline,
-            ),
-          ),
-          child: Column(
-            children: <Widget>[
-              // Squircle vector icon preview
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Icon(
-                    CupertinoIcons.compass,
-                    size: 28,
-                    color: palette.onAccent,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                label,
-                style: textTheme.labelMedium?.copyWith(
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? palette.primary : palette.foreground,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Icon(
-                isSelected
-                    ? CupertinoIcons.checkmark_circle_fill
-                    : CupertinoIcons.circle,
-                size: 16,
-                color: isSelected ? palette.primary : palette.mutedForeground,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

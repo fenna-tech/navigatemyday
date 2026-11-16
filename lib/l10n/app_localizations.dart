@@ -579,6 +579,600 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This removes it for everyone in {group}. This can\'t be undone.'**
   String placeEditorDeleteSharedBody(String group);
+
+  /// Title of the Settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get settingsSectionNavigation;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendars & groups'**
+  String get settingsSectionCalendarsGroups;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted care'**
+  String get settingsSectionAssistedCare;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// Settings section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Support & setup'**
+  String get settingsSectionSupport;
+
+  /// Settings row: default travel mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel mode'**
+  String get settingsTravelModeTitle;
+
+  /// Settings row: which maps app opens directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps app'**
+  String get settingsMapsAppTitle;
+
+  /// Settings switch row: leave-by reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-by alerts'**
+  String get settingsLeaveByTitle;
+
+  /// Settings row: which calendar provider is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar source'**
+  String get settingsCalendarSourceTitle;
+
+  /// Settings row: opens the shared groups hub.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared groups'**
+  String get settingsSharedGroupsTitle;
+
+  /// Subtitle of the Shared groups row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 active group} other{{count} active groups}}'**
+  String settingsGroupsActive(int count);
+
+  /// Settings switch row: Assisted Care mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted Care'**
+  String get settingsAssistedCareTitle;
+
+  /// Settings switch row shown when Assisted Care is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple display'**
+  String get settingsSimpleDisplayTitle;
+
+  /// Settings switch row shown when Assisted Care is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Show later today'**
+  String get settingsShowLaterTodayTitle;
+
+  /// Settings row: show the onboarding flow again.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay onboarding'**
+  String get settingsReplayOnboardingTitle;
+
+  /// Debug-only Settings row that opens the permission recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission recovery preview'**
+  String get settingsPermissionPreviewTitle;
+
+  /// Title of the travel mode action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Default Travel Mode'**
+  String get settingsTravelModeSheetTitle;
+
+  /// Message of the travel mode action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your primary transportation method'**
+  String get settingsTravelModeSheetMessage;
+
+  /// Title of the maps app action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps Application'**
+  String get settingsMapsSheetTitle;
+
+  /// Message of the maps app action sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Select which app launches when starting directions'**
+  String get settingsMapsSheetMessage;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get settingsTravelModeDriving;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Walking'**
+  String get settingsTravelModeWalking;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get settingsTravelModeTransit;
+
+  /// Travel mode name.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get settingsTravelModeCycling;
+
+  /// Maps app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Maps'**
+  String get settingsMapsAppleMaps;
+
+  /// Maps app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Maps'**
+  String get settingsMapsGoogleMaps;
+
+  /// Title of the calendar source picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar Source'**
+  String get calendarPickerTitle;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple'**
+  String get calendarPickerSourceApple;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get calendarPickerSourceGoogle;
+
+  /// Short calendar source name.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft'**
+  String get calendarPickerSourceMicrosoft;
+
+  /// Banner shown when the active source has no calendars.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar sync isn\'t set up yet'**
+  String get calendarPickerNotSetUp;
+
+  /// Banner when calendar access is write-only or denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access is restricted ({state}).'**
+  String calendarPickerRestricted(String state);
+
+  /// Button on the restricted-access banner; opens the recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix access'**
+  String get calendarPickerFixAccess;
+
+  /// Banner when calendar permission has not been asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access hasn\'t been allowed yet.'**
+  String get calendarPickerNotAllowed;
+
+  /// Button on the not-allowed banner; asks for calendar access.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get calendarPickerAllow;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Access'**
+  String get calendarPickerPermissionFullAccess;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Write Only'**
+  String get calendarPickerPermissionWriteOnly;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get calendarPickerPermissionDenied;
+
+  /// Calendar permission state.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Determined'**
+  String get calendarPickerPermissionNotDetermined;
+
+  /// Section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary calendar'**
+  String get calendarPickerSectionPrimary;
+
+  /// Section header; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra calendars'**
+  String get calendarPickerSectionExtra;
+
+  /// Empty state of the extra calendars list.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional calendars available.'**
+  String get calendarPickerNoExtras;
+
+  /// Accessibility label of the lock icon on a read-only calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only calendar'**
+  String get calendarPickerReadOnly;
+
+  /// Step counter at the top of onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingStepLabel(int current, int total);
+
+  /// Tooltip and accessibility label of the onboarding back button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBackTooltip;
+
+  /// Headline of onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when to leave'**
+  String get onboardingWelcomeTitle;
+
+  /// Summary under the headline of onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily itinerary companion. See your day at a glance and arrive on time.'**
+  String get onboardingWelcomeSummary;
+
+  /// Title of the calendar feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple, Google, or Outlook'**
+  String get onboardingFeatureCalendarTitle;
+
+  /// Body of the calendar feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the calendar provider you use.'**
+  String get onboardingFeatureCalendarBody;
+
+  /// Title of the reminders feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart leave-by reminders'**
+  String get onboardingFeatureRemindersTitle;
+
+  /// Body of the reminders feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Set leave-by reminders so you head out in good time.'**
+  String get onboardingFeatureRemindersBody;
+
+  /// Title of the groups feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared groups & Assisted Care'**
+  String get onboardingFeatureGroupsTitle;
+
+  /// Body of the groups feature card on onboarding step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Share itineraries with family, friends, or caregivers.'**
+  String get onboardingFeatureGroupsBody;
+
+  /// Primary button that goes to the next onboarding step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingContinue;
+
+  /// Button on onboarding step 1 that finishes onboarding and opens the Groups screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a shared group'**
+  String get onboardingJoinGroup;
+
+  /// Primary button on the last onboarding step.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get onboardingFinish;
+
+  /// Headline of onboarding step 2.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Your Calendar'**
+  String get onboardingCalendarTitle;
+
+  /// Summary under the headline of onboarding step 2.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the calendar provider you use. You can change it later in Settings.'**
+  String get onboardingCalendarSummary;
+
+  /// Calendar provider card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Calendar'**
+  String get onboardingCalendarApple;
+
+  /// Calendar provider card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'iCloud & iOS system calendars'**
+  String get onboardingCalendarAppleSubtitle;
+
+  /// Calendar provider card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar'**
+  String get onboardingCalendarGoogle;
+
+  /// Calendar provider card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Workspace & personal accounts'**
+  String get onboardingCalendarGoogleSubtitle;
+
+  /// Calendar provider card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft Outlook'**
+  String get onboardingCalendarMicrosoft;
+
+  /// Calendar provider card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange & Office 365 work accounts'**
+  String get onboardingCalendarMicrosoftSubtitle;
+
+  /// Debug-only button on onboarding step 2 that opens the permission recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview .writeOnly recovery'**
+  String get onboardingPreviewRecovery;
+
+  /// Headline of onboarding step 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Location & Leave-By Alerts'**
+  String get onboardingPermissionsTitle;
+
+  /// Summary under the headline of onboarding step 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location and notifications to get leave-by alerts. Both are optional.'**
+  String get onboardingPermissionsSummary;
+
+  /// Title of the note card on onboarding step 3.
+  ///
+  /// In en, this message translates to:
+  /// **'You stay in control'**
+  String get onboardingPermissionsNoteTitle;
+
+  /// Body of the note card on onboarding step 3.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change these permissions at any time in your device settings.'**
+  String get onboardingPermissionsNoteBody;
+
+  /// Title of the location permission switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Location'**
+  String get onboardingLocationTitle;
+
+  /// Subtitle of the location permission switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to plan your trips'**
+  String get onboardingLocationSubtitle;
+
+  /// Title of the notifications permission switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Leave-By Alerts'**
+  String get onboardingAlertsTitle;
+
+  /// Subtitle of the notifications permission switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminds you before it is time to leave'**
+  String get onboardingAlertsSubtitle;
+
+  /// Headline of onboarding step 4.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps & Mode'**
+  String get onboardingMapsTitle;
+
+  /// Summary under the headline of onboarding step 4.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your default maps app and travel mode.'**
+  String get onboardingMapsSummary;
+
+  /// Section header on onboarding step 4; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred maps app'**
+  String get onboardingSectionMapsApp;
+
+  /// Section header on onboarding step 4; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Default travel mode'**
+  String get onboardingSectionTravelMode;
+
+  /// Section header on onboarding step 4; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted care'**
+  String get onboardingSectionAssistedCare;
+
+  /// Title of the Assisted Care switch on onboarding step 4.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted Care Mode'**
+  String get onboardingAssistedCareTitle;
+
+  /// Subtitle of the Assisted Care switch on onboarding step 4.
+  ///
+  /// In en, this message translates to:
+  /// **'Simplified view for family caregivers'**
+  String get onboardingAssistedCareSubtitle;
+
+  /// Headline of the permission recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow full calendar access'**
+  String get permissionRecoveryTitle;
+
+  /// Description in the warning card of the permission recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay needs full calendar access to show your upcoming events and plan when to leave.'**
+  String get permissionRecoveryDescription;
+
+  /// Section header of the recovery steps; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'How to restore access'**
+  String get permissionRecoveryHeader;
+
+  /// Recovery step 1 on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open iOS Settings'**
+  String get permissionRecoveryIosStep1Title;
+
+  /// Recovery step 1 detail on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate to the main Settings app on your iOS device.'**
+  String get permissionRecoveryIosStep1Body;
+
+  /// Recovery step 2 on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Tap NavigateMyDay > Calendars'**
+  String get permissionRecoveryIosStep2Title;
+
+  /// Recovery step 2 detail on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Find NavigateMyDay in the app list and open Calendars.'**
+  String get permissionRecoveryIosStep2Body;
+
+  /// Recovery step 3 on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Select Full Access'**
+  String get permissionRecoveryIosStep3Title;
+
+  /// Recovery step 3 detail on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Change permissions from None or Write Only to Full Access.'**
+  String get permissionRecoveryIosStep3Body;
+
+  /// Button that opens the iOS Settings page of this app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open iOS Settings'**
+  String get permissionRecoveryIosOpenSettings;
+
+  /// Recovery step 1 on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Settings'**
+  String get permissionRecoveryAndroidStep1Title;
+
+  /// Recovery step 1 detail on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Settings app on your device.'**
+  String get permissionRecoveryAndroidStep1Body;
+
+  /// Recovery step 2 on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Tap Apps > NavigateMyDay'**
+  String get permissionRecoveryAndroidStep2Title;
+
+  /// Recovery step 2 detail on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Find NavigateMyDay in the app list and open it.'**
+  String get permissionRecoveryAndroidStep2Body;
+
+  /// Recovery step 3 on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Tap Permissions > Calendar'**
+  String get permissionRecoveryAndroidStep3Title;
+
+  /// Recovery step 3 detail on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow calendar access for NavigateMyDay.'**
+  String get permissionRecoveryAndroidStep3Body;
+
+  /// Button that opens the Android settings page of this app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get permissionRecoveryAndroidOpenSettings;
+
+  /// Debug-only button that grants calendar access on the demo permission service.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Full Access (Preview)'**
+  String get permissionRecoveryGrantPreview;
 }
 
 class _AppLocalizationsDelegate

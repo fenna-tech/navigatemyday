@@ -12,6 +12,7 @@ import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet
 import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 import 'support/groups_test_support.dart';
 
 void main() {
@@ -25,7 +26,10 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             // Places (the shell's third tab) run on fakes, with this repo.
-            overrides: fxPlacesOverrides(groups: repo),
+            overrides: [
+              ...fxPlacesOverrides(groups: repo),
+              ...fxSettingsOverrides(settings: fxDemoSettings()),
+            ],
             child: MaterialApp(
               theme: AppTheme.light,
               localizationsDelegates: AppLocalizations.localizationsDelegates,

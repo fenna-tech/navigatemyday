@@ -2,7 +2,7 @@
 
 No secrets in this file. Client IDs are public identifiers and are fine to record here.
 
-**Status: sign-in and Calendar not implemented.** As of the baseline import there is no Google sign-in and no Google API call anywhere in `lib/`; the only call since is Places address autocomplete with an API key (M6, `docs/integrations/google-places.md`). The only Google-related code is a compile-time "is a client ID configured" check and sample data that is labeled Google (`lib/core/config/app_env.dart:16-38,55-56`; `lib/features/settings/models/app_settings.dart:463-485`). Everything below is what the code confirms; the "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
+**Status: sign-in and Calendar not implemented.** As of the baseline import there is no Google sign-in and no Google API call anywhere in `lib/`; the only call since is Places address autocomplete with an API key (M6, `docs/integrations/google-places.md`). The only Google-related code is a compile-time "is a client ID configured" check and sample data that is labeled Google (`lib/core/config/app_env.dart:16-38,55-56`; `lib/data/fakes/sample_calendars.dart` (M7 data layer: demo profile and tests; the legacy `SettingsController` still seeds its own copy until the feature is rewired)). Everything below is what the code confirms; the "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
 
 ## Package choices
 - Sign-in: Not implemented yet. `pubspec.yaml:30-47` has no `google_sign_in` (or any third-party package).

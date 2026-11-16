@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
 - Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
 - Deleting an event asks for confirmation.
+- Onboarding appears on first launch, and your settings are kept on the device between launches.
+- Settings: choose Apple Maps or Google Maps for directions (iOS).
 
 ### Changed
 
@@ -41,6 +43,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cancel in the event time pickers now discards changes.
 - All-day events are edited with date-only pickers.
 - The end date of an all-day event in the editor now shows the last day it covers.
+- Onboarding and Settings no longer claim calendar sync or on-device travel times; permission help shows iOS or Android steps and opens system Settings.
+- Settings: removed options that had no effect (auto-start navigation, speak destination, Siri, contrast, density, emphasize places, app icon).
+- Preview and debug controls are hidden in release builds.
 
 ### Fixed
 

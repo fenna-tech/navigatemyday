@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
+import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -15,6 +18,7 @@ import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -26,7 +30,7 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AppShell(settingsController: h.settings),
+        home: const AppShell(),
       ),
     ),
   );
@@ -38,7 +42,18 @@ void main() {
     testWidgets(
       'renders Next Up with the all-clear empty state and no sample stops',
       (tester) async {
-        await tester.pumpWidget(const NavigateMyDayApp());
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...fxSettingsOverrides(
+                settings: fxDemoSettings(),
+                catalog: FakeCalendarCatalog.empty(),
+              ),
+              secureStoreProvider.overrideWithValue(FakeSecureStore()),
+            ],
+            child: const NavigateMyDayApp(),
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Next Up'), findsWidgets);
@@ -203,8 +218,7 @@ void main() {
         final handle = tester.ensureSemantics();
         final h = HomeHarness(
           events: threeStopsToday(),
-          configure: (s) =>
-              s.setPermissionState(CalendarPermissionState.denied),
+          calendarPermission: CalendarPermissionState.denied,
         );
         await pumpHome(tester, h, theme: entry.value);
 
@@ -247,9 +261,8 @@ void main() {
     for (final scenario in <String, HomeHarness Function()>{
       'success': () => HomeHarness(events: threeStopsToday()),
       'empty': () => HomeHarness(),
-      'permission denied': () => HomeHarness(
-        configure: (s) => s.setPermissionState(CalendarPermissionState.denied),
-      ),
+      'permission denied': () =>
+          HomeHarness(calendarPermission: CalendarPermissionState.denied),
     }.entries) {
       testWidgets('renders without overflow at a 2.0 text scale on a phone '
           '(${scenario.key})', (tester) async {

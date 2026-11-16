@@ -5,13 +5,15 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 
 /// Events screen presenting a 30-day chronological lookahead (S3).
 ///
@@ -45,10 +47,9 @@ class EventsPage extends ConsumerWidget {
   Widget _buildPermissionEmptyState(
     BuildContext context,
     CalendarPermissionState state,
-    SettingsController settingsController,
   ) {
     void openRecovery() {
-      PermissionRecoverySheet.show(context, controller: settingsController);
+      PermissionRecoverySheet.show(context);
     }
 
     return switch (state) {
@@ -78,10 +79,15 @@ class EventsPage extends ConsumerWidget {
 
     ref.watch(eventsProvider);
     final controller = ref.read(eventsProvider.notifier);
-    final settingsController = ref.watch(settingsControllerProvider);
+    final settings = ref.watch(settingsNotifierProvider);
 
     final dayGroups = controller.groupedEvents;
-    final permissionState = settingsController.permissionState;
+    // Null until the OS status is read: no body yet, so the "Allow" empty
+    // state never flashes before the real one.
+    final permissionState = ref
+        .watch(permissionStatusNotifierProvider)
+        .valueOrNull
+        ?.calendar;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -117,7 +123,9 @@ class EventsPage extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            settingsController.activeSource.shortLabel,
+                            AppLocalizations.of(
+                              context,
+                            ).calendarSourceShortLabel(settings.activeSource),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -152,14 +160,12 @@ class EventsPage extends ConsumerWidget {
 
             // Not full access: the permission empty state replaces the list
             // (and there is no banner) (R26, D5).
-            if (permissionState != CalendarPermissionState.fullAccess)
+            if (permissionState == null)
+              const SliverToBoxAdapter(child: SizedBox.shrink())
+            else if (permissionState != CalendarPermissionState.fullAccess)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: _buildPermissionEmptyState(
-                  context,
-                  permissionState,
-                  settingsController,
-                ),
+                child: _buildPermissionEmptyState(context, permissionState),
               )
             else if (dayGroups.isEmpty)
               SliverFillRemaining(

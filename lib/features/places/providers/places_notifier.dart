@@ -7,7 +7,7 @@ import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/place_validation.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 
 /// How often the private copy's delete is tried after a successful upload
@@ -222,11 +222,12 @@ class PlacesActions extends AutoDisposeNotifier<void> {
       );
     }
     final launcher = ref.read(mapsLauncherProvider);
-    final mode = ref.read(settingsControllerProvider).defaultTravelMode;
+    final settings = ref.read(settingsNotifierProvider);
     try {
       final opened = await launcher.openDirections(
         address: address,
-        mode: mode,
+        mode: settings.defaultTravelMode,
+        app: settings.mapsApp,
       );
       return opened
           ? const Ok<void, AppFailure>(null)

@@ -15,30 +15,35 @@ import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
-    late SettingsController settingsController;
+    late FakePermissionService permissions;
     late ProviderContainer container;
     late FakeMapsLauncher maps;
 
     setUp(() {
-      settingsController = SettingsController();
+      permissions = FakePermissionService();
       maps = FakeMapsLauncher();
       final clock = FixedClock(DateTime(2026, 11, 15, 9, 0));
       container = ProviderContainer(
         overrides: [
           // The four legacy sample places (Home, Gym, Oak Clinic, Pharmacy).
           ...fxPlacesOverrides(),
-          settingsControllerProvider.overrideWithValue(settingsController),
+          ...fxSettingsOverrides(
+            settings: fxDemoSettings(),
+            permissions: permissions,
+          ),
           mapsLauncherProvider.overrideWithValue(maps),
           clockProvider.overrideWithValue(clock),
           // The fixed table, as in the demo flavor (R43).
@@ -50,10 +55,10 @@ void main() {
       );
     });
 
-    tearDown(() {
-      container.dispose();
-      settingsController.dispose();
-    });
+    tearDown(() => container.dispose());
+
+    SettingsNotifier settingsNotifier() =>
+        container.read(settingsNotifierProvider.notifier);
 
     Widget buildTestWidget() {
       return UncontrolledProviderScope(
@@ -76,7 +81,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
-        settingsController.toggleExtraCalendar(
+        settingsNotifier().toggleExtraCalendar(
           'google_holidays',
           enabled: true,
         );
@@ -181,9 +186,7 @@ void main() {
     testWidgets(
       'notDetermined permission shows the Allow empty state instead of the list, and Allow opens the recovery sheet (R26)',
       (WidgetTester tester) async {
-        settingsController.setPermissionState(
-          CalendarPermissionState.notDetermined,
-        );
+        permissions.calendar = CalendarPermissionState.notDetermined;
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 
@@ -210,9 +213,7 @@ void main() {
     testWidgets(
       'writeOnly permission shows the write-only empty state instead of the list, and Fix opens the recovery sheet (R26)',
       (WidgetTester tester) async {
-        settingsController.setPermissionState(
-          CalendarPermissionState.writeOnly,
-        );
+        permissions.calendar = CalendarPermissionState.writeOnly;
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 

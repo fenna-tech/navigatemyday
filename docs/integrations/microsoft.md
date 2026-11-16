@@ -2,7 +2,7 @@
 
 No secrets in this file. Client IDs and tenant IDs are fine to record here.
 
-**Status: not implemented.** As of the baseline import there is no Microsoft sign-in and no Graph call anywhere in `lib/`. The only Microsoft-related code is a compile-time "is a client ID configured" check and sample data that is labeled Microsoft (`lib/core/config/app_env.dart:40-48,58`; `lib/features/settings/models/app_settings.dart:486-508`). Everything below is what the code confirms; "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
+**Status: not implemented.** As of the baseline import there is no Microsoft sign-in and no Graph call anywhere in `lib/`. The only Microsoft-related code is a compile-time "is a client ID configured" check and sample data that is labeled Microsoft (`lib/core/config/app_env.dart:40-48,58`; `lib/data/fakes/sample_calendars.dart` (M7 data layer: demo profile and tests; the legacy `SettingsController` still seeds its own copy until the feature is rewired)). Everything below is what the code confirms; "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
 
 ## Package choices
 - Auth: Not implemented yet. `pubspec.yaml:30-47` has no `msal_auth`, `flutter_appauth` or any third-party package. The compile-time keys are named for MSAL (`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, `app_env.dart:40-48`), but no MSAL library is present.

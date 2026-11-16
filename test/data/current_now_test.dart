@@ -7,6 +7,7 @@ import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 
 import '../fixtures/events_fixtures.dart';
+import '../fixtures/settings_fixtures.dart';
 
 class _MutableClock implements Clock {
   _MutableClock(this.current);
@@ -21,7 +22,10 @@ void main() {
         'unchanged', () {
       final clock = _MutableClock(DateTime(2026, 11, 15, 9));
       final container = ProviderContainer(
-        overrides: [clockProvider.overrideWithValue(clock)],
+        overrides: [
+          clockProvider.overrideWithValue(clock),
+          ...fxSettingsOverrides(settings: fxDemoSettings()),
+        ],
       );
       addTearDown(container.dispose);
       container.listen(currentNowProvider, (_, _) {});
@@ -51,6 +55,7 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(clock),
           eventsRepositoryProvider.overrideWithValue(repository),
+          ...fxSettingsOverrides(settings: fxDemoSettings()),
         ],
       );
       addTearDown(container.dispose);

@@ -6,7 +6,7 @@ part of 'events_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$eventsHash() => r'137373d767c49a65e4faba9e04248b4f9584f63d';
+String _$eventsHash() => r'0c72382b1bd226ea9e462818b24ff834b3e62197';
 
 /// Events state: the stored events (unmodifiable, insertion order), plus the
 /// derived views and mutations the Events screens use.
@@ -20,9 +20,9 @@ String _$eventsHash() => r'137373d767c49a65e4faba9e04248b4f9584f63d';
 /// snapshot taken by the last build or `_reload` (`state`), not the
 /// repository; every mutation reloads that snapshot before notifying.
 ///
-/// Listeners are notified on every successful mutation and on every
-/// [SettingsController] notification (R7); the notifier listens to the
-/// controller itself so the notification is synchronous, as before.
+/// Listeners are notified on every successful mutation and on every settings
+/// change (R7): the notifier listens to [settingsNotifierProvider] and
+/// reloads, and likewise when the calendar catalog finishes loading.
 ///
 /// Copied from [Events].
 @ProviderFor(Events)

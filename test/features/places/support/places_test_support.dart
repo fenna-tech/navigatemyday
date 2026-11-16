@@ -22,16 +22,16 @@ import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../../fixtures/places_fixtures.dart';
+import '../../../fixtures/settings_fixtures.dart';
 
 /// Every Places dependency as a fake, behind one [ProviderContainer].
 ///
@@ -56,31 +56,29 @@ class PlacesHarness {
        search = search ?? FakeAddressSearch(),
        maps = maps ?? FakeMapsLauncher(),
        groups = groups ?? FakeGroupsRepository.empty() {
-    settings = SettingsController();
     container = ProviderContainer(
       overrides: [
         placesRepositoryProvider.overrideWithValue(this.repo),
         addressSearchProvider.overrideWithValue(this.search),
         mapsLauncherProvider.overrideWithValue(this.maps),
-        settingsControllerProvider.overrideWithValue(settings),
+        ...fxSettingsOverrides(settings: fxDemoSettings()),
         clockProvider.overrideWithValue(FixedClock(now ?? fxPlacesNow)),
         groupsRepositoryProvider.overrideWithValue(
           groupsOverride ?? this.groups,
         ),
       ],
     );
-    addTearDown(() {
-      container.dispose();
-      settings.dispose();
-    });
+    addTearDown(container.dispose);
   }
 
   final FakePlacesRepository repo;
   final AddressSearch search;
   final FakeMapsLauncher maps;
   final FakeGroupsRepository groups;
-  late final SettingsController settings;
   late final ProviderContainer container;
+
+  SettingsNotifier get settings =>
+      container.read(settingsNotifierProvider.notifier);
 
   GroupsNotifier get groupsNotifier =>
       container.read(groupsNotifierProvider.notifier);

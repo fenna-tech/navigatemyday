@@ -317,7 +317,7 @@ void main() {
               theme: AppTheme.light,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: AppShell(settingsController: h.settings),
+              home: const AppShell(),
             ),
           ),
         );
@@ -660,7 +660,7 @@ void main() {
         expect(find.text('Starting directions to Home...'), findsNothing);
         expect(find.byType(SnackBar), findsNothing);
 
-        h.settings.setTravelMode(TravelMode.transit);
+        h.settings.setDefaultTravelMode(TravelMode.transit);
         await tester.tap(find.text('Go'));
         await tester.pumpAndSettle();
         expect(h.maps.calls.last.mode, TravelMode.transit);
@@ -1579,9 +1579,7 @@ void main() {
               theme: AppTheme.light,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(
-                body: AssistedCareHomePage(settingsController: home.settings),
-              ),
+              home: Scaffold(body: const AssistedCareHomePage()),
             ),
           ),
         );
@@ -1886,9 +1884,7 @@ void main() {
             theme: AppTheme.light,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: AssistedCareHomePage(settingsController: h.settings),
-            ),
+            home: Scaffold(body: const AssistedCareHomePage()),
           ),
         ),
       );

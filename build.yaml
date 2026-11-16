@@ -19,20 +19,25 @@ targets:
     builders:
       riverpod_generator:
         generate_for:
+          - lib/data/calendars/calendar_catalog_provider.dart
           - lib/data/clock_providers.dart
           - lib/data/eta/eta_estimator_provider.dart
           - lib/data/events/events_repository_provider.dart
           - lib/data/groups/groups_repository_provider.dart
+          - lib/data/permissions/permission_service_provider.dart
           - lib/data/storage/secure_store_provider.dart
           - lib/features/events/providers/**.dart
           - lib/features/groups/providers/**.dart
           - lib/features/home/providers/**.dart
+          - lib/features/settings/providers/calendars_provider.dart
+          - lib/features/settings/providers/permission_status_provider.dart
       # drift_dev analyzes every input it is given, so list only the two files
       # that need it. The connection and provider files import
       # `drift_flutter`, and must not be inputs (same analyzer limit as above).
       drift_dev:
         generate_for:
           - lib/data/db/app_database.dart
+          - lib/data/db/app_settings_table.dart
           - lib/data/db/saved_places_table.dart
       freezed:
         generate_for:

@@ -274,4 +274,338 @@ class AppLocalizationsEn extends AppLocalizations {
   String placeEditorDeleteSharedBody(String group) {
     return 'This removes it for everyone in $group. This can\'t be undone.';
   }
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsSectionNavigation => 'Navigation';
+
+  @override
+  String get settingsSectionCalendarsGroups => 'Calendars & groups';
+
+  @override
+  String get settingsSectionAssistedCare => 'Assisted care';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsSectionSupport => 'Support & setup';
+
+  @override
+  String get settingsTravelModeTitle => 'Travel mode';
+
+  @override
+  String get settingsMapsAppTitle => 'Maps app';
+
+  @override
+  String get settingsLeaveByTitle => 'Leave-by alerts';
+
+  @override
+  String get settingsCalendarSourceTitle => 'Calendar source';
+
+  @override
+  String get settingsSharedGroupsTitle => 'Shared groups';
+
+  @override
+  String settingsGroupsActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active groups',
+      one: '1 active group',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAssistedCareTitle => 'Assisted Care';
+
+  @override
+  String get settingsSimpleDisplayTitle => 'Simple display';
+
+  @override
+  String get settingsShowLaterTodayTitle => 'Show later today';
+
+  @override
+  String get settingsReplayOnboardingTitle => 'Replay onboarding';
+
+  @override
+  String get settingsPermissionPreviewTitle => 'Permission recovery preview';
+
+  @override
+  String get settingsTravelModeSheetTitle => 'Default Travel Mode';
+
+  @override
+  String get settingsTravelModeSheetMessage =>
+      'Choose your primary transportation method';
+
+  @override
+  String get settingsMapsSheetTitle => 'Maps Application';
+
+  @override
+  String get settingsMapsSheetMessage =>
+      'Select which app launches when starting directions';
+
+  @override
+  String get settingsTravelModeDriving => 'Driving';
+
+  @override
+  String get settingsTravelModeWalking => 'Walking';
+
+  @override
+  String get settingsTravelModeTransit => 'Transit';
+
+  @override
+  String get settingsTravelModeCycling => 'Cycling';
+
+  @override
+  String get settingsMapsAppleMaps => 'Apple Maps';
+
+  @override
+  String get settingsMapsGoogleMaps => 'Google Maps';
+
+  @override
+  String get calendarPickerTitle => 'Calendar Source';
+
+  @override
+  String get calendarPickerSourceApple => 'Apple';
+
+  @override
+  String get calendarPickerSourceGoogle => 'Google';
+
+  @override
+  String get calendarPickerSourceMicrosoft => 'Microsoft';
+
+  @override
+  String get calendarPickerNotSetUp => 'Calendar sync isn\'t set up yet';
+
+  @override
+  String calendarPickerRestricted(String state) {
+    return 'Calendar access is restricted ($state).';
+  }
+
+  @override
+  String get calendarPickerFixAccess => 'Fix access';
+
+  @override
+  String get calendarPickerNotAllowed =>
+      'Calendar access hasn\'t been allowed yet.';
+
+  @override
+  String get calendarPickerAllow => 'Allow';
+
+  @override
+  String get calendarPickerPermissionFullAccess => 'Full Access';
+
+  @override
+  String get calendarPickerPermissionWriteOnly => 'Write Only';
+
+  @override
+  String get calendarPickerPermissionDenied => 'Denied';
+
+  @override
+  String get calendarPickerPermissionNotDetermined => 'Not Determined';
+
+  @override
+  String get calendarPickerSectionPrimary => 'Primary calendar';
+
+  @override
+  String get calendarPickerSectionExtra => 'Extra calendars';
+
+  @override
+  String get calendarPickerNoExtras => 'No additional calendars available.';
+
+  @override
+  String get calendarPickerReadOnly => 'Read-only calendar';
+
+  @override
+  String onboardingStepLabel(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get onboardingBackTooltip => 'Back';
+
+  @override
+  String get onboardingWelcomeTitle => 'Know when to leave';
+
+  @override
+  String get onboardingWelcomeSummary =>
+      'Your daily itinerary companion. See your day at a glance and arrive on time.';
+
+  @override
+  String get onboardingFeatureCalendarTitle => 'Apple, Google, or Outlook';
+
+  @override
+  String get onboardingFeatureCalendarBody =>
+      'Choose the calendar provider you use.';
+
+  @override
+  String get onboardingFeatureRemindersTitle => 'Smart leave-by reminders';
+
+  @override
+  String get onboardingFeatureRemindersBody =>
+      'Set leave-by reminders so you head out in good time.';
+
+  @override
+  String get onboardingFeatureGroupsTitle => 'Shared groups & Assisted Care';
+
+  @override
+  String get onboardingFeatureGroupsBody =>
+      'Share itineraries with family, friends, or caregivers.';
+
+  @override
+  String get onboardingContinue => 'Continue';
+
+  @override
+  String get onboardingJoinGroup => 'Join a shared group';
+
+  @override
+  String get onboardingFinish => 'Finish setup';
+
+  @override
+  String get onboardingCalendarTitle => 'Connect Your Calendar';
+
+  @override
+  String get onboardingCalendarSummary =>
+      'Select the calendar provider you use. You can change it later in Settings.';
+
+  @override
+  String get onboardingCalendarApple => 'Apple Calendar';
+
+  @override
+  String get onboardingCalendarAppleSubtitle => 'iCloud & iOS system calendars';
+
+  @override
+  String get onboardingCalendarGoogle => 'Google Calendar';
+
+  @override
+  String get onboardingCalendarGoogleSubtitle =>
+      'Google Workspace & personal accounts';
+
+  @override
+  String get onboardingCalendarMicrosoft => 'Microsoft Outlook';
+
+  @override
+  String get onboardingCalendarMicrosoftSubtitle =>
+      'Exchange & Office 365 work accounts';
+
+  @override
+  String get onboardingPreviewRecovery => 'Preview .writeOnly recovery';
+
+  @override
+  String get onboardingPermissionsTitle => 'Location & Leave-By Alerts';
+
+  @override
+  String get onboardingPermissionsSummary =>
+      'Allow location and notifications to get leave-by alerts. Both are optional.';
+
+  @override
+  String get onboardingPermissionsNoteTitle => 'You stay in control';
+
+  @override
+  String get onboardingPermissionsNoteBody =>
+      'You can change these permissions at any time in your device settings.';
+
+  @override
+  String get onboardingLocationTitle => 'Allow Location';
+
+  @override
+  String get onboardingLocationSubtitle => 'Used to plan your trips';
+
+  @override
+  String get onboardingAlertsTitle => 'Allow Leave-By Alerts';
+
+  @override
+  String get onboardingAlertsSubtitle =>
+      'Reminds you before it is time to leave';
+
+  @override
+  String get onboardingMapsTitle => 'Maps & Mode';
+
+  @override
+  String get onboardingMapsSummary =>
+      'Choose your default maps app and travel mode.';
+
+  @override
+  String get onboardingSectionMapsApp => 'Preferred maps app';
+
+  @override
+  String get onboardingSectionTravelMode => 'Default travel mode';
+
+  @override
+  String get onboardingSectionAssistedCare => 'Assisted care';
+
+  @override
+  String get onboardingAssistedCareTitle => 'Assisted Care Mode';
+
+  @override
+  String get onboardingAssistedCareSubtitle =>
+      'Simplified view for family caregivers';
+
+  @override
+  String get permissionRecoveryTitle => 'Allow full calendar access';
+
+  @override
+  String get permissionRecoveryDescription =>
+      'NavigateMyDay needs full calendar access to show your upcoming events and plan when to leave.';
+
+  @override
+  String get permissionRecoveryHeader => 'How to restore access';
+
+  @override
+  String get permissionRecoveryIosStep1Title => '1. Open iOS Settings';
+
+  @override
+  String get permissionRecoveryIosStep1Body =>
+      'Navigate to the main Settings app on your iOS device.';
+
+  @override
+  String get permissionRecoveryIosStep2Title =>
+      '2. Tap NavigateMyDay > Calendars';
+
+  @override
+  String get permissionRecoveryIosStep2Body =>
+      'Find NavigateMyDay in the app list and open Calendars.';
+
+  @override
+  String get permissionRecoveryIosStep3Title => '3. Select Full Access';
+
+  @override
+  String get permissionRecoveryIosStep3Body =>
+      'Change permissions from None or Write Only to Full Access.';
+
+  @override
+  String get permissionRecoveryIosOpenSettings => 'Open iOS Settings';
+
+  @override
+  String get permissionRecoveryAndroidStep1Title => '1. Open Settings';
+
+  @override
+  String get permissionRecoveryAndroidStep1Body =>
+      'Open the Settings app on your device.';
+
+  @override
+  String get permissionRecoveryAndroidStep2Title =>
+      '2. Tap Apps > NavigateMyDay';
+
+  @override
+  String get permissionRecoveryAndroidStep2Body =>
+      'Find NavigateMyDay in the app list and open it.';
+
+  @override
+  String get permissionRecoveryAndroidStep3Title =>
+      '3. Tap Permissions > Calendar';
+
+  @override
+  String get permissionRecoveryAndroidStep3Body =>
+      'Allow calendar access for NavigateMyDay.';
+
+  @override
+  String get permissionRecoveryAndroidOpenSettings => 'Open Settings';
+
+  @override
+  String get permissionRecoveryGrantPreview => 'Grant Full Access (Preview)';
 }

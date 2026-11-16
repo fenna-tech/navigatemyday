@@ -5,43 +5,30 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// Primary root shell holding the 4-tab itinerary navigation experience.
 ///
-/// Must sit below a `ProviderScope`. [settingsController], when given, must be
-/// the instance `settingsControllerProvider` exposes; when omitted, the
-/// provider's instance is used.
+/// Must sit below a `ProviderScope`. Rebuilds on every settings change
+/// (assisted care mode, page bar).
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, this.settingsController});
-
-  final SettingsController? settingsController;
+  const AppShell({super.key});
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  late final SettingsController _settingsController;
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    final scoped = ref.read(settingsControllerProvider);
-    assert(
-      widget.settingsController == null ||
-          identical(widget.settingsController, scoped),
-      'AppShell.settingsController must be the instance that '
-      'settingsControllerProvider exposes.',
-    );
-    _settingsController = widget.settingsController ?? scoped;
     // Keeps the Events state (and its "now", R28) alive for the shell's
     // lifetime, even while the Events tab is not built (assisted care
     // without the page bar), as the shell-owned controller was before.
@@ -56,24 +43,23 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final (assistedCareEnabled, showPageBar) = ref.watch(
+      settingsNotifierProvider.select(
+        (s) => (s.assistedCareEnabled, s.showPageBar),
+      ),
+    );
     // Refreshers are mounted once here so "now" stays current (resume,
     // midnight, and when a stop starts or ends, H-R12, H-R13) on every tab.
     return NowRefresher(
       child: HomeRefresher(
-        child: ListenableBuilder(
-          listenable: _settingsController,
-          builder: (context, _) {
-            if (_settingsController.assistedCareEnabled &&
-                !_settingsController.showPageBar) {
-              return Scaffold(
-                body: AssistedCareHomePage(
-                  settingsController: _settingsController,
-                ),
-              );
+        child: Builder(
+          builder: (context) {
+            if (assistedCareEnabled && !showPageBar) {
+              return const Scaffold(body: AssistedCareHomePage());
             }
 
-            final Widget tab0 = _settingsController.assistedCareEnabled
-                ? AssistedCareHomePage(settingsController: _settingsController)
+            final Widget tab0 = assistedCareEnabled
+                ? const AssistedCareHomePage()
                 : HomePage(onSwitchTab: _onSwitchTab);
 
             return Scaffold(
@@ -83,7 +69,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   tab0,
                   const EventsPage(),
                   const PlacesPage(),
-                  SettingsPage(settingsController: _settingsController),
+                  const SettingsPage(),
                 ],
               ),
               bottomNavigationBar: _buildBottomBar(context),

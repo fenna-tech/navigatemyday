@@ -25,18 +25,20 @@ import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../fixtures/settings_fixtures.dart';
 
 /// Clock whose time a test can move (app resume, midnight).
 class _MutableClock implements Clock {
@@ -96,13 +98,15 @@ class _Harness {
     FakeAddressSearch? search,
   }) : maps = maps ?? FakeMapsLauncher(),
        search = search ?? FakeAddressSearch() {
-    settings = SettingsController();
     final clock0 = clock ?? FixedClock(now ?? eventsFixtureNow);
     container = ProviderContainer(
       overrides: [
         // The four legacy sample places and a deterministic address search.
         ...fxPlacesOverrides(search: search),
-        settingsControllerProvider.overrideWithValue(settings),
+        ...fxSettingsOverrides(
+          settings: fxDemoSettings(),
+          permissions: permissions,
+        ),
         mapsLauncherProvider.overrideWithValue(this.maps),
         clockProvider.overrideWithValue(clock0),
         if (!useDefaultEta)
@@ -119,16 +123,19 @@ class _Harness {
     );
     // Keeps the events state alive for the test, as AppShell does.
     container.listen(eventsProvider, (_, _) {});
-    addTearDown(() {
-      container.dispose();
-      settings.dispose();
-    });
+    addTearDown(container.dispose);
   }
 
   final FakeMapsLauncher maps;
   final FakeAddressSearch search;
-  late final SettingsController settings;
+  final FakePermissionService permissions = FakePermissionService();
   late final ProviderContainer container;
+
+  SettingsNotifier get settings =>
+      container.read(settingsNotifierProvider.notifier);
+
+  /// Lets the calendar catalog and the permission statuses load.
+  Future<void> ready() => fxSettleSettings(container);
 
   Events get events => container.read(eventsProvider.notifier);
 
@@ -460,7 +467,7 @@ void main() {
       final h = _Harness(initial: const []);
       await _pumpPage(tester, h);
       expect(find.text('Google'), findsOneWidget);
-      h.settings.setCalendarSource(CalendarSource.apple);
+      h.settings.setActiveSource(CalendarSource.apple);
       await tester.pumpAndSettle();
       expect(find.text('Apple'), findsOneWidget);
       expect(find.text('Google'), findsNothing);
@@ -476,9 +483,9 @@ void main() {
         ],
       );
       expect(_ids(h.events), ['google-primary-event', 'group-located']);
-      h.settings.setCalendarSource(CalendarSource.apple);
+      h.settings.setActiveSource(CalendarSource.apple);
       expect(_ids(h.events), ['apple-event', 'group-located']);
-      h.settings.setCalendarSource(CalendarSource.google);
+      h.settings.setActiveSource(CalendarSource.google);
       h.settings.toggleExtraCalendar('google_family', enabled: false);
       h.settings.setPrimaryCalendar('google_family');
       expect(_ids(h.events), ['group-located']);
@@ -842,7 +849,7 @@ void main() {
         h.events.effectiveTravelMode(_byId(h.events, 'located')),
         TravelMode.driving,
       );
-      h.settings.setTravelMode(TravelMode.walking);
+      h.settings.setDefaultTravelMode(TravelMode.walking);
       expect(
         h.events.effectiveTravelMode(_byId(h.events, 'located')),
         TravelMode.walking,
@@ -882,7 +889,7 @@ void main() {
       expect(notifications, 4);
 
       // Null clears the override; ETA is for the default mode.
-      h.settings.setTravelMode(TravelMode.walking);
+      h.settings.setDefaultTravelMode(TravelMode.walking);
       h.events.setTravelModeOverride('located', null);
       var e = _byId(h.events, 'located');
       expect(e.travelModeOverride, isNull);
@@ -1051,7 +1058,7 @@ void main() {
       'R26: non-full access replaces the list and banner with a permission empty state carrying Fix or Allow',
       (tester) async {
         final h = _Harness(initial: [storyboardSampleEvents().first]);
-        h.settings.setPermissionState(CalendarPermissionState.writeOnly);
+        h.permissions.calendar = CalendarPermissionState.writeOnly;
         await _pumpPage(tester, h);
         expect(find.text('Dentist Appointment'), findsNothing);
         // Exactly one occurrence: the empty state, no separate banner.
@@ -1061,7 +1068,7 @@ void main() {
         );
         expect(find.text('Fix'), findsOneWidget);
 
-        h.settings.setPermissionState(CalendarPermissionState.denied);
+        h.permissions.calendar = CalendarPermissionState.denied;
         await tester.pumpAndSettle();
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(
@@ -1070,7 +1077,7 @@ void main() {
         );
         expect(find.text('Fix'), findsOneWidget);
 
-        h.settings.setPermissionState(CalendarPermissionState.notDetermined);
+        h.permissions.calendar = CalendarPermissionState.notDetermined;
         await tester.pumpAndSettle();
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.text('Allow calendar access'), findsOneWidget);
@@ -1097,13 +1104,13 @@ void main() {
       'R26: Fix opens the recovery sheet and full access brings the list back',
       (tester) async {
         final h = _Harness(initial: [storyboardSampleEvents().first]);
-        h.settings.setPermissionState(CalendarPermissionState.denied);
+        h.permissions.calendar = CalendarPermissionState.denied;
         await _pumpPage(tester, h);
         await tester.tap(find.text('Fix'));
         await tester.pumpAndSettle();
         expect(find.byType(PermissionRecoverySheet), findsOneWidget);
 
-        h.settings.setPermissionState(CalendarPermissionState.fullAccess);
+        h.permissions.calendar = CalendarPermissionState.fullAccess;
         await tester.pumpAndSettle();
         expect(find.text('Fix'), findsNothing);
         expect(find.text('Dentist Appointment'), findsOneWidget);
@@ -1292,8 +1299,9 @@ void main() {
       expect(_byId(h.events, 'located'), locatedEvent);
     });
 
-    test('R33: destinations are the primary and extra writable calendars then the group', () {
+    test('R33: destinations are the primary and extra writable calendars then the group', () async {
       final h = _Harness(initial: const []);
+      await h.ready();
       h.settings.toggleExtraCalendar('google_family', enabled: false);
       var d = h.events.writableDestinations;
       expect(d.map((e) => e.id), ['google_primary', 'group_family_care']);
@@ -1307,9 +1315,10 @@ void main() {
 
     test(
       'R33: Apple source lists the primary (Personal) before extras (Work)',
-      () {
+      () async {
         final h = _Harness(initial: const []);
-        h.settings.setCalendarSource(CalendarSource.apple);
+        await h.ready();
+        h.settings.setActiveSource(CalendarSource.apple);
         final d = h.events.writableDestinations;
         expect(d.map((e) => e.name), ['Personal', 'Work', 'Family Care']);
         expect(d.map((e) => e.isGroup), [false, false, true]);
@@ -1727,7 +1736,7 @@ void main() {
         expect(find.text('7m'), findsOneWidget);
         expect(find.text('13m'), findsOneWidget);
 
-        h.settings.setTravelMode(TravelMode.walking);
+        h.settings.setDefaultTravelMode(TravelMode.walking);
         await tester.pumpAndSettle();
         expect(find.text('9m'), findsOneWidget); // follows the new default
         expect(find.text('7m'), findsNothing);
@@ -1857,11 +1866,9 @@ void main() {
     test(
       'R28: without a resume or local midnight, now does not change',
       () async {
-        final settings = SettingsController();
-        addTearDown(settings.dispose);
         final container = ProviderContainer(
           overrides: [
-            settingsControllerProvider.overrideWithValue(settings),
+            ...fxSettingsOverrides(settings: fxDemoSettings()),
             eventsRepositoryProvider.overrideWithValue(
               InMemoryEventsRepository(),
             ),

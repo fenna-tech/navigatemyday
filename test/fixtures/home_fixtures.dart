@@ -24,16 +24,18 @@ import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/settings_controller_provider.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
+import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 import 'events_fixtures.dart';
 import 'places_fixtures.dart';
+import 'settings_fixtures.dart';
 
 /// Clock whose time a test moves by hand (timer, resume, midnight tests).
 class MutableClock implements Clock {
@@ -142,14 +144,15 @@ class HomeHarness {
     EtaEstimator? eta,
     FakeMapsLauncher? maps,
     MapsLauncher? launcher,
-    void Function(SettingsController settings)? configure,
+    void Function(SettingsNotifier settings)? configure,
+    CalendarPermissionState calendarPermission =
+        CalendarPermissionState.fullAccess,
     FakePlacesRepository? places,
     FakeGroupsRepository? groups,
     AddressSearch? search,
   }) : clock = clock ?? MutableClock(now ?? eventsFixtureNow),
        maps = maps ?? FakeMapsLauncher() {
-    settings = SettingsController();
-    configure?.call(settings);
+    permissions = FakePermissionService(calendar: calendarPermission);
     container = ProviderContainer(
       overrides: [
         // The four legacy sample places, a fake address search and an empty
@@ -159,7 +162,10 @@ class HomeHarness {
           search: search,
           groups: groups ?? FakeGroupsRepository.empty(),
         ),
-        settingsControllerProvider.overrideWithValue(settings),
+        ...fxSettingsOverrides(
+          settings: fxDemoSettings(),
+          permissions: permissions,
+        ),
         clockProvider.overrideWithValue(this.clock),
         etaEstimatorProvider.overrideWithValue(
           eta ?? const FixedEtaEstimator(),
@@ -170,18 +176,22 @@ class HomeHarness {
         ),
       ],
     );
+    configure?.call(settings);
     container.listen(eventsProvider, (_, _) {});
     container.listen(homeStopsProvider, (_, _) {});
-    addTearDown(() {
-      container.dispose();
-      settings.dispose();
-    });
+    addTearDown(container.dispose);
   }
 
   final MutableClock clock;
   final FakeMapsLauncher maps;
-  late final SettingsController settings;
+  late final FakePermissionService permissions;
   late final ProviderContainer container;
+
+  SettingsNotifier get settings =>
+      container.read(settingsNotifierProvider.notifier);
+
+  /// Lets the calendar catalog and the permission statuses load.
+  Future<void> ready() => fxSettleSettings(container);
 
   Events get events => container.read(eventsProvider.notifier);
 

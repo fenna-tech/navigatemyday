@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:url_launcher/url_launcher.dart' as ul;
@@ -83,9 +84,11 @@ bool supportsUnifiedMapsUrls(String version) {
 Uri geoUri(String address) =>
     Uri(scheme: 'geo', path: '0,0', query: 'q=${_enc(address)}');
 
-/// [MapsLauncher] backed by `url_launcher`: Apple Maps on iOS, Google Maps
-/// elsewhere (H-R24). On Android, falls back to a `geo:` intent when the https
-/// link cannot be launched. Never throws.
+/// [MapsLauncher] backed by `url_launcher`. Honors the user's Maps preference
+/// where the platform offers it (iOS: Apple Maps or Google Maps); otherwise
+/// Apple Maps on iOS and Google Maps elsewhere (H-R24, Settings S-R30, Q1).
+/// On Android, falls back to a `geo:` intent when the https link cannot be
+/// launched. Never throws.
 class UrlMapsLauncher implements MapsLauncher {
   UrlMapsLauncher({
     TargetPlatform? platform,
@@ -102,11 +105,13 @@ class UrlMapsLauncher implements MapsLauncher {
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
+    MapsAppPreference? app,
   }) async {
     final trimmed = address.trim();
     if (trimmed.isEmpty) return false;
 
-    if (_platform == TargetPlatform.iOS) {
+    final effective = MapsAppPreference.resolve(_platform, app);
+    if (effective == MapsAppPreference.appleMaps) {
       return _tryLaunch(
         supportsUnifiedMapsUrls(_readOsVersion())
             ? appleDirectionsUri(trimmed, mode)
