@@ -21,7 +21,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | DONE |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | DONE |
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
-| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | IN PROGRESS |
+| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | PR OPEN |
 
 M2 and M3 touch different files and can run in parallel sessions once M1 is merged. The same holds for M5 alongside M1–M3.
 
@@ -169,3 +169,4 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M7 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1419 tests, 9 skips); Settings/onboarding MIGRATED | |
 | 2026-11-15 | M7 | Merged (PR #16); set DONE | https://github.com/mfan88/nmd/pull/16 |
 | 2026-11-15 | M8 | Started; Later Today, Quick Places, assisted-group selector decided | |
+| 2026-11-15 | M8 | Ready for review (code-reviewer APPROVE; 1543 tests, 9 skips); Assisted Care MIGRATED | |
