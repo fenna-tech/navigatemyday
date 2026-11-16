@@ -46,7 +46,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | TODO |
-| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | IN PROGRESS |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | PR OPEN |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
@@ -406,8 +406,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `AppFontSize` (v2 sizes 12–34), `AppTextStyles.sectionLabel`, `AppPalette.of(scheme, brightness)`, `AppTheme.build(scheme, brightness)`; TextTheme slots unchanged, system font; no new spacing tokens (v2 uses the existing scale)
   - [x] **R1-4** Root wiring: `MaterialApp` reads the scheme and mode; a temporary scheme row in Appearance (the full Appearance redesign is R7) · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/settings/appearance_page.dart`, `lib/l10n/app_en.arb` · depends on: R1-1, R1-2
         Done: MaterialApp builds light/dark themes from settings.colorScheme; temporary scheme picker (CupertinoSlidingSegmentedControl) added to Appearance with l10n keys and SettingsNotifier.setColorScheme.
-  - [ ] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4, R1-6
-        Done:
+  - [x] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4, R1-6
+        Done: palette values/contrast/theme-builder/type-scale tests (`test/theme/app_palette_v2_test.dart`), picker + scheme-switch widget tests (`test/features/settings/settings_color_scheme_test.dart`); migration tests came with R1-2; tester 3829 pass / 9 pre-existing skips; code-reviewer APPROVE (d9ad076, 6849d36)
   - [x] **R1-6** Call sites with a white label on `primaryFill` (`onAccent`/`Colors.white`) switch to `primaryForeground`; the warning-filled action button switches to the tint model (`warningSoft` + `warning`), per tokens.md 3.1 · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/features/settings/calendar_picker_page.dart` · depends on: —
         Done: white labels on `primaryFill` (places, event detail, groups hub, invite sheet) now `primaryForeground`; calendar-picker warning button is `warningSoft` + `warning`
 
@@ -513,3 +513,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
 | 2026-11-16 | R1 | Started, stacked on `feature/redesign-storyboard` (approved by Marcus); runs in parallel with R0; added R1-6 (white-on-`primaryFill` call sites) | |
+| 2026-11-16 | R1 | Ready for review (code-reviewer APPROVE; analyze clean; 3829 tests, 9 skips); PR against `feature/redesign-storyboard` | |
