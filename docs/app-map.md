@@ -77,7 +77,7 @@ Repositories return `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/g
 | Calendar sync | `CalendarSyncRepository` -> `DriftCalendarSyncRepository` over `CalendarCache` | `fake_calendar_sync_repository.dart`, `fake_calendar_cache.dart` | Reads stream the cache and never wait for the network. Window: local today 00:00 to today + 31 days, daily token reset, single flight per source, partial failure per calendar, writes need the network, no queue, only the single occurrence of recurring events (`docs/integrations/calendar-sync.md`) |
 | Calendar catalog | `CalendarCatalog` -> `ProviderCalendarCatalog` (`EmptyCalendarCatalog` without providers) | `fake_calendar_catalog.dart` | `calendar_catalog_provider.dart:19-41` |
 | Permissions | `PermissionService` (`permissions/permission_service.dart:28`): calendar, location, notifications, `openAppSettings`, `onAppResumed`, `changes` | `fake_permission_service.dart` (everything granted) | iOS dev and prod: `EventKitPermissionService` for calendar only. Location and notifications, and every other platform: `UnknownPermissionService` (conservative, never granted) (`permission_service_provider.dart:28-49`, `calendar_live_overrides.dart:71-78`) |
-| ETA | `EtaEstimator` -> `NoEtaEstimator` (returns no estimate) | `FixedEtaEstimator` (fixed table per travel mode) | `eta/eta_estimator_provider.dart:15-25` |
+| ETA | `EtaEstimator` -> `CachingEtaEstimator` (10 min cache, 2 min within 30 min of the event, single-flight, max 3 concurrent) over Apple MapKit on iOS (`nmd/eta`, traffic-aware) or the NMD `/eta` proxy on Android (no traffic); `NoEtaEstimator` elsewhere | `FixedEtaEstimator` (fixed table per travel mode) | `eta/eta_estimator_provider.dart`; live wiring `etaLiveOverrides()` in `main.dart`; origin from `locationLiveOverrides()` |
 | Maps hand-off | `MapsLauncher` -> `UrlMapsLauncher` | `fake_maps_launcher.dart` | See Integrations |
 | Group events (local) | `EventsRepository` -> `InMemoryEventsRepository` | `fake_events_repository.dart` | In memory only; the demo seed contributes only the group event ("Care Team Check-in") (`events_provider.dart:48-54`) |
 | Secure storage | `SecureStore` -> `FlutterSecureStore` (wired in `main()`) | `fake_secure_store.dart` | Keys `nmd.deviceID`, `nmd.token.<groupId>` |
@@ -91,7 +91,7 @@ Repositories return `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/g
 
 | Screen | Data | Source | Latency and failure modes |
 |---|---|---|---|
-| Next Up (`HomePage`) | Today's timed, not-ended, single-day events with a non-blank location, ordered by start, end, title, id (`home_stops_provider.dart:16-24`); ETA; travel mode | Events cache (calendar providers) | Empty with `hasCalendarAccess: false` unless access is `fullAccess` (`:33-35`). ETA is null in dev and prod (`NoEtaEstimator`) |
+| Next Up (`HomePage`) | Today's timed, not-ended, single-day events with a non-blank location, ordered by start, end, title, id (`home_stops_provider.dart:16-24`); ETA; travel mode | Events cache (calendar providers) | Empty with `hasCalendarAccess: false` unless access is `fullAccess` (`:33-35`). ETA is live in dev and prod (`CachingEtaEstimator`); none while pending, without location permission, or on transit on Android |
 | Assisted Care home | Same stops; care places = shared places of the assisted group, else private places, first `assistedCareMaxPlaces` (`assisted_care_places_provider.dart:39-67`) | Events cache, Groups, saved places | Sync once per launch; failures are logged, no banner (`assisted_care_sync_provider.dart:7-14`); pull to refresh (`assisted_care_home_page.dart:168`) |
 | Events | Events of the active source's chosen calendars plus local group events, grouped by local day, sorted; ETA; read-only flag per calendar | Provider cache plus in-memory group events | Cache streams without waiting. Network refresh on pull and retry (`events_page.dart:131,204`) and on app resume (`main.dart:120`); offline notice from `SyncOutcome` (`events_page.dart:311`); permission empty states (`events_page.dart:50-75`) |
 | Event detail and editor | Event, writable calendars, saved-place chips, address suggestions | Calendar choice, saved places, Places API | Writes need network; read-only events cannot be edited; no queue |
@@ -99,7 +99,7 @@ Repositories return `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/g
 | Settings, calendar picker, appearance | Settings, account status per source, calendars per source, OS permission state | drift, accounts, catalog, `PermissionService` | Picker shows `needsReauth`, `notConfigured`, `denied` states; `admin_consent_required` comes from `SyncOutcome.failures` |
 | Groups hub, detail, invite sheet | Groups, members (owner only gets counts), places, events, day sheets | NMD backend | Failures mapped with `GroupStrings.failure`; sync banner from `GroupsState.syncFailure` |
 
-Not available anywhere: live travel times (no ETA outside demo), notifications or leave-by alerts, background refresh, location, camera or QR scanning, group events in calendar providers (D1), recurring-series edits, calendar event notes.
+Not available anywhere: notifications or leave-by alerts, background refresh, camera or QR scanning, group events in calendar providers (D1), recurring-series edits, calendar event notes.
 
 ## Auth and permission states
 
@@ -138,7 +138,7 @@ Every provider below picks by `AppFlavor` in a `...ForFlavor` function (grep `Ap
 | Permissions | `FakePermissionService`, all granted | EventKit on iOS (calendar only), else unknown |
 | Groups | `FakeGroupsRepository` with `sample_groups.dart` | `NmdGroupsRepository` |
 | Places and address search | `FakePlacesRepository.demo`, `FakeAddressSearch`; database not opened | Drift and Google Places, or `NoAddressSearch` |
-| ETA | `FixedEtaEstimator` | `NoEtaEstimator` |
+| ETA | `FixedEtaEstimator` | `CachingEtaEstimator` (MapKit on iOS, `/eta` proxy on Android); `NoEtaEstimator` elsewhere |
 | Group events | Seeded `FakeEventsRepository` | Empty in-memory |
 | Debug controls in Settings | Shown | `dev` shown, `prod` hidden |
 
@@ -174,7 +174,7 @@ Rule (`AGENTS.md`): sample data lives only in `test/fixtures/` and `lib/data/fak
 Plans and ordering are in `docs/tasks.md`; this list only states what the code lacks.
 
 - The QR scanner in the Groups hub is a mock dialog with a placeholder viewfinder and hard-coded English (`groups_hub_page.dart:154-190,579-625`); no camera access. Join flow: M11.
-- No live ETA: `NoEtaEstimator` outside demo, so Next Up and Events show no travel time in dev and prod. M13.
+- Live ETA (M13): dev and prod use `CachingEtaEstimator`; Next Up and Events show no travel time while the estimate is pending, without location permission, or on transit on Android.
 - `leaveByReminders` is stored (`app_settings.dart:37`) but nothing schedules a notification; location and notification permissions are not requested. M14.
 - No destination announcement (M12). Siri/App Shortcuts (M9, iOS 18+) and the CarPlay Driving Task scene (M10, one `CPListTemplate` from the Siri snapshot) exist.
 - Group events are in memory only and never go to a calendar provider.
