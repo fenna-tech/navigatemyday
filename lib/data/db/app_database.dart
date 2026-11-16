@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,7 +57,13 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 4) {
         await m.addColumn(storedSettings, storedSettings.announceDestination);
       }
-      // Add `if (from < 5) { ... }` steps here.
+      // v4 -> v5: settings gain `leave_by_lead_minutes` (default 10, so
+      // existing rows read 10). From v1 the settings table is created above
+      // with the column already, so only add it to a table that predates it.
+      if (from >= 2 && from < 5) {
+        await m.addColumn(storedSettings, storedSettings.leaveByLeadMinutes);
+      }
+      // Add `if (from < 6) { ... }` steps here.
     },
   );
 }

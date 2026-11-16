@@ -5,12 +5,14 @@ import 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
+import 'package:navigatemyday/data/settings/models/leave_by_lead_time.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 export 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
 export 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 export 'package:navigatemyday/data/maps/maps_app_preference.dart';
 export 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
+export 'package:navigatemyday/data/settings/models/leave_by_lead_time.dart';
 
 part 'app_settings.freezed.dart';
 
@@ -35,6 +37,10 @@ abstract class AppSettings with _$AppSettings {
     @Default(TravelMode.driving) TravelMode defaultTravelMode,
     required MapsAppPreference mapsApp,
     @Default(true) bool leaveByReminders,
+
+    /// Minutes before the leave-by time that the reminder fires; one of
+    /// [kLeaveByLeadChoices].
+    @Default(kDefaultLeaveByLeadMinutes) int leaveByLeadMinutes,
     @Default(false) bool announceDestination,
 
     // Calendars

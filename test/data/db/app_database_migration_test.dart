@@ -129,7 +129,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 4);
+    expect(version.read<int>('user_version'), 5);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -190,7 +190,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 4);
+      expect(version.read<int>('user_version'), 5);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -274,6 +274,7 @@ void main() {
     db = _openV2();
     final settings = await db.select(db.storedSettings).getSingle();
     expect(settings.announceDestination, isFalse);
+    expect(settings.leaveByLeadMinutes, 10);
     expect(settings.themePreference, 'dark');
   });
 
@@ -299,6 +300,7 @@ void main() {
       expect(row.themePreference, 'system');
       expect(row.showPageBar, isFalse);
       expect(row.announceDestination, isFalse);
+      expect(row.leaveByLeadMinutes, 10);
       // S-R2: onboarding has not been completed.
       expect(row.hasOnboarded, isFalse);
     });
