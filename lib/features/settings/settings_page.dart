@@ -59,8 +59,21 @@ Widget _sheetOption(
 }
 
 /// Main settings hub organized into clean iOS grouped sections (S12).
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  /// True while a notification permission request (and the recovery sheet it
+  /// may open) is pending: further requests are ignored.
+  bool _requestingNotifications = false;
+
+  /// The user's latest wish for the Leave-by switch, so a request that
+  /// finishes after the switch was turned off does not turn it back on.
+  bool _wantsLeaveBy = false;
 
   void _showTravelModeSheet(BuildContext context, WidgetRef ref) {
     final settings = ref.read(settingsNotifierProvider);
@@ -199,17 +212,23 @@ class SettingsPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final status = await ref
-        .read(permissionStatusNotifierProvider.notifier)
-        .requestNotifications();
-    if (status.isGranted) return true;
-    if (context.mounted) {
-      await PermissionRecoverySheet.show(
-        context,
-        kind: PermissionRecoveryKind.notifications,
-      );
+    if (_requestingNotifications) return false;
+    _requestingNotifications = true;
+    try {
+      final status = await ref
+          .read(permissionStatusNotifierProvider.notifier)
+          .requestNotifications();
+      if (status.isGranted) return true;
+      if (mounted) {
+        await PermissionRecoverySheet.show(
+          this.context,
+          kind: PermissionRecoveryKind.notifications,
+        );
+      }
+      return false;
+    } finally {
+      _requestingNotifications = false;
     }
-    return false;
   }
 
   Future<void> _onLeaveByChanged(
@@ -218,17 +237,20 @@ class SettingsPage extends ConsumerWidget {
     bool enabled,
   ) async {
     final notifier = ref.read(settingsNotifierProvider.notifier);
+    _wantsLeaveBy = enabled;
     if (!enabled) {
       notifier.setLeaveByReminders(false);
       return;
     }
-    if (await _requestNotifications(context, ref)) {
+    if (_requestingNotifications) return;
+    final granted = await _requestNotifications(context, ref);
+    if (granted && _wantsLeaveBy && mounted) {
       notifier.setLeaveByReminders(true);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = context.palette;
     final settings = ref.watch(settingsNotifierProvider);
     final notificationsStatus = ref.watch(
@@ -653,42 +675,35 @@ class _SettingsPermissionHintRow extends StatelessWidget {
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
-    return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: AppSpacing.lg + _badgeSize + AppSpacing.md,
-            end: AppSpacing.sm,
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  text,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: palette.mutedForeground,
-                  ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: AppSpacing.lg + _badgeSize + AppSpacing.md,
+          end: AppSpacing.sm,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                text,
+                style: textTheme.bodySmall?.copyWith(
+                  color: palette.mutedForeground,
                 ),
               ),
-              Semantics(
-                button: true,
-                label: actionLabel,
-                excludeSemantics: true,
-                child: TextButton(
-                  onPressed: onAction,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(
-                      AppSizes.minTapTarget,
-                      AppSizes.minTapTarget,
-                    ),
-                    foregroundColor: palette.primary,
-                  ),
-                  child: Text(actionLabel),
+            ),
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  AppSizes.minTapTarget,
+                  AppSizes.minTapTarget,
                 ),
+                foregroundColor: palette.primary,
               ),
-            ],
-          ),
+              child: Text(actionLabel),
+            ),
+          ],
         ),
       ),
     );

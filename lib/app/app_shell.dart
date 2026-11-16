@@ -57,6 +57,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A locale change refreshes the reminder text (start only swaps the copy
+    // once the coordinator runs).
+    _reminders?.start(AppLocalizations.of(context));
+  }
+
+  @override
   void dispose() {
     _reminders?.stop();
     super.dispose();

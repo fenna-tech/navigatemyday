@@ -84,7 +84,7 @@ class ReminderCoordinator with WidgetsBindingObserver {
 
   Future<void> _sync() async {
     final l10n = _l10n;
-    if (l10n == null) return;
+    if (l10n == null || !_started) return; // stopped: never read _ref
     await _ref
         .read(reminderSyncProvider)
         .sync(
