@@ -1,6 +1,6 @@
 # Theme tokens (M5): app-wide semantic color roles
 
-Source of truth today: `lib/core/theme/app_theme.dart` (`AppPalette`, 13 roles) plus 66 literal color lines in widgets. Target: `AppPalette` `ThemeExtension` in `lib/theme/`. All ratios below are measured WCAG 2.x relative-luminance ratios (sRGB hex, opaque). Existing values are kept unless they fail; every change is marked **CHANGED** or **NEW**.
+Source of truth: `AppPalette` `ThemeExtension` in `lib/theme/app_palette.dart` (35 roles after M5). Baseline before M5: 13 roles in `lib/core/theme/app_theme.dart` plus 66 literal color lines in widgets; the tables below record that baseline. All ratios below are measured WCAG 2.x relative-luminance ratios (sRGB hex, opaque). Existing values are kept unless they fail; every change is marked **CHANGED** or **NEW**.
 
 Naming decision: existing field names are kept (`foreground`, `mutedForeground`, `primary`, ...) to avoid renaming hundreds of call sites in a migration. Aliases (`textPrimary`) are not added.
 
@@ -169,7 +169,7 @@ Matched by value and by use context. "Check" = glyph/surface context was only pa
 | `isLight ? palette.primary : palette.primarySoftForeground` | `home/widgets/next_stop_hero_card.dart:34-36` | `heroButtonForeground` |
 | `Colors.black.withValues(alpha: 0.2)` | `home/widgets/next_stop_hero_card.dart:96` | `scrim` @ 0.2 |
 | `Colors.black.withValues(alpha: 0.04)` | `groups/widgets/group_invite_members_sheet.dart:367` | `shadow` @ 0.04 |
-| `onError: Colors.white` | `core/theme/app_theme.dart:177,204` | `errorForeground` |
+| `onError: Colors.white` | `lib/core/theme/app_theme.dart:177,204` (baseline; moved to `lib/theme/` in M5) | `errorForeground` |
 | `Color(0xFF2563EB)` badge | `settings/settings_page.dart:136`, `onboarding/onboarding_flow.dart:172,280` | `badgeBlue` |
 | `Color(0xFF2563EB)` app icon swatch | `settings/appearance_page.dart:312` | `appIconStandard` |
 | `Color(0xFF3B82F6)` badge | `settings/settings_page.dart:200,232` | `badgeBlueLight` |

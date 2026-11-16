@@ -28,7 +28,7 @@ Widgets never write raw numbers for padding, gaps or radius; they use these toke
 
 Structure rules: in-group gap `sm`/`md`, between groups `xxl` (24 >= 2 x 12). One nesting step = one token step. Component heights (44 switch, 48 min tap target, 52 icon preview) are sizes, not spacing; they stay literal until the size tokens below exist.
 
-NEW TOKEN (not in this task; for PM/`color-designer`/later pass): `AppSizes.minTapTarget = 48`, `AppStroke.hairline = 1`, `AppStroke.selected = 2`, a motion duration token (`150ms` currently literal). Listed so builders leave them literal and do not invent names.
+Added in M5: `AppSizes.minTapTarget = 48` (`lib/theme/app_sizes.dart`), `AppStroke.hairline = 1` and `AppStroke.selected = 2` (`lib/theme/app_stroke.dart`), `AppMotion.fast = 150 ms` (`lib/theme/app_motion.dart`). Widgets use these names; no new literals.
 
 ## 3. Radius scale: `AppRadius` (6 tokens)
 
@@ -125,14 +125,14 @@ Visual change accepted by the rounding: card radius 14 -> 16, row padding 14/10 
 | 317, 328 | `SizedBox(width: 12)` | `SizedBox(width: AppSpacing.md)` |
 | 350 | `EdgeInsets.only(left: 4, bottom: 8)` | `EdgeInsetsDirectional.only(start: AppSpacing.xs, bottom: AppSpacing.sm)` |
 | 353-359 | `fontSize 12, w700, ls 0.8` | `AppTextStyles.tabular(textTheme.labelSmall)` |
-| 375 | `minHeight: 48` | stays (`AppSizes.minTapTarget` NEW TOKEN) |
+| 375 | `minHeight: 48` | `AppSizes.minTapTarget` (added M5) |
 | 392 | `SizedBox(height: 2)` | `SizedBox(height: AppSpacing.xxs)` |
 | 395-398 | `fontSize 12` | `textTheme.bodySmall` |
 | 404 | `SizedBox(height: 44)` (switch) | stays (size); must be `minHeight`-safe at 200 % |
 | 439, 445 | `BorderRadius.circular(16)` | `AppRadius.lg` (ripple + card share it) |
-| 441 | `Duration(milliseconds: 150)` | stays (motion token NEW TOKEN) |
+| 441 | `Duration(milliseconds: 150)` | `AppMotion.fast` (added M5) |
 | 442 | `symmetric(vertical: 14, horizontal: 8)` | `symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.sm)` |
-| 448 | `width: 2` / `1` | stays (`AppStroke.selected/hairline` NEW TOKEN) |
+| 448 | `width: 2` / `1` | `AppStroke.selected` / `AppStroke.hairline` (added M5) |
 | 455-456 | `52 x 52` | stays (size) |
 | 459 | `BorderRadius.circular(13)` | `AppRadius.md` |
 | 463-464 | `blurRadius 8, offset (0,3)` | stays (elevation tokens out of scope) |
@@ -195,4 +195,14 @@ Unchanged. Existing `150 ms` selection animation stays; reduced-motion handling 
 
 ## 11. Token counts
 
-Spacing 9, radius 6, text slots 11 (of 15 Material slots), NEW TOKEN placeholders 4 (`AppSizes.minTapTarget`, `AppStroke.hairline`, `AppStroke.selected`, motion duration).
+Spacing 9, radius 6, text slots 11 (of 15 Material slots), size/stroke/motion tokens 4 (`AppSizes.minTapTarget`, `AppStroke.hairline`, `AppStroke.selected`, `AppMotion.fast`), all added in M5.
+
+## 12. Decisions log (Marcus, 2026-11-15)
+
+Folded in from the former `docs/design/theme/questions.md` (deleted with the Gemini-era docs cleanup).
+
+- Dark accent split ACCEPTED: `primary` `#4B93FF` for text, `primaryFill` `#2563EB` with a white label.
+- Badge darkening and amber merge ACCEPTED.
+- R7 ACCEPTED: card/row radius 14 -> 16, row padding 14/10 -> 16/12 (see section 10).
+- Size, stroke and motion tokens (`AppSizes.minTapTarget` 48, `AppStroke.hairline`/`selected` 1/2, `AppMotion.fast` 150 ms) added in M5, not in a follow-up.
+- Section headers: stored in sentence case in `lib/l10n/app_en.arb`; the widget uppercases them.
