@@ -1,9 +1,12 @@
 // HomePage in the app shell, states and accessibility (docs/design/home/
 // spec.md). Rule-by-rule behavior is in home_rules_test.dart.
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/app/app_shell.dart';
@@ -12,13 +15,13 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -49,6 +52,9 @@ void main() {
                 settings: fxDemoSettings(),
                 catalog: FakeCalendarCatalog.empty(),
               ),
+              // A connected account, so the no-sample-data empty state shows
+              // (without one the Connect state would).
+              ...fxCalendarOverrides(),
               secureStoreProvider.overrideWithValue(FakeSecureStore()),
             ],
             child: const NavigateMyDayApp(),
@@ -60,6 +66,36 @@ void main() {
         expect(find.text(HomeStrings.emptyTitle), findsOneWidget);
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.textContaining('Route all'), findsNothing);
+      },
+    );
+  });
+
+  group('NavigateMyDayApp (no calendar providers wired)', () {
+    testWidgets(
+      'Home says calendar sync is not set up instead of the all-clear state',
+      (tester) async {
+        // The dev and prod builds have no live providers until the sign-in
+        // plugins are wired at the app root: every source is unavailable.
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              ...fxSettingsOverrides(
+                settings: fxDemoSettings(),
+                catalog: FakeCalendarCatalog.empty(),
+              ),
+              calendarSyncRepositoryProvider.overrideWithValue(
+                FakeCalendarSyncRepository(),
+              ),
+              secureStoreProvider.overrideWithValue(FakeSecureStore()),
+            ],
+            child: const NavigateMyDayApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
+        expect(find.text(HomeStrings.emptyTitle), findsNothing);
+        expect(find.text('Connect Google'), findsNothing);
       },
     );
   });
@@ -218,7 +254,8 @@ void main() {
         final handle = tester.ensureSemantics();
         final h = HomeHarness(
           events: threeStopsToday(),
-          calendarPermission: CalendarPermissionState.denied,
+          // An expired Google sign-in: the Sign in again permission state.
+          connection: CalendarConnection.needsReauth,
         );
         await pumpHome(tester, h, theme: entry.value);
 
@@ -262,7 +299,7 @@ void main() {
       'success': () => HomeHarness(events: threeStopsToday()),
       'empty': () => HomeHarness(),
       'permission denied': () =>
-          HomeHarness(calendarPermission: CalendarPermissionState.denied),
+          HomeHarness(connection: CalendarConnection.needsReauth),
     }.entries) {
       testWidgets('renders without overflow at a 2.0 text scale on a phone '
           '(${scenario.key})', (tester) async {

@@ -1,5 +1,4 @@
-import 'package:riverpod/riverpod.dart' show Ref;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:riverpod/riverpod.dart';
 
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -7,10 +6,12 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/next_up_selection.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
-import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
-part 'home_stops_provider.g.dart';
+// Hand-written (not `@riverpod`) on purpose: it reads `eventsProvider` and
+// `activeCalendarAccessProvider`, which reach `drift_flutter` through the
+// calendar sync repository (see build.yaml).
 
 /// Home's Next Up stops, derived from [eventsProvider] (H-R1).
 ///
@@ -19,20 +20,17 @@ part 'home_stops_provider.g.dart';
 /// (H-R4) or multi-day (H-R5) events; ordered by start, end, title
 /// (case-insensitive), then id (H-R9). Recomputed when events, settings or
 /// "now" change (H-R11, H-R12). Empty while calendar access is not full
-/// (H-R31).
-@riverpod
-HomeStopsState homeStops(Ref ref) {
+/// (H-R31): for Apple Calendar the OS permission, for Google and Microsoft a
+/// connected account ([activeCalendarAccessProvider]).
+final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
   final settings = ref.watch(settingsNotifierProvider);
-  final calendarPermission = ref
-      .watch(permissionStatusNotifierProvider)
-      .valueOrNull
-      ?.calendar;
+  final calendarAccess = ref.watch(activeCalendarAccessProvider);
   final events = ref.watch(eventsProvider);
   final eventsNotifier = ref.read(eventsProvider.notifier);
   final now = ref.watch(currentNowProvider);
 
   // Not full access, or not read yet: no stops (H-R31).
-  if (calendarPermission != CalendarPermissionState.fullAccess) {
+  if (calendarAccess != CalendarPermissionState.fullAccess) {
     return const HomeStopsState(hasCalendarAccess: false);
   }
 
@@ -73,4 +71,4 @@ HomeStopsState homeStops(Ref ref) {
   ];
 
   return HomeStopsState(hasCalendarAccess: true, stops: stops);
-}
+});

@@ -671,4 +671,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String assistedCareGroupPlaces(String group) {
     return '$group places';
   }
+
+  @override
+  String get eventSaveFailed =>
+      'Couldn\'t save the event. Check your connection and try again.';
+
+  @override
+  String get eventReadOnly => 'This calendar is read-only.';
+
+  @override
+  String get eventDeleteFailed => 'Couldn\'t delete the event. Try again.';
+
+  @override
+  String get calendarAccountSection => 'Account';
+
+  @override
+  String calendarConnect(String provider) {
+    return 'Connect $provider';
+  }
+
+  @override
+  String get calendarConnecting => 'Connecting…';
+
+  @override
+  String get calendarConnectFailed =>
+      'Couldn\'t connect. Check your connection and try again.';
+
+  @override
+  String get calendarDisconnect => 'Disconnect';
+
+  @override
+  String calendarDisconnectConfirmTitle(String provider) {
+    return 'Disconnect $provider?';
+  }
+
+  @override
+  String get calendarDisconnectConfirmBody =>
+      'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.';
+
+  @override
+  String get calendarDisconnectFailed => 'Couldn\'t disconnect. Try again.';
+
+  @override
+  String calendarNeedsReauth(String provider) {
+    return 'Your $provider sign-in expired.';
+  }
+
+  @override
+  String get calendarSignInAgain => 'Sign in again';
+
+  @override
+  String get calendarAdminConsent =>
+      'Your organization needs to approve NavigateMyDay. Ask your IT admin.';
+
+  @override
+  String get calendarManageInSettings => 'Manage in iOS Settings';
+
+  @override
+  String get calendarAllowAccess => 'Allow calendar access';
+
+  @override
+  String eventsLastUpdated(String time) {
+    return 'Offline · Last updated $time';
+  }
+
+  @override
+  String get eventsOffline => 'Offline · Showing saved events';
 }

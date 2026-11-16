@@ -8,11 +8,11 @@
 
 ## 1. Platform & Bundle Configuration
 - **App Name**: `NavigateMyDay`
-- **iOS Bundle ID / Android Application ID**: `tech.fenna.NavigateMyDay`
+- **iOS Bundle ID / Android Application ID**: `tech.fenna.navigatemyday`
 - **Custom URL Schemes**:
   - `navigatemyday://join/<CODE>` (group invite deep link)
   - `navigatemyday://navigate?event=<id>` (widget tap -> immediate Maps launch)
-  - `msauth.tech.fenna.NavigateMyDay://auth` (MSAL redirect URI)
+  - `msauth.tech.fenna.navigatemyday://auth` (MSAL redirect URI)
 - **App Group (iOS)**: `group.co.marcusfan.NavigateMyDay` (or updated to match provisioning for WidgetKit data sharing via `UserDefaults` key `nmd.widget.snapshot.v2`).
 - **Background Refresh ID (iOS)**: `com.fenna.NavigateMyDay.refresh` (`BGAppRefreshTask`).
 

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
@@ -10,12 +11,26 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
-class EventDetailSheet extends ConsumerWidget {
+class EventDetailSheet extends ConsumerStatefulWidget {
   const EventDetailSheet({super.key, required this.eventId});
 
   final String eventId;
+
+  @override
+  ConsumerState<EventDetailSheet> createState() => _EventDetailSheetState();
+}
+
+class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
+  /// Why the last delete failed, shown in the sheet (a SnackBar would sit
+  /// behind the modal sheet).
+  String? _deleteError;
+
+  /// A delete (confirm dialog or request) is in flight; guards double taps.
+  bool _deleting = false;
 
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
@@ -46,6 +61,8 @@ class EventDetailSheet extends ConsumerWidget {
     Events controller,
     CalendarEvent event,
   ) async {
+    if (_deleting) return;
+    setState(() => _deleting = true);
     final confirmed = await showCupertinoDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -70,8 +87,24 @@ class EventDetailSheet extends ConsumerWidget {
         );
       },
     );
-    if (confirmed != true || !context.mounted) return;
-    controller.deleteEvent(event.id);
+    if (!context.mounted) return;
+    if (confirmed != true) {
+      setState(() => _deleting = false);
+      return;
+    }
+    setState(() => _deleteError = null);
+    final result = await controller.deleteEvent(event.id);
+    if (!context.mounted) return;
+    if (result.isErr) {
+      final l10n = AppLocalizations.of(context);
+      setState(() {
+        _deleting = false;
+        _deleteError = result.errorOrNull is ForbiddenFailure
+            ? l10n.eventReadOnly
+            : l10n.eventDeleteFailed;
+      });
+      return;
+    }
     Navigator.of(context).pop();
   }
 
@@ -105,13 +138,13 @@ class EventDetailSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = context.palette;
 
     ref.watch(eventsProvider);
     final controller = ref.read(eventsProvider.notifier);
 
-    final matches = controller.events.where((e) => e.id == eventId);
+    final matches = controller.events.where((e) => e.id == widget.eventId);
     if (matches.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -467,6 +500,18 @@ class EventDetailSheet extends ConsumerWidget {
                       ),
 
                     if (event.isWritable) ...[
+                      if (_deleteError case final deleteError?) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            deleteError,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: palette.error),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
@@ -474,8 +519,13 @@ class EventDetailSheet extends ConsumerWidget {
                         child: CupertinoButton(
                           padding: EdgeInsets.zero,
                           minimumSize: const Size(44, 44),
-                          onPressed: () =>
-                              _confirmAndDelete(context, controller, event),
+                          onPressed: _deleting
+                              ? null
+                              : () => _confirmAndDelete(
+                                  context,
+                                  controller,
+                                  event,
+                                ),
                           child: Text(
                             'Delete event',
                             style: TextStyle(

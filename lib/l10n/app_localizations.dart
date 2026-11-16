@@ -1275,6 +1275,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{group} places'**
   String assistedCareGroupPlaces(String group);
+
+  /// Shown inline in the event editor when saving the event to the calendar failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the event. Check your connection and try again.'**
+  String get eventSaveFailed;
+
+  /// Shown inline in the event editor when the calendar does not allow changes.
+  ///
+  /// In en, this message translates to:
+  /// **'This calendar is read-only.'**
+  String get eventReadOnly;
+
+  /// Shown in the event detail sheet when deleting an event from the calendar failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the event. Try again.'**
+  String get eventDeleteFailed;
+
+  /// Heading of the account section of the calendar source picker; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get calendarAccountSection;
+
+  /// Button that signs in to a calendar provider. The provider is its short name, for example Google or Microsoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {provider}'**
+  String calendarConnect(String provider);
+
+  /// Label of the disabled connect button while the sign-in is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get calendarConnecting;
+
+  /// SnackBar shown when signing in to a calendar provider failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect. Check your connection and try again.'**
+  String get calendarConnectFailed;
+
+  /// Button that signs out of a calendar provider; also the confirm action of its dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get calendarDisconnect;
+
+  /// Title of the confirmation dialog for disconnecting a calendar provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {provider}?'**
+  String calendarDisconnectConfirmTitle(String provider);
+
+  /// Body of the confirmation dialog for disconnecting a calendar provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.'**
+  String get calendarDisconnectConfirmBody;
+
+  /// SnackBar shown when signing out of a calendar provider failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t disconnect. Try again.'**
+  String get calendarDisconnectFailed;
+
+  /// Explains why a calendar provider needs the user to sign in again.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {provider} sign-in expired.'**
+  String calendarNeedsReauth(String provider);
+
+  /// Button that signs in again after the session of a calendar provider expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get calendarSignInAgain;
+
+  /// Shown when a Microsoft work or school account cannot sign in until an administrator approves the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organization needs to approve NavigateMyDay. Ask your IT admin.'**
+  String get calendarAdminConsent;
+
+  /// Button that opens the iOS Settings page of the app, where Apple Calendar access is managed.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in iOS Settings'**
+  String get calendarManageInSettings;
+
+  /// Button that asks iOS for access to the Apple Calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow calendar access'**
+  String get calendarAllowAccess;
+
+  /// One-line notice above the events list when the last refresh failed because the device is offline. Tapping it tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · Last updated {time}'**
+  String eventsLastUpdated(String time);
+
+  /// One-line notice above the events list when offline and no refresh has succeeded yet. Tapping it tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · Showing saved events'**
+  String get eventsOffline;
 }
 
 class _AppLocalizationsDelegate

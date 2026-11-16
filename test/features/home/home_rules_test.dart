@@ -7,6 +7,7 @@
 // mounts.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
@@ -68,6 +69,13 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
   );
   await tester.pumpAndSettle();
 }
+
+/// [threeStopsToday] on the Apple calendars (the Apple demo choice: Personal
+/// is primary), for the tests of the OS calendar permission.
+List<CalendarEvent> _appleStops() => [
+  for (final e in threeStopsToday())
+    e.copyWith(calendarId: 'apple_personal', calendarName: 'Personal'),
+];
 
 void main() {
   // ---------------------------------------------------------------------
@@ -448,28 +456,30 @@ void main() {
   // ---------------------------------------------------------------------
   group('time, refresh and Next Up ending (H-R11..H-R13)', () {
     test('H-R11: recomputes when events are added, edited, deleted or get a '
-        'travel-mode override', () {
+        'travel-mode override', () async {
       final h = HomeHarness(events: [todayStop('a', 10, 0)]);
       expect(h.ids, ['a']);
 
-      h.events.addEvent(todayStop('b', 9, 30, title: 'B'));
-      expect(h.ids, ['b', 'a']);
+      // A calendar event gets the id its provider assigns.
+      final added = await h.events.addEvent(todayStop('b', 9, 30, title: 'B'));
+      final bId = added.valueOrNull!.id;
+      expect(h.ids, [bId, 'a']);
 
       // 08:00 to 10:00 is in progress at 09:00 and sorts first.
-      h.events.updateEvent(
+      await h.events.updateEvent(
         todayStop('a', 8, 0, minutes: 120, title: 'Renamed'),
       );
-      expect(h.ids, ['a', 'b']);
+      expect(h.ids, ['a', bId]);
       expect(h.state.stops.first.title, 'Renamed');
 
-      h.events.setTravelModeOverride('b', TravelMode.walking);
+      await h.events.setTravelModeOverride(bId, TravelMode.walking);
       expect(
-        h.state.stops.firstWhere((s) => s.eventId == 'b').travelMode,
+        h.state.stops.firstWhere((s) => s.eventId == bId).travelMode,
         TravelMode.walking,
       );
 
-      expect(h.events.deleteEvent('a'), isTrue);
-      expect(h.ids, ['b']);
+      expect((await h.events.deleteEvent('a')).isOk, isTrue);
+      expect(h.ids, [bId]);
     });
 
     test('H-R11: recomputes when settings change (default travel mode, '
@@ -683,7 +693,7 @@ void main() {
       expect(find.text('NEXT STOP · TRANSIT'), findsOneWidget);
 
       h.settings.setDefaultTravelMode(TravelMode.walking);
-      h.events.setTravelModeOverride('a', null);
+      await h.events.setTravelModeOverride('a', null);
       await tester.pumpAndSettle();
       expect(find.text('NEXT STOP · WALKING'), findsOneWidget);
     });
@@ -1144,9 +1154,37 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('empty and permission states (H-R31..H-R35)', () {
-    test('H-R31: the provider gives no stops while calendar access is not '
-        'full', () {
+    test('H-R31: the provider gives no stops while the Google account is '
+        'not connected', () {
       final h = HomeHarness(events: threeStopsToday());
+      expect(h.ids, hasLength(3));
+      // Not connected, expired, refused, or still restoring (not read yet).
+      for (final connection in [
+        CalendarConnection.signedOut,
+        CalendarConnection.needsReauth,
+        CalendarConnection.denied,
+        CalendarConnection.notConfigured,
+        CalendarConnection.unavailable,
+        CalendarConnection.connecting,
+      ]) {
+        h.calendar.accounts.setConnection(CalendarSource.google, connection);
+        expect(h.state.hasCalendarAccess, isFalse, reason: '$connection');
+        expect(h.state.stops, isEmpty, reason: '$connection');
+      }
+      h.calendar.accounts.setConnection(
+        CalendarSource.google,
+        CalendarConnection.connected,
+      );
+      expect(h.state.hasCalendarAccess, isTrue);
+      expect(h.ids, hasLength(3));
+    });
+
+    test('H-R31: Apple Calendar: the provider gives no stops while OS '
+        'calendar access is not full', () {
+      final h = HomeHarness(
+        events: _appleStops(),
+        activeSource: CalendarSource.apple,
+      );
       expect(h.ids, hasLength(3));
       for (final state in [
         CalendarPermissionState.writeOnly,
@@ -1162,8 +1200,10 @@ void main() {
       expect(h.ids, hasLength(3));
     });
 
-    testWidgets('H-R31: the page shows the Events permission empty state in '
-        'place of the hero and list, with the same copy', (tester) async {
+    testWidgets('H-R31: Apple Calendar: the page shows the Events permission '
+        'empty state in place of the hero and list, with the same copy', (
+      tester,
+    ) async {
       final cases = <CalendarPermissionState, (String?, String, String)>{
         CalendarPermissionState.notDetermined: (
           EventsStrings.permissionNotDeterminedTitle,
@@ -1183,7 +1223,8 @@ void main() {
       };
       for (final entry in cases.entries) {
         final h = HomeHarness(
-          events: threeStopsToday(),
+          events: _appleStops(),
+          activeSource: CalendarSource.apple,
           calendarPermission: entry.key,
         );
         await pumpHome(tester, h);
@@ -1198,11 +1239,76 @@ void main() {
       }
     });
 
-    testWidgets('H-R31: the permission action opens the recovery sheet', (
-      tester,
-    ) async {
-      final h = HomeHarness(
+    testWidgets('H-R31: Google: the page shows the permission empty state with '
+        'Connect, or Sign in again once the session expired', (tester) async {
+      // Rule change (calendar integration): Google and Microsoft are gated by
+      // their account, so the action is Connect / Sign in again, not
+      // Allow / Fix (those stay for Apple Calendar).
+      final signedOut = HomeHarness(
         events: threeStopsToday(),
+        connection: CalendarConnection.signedOut,
+      );
+      await pumpHome(tester, signedOut);
+      expect(find.byType(PermissionEmptyState), findsOneWidget);
+      expect(find.text('Connect Google'), findsOneWidget);
+      expect(find.text(EventsStrings.permissionAllowAction), findsNothing);
+      expect(find.text('Dentist Appointment'), findsNothing);
+      expect(find.text(HomeStrings.emptyTitle), findsNothing);
+
+      final expired = HomeHarness(
+        events: threeStopsToday(),
+        connection: CalendarConnection.needsReauth,
+      );
+      await pumpHome(tester, expired);
+      expect(find.text('Your Google sign-in expired.'), findsOneWidget);
+      expect(find.text('Sign in again'), findsOneWidget);
+      expect(find.text('Connect Google'), findsNothing);
+      expect(find.text('Dentist Appointment'), findsNothing);
+    });
+
+    // `testWidgets` takes only a bool for `skip`; a group carries the reason.
+    group(
+      'H-R31: Google: a signed-out account shows the same copy as Events',
+      () {
+        testWidgets('title and body, not the denied message', (tester) async {
+          final h = HomeHarness(
+            events: threeStopsToday(),
+            connection: CalendarConnection.signedOut,
+          );
+          await pumpHome(tester, h);
+          expect(
+            find.text(EventsStrings.permissionNotDeterminedTitle),
+            findsOneWidget,
+          );
+          expect(
+            find.text(EventsStrings.permissionNotDeterminedBody),
+            findsOneWidget,
+          );
+          expect(
+            find.text(EventsStrings.permissionDeniedMessage),
+            findsNothing,
+          );
+        });
+      },
+    );
+
+    group('H-R31: Google: while the account is restoring (connecting)', () {
+      testWidgets('Home shows no Connect state yet', (tester) async {
+        final h = HomeHarness(
+          events: threeStopsToday(),
+          connection: CalendarConnection.connecting,
+        );
+        await pumpHome(tester, h);
+        expect(find.byType(PermissionEmptyState), findsNothing);
+        expect(find.text('Connect Google'), findsNothing);
+      });
+    });
+
+    testWidgets('H-R31: Apple Calendar: the permission action opens the '
+        'recovery sheet', (tester) async {
+      final h = HomeHarness(
+        events: _appleStops(),
+        activeSource: CalendarSource.apple,
         calendarPermission: CalendarPermissionState.denied,
       );
       await pumpHome(tester, h);
@@ -1211,11 +1317,26 @@ void main() {
       expect(find.text('Allow full calendar access'), findsOneWidget);
     });
 
-    testWidgets('H-R31: restoring full access brings the stops back', (
+    testWidgets('H-R31: Google: Connect signs in, and the stops come back', (
       tester,
     ) async {
       final h = HomeHarness(
         events: threeStopsToday(),
+        connection: CalendarConnection.signedOut,
+      );
+      await pumpHome(tester, h);
+      await tester.tap(find.text('Connect Google'));
+      await tester.pumpAndSettle();
+      expect(h.calendar.accounts.connectCalls, [CalendarSource.google]);
+      expect(find.byType(PermissionEmptyState), findsNothing);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+    });
+
+    testWidgets('H-R31: Apple Calendar: restoring full access brings the '
+        'stops back', (tester) async {
+      final h = HomeHarness(
+        events: _appleStops(),
+        activeSource: CalendarSource.apple,
         calendarPermission: CalendarPermissionState.denied,
       );
       await pumpHome(tester, h);
@@ -1332,6 +1453,8 @@ void main() {
       expect(find.text('Dentist Appointment'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      // Let the provider dispose check the events notifier schedules finish.
+      await tester.pumpAndSettle();
     });
   });
 

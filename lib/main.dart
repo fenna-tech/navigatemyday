@@ -7,10 +7,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
@@ -30,11 +33,24 @@ Future<void> main() async {
       // Keychain / Keystore for the device id and group tokens. Wired here
       // because the plugin cannot be imported from provider files (build.yaml).
       secureStoreProvider.overrideWithValue(const FlutterSecureStore()),
+      // The real calendar providers and, on iOS, the EventKit permission
+      // service: their plugins cannot be imported from provider files either.
+      ...calendarLiveOverrides(),
     ],
   );
   startupSettings = await container
       .read(settingsRepositoryProvider)
       .loadOrDefaults();
+
+  // Silently restores the calendar sessions (no UI). Not awaited: the first
+  // frame must not wait for the network; the accounts state updates when done.
+  unawaited(
+    container.read(calendarAccountsProvider.notifier).restoreAll().catchError((
+      Object e,
+    ) {
+      debugPrint('Calendar account restore failed: $e');
+    }),
+  );
 
   runApp(
     UncontrolledProviderScope(
@@ -85,6 +101,25 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
               debugPrint('Permission refresh on resume failed: $e');
             }),
       );
+      unawaited(_refreshCalendars());
+    }
+  }
+
+  /// On resume: restores the calendar sessions again (a source that was
+  /// signed out or offline may work now), then refreshes the events of the
+  /// active source. Errors are logged, never thrown.
+  Future<void> _refreshCalendars() async {
+    try {
+      await ref.read(calendarAccountsProvider.notifier).restoreAll();
+    } on Object catch (e) {
+      debugPrint('Calendar account restore on resume failed: $e');
+    }
+    // Events exist from the shell on; not while onboarding is shown.
+    if (!mounted || !ref.read(settingsNotifierProvider).hasOnboarded) return;
+    try {
+      await ref.read(eventsProvider.notifier).refresh();
+    } on Object catch (e) {
+      debugPrint('Calendar refresh on resume failed: $e');
     }
   }
 

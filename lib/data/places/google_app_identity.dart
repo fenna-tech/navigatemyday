@@ -4,7 +4,7 @@ import 'dart:io' show Platform;
 /// profile). They must match `ios/Runner.xcodeproj` and
 /// `android/app/build.gradle.kts`, and the key's application restriction in
 /// Google Cloud (`docs/integrations/google-places.md`).
-const String kIosBundleId = 'tech.fenna.NavigateMyDay';
+const String kIosBundleId = 'tech.fenna.navigatemyday';
 const String kAndroidPackage = 'tech.fenna.navigatemyday';
 
 /// The platform the app runs on, as far as the Places key choice cares.

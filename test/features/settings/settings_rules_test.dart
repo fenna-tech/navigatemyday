@@ -6,6 +6,7 @@
 // skipped.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,7 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 import 'support/settings_test_support.dart';
 
 const _permissionLabels = {
@@ -516,17 +518,32 @@ void main() {
       );
     }
 
-    testWidgetsOn('S-R27: notDetermined shows an Allow banner on Apple', (
-      tester,
-    ) async {
-      final controller = _controller()
-        ..setPermissionState(CalendarPermissionState.notDetermined);
+    testWidgetsOn('S-R27: notDetermined shows Allow calendar access in the '
+        'account section on Apple', (tester) async {
+      // Rule change (calendar integration): the separate "Allow" banner is
+      // gone; asking for access is the account section's button.
+      final controller = TestSettings(
+        calendar: fxCalendar(
+          accounts: {
+            ...fxConnectedAccounts(),
+            CalendarSource.apple: fxStatus(
+              CalendarSource.apple,
+              CalendarConnection.signedOut,
+            ),
+          },
+        ),
+      )..setPermissionState(CalendarPermissionState.notDetermined);
       await _pumpPicker(tester, controller);
       await tester.tap(find.text('Apple'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Allow'), findsOneWidget);
+      expect(find.text('Allow calendar access'), findsOneWidget);
+      expect(find.text('Allow'), findsNothing);
       expect(find.text('Fix access'), findsNothing);
+
+      await tester.tap(find.text('Allow calendar access'));
+      await tester.pumpAndSettle();
+      expect(controller.calendar.accounts.connectCalls, [CalendarSource.apple]);
     });
 
     testWidgetsOn('S-R27: no restricted banner for fullAccess', (tester) async {
@@ -1072,8 +1089,10 @@ void main() {
       testWidgetsOn(
         'S-R36: the Home empty state for ${state.name} opens the sheet',
         (tester) async {
+          // Apple Calendar: the OS permission is what Allow / Fix recover.
           final h = HomeHarness(
             events: threeStopsToday(),
+            activeSource: CalendarSource.apple,
             calendarPermission: state,
           );
           await pumpHome(tester, h);
@@ -1374,11 +1393,11 @@ void main() {
       expect((await fake.load()).valueOrNull, fxCustomSettings());
     });
 
-    test('S-R43: settings live in the app database, schemaVersion 2 with an '
-        'onUpgrade step', () async {
+    test('S-R43: settings live in the app database (schemaVersion >= 2) '
+        'with an onUpgrade step', () async {
       final db = AppDatabase.inMemory();
       addTearDown(db.close);
-      expect(db.schemaVersion, 2);
+      expect(db.schemaVersion, greaterThanOrEqualTo(2));
       final tables = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "

@@ -9,14 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
-import 'package:navigatemyday/data/events/events_repository_provider.dart';
-import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
-import 'package:navigatemyday/data/fakes/fake_events_repository.dart';
+import 'package:navigatemyday/data/fakes/sample_events.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
@@ -37,6 +37,7 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/events_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 
@@ -113,12 +114,11 @@ class _Harness {
           etaEstimatorProvider.overrideWithValue(
             eta ?? const FixedEtaEstimator(),
           ),
-        eventsRepositoryProvider.overrideWithValue(
-          // No initial list: the storyboard sample events, as before.
-          initial == null
-              ? FakeEventsRepository(clock: clock0)
-              : InMemoryEventsRepository(initial),
-        ),
+        // Calendar events come from the sync repository, group events from
+        // the local list. No initial list: the storyboard sample events.
+        ...(calendar = fxCalendar(
+          events: initial ?? buildSampleEvents(clock0.now()),
+        )).overrides,
       ],
     );
     // Keeps the events state alive for the test, as AppShell does.
@@ -130,6 +130,7 @@ class _Harness {
   final FakeAddressSearch search;
   final FakePermissionService permissions = FakePermissionService();
   late final ProviderContainer container;
+  late final FxCalendar calendar;
 
   SettingsNotifier get settings =>
       container.read(settingsNotifierProvider.notifier);
@@ -145,6 +146,16 @@ class _Harness {
     container.listen(eventsProvider, (_, _) => onChange());
   }
 }
+
+/// The sample dentist visit on the Apple primary calendar.
+final CalendarEvent _appleDentist = fixtureEvent(
+  id: 'apple-dentist',
+  title: 'Dentist Appointment',
+  startsAt: fixtureDay(0, 9, 45),
+  endsAt: fixtureDay(0, 10, 30),
+  calendarId: 'apple_personal',
+  calendarName: 'Personal',
+);
 
 final AppPalette _palette = AppTheme.light.extension<AppPalette>()!;
 
@@ -434,7 +445,7 @@ void main() {
 
     test(
       'R7: returns unmodifiable lists and notifies on mutations and settings',
-      () {
+      () async {
         final h = _Harness(initial: [locatedEvent]);
         expect(() => h.events.events.add(locatedEvent), throwsUnsupportedError);
         final groups = h.events.groupedEvents;
@@ -446,16 +457,30 @@ void main() {
 
         var notifications = 0;
         h.listen(() => notifications++);
-        h.events.addEvent(noLocationEvent);
-        expect(notifications, 1);
-        h.events.updateEvent(noLocationEvent.copyWith(title: 'x'));
-        expect(notifications, 2);
-        h.events.setTravelModeOverride('located', TravelMode.walking);
-        expect(notifications, 3);
-        h.events.deleteEvent('no-location');
-        expect(notifications, 4);
+        Future<void> expectNotified(Future<Object?> Function() change) async {
+          final before = notifications;
+          await change();
+          expect(notifications, greaterThan(before));
+        }
+
+        // Calendar events are written at the provider; the saved event comes
+        // back with the provider's id, and the cache stream republishes.
+        late CalendarEvent saved;
+        await expectNotified(() async {
+          final result = await h.events.addEvent(noLocationEvent);
+          saved = (result as Ok<CalendarEvent, AppFailure>).value;
+          return result;
+        });
+        await expectNotified(
+          () => h.events.updateEvent(saved.copyWith(title: 'x')),
+        );
+        await expectNotified(
+          () => h.events.setTravelModeOverride('located', TravelMode.walking),
+        );
+        await expectNotified(() => h.events.deleteEvent(saved.id));
+        final beforeSettings = notifications;
         h.settings.setUse24HourTime(true);
-        expect(notifications, 5);
+        expect(notifications, greaterThan(beforeSettings));
       },
     );
   });
@@ -621,6 +646,8 @@ void main() {
   group('All-day', () {
     test('R16: all-day events use local start date and exclusive end date, one day ends next day', () {
       final h = _Harness(initial: null);
+      // US Holidays is on the Holidays calendar, hidden unless chosen (R9).
+      h.settings.toggleExtraCalendar('google_holidays', enabled: true);
       final holidays = _byId(h.events, 'sample-us-holidays');
       expect(holidays.isAllDay, isTrue);
       expect(holidays.startsAt, fixtureDay(1));
@@ -860,7 +887,7 @@ void main() {
       );
     });
 
-    test('R19: setTravelModeOverride stores the mode, null clears, unknown id is a no-op, and the derived ETA follows', () {
+    test('R19: setTravelModeOverride stores the mode, null clears, unknown id is a no-op, and the derived ETA follows', () async {
       final h = _Harness(
         initial: [
           locatedEvent,
@@ -872,8 +899,9 @@ void main() {
       var notifications = 0;
       h.listen(() => notifications++);
 
-      h.events.setTravelModeOverride('nope', TravelMode.walking);
-      expect(notifications, 0);
+      final beforeUnknown = notifications;
+      await h.events.setTravelModeOverride('nope', TravelMode.walking);
+      expect(notifications, beforeUnknown);
 
       for (final entry in {
         TravelMode.driving: 18,
@@ -881,28 +909,35 @@ void main() {
         TravelMode.transit: 24,
         TravelMode.cycling: 22,
       }.entries) {
-        h.events.setTravelModeOverride('located', entry.key);
+        final before = notifications;
+        await h.events.setTravelModeOverride('located', entry.key);
+        expect(notifications, greaterThan(before), reason: entry.key.name);
         final e = _byId(h.events, 'located');
         expect(e.travelModeOverride, entry.key);
         expect(h.events.etaMinutes(e), entry.value, reason: entry.key.name);
       }
-      expect(notifications, 4);
 
       // Null clears the override; ETA is for the default mode.
       h.settings.setDefaultTravelMode(TravelMode.walking);
-      h.events.setTravelModeOverride('located', null);
+      await h.events.setTravelModeOverride('located', null);
       var e = _byId(h.events, 'located');
       expect(e.travelModeOverride, isNull);
       expect(h.events.etaMinutes(e), 38);
 
       // Blank or missing location: ETA is null.
-      h.events.setTravelModeOverride('no-location', TravelMode.transit);
+      await h.events.setTravelModeOverride('no-location', TravelMode.transit);
       expect(h.events.etaMinutes(_byId(h.events, 'no-location')), isNull);
-      h.events.setTravelModeOverride('blank-location', TravelMode.transit);
+      await h.events.setTravelModeOverride(
+        'blank-location',
+        TravelMode.transit,
+      );
       expect(h.events.etaMinutes(_byId(h.events, 'blank-location')), isNull);
 
       // Works on read-only events.
-      h.events.setTravelModeOverride('read-only-located', TravelMode.transit);
+      await h.events.setTravelModeOverride(
+        'read-only-located',
+        TravelMode.transit,
+      );
       e = _byId(h.events, 'read-only-located');
       expect(e.travelModeOverride, TravelMode.transit);
       expect(h.events.etaMinutes(e), 24);
@@ -1055,9 +1090,13 @@ void main() {
 
   group('Permissions and banner', () {
     testWidgets(
-      'R26: non-full access replaces the list and banner with a permission empty state carrying Fix or Allow',
+      'R26: Apple Calendar: non-full OS access replaces the list and banner with a permission empty state carrying Fix or Allow',
       (tester) async {
-        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        // Apple Calendar is gated by the OS permission (Google and Microsoft
+        // by their account, see the Connect tests in
+        // events_calendar_access_test.dart).
+        final h = _Harness(initial: [_appleDentist]);
+        h.settings.setActiveSource(CalendarSource.apple);
         h.permissions.calendar = CalendarPermissionState.writeOnly;
         await _pumpPage(tester, h);
         expect(find.text('Dentist Appointment'), findsNothing);
@@ -1101,9 +1140,10 @@ void main() {
     );
 
     testWidgets(
-      'R26: Fix opens the recovery sheet and full access brings the list back',
+      'R26: Apple Calendar: Fix opens the recovery sheet and full access brings the list back',
       (tester) async {
-        final h = _Harness(initial: [storyboardSampleEvents().first]);
+        final h = _Harness(initial: [_appleDentist]);
+        h.settings.setActiveSource(CalendarSource.apple);
         h.permissions.calendar = CalendarPermissionState.denied;
         await _pumpPage(tester, h);
         await tester.tap(find.text('Fix'));
@@ -1326,7 +1366,7 @@ void main() {
     );
 
     testWidgets(
-      'R34: initial destination is the event calendar if listed, else the first',
+      'R34: initial destination is the event own calendar; a new event gets the first',
       (tester) async {
         final familyEvent = fixtureEvent(
           id: 'family',
@@ -1364,8 +1404,16 @@ void main() {
         expect(_inEditor(find.text('Group')), findsOneWidget);
         await _tapText(tester, 'Cancel');
         await _tapText(tester, 'Close');
+        // Editing offers only the event's own destination (it never moves
+        // between calendars), so the other calendars are not listed.
         await expectDestination('Family Event', 'Family');
-        await expectDestination('Unlisted Event', 'Primary');
+        await _openEditorFor(tester, 'Family Event');
+        expect(_inEditor(find.text('Primary')), findsNothing);
+        await _tapText(tester, 'Cancel');
+        await _tapText(tester, 'Close');
+        // An event on a calendar that is not a list destination keeps its own
+        // (it used to fall back to the first destination).
+        await expectDestination('Unlisted Event', 'Holidays');
 
         // New event: first destination.
         await _tapIcon(tester, CupertinoIcons.add);
@@ -1374,14 +1422,15 @@ void main() {
     );
 
     testWidgets(
-      'R35: new event gets generated id, writable, destination color/group',
+      'R35: new event gets a provider id (calendar) or a generated id (group), writable, destination color/group',
       (tester) async {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
 
         await _createViaUi(tester, title: 'Plain');
         var e = _titleLookup(h, 'Plain');
-        expect(e.id, startsWith('event-'));
+        // A calendar event gets the id its provider assigns (the fake's).
+        expect(e.id, startsWith('demo-google-'));
         expect(e.isWritable, isTrue);
         expect(e.calendarId, 'google_primary');
         expect(e.calendarName, 'Primary');
@@ -1397,6 +1446,7 @@ void main() {
           mode: 'Walking',
         );
         e = _titleLookup(h, 'Family cal');
+        expect(e.id, startsWith('demo-google-'));
         expect(e.calendarId, 'google_family');
         expect(e.colorValue, 0xFF8B5CF6);
         expect(e.travelModeOverride, TravelMode.walking);
@@ -1409,6 +1459,8 @@ void main() {
           destination: 'Family Care',
         );
         e = _titleLookup(h, 'Group ev');
+        // A group event stays local, with an id generated in the app.
+        expect(e.id, startsWith('event-'));
         expect(e.calendarId, 'group_family_care');
         expect(e.groupName, 'Family Care');
         expect(e.colorValue, 0xFF0D9488);
@@ -1416,7 +1468,7 @@ void main() {
     );
 
     testWidgets(
-      'R36: editing keeps id, isAllDay and isWritable, clears group when leaving it',
+      'R36: editing keeps id, isAllDay, isWritable and destination (events never move calendars)',
       (tester) async {
         final h = _Harness(initial: [groupLocatedEvent]);
         await _pumpPage(tester, h);
@@ -1432,22 +1484,26 @@ void main() {
         expect(e.groupName, 'Family Care');
         await _tapText(tester, 'Close');
 
+        // Rule change (calendar integration): the editor offers only the
+        // event's own destination, so a group event cannot be moved to a
+        // calendar (it used to be able to, clearing its group).
         await _openEditorFor(tester, 'Renamed');
-        await _tapText(tester, 'Destination');
-        await _tapText(tester, 'Primary');
+        expect(_inEditor(find.text('Family Care')), findsOneWidget);
+        expect(_inEditor(find.text('Primary')), findsNothing);
         await _tapText(tester, 'Save');
         e = _byId(h.events, 'group-located');
-        expect(e.groupName, isNull);
-        expect(e.calendarId, 'google_primary');
-        expect(e.calendarName, 'Primary');
-        expect(e.colorValue, 0xFF2563EB);
+        expect(e.groupName, 'Family Care');
+        expect(e.calendarId, 'group_family_care');
 
-        // updateEvent with an unknown id does nothing and does not notify.
+        // updateEvent with an unknown id changes nothing and fails.
         var notified = false;
         h.listen(() => notified = true);
-        h.events.updateEvent(locatedEvent);
+        final result = await h.events.updateEvent(
+          groupLocatedEvent.copyWith(id: 'unknown'),
+        );
+        expect(result, isA<Err<CalendarEvent, AppFailure>>());
         expect(notified, isFalse);
-        expect(h.events.events.where((x) => x.id == 'located'), isEmpty);
+        expect(h.events.events.where((x) => x.id == 'unknown'), isEmpty);
       },
     );
 
@@ -1547,8 +1603,8 @@ void main() {
           ),
         );
         expect(find.text('Close'), findsOneWidget);
-        h.events.deleteEvent('located');
-        await tester.pump();
+        await h.events.deleteEvent('located');
+        await tester.pumpAndSettle();
         expect(find.text('Close'), findsNothing);
         expect(find.text('Start directions'), findsNothing);
       },
@@ -1869,9 +1925,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             ...fxSettingsOverrides(settings: fxDemoSettings()),
-            eventsRepositoryProvider.overrideWithValue(
-              InMemoryEventsRepository(),
-            ),
+            ...fxCalendarOverrides(),
           ],
         );
         addTearDown(container.dispose);
@@ -1903,26 +1957,35 @@ void main() {
       expect(_inDetail(find.text('Read-only')), findsOneWidget);
     });
 
-    test(
-      'R38 legacy: deleteEvent refuses unknown and read-only, removes writable',
-      () {
-        final h = _Harness(initial: [locatedEvent, readOnlyLocatedEvent]);
-        var notifications = 0;
-        h.listen(() => notifications++);
+    test('R38: deleteEvent refuses unknown (notFound) and read-only (forbidden), removes writable', () async {
+      final h = _Harness(initial: [locatedEvent, readOnlyLocatedEvent]);
+      // Let the refresh the notifier starts when built finish first.
+      await h.ready();
+      var notifications = 0;
+      h.listen(() => notifications++);
 
-        expect(h.events.deleteEvent('nope'), isFalse);
-        expect(h.events.deleteEvent('read-only-located'), isFalse);
-        expect(h.events.events, hasLength(2));
-        expect(notifications, 0);
+      final unknown = await h.events.deleteEvent('nope');
+      expect(unknown, isA<Err<void, AppFailure>>());
+      expect((unknown as Err<void, AppFailure>).error, isA<NotFoundFailure>());
+      final readOnly = await h.events.deleteEvent('read-only-located');
+      expect(
+        (readOnly as Err<void, AppFailure>).error,
+        isA<ForbiddenFailure>(),
+      );
+      expect(h.events.events, hasLength(2));
+      expect(notifications, 0);
 
-        expect(h.events.deleteEvent('located'), isTrue);
-        expect(h.events.events.map((e) => e.id), ['read-only-located']);
-        expect(notifications, 1);
-      },
-    );
+      expect(
+        await h.events.deleteEvent('located'),
+        isA<Ok<void, AppFailure>>(),
+      );
+      expect(h.events.events.map((e) => e.id), ['read-only-located']);
+      expect(notifications, greaterThan(0));
+    });
 
     test('R42: all-day events are local dates (D3)', () {
       final h = _Harness(initial: null);
+      h.settings.toggleExtraCalendar('google_holidays', enabled: true);
       final allDay = h.events.events.where((e) => e.isAllDay).toList();
       expect(allDay, isNotEmpty);
       for (final e in allDay) {

@@ -74,6 +74,27 @@ sealed class AppFailure {
   /// Anything else (TLS errors, cancelled requests, unexpected errors).
   const factory AppFailure.unknown({String? debugMessage}) = UnknownFailure;
 
+  /// A calendar provider call was made with no account signed in (never
+  /// signed in, or signed out).
+  const factory AppFailure.signedOut({String? debugMessage}) = SignedOutFailure;
+
+  /// The provider session expired or was revoked (a refresh was already tried
+  /// once): the user must sign in to the provider again. Never used for a
+  /// refresh that failed only because the device is offline.
+  const factory AppFailure.needsReauth({
+    int? statusCode,
+    String? serverCode,
+    String? debugMessage,
+  }) = NeedsReauthFailure;
+
+  /// The provider is not available in this build: no client ID, or the
+  /// platform does not support it.
+  const factory AppFailure.notConfigured({String? debugMessage}) =
+      NotConfiguredFailure;
+
+  /// The user dismissed the provider sign-in. Not an error to show.
+  const factory AppFailure.cancelled({String? debugMessage}) = CancelledFailure;
+
   /// HTTP status, when the server answered.
   final int? statusCode;
 
@@ -165,4 +186,24 @@ final class StorageFailure extends AppFailure {
 
 final class UnknownFailure extends AppFailure {
   const UnknownFailure({super.debugMessage});
+}
+
+final class SignedOutFailure extends AppFailure {
+  const SignedOutFailure({super.debugMessage});
+}
+
+final class NeedsReauthFailure extends AppFailure {
+  const NeedsReauthFailure({
+    super.statusCode,
+    super.serverCode,
+    super.debugMessage,
+  });
+}
+
+final class NotConfiguredFailure extends AppFailure {
+  const NotConfiguredFailure({super.debugMessage});
+}
+
+final class CancelledFailure extends AppFailure {
+  const CancelledFailure({super.debugMessage});
 }

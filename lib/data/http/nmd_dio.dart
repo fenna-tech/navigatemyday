@@ -38,6 +38,7 @@ class RetryPolicy {
     this.maxRetries = 2,
     this.baseDelay = const Duration(milliseconds: 500),
     this.maxRetryAfter = const Duration(seconds: 30),
+    this.retryIfResponse,
   });
 
   /// Retries after the first attempt.
@@ -48,6 +49,26 @@ class RetryPolicy {
 
   /// A `Retry-After` longer than this is not waited for; the request fails.
   final Duration maxRetryAfter;
+
+  /// Optional extra test for a response that is not 429 / 502 / 503 / 504 but
+  /// still means "try again later" (Google's 403 `rateLimitExceeded`). Only
+  /// asked for bad responses, and the method and `kNoRetryExtra` rules above
+  /// still apply.
+  final bool Function(DioException error)? retryIfResponse;
+
+  /// This policy, also retrying the responses [test] accepts (in addition to
+  /// any [retryIfResponse] already set).
+  RetryPolicy withRetryIfResponse(bool Function(DioException error) test) {
+    final existing = retryIfResponse;
+    return RetryPolicy(
+      maxRetries: maxRetries,
+      baseDelay: baseDelay,
+      maxRetryAfter: maxRetryAfter,
+      retryIfResponse: existing == null
+          ? test
+          : (error) => existing(error) || test(error),
+    );
+  }
 
   static const _idempotentMethods = {'GET', 'HEAD', 'PUT', 'DELETE'};
 
@@ -66,7 +87,10 @@ class RetryPolicy {
         return true;
       case DioExceptionType.badResponse:
         final status = error.response?.statusCode;
-        return status == 429 || status == 502 || status == 503 || status == 504;
+        if (status == 429 || status == 502 || status == 503 || status == 504) {
+          return true;
+        }
+        return retryIfResponse?.call(error) ?? false;
       default:
         return false;
     }

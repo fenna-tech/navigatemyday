@@ -53,7 +53,7 @@ The key is never in a URL, a body, a log or a failure message.
 
 ## App restriction headers (Q21)
 Google checks an application-restricted key against these request headers:
-- iOS: `X-Ios-Bundle-Identifier: tech.fenna.NavigateMyDay`. **Sent.**
+- iOS: `X-Ios-Bundle-Identifier: tech.fenna.navigatemyday`. **Sent.**
 - Android: `X-Android-Package: tech.fenna.navigatemyday` **and** `X-Android-Cert: <SHA-1 of the signing certificate, 40 hex characters, no colons>` (Google's docs: "convert the resulting 20-byte digest to a Base16 (hexadecimal) encoded string without any delimiters or prefixes"; the Cloud Console UI shows colons, the header does not). `google_app_identity.dart` accepts a SHA-1 in either form and sends it uppercase without colons; **any other value (for example a SHA-256) is dropped, never sent.** The lookup is injectable (`androidCertLookupProvider`, `AndroidCertLookup`).
 - **The Android certificate is read over a method channel** (chosen 2026-11-15). `package_info_plus` `buildSignature` was rejected: since 8.0.0 it is the SHA-256 of the signing certificate, which Google does not accept. Instead `android/app/src/main/kotlin/tech/fenna/navigatemyday/MainActivity.kt` answers `navigatemyday/app_identity` / `signingCertSha1` with the SHA-1 of the certificate the APK is signed with (`GET_SIGNING_CERTIFICATES` -> `signingInfo.apkContentsSigners` on API 28+, `GET_SIGNATURES` below), as 40 uppercase hex characters, or null on any failure. Dart side: `MethodChannelAndroidCertLookup` (`lib/data/places/method_channel_android_cert_lookup.dart`), wired to `androidCertLookupProvider`; it returns null off Android and on `PlatformException` / `MissingPluginException`, and drops anything that is not a SHA-1. A null means the package header only (an Android-restricted key then answers 403 and the app falls back to manual entry). Checked: `flutter build apk --debug` compiles the Kotlin; the value itself has not been compared on a device.
 - Debug and release builds are signed differently (`android/key.properties` for release), and Play App Signing re-signs again. Each SHA-1 that ships must be on the Android key.
@@ -70,7 +70,7 @@ Common steps, for each key:
 4. **Quota cap**: APIs & Services -> Places API (New) -> Quotas & System Limits -> set a daily cap on Autocomplete and Place Details requests, and add a billing budget alert.
 
 iOS key:
-- **Application restriction**: *iOS apps* -> add bundle ID `tech.fenna.NavigateMyDay`.
+- **Application restriction**: *iOS apps* -> add bundle ID `tech.fenna.navigatemyday`.
 - Put the value in `env/<name>.json` as `GOOGLE_PLACES_API_KEY_IOS`.
 
 Android key:

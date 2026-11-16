@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
-import 'package:navigatemyday/data/events/events_repository_provider.dart';
-import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -12,6 +10,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 
 Map<String, List<String>> _days(List<CalendarEvent> events) {
   final container = ProviderContainer(
@@ -19,9 +18,7 @@ Map<String, List<String>> _days(List<CalendarEvent> events) {
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
-      eventsRepositoryProvider.overrideWithValue(
-        InMemoryEventsRepository(events),
-      ),
+      ...fxCalendarOverrides(events: events),
     ],
   );
   addTearDown(container.dispose);

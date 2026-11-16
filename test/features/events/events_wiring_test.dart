@@ -18,6 +18,7 @@ import 'package:navigatemyday/main.dart';
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 
 /// Returns a different instant on every call.
 class _TickingClock implements Clock {
@@ -50,6 +51,7 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(_TickingClock()),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
+          ...fxCalendarOverrides(),
         ],
       );
       addTearDown(container.dispose);
@@ -112,6 +114,7 @@ void main() {
                   showPageBar: false,
                 ),
               ),
+              ...fxCalendarOverrides(),
             ],
             child: MaterialApp(
               theme: AppTheme.light,
@@ -124,13 +127,15 @@ void main() {
         expect(find.text('Events'), findsNothing); // no tab bar
 
         final container = _containerOf(tester, AppShell);
-        container
+        // A group event: it lives in the notifier's local list.
+        await container
             .read(eventsProvider.notifier)
             .addEvent(
               fixtureEvent(
                 id: 'kept',
                 startsAt: fixtureDay(0, 10),
                 endsAt: fixtureDay(0, 11),
+                groupName: 'Family Care',
               ),
             );
         await tester.pump();
@@ -150,6 +155,7 @@ void main() {
           overrides: [
             ...fxPlacesOverrides(),
             ...fxSettingsOverrides(settings: fxDemoSettings()),
+            ...fxCalendarOverrides(),
             secureStoreProvider.overrideWithValue(FakeSecureStore()),
           ],
           child: const NavigateMyDayApp(),
@@ -159,13 +165,16 @@ void main() {
 
       var container = _containerOf(tester, AppShell);
       final settings = container.read(settingsNotifierProvider.notifier);
-      container
+      // A group event: the local list is dropped with the notifier (calendar
+      // events live in the sync cache and come back).
+      await container
           .read(eventsProvider.notifier)
           .addEvent(
             fixtureEvent(
               id: 'gone',
               startsAt: fixtureDay(0, 10),
               endsAt: fixtureDay(0, 11),
+              groupName: 'Family Care',
             ),
           );
       expect(container.read(eventsProvider), hasLength(1));
