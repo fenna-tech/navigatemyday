@@ -1894,54 +1894,8 @@ void main() {
       return h;
     }
 
-    testWidgets(
-      'P-R54: quick places are the shared or pinned ones, first 4, in the Places page order; else the first 4 of all',
-      (tester) async {
-        final groups = FakeGroupsRepository.empty();
-        await fxAddGroup(
-          groups,
-          'Family',
-          places: [(id: 's1', name: 'Acme Clinic', address: '1 A St')],
-        );
-        await pumpCare(
-          tester,
-          groups: groups,
-          places: FakePlacesRepository(
-            seed: [
-              fxSaved('p1', name: 'Zed', isPinned: true),
-              fxSaved('p2', name: 'Beta', isPinned: true),
-              fxSaved('p3', name: 'Plain'),
-            ],
-          ),
-        );
-        expect(_readingOrder(tester, ['Zed', 'Beta', 'Plain', 'Acme Clinic']), [
-          'Beta',
-          'Zed',
-          'Acme Clinic',
-        ]);
-        await _unmount(tester);
-
-        await pumpCare(
-          tester,
-          places: FakePlacesRepository(
-            seed: [
-              for (final (i, n) in [
-                'Echo',
-                'Alpha',
-                'Delta',
-                'Bravo',
-                'Charlie',
-              ].indexed)
-                fxSaved('q$i', name: n, minutesAgo: i),
-            ],
-          ),
-        );
-        expect(
-          _readingOrder(tester, ['Echo', 'Alpha', 'Delta', 'Bravo', 'Charlie']),
-          ['Alpha', 'Bravo', 'Charlie', 'Delta'],
-        );
-      },
-    );
+    // P-R54 (selection/order) and P-R55 (tap) were superseded by M8: see
+    // assisted-care spec AC-R17..R21, AC-R25 (assisted_care_rules_test.dart).
 
     testWidgets(
       'P-R54: a failed places read shows no quick places instead of an error',
@@ -1956,22 +1910,6 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Your next stop'), findsOneWidget);
         expect(find.text('Beta'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'P-R55: a quick place card stays a SnackBar stub and does not open Maps',
-      (tester) async {
-        final h = await pumpCare(
-          tester,
-          places: FakePlacesRepository(
-            seed: [fxSaved('p1', name: 'Beta', isPinned: true)],
-          ),
-        );
-        await tester.tap(find.text('Beta'));
-        await tester.pump();
-        expect(find.text('Starting directions to Beta...'), findsOneWidget);
-        expect(h.maps.calls, isEmpty);
       },
     );
   });

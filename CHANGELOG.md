@@ -18,9 +18,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Deleting an event asks for confirmation.
 - Onboarding appears on first launch, and your settings are kept on the device between launches.
 - Settings: choose Apple Maps or Google Maps for directions (iOS).
+- Assisted Care: Later Today includes the assisted group's events, and Quick Places show the group's shared places (else your pinned places).
+- Settings: choose the assisted group for Assisted Care.
+- Assisted Care: "Take me there", Later Today and place cards open directions in Maps; pull down to refresh groups.
 
 ### Changed
 
+- Assisted Care: dates follow your locale; larger tap targets and a layout that holds up at large text sizes.
+- Settings: the Simple display option is hidden (it had no effect).
 - Places: a place needs an address; deleting a place asks for confirmation; viewers of a group see its places read-only.
 - Places: the built-in sample places are gone outside the demo.
 - Dark mode: buttons, switches and other filled accent surfaces use a deeper blue so white labels stay readable; accent text is slightly brighter. Status badge colors are darker for contrast.

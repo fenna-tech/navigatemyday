@@ -20,7 +20,8 @@ import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 
 /// Assisted Care (tab 0 replacement) reads Home's stops provider (H-R36):
-/// same selection and order, no leave-by, directions still stubbed until M8.
+/// same selection and order (plus the assisted group's events), no leave-by,
+/// directions open through the Maps launcher (M8).
 Future<HomeHarness> _pump(
   WidgetTester tester, {
   List<CalendarEvent>? events,
@@ -94,7 +95,8 @@ void main() {
         expect(find.text('LATER TODAY'), findsOneWidget);
         expect(find.text('11:00 AM · Pharmacy Pickup'), findsOneWidget);
         expect(find.text('6:30 PM · Dinner with Alex'), findsOneWidget);
-        expect(find.text('SAVED PLACES · CARE GROUP'), findsOneWidget);
+        expect(find.text('SAVED PLACES'), findsOneWidget);
+        expect(find.textContaining('CARE GROUP'), findsNothing);
 
         expect(find.text('Next Up'), findsNothing);
         expect(find.text('Events'), findsNothing);
@@ -196,32 +198,26 @@ void main() {
       expect(find.text('STARTS AT 11:00 AM'), findsOneWidget);
     });
 
-    testWidgets(
-      'tapping Take me there still shows the directions SnackBar stub (real '
-      'launch is M8)',
-      (tester) async {
-        final h = await _pump(tester);
-        await tester.tap(find.text('Take me there'));
-        await tester.pump();
+    testWidgets('AC-R9: tapping Take me there opens directions, no stub '
+        'SnackBar', (tester) async {
+      final h = await _pump(tester);
+      await tester.tap(find.text('Take me there'));
+      await tester.pump();
 
-        expect(
-          find.text('Starting directions to Dentist Appointment...'),
-          findsOneWidget,
-        );
-        expect(h.maps.calls, isEmpty);
-      },
-    );
+      expect(find.textContaining('Starting directions'), findsNothing);
+      expect(h.maps.calls, hasLength(1));
+      expect(h.maps.calls.single.address, '123 Main St, Suite 400');
+    });
 
-    testWidgets(
-      'tapping a quick place card (Home) shows SnackBar "Starting directions to Home..."',
-      (tester) async {
-        await _pump(tester);
-        await tester.tap(find.text('Home'));
-        await tester.pump();
+    testWidgets('AC-R25: tapping a quick place card opens directions, no stub '
+        'SnackBar', (tester) async {
+      final h = await _pump(tester);
+      await tester.tap(find.text('Home'));
+      await tester.pump();
 
-        expect(find.text('Starting directions to Home...'), findsOneWidget);
-      },
-    );
+      expect(find.textContaining('Starting directions'), findsNothing);
+      expect(h.maps.calls, hasLength(1));
+    });
 
     group('Quick places (P-R54, P-R55)', () {
       Finder iconIn(String place, IconData icon) => find.descendant(
@@ -271,7 +267,7 @@ void main() {
       );
 
       testWidgets(
-        'P-R54: pinned places come first, then shared ones, at most 4; unpinned private places are left out',
+        'P-R54/AC-R18: with no assisted group only the pinned private places show, in A-Z order; shared and unpinned ones are left out',
         (tester) async {
           final groups = FakeGroupsRepository.empty();
           await fxAddGroup(
@@ -303,8 +299,9 @@ void main() {
               'Acme Clinic',
               'Clinic',
             ]),
-            ['Beta', 'Zed', 'Acme Clinic', 'Clinic'],
+            ['Beta', 'Zed'],
           );
+          expect(find.text('Acme Clinic'), findsNothing);
           expect(find.text('Dentist'), findsNothing);
           expect(find.text('Plain'), findsNothing);
         },
@@ -351,19 +348,20 @@ void main() {
       );
 
       testWidgets(
-        'P-R54: with no places at all the page still renders its heading and no cards',
+        'AC-R21: with no places at all the page hides the places heading and shows no cards',
         (tester) async {
           await _pump(tester, places: FakePlacesRepository());
           expect(find.text('Your next stop'), findsOneWidget);
+          expect(find.text('SAVED PLACES'), findsNothing);
           expect(find.text('Home'), findsNothing);
         },
       );
 
       testWidgets(
-        'P-R55: tapping a shared quick place shows the directions SnackBar stub and never opens Maps',
+        'P-R55/AC-R25: tapping a shared quick place (assisted group) opens its address in Maps',
         (tester) async {
           final groups = FakeGroupsRepository.empty();
-          await fxAddGroup(
+          final group = await fxAddGroup(
             groups,
             'Family',
             places: [(id: 's1', name: 'Acme Clinic', address: '2 A St')],
@@ -372,14 +370,12 @@ void main() {
             tester,
             groups: groups,
             places: FakePlacesRepository(),
+            configure: (s) => s.setAssistedGroupId(group.id),
           );
           await tester.tap(find.text('Acme Clinic'));
           await tester.pump();
-          expect(
-            find.text('Starting directions to Acme Clinic...'),
-            findsOneWidget,
-          );
-          expect(h.maps.calls, isEmpty);
+          expect(find.textContaining('Starting directions'), findsNothing);
+          expect(h.maps.calls.single.address, '2 A St');
         },
       );
     });

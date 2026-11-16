@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -90,6 +91,49 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
+  void _showAssistedGroupSheet(
+    BuildContext context,
+    WidgetRef ref,
+    List<SharedGroup> groups,
+  ) {
+    final storedId = ref.read(settingsNotifierProvider).assistedGroupId;
+    final selectedId = groups.any((g) => g.id == storedId) ? storedId : null;
+    final l10n = AppLocalizations.of(context);
+
+    void choose(BuildContext ctx, String? id) {
+      ref.read(settingsNotifierProvider.notifier).setAssistedGroupId(id);
+      Navigator.of(ctx).pop();
+    }
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: Text(l10n.settingsAssistedGroupSheetTitle),
+        message: Text(l10n.settingsAssistedGroupSheetMessage),
+        actions: <Widget>[
+          _sheetOption(
+            ctx,
+            label: l10n.settingsAssistedGroupNone,
+            isSelected: selectedId == null,
+            onPressed: () => choose(ctx, null),
+          ),
+          for (final g in groups)
+            _sheetOption(
+              ctx,
+              label: g.name,
+              isSelected: g.id == selectedId,
+              onPressed: () => choose(ctx, g.id),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+      ),
+    );
+  }
+
   void _showMapsAppSheet(BuildContext context, WidgetRef ref) {
     final settings = ref.read(settingsNotifierProvider);
     final l10n = AppLocalizations.of(context);
@@ -133,6 +177,17 @@ class SettingsPage extends ConsumerWidget {
     final activeGroupsCount = ref.watch(
       groupsNotifierProvider.select((s) => s.groups.length),
     );
+
+    final groups = ref.watch(groupsNotifierProvider.select((s) => s.groups));
+    final sortedGroups = [...groups]
+      ..sort((a, b) {
+        final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        return byName != 0 ? byName : a.id.compareTo(b.id);
+      });
+    SharedGroup? assistedGroup;
+    for (final g in groups) {
+      if (g.id == settings.assistedGroupId) assistedGroup = g;
+    }
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -241,20 +296,24 @@ class SettingsPage extends ConsumerWidget {
                 if (settings.assistedCareEnabled) ...[
                   _buildDivider(context),
                   _SettingsSwitchRow(
-                    badgeColor: palette.badgeBlueLight,
-                    icon: CupertinoIcons.square_grid_2x2,
-                    title: l10n.settingsSimpleDisplayTitle,
-                    value: settings.simpleDisplay,
-                    onChanged: notifier.setSimpleDisplay,
-                  ),
-                  _buildDivider(context),
-                  _SettingsSwitchRow(
                     badgeColor: palette.badgeGreen,
                     icon: CupertinoIcons.clock,
                     title: l10n.settingsShowLaterTodayTitle,
                     value: settings.showLaterToday,
                     onChanged: notifier.setShowLaterToday,
                   ),
+                  if (groups.isNotEmpty) ...[
+                    _buildDivider(context),
+                    _SettingsNavRow(
+                      badgeColor: palette.badgeBlueLight,
+                      icon: CupertinoIcons.person_2_fill,
+                      title: l10n.settingsAssistedGroupTitle,
+                      trailingText:
+                          assistedGroup?.name ?? l10n.settingsAssistedGroupNone,
+                      onTap: () =>
+                          _showAssistedGroupSheet(context, ref, sortedGroups),
+                    ),
+                  ],
                 ],
               ],
             ),

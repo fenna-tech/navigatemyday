@@ -20,8 +20,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M4 | Home (Next Up) migration | `feature/home-migration` | M2 | DONE |
 | M5 | Theme tokens and l10n foundation | `misc/theme-tokens-l10n` | G0 rows | DONE |
 | M6 | Places migration | `feature/places-migration` | M1, M5 | DONE |
-| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | PR OPEN |
-| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | TODO |
+| M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
+| M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | PR OPEN |
 
 M2 and M3 touch different files and can run in parallel sessions once M1 is merged. The same holds for M5 alongside M1–M3.
 
@@ -135,6 +135,11 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 ### M8: Assisted Care migration
 - **Goal:** migrate `lib/features/assisted_care/` on top of the migrated Home, Places and Groups.
 - **PRODUCT DECISIONs:** where the Quick Places and Later Today data come from (Q3).
+- **Decided (Marcus, 2026-11-15):**
+  - Later Today = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) plus the assisted group's events when `assistedGroupId` is set.
+  - Quick Places = the assisted group's shared places when set; otherwise pinned/saved places; max 4.
+  - Add an assisted-group selector in Settings → Assisted Care over the user's real groups (Groups repository), with "None"; hidden when the user has no groups.
+  - Spec questions Q1–Q17 (`docs/design/assisted-care/spec.md`) all decided as recommended (Q6 sync once per launch + pull to refresh; Q3 no other groups' places in the fallback).
 - **Flow:** same five legacy steps as M2.
 
 ## Log
@@ -162,3 +167,6 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
 | 2026-11-15 | M6 | Merged (PR #15); set DONE | https://github.com/mfan88/nmd/pull/15 |
 | 2026-11-15 | M7 | Started; onboarding default, debug gating, Maps picker, persistence, permissions decided | |
 | 2026-11-15 | M7 | Ready for review (code-reviewer APPROVE on data + features + re-review, integration-verifier READY; 1419 tests, 9 skips); Settings/onboarding MIGRATED | |
+| 2026-11-15 | M7 | Merged (PR #16); set DONE | https://github.com/mfan88/nmd/pull/16 |
+| 2026-11-15 | M8 | Started; Later Today, Quick Places, assisted-group selector decided | |
+| 2026-11-15 | M8 | Ready for review (code-reviewer APPROVE; 1543 tests, 9 skips); Assisted Care MIGRATED | |

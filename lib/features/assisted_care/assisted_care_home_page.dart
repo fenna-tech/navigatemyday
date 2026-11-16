@@ -1,65 +1,142 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:intl/intl.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
-import 'package:navigatemyday/features/events/event_time_format.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
-import 'package:navigatemyday/features/home/models/home_stop.dart';
-import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
+import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
-import 'package:navigatemyday/features/places/places_selection.dart';
-import 'package:navigatemyday/features/places/providers/places_providers.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_places_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_stops_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_sync_provider.dart';
+import 'package:navigatemyday/features/events/event_time_format.dart';
+import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 
-/// High-contrast, simplified care dashboard for Assisted Care Mode (S2).
-class AssistedCareHomePage extends ConsumerWidget {
+// Component dimensions with no spacing or size token.
+const double _heroButtonMinHeight = 56;
+const double _placeCardMinHeight = 72;
+const double _gearIconSize = 24;
+const double _buttonIconSize = 20;
+const double _placeIconSize = 24;
+const double _dotSize = 8;
+const double _chevronSize = 16;
+
+/// Above this text scale the Quick Places use one column (AC-R22, Q15).
+const double _singleColumnTextScale = 1.3;
+
+/// Simplified, large-type "next stop" dashboard for Assisted Care Mode.
+///
+/// Reads [assistedCareStopsProvider] (hero and LATER TODAY) and
+/// [assistedCarePlacesProvider] (Quick Places); directions go through the
+/// Maps launcher (AC-R9, AC-R15, AC-R25).
+class AssistedCareHomePage extends ConsumerStatefulWidget {
   const AssistedCareHomePage({super.key});
 
-  static const List<String> _weekdays = <String>[
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
+  @override
+  ConsumerState<AssistedCareHomePage> createState() =>
+      _AssistedCareHomePageState();
+}
 
-  static const List<String> _months = <String>[
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
+  @override
+  void initState() {
+    super.initState();
+    // First time shown after launch: load the Groups data (AC-R27).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(assistedCareSyncProvider.notifier).ensureSynced();
+    });
+  }
 
-  String _formatDate(DateTime dt) {
-    final weekday = _weekdays[dt.weekday - 1];
-    final month = _months[dt.month - 1];
-    return '$weekday, $month ${dt.day}';
+  void _showFailure() {
+    final palette = context.palette;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).mapsOpenFailed,
+            style: TextStyle(color: palette.primaryForeground),
+          ),
+          backgroundColor: palette.foreground,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  /// Opens directions to [stop] (AC-R9, AC-R15); SnackBar on failure (AC-R38).
+  Future<void> _openStop(HomeStop stop) async {
+    var opened = false;
+    try {
+      opened = await ref
+          .read(mapsLauncherProvider)
+          .openDirections(
+            address: stop.address,
+            mode: stop.travelMode,
+            app: ref.read(settingsNotifierProvider).mapsApp,
+          );
+    } on Object {
+      opened = false;
+    }
+    if (opened || !mounted) return;
+    _showFailure();
+  }
+
+  /// Opens directions to [place] (AC-R25); SnackBar on failure (AC-R38).
+  Future<void> _openPlace(PlaceEntry place) async {
+    final result = await ref.read(placesActionsProvider.notifier).go(place);
+    if (!mounted || !result.isErr) return;
+    _showFailure();
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (ctx) => Scaffold(
+          backgroundColor: ctx.palette.background,
+          appBar: AppBar(
+            backgroundColor: ctx.palette.background,
+            scrolledUnderElevation: 0,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(CupertinoIcons.back, color: ctx.palette.foreground),
+              tooltip: AppLocalizations.of(ctx).assistedCareBackTooltip,
+              constraints: const BoxConstraints(
+                minWidth: AppSizes.minTapTarget,
+                minHeight: AppSizes.minTapTarget,
+              ),
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+          body: const SettingsPage(),
+        ),
+      ),
+    );
   }
 
   IconData _iconForPlace(PlaceEntry place) {
-    if (place.category == PlaceCategory.home ||
-        place.name.toLowerCase().contains('home')) {
+    // English name heuristics are kept as-is (Q16).
+    final name = place.name.toLowerCase();
+    if (place.category == PlaceCategory.home || name.contains('home')) {
       return CupertinoIcons.house_fill;
     }
-    if (place.category == PlaceCategory.clinic ||
-        place.name.toLowerCase().contains('clinic')) {
+    if (place.category == PlaceCategory.clinic || name.contains('clinic')) {
       return CupertinoIcons.bandage_fill;
     }
-    if (place.category == PlaceCategory.fitness ||
-        place.name.toLowerCase().contains('gym')) {
+    if (place.category == PlaceCategory.fitness || name.contains('gym')) {
       return CupertinoIcons.bolt_fill;
     }
     if (place.category == PlaceCategory.work) {
@@ -69,259 +146,206 @@ class AssistedCareHomePage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = context.palette;
-    // Same stops as Home (H-R36).
-    final stops = ref.watch(homeStopsProvider).stops;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final stops = ref.watch(assistedCareStopsProvider);
+    final places = ref.watch(assistedCarePlacesProvider);
     final now = ref.watch(currentNowProvider);
     final settings = ref.watch(settingsNotifierProvider);
+    final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
+    final locale = Localizations.localeOf(context).toString();
+    final dateLine = DateFormat.MMMMEEEEd(locale).format(now.toLocal());
+    final singleColumn =
+        MediaQuery.textScalerOf(context).scale(1) > _singleColumnTextScale;
+    final heading = places.isGroupSource
+        ? l10n.assistedCareGroupPlaces(places.groupName!)
+        : l10n.assistedCareSavedPlaces;
 
-    // Places page order: pinned, then private A-Z, then shared (P-R54).
-    final sections = buildPlacesSections(
-      ref.watch(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
-      query: '',
-      filter: PlacesFilter.all,
-    );
-    final allPlaces = <PlaceEntry>[
-      ...sections.pinned,
-      ...sections.mine,
-      for (final section in sections.shared) ...section.places,
-    ];
-
-    return Builder(
-      builder: (context) {
-        final timeFormat = EventTimeFormat(
-          use24HourTime: settings.use24HourTime,
-        );
-        final hasStops = stops.isNotEmpty;
-        final carePlaces = allPlaces
-            .where((p) => p.isShared || p.isPinned)
-            .take(4)
-            .toList();
-        final displayPlaces = carePlaces.isNotEmpty
-            ? carePlaces
-            : allPlaces.take(4).toList();
-
-        return SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: <Widget>[
-              // Header row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          _formatDate(DateTime.now()),
-                          style: AppTextStyles.tabular(
-                            TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: palette.mutedForeground,
-                            ),
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: () => ref.read(assistedCareSyncProvider.notifier).refresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        dateLine,
+                        style: AppTextStyles.tabular(
+                          textTheme.labelLarge!.copyWith(
+                            color: palette.mutedForeground,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Your next stop',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.5,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.assistedCareHeading,
+                          style: textTheme.headlineLarge!.copyWith(
                             color: palette.foreground,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: IconButton(
-                      icon: const Icon(CupertinoIcons.gear),
-                      iconSize: 24,
-                      tooltip: 'Open settings',
-                      color: palette.foreground,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
                       ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (ctx) => Scaffold(
-                              backgroundColor: ctx.palette.background,
-                              appBar: AppBar(
-                                backgroundColor: ctx.palette.background,
-                                surfaceTintColor: Colors.transparent,
-                                elevation: 0,
-                                leading: IconButton(
-                                  icon: Icon(
-                                    CupertinoIcons.back,
-                                    color: ctx.palette.foreground,
-                                  ),
-                                  tooltip: 'Back',
-                                  onPressed: () => Navigator.of(ctx).pop(),
-                                ),
-                              ),
-                              body: const SettingsPage(),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Hero Card
-              _HeroCard(
-                stop: hasStops ? stops.first : null,
-                timeFormat: timeFormat,
-                now: now,
-              ),
-
-              // Later Today
-              if (settings.showLaterToday && stops.length > 1) ...[
-                const SizedBox(height: 24),
-                _LaterTodayCard(
-                  stops: stops.skip(1).toList(),
-                  timeFormat: timeFormat,
+                ),
+                IconButton(
+                  icon: const Icon(CupertinoIcons.gear),
+                  iconSize: _gearIconSize,
+                  tooltip: l10n.assistedCareSettingsTooltip,
+                  color: palette.foreground,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.minTapTarget,
+                    minHeight: AppSizes.minTapTarget,
+                  ),
+                  onPressed: _openSettings,
                 ),
               ],
-
-              // Saved Places · Care Group
-              const SizedBox(height: 24),
-              Text(
-                'SAVED PLACES · CARE GROUP',
-                style: AppTextStyles.tabular(
-                  TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: palette.mutedForeground,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.55,
-                children: displayPlaces.map((place) {
-                  return _CarePlaceCard(
-                    place: place,
-                    icon: _iconForPlace(place),
-                  );
-                }).toList(),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _HeroCard(
+              stop: stops.isEmpty ? null : stops.first,
+              timeFormat: timeFormat,
+              now: now,
+              onDirections: _openStop,
+            ),
+            if (settings.showLaterToday && stops.length > 1) ...[
+              const SizedBox(height: AppSpacing.xxl),
+              _LaterTodayCard(
+                stops: stops.skip(1).toList(),
+                timeFormat: timeFormat,
+                onDirections: _openStop,
               ),
             ],
-          ),
-        );
-      },
+            if (places.entries.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xxl),
+              Text(
+                heading.toUpperCase(),
+                style: textTheme.labelSmall!.copyWith(
+                  color: palette.mutedForeground,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _PlacesGrid(
+                columns: singleColumn ? 1 : 2,
+                children: <Widget>[
+                  for (final place in places.entries)
+                    _CarePlaceCard(
+                      place: place,
+                      icon: _iconForPlace(place),
+                      onTap: () => _openPlace(place),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({this.stop, required this.timeFormat, required this.now});
+  const _HeroCard({
+    required this.stop,
+    required this.timeFormat,
+    required this.now,
+    required this.onDirections,
+  });
 
   final HomeStop? stop;
   final EventTimeFormat timeFormat;
   final DateTime now;
+  final ValueChanged<HomeStop> onDirections;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final activeStop = stop;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.primary, width: 2),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: palette.primary, width: AppStroke.selected),
       ),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: activeStop != null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   (activeStop.startsAt.isAfter(now)
-                          ? HomeStrings.startsAt(
+                          ? l10n.assistedCareStartsAt(
                               timeFormat.time(activeStop.startsAt),
                             )
-                          : HomeStrings.startedAt(
+                          : l10n.assistedCareStartedAt(
                               timeFormat.time(activeStop.startsAt),
                             ))
                       .toUpperCase(),
                   style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                    textTheme.labelMedium!.copyWith(
                       color: palette.primary,
-                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   activeStop.title,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                  style: textTheme.headlineMedium!.copyWith(
                     color: palette.foreground,
-                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
-                  '${timeFormat.timeRange(activeStop.startsAt, activeStop.endsAt)} · ${activeStop.address}',
+                  l10n.assistedCareHeroMeta(
+                    timeFormat.timeRange(
+                      activeStop.startsAt,
+                      activeStop.endsAt,
+                    ),
+                    activeStop.address,
+                  ),
                   style: AppTextStyles.tabular(
-                    TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                    textTheme.titleSmall!.copyWith(
                       color: palette.mutedForeground,
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: AppSpacing.lg),
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(_heroButtonMinHeight),
                       backgroundColor: palette.primaryFill,
                       foregroundColor: palette.primaryForeground,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      textStyle: const TextStyle(
-                        fontSize: 17,
+                      textStyle: textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    icon: const Icon(CupertinoIcons.location_fill, size: 20),
-                    label: const Text('Take me there'),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Starting directions to ${activeStop.title}...',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    icon: const Icon(
+                      CupertinoIcons.location_fill,
+                      size: _buttonIconSize,
+                    ),
+                    label: Text(l10n.assistedCareTakeMeThere),
+                    onPressed: () => onDirections(activeStop),
                   ),
                 ),
               ],
@@ -334,26 +358,23 @@ class _HeroCard extends StatelessWidget {
                     Icon(
                       CupertinoIcons.checkmark_circle_fill,
                       color: palette.success,
-                      size: 24,
+                      size: _placeIconSize,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        "You're all clear today",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                        l10n.assistedCareAllClearTitle,
+                        style: textTheme.titleLarge!.copyWith(
                           color: palette.foreground,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Tap any saved place below for directions.',
-                  style: TextStyle(
-                    fontSize: 15,
+                  l10n.assistedCareAllClearBody,
+                  style: textTheme.bodyLarge!.copyWith(
                     color: palette.mutedForeground,
                   ),
                 ),
@@ -364,73 +385,71 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _LaterTodayCard extends StatelessWidget {
-  const _LaterTodayCard({required this.stops, required this.timeFormat});
+  const _LaterTodayCard({
+    required this.stops,
+    required this.timeFormat,
+    required this.onDirections,
+  });
 
   final List<HomeStop> stops;
   final EventTimeFormat timeFormat;
+  final ValueChanged<HomeStop> onDirections;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: palette.border, width: AppStroke.hairline),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'LATER TODAY',
-            style: AppTextStyles.tabular(
-              TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: palette.mutedForeground,
-              ),
+            l10n.assistedCareLaterToday.toUpperCase(),
+            style: textTheme.labelSmall!.copyWith(
+              color: palette.mutedForeground,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           for (final s in stops)
             Material(
-              color: Colors.transparent,
+              type: MaterialType.transparency,
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Starting directions to ${s.title}...'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                onTap: () => onDirections(s),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.minTapTarget,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: 8,
-                      horizontal: 4,
+                      vertical: AppSpacing.sm,
+                      horizontal: AppSpacing.xs,
                     ),
                     child: Row(
                       children: <Widget>[
                         Icon(
                           CupertinoIcons.circle_fill,
-                          size: 8,
+                          size: _dotSize,
                           color: palette.primary,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
-                            '${timeFormat.time(s.startsAt)} · ${s.title}',
+                            l10n.assistedCareLaterRow(
+                              timeFormat.time(s.startsAt),
+                              s.title,
+                            ),
                             style: AppTextStyles.tabular(
-                              TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                              textTheme.titleMedium!.copyWith(
                                 color: palette.foreground,
                               ),
                             ),
@@ -440,7 +459,7 @@ class _LaterTodayCard extends StatelessWidget {
                         ),
                         Icon(
                           CupertinoIcons.chevron_right,
-                          size: 16,
+                          size: _chevronSize,
                           color: palette.mutedForeground,
                         ),
                       ],
@@ -455,48 +474,91 @@ class _LaterTodayCard extends StatelessWidget {
   }
 }
 
+/// Quick Places in [columns] equal columns; each row is as tall as its tallest
+/// card, so cards size to their content (AC-R22).
+class _PlacesGrid extends StatelessWidget {
+  const _PlacesGrid({required this.columns, required this.children});
+
+  final int columns;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += columns) {
+      if (rows.isNotEmpty) {
+        rows.add(const SizedBox(height: AppSpacing.md));
+      }
+      final cells = <Widget>[];
+      for (var c = 0; c < columns; c++) {
+        if (c > 0) cells.add(const SizedBox(width: AppSpacing.md));
+        cells.add(
+          Expanded(
+            child: i + c < children.length
+                ? children[i + c]
+                : const SizedBox.shrink(),
+          ),
+        );
+      }
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: cells,
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+}
+
 class _CarePlaceCard extends StatelessWidget {
-  const _CarePlaceCard({required this.place, required this.icon});
+  const _CarePlaceCard({
+    required this.place,
+    required this.icon,
+    required this.onTap,
+  });
 
   final PlaceEntry place;
   final IconData icon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
 
     return Material(
       color: palette.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Starting directions to ${place.name}...'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          constraints: const BoxConstraints(minHeight: _placeCardMinHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: palette.border, width: 1.5),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: palette.border,
+              width: AppStroke.hairline,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 24, color: palette.primary),
-              const SizedBox(height: 8),
+              Icon(icon, size: _placeIconSize, color: palette.primary),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 place.name,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                style: textTheme.titleMedium!.copyWith(
                   color: palette.foreground,
+                  fontWeight: FontWeight.w700,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

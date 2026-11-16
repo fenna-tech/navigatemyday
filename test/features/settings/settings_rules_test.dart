@@ -301,7 +301,7 @@ void main() {
     });
 
     testWidgetsOn('S-R21: Assisted Care switch defaults off; turning it on '
-        'reveals Simple display and Show later today (both on)', (
+        'reveals Show later today (on); Simple display is hidden (AC-R31)', (
       tester,
     ) async {
       final controller = _controller();
@@ -317,10 +317,7 @@ void main() {
       await tester.tap(switchInRow('Assisted Care'));
       await tester.pumpAndSettle();
       expect(controller.assistedCareEnabled, isTrue);
-      expect(
-        tester.widget<CupertinoSwitch>(switchInRow('Simple display')).value,
-        isTrue,
-      );
+      expect(find.text('Simple display'), findsNothing);
       expect(
         tester.widget<CupertinoSwitch>(switchInRow('Show later today')).value,
         isTrue,
@@ -329,9 +326,6 @@ void main() {
       await tester.tap(switchInRow('Show later today'));
       await tester.pumpAndSettle();
       expect(controller.showLaterToday, isFalse);
-      await tester.tap(switchInRow('Simple display'));
-      await tester.pumpAndSettle();
-      expect(controller.simpleDisplay, isFalse);
     });
 
     testWidgetsOn(

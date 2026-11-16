@@ -56,7 +56,7 @@ All state is in memory. Nothing is persisted (no storage package, no file I/O). 
 | Screen | Data | Source (backend / Google / Microsoft / local) | Repository |
 |---|---|---|---|
 | Next Up (`HomePage`) | Stops with pre-formatted time labels, ETA, leave-by | **Local sample** (`home_stop.dart:149-186`). Not linked to Events | none |
-| Assisted Care home | Same stops; "care places" = shared or pinned places (first 4, else first 4) | **Local sample** (`assisted_care_home_page.dart:87-95`) | none |
+| Assisted Care home | Same stops; "care places" = shared or pinned places (first 4, else first 4). Spec: `docs/design/assisted-care/spec.md` | **Local sample** (`assisted_care_home_page.dart:87-95`) | none |
 | Events | Events in [today 00:00, +30 days] by `startsAt`, sorted, grouped by local day; ETA from fixed table | **Local sample** (`calendar_event.dart:201-257,259-275,314-324`). No Google/Microsoft/Apple read. Spec: `docs/design/events/spec.md` | none |
 | Event detail / editor | The event, writable destinations (active-source calendars that are writable, plus a hard-coded "Family Care" group), saved-place chips, address suggestions | **Local** (`calendar_event.dart:391-411`, `place.dart:322-347`) | none |
 | Places | Places, search (name/address/Siri/group), filter, sections | **Local sample** (`place.dart:113-145,196-262`) | none |

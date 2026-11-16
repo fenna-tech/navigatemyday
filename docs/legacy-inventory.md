@@ -51,7 +51,7 @@ Status is one of `LEGACY`, `MIGRATING`, or `MIGRATED` ("Spec exists?" is `No` fo
 | `lib/features/groups/groups_hub_page.dart` | Live (`settings_page.dart:213`) | UI; stubs (fake QR scanner dialog + `XK92P4`, :97-152) | `docs/design/groups/spec.md` (G-R1..G-R55; contract in `docs/integrations/nmd-backend.md`) | MIGRATED (M3; a11y defects tracked as skipped tests) |
 | `lib/features/groups/group_detail_page.dart` | Live (`groups_hub_page.dart:75-80,173-179,313-319`) | UI; hand-rolled time (:48-57); stub (Go SnackBar, :529-538) | `docs/design/groups/spec.md` (G-R1..G-R55; contract in `docs/integrations/nmd-backend.md`) | MIGRATED (M3; a11y defects tracked as skipped tests) |
 | `lib/features/groups/widgets/group_invite_members_sheet.dart` | Live (`group_detail_page.dart:89-95`) | UI; stubs (placeholder QR icon, :385-406; "Share" only copies to clipboard, :91-102) | `docs/design/groups/spec.md` (G-R1..G-R55; contract in `docs/integrations/nmd-backend.md`) | MIGRATED (M3; a11y defects tracked as skipped tests) |
-| `lib/features/assisted_care/assisted_care_home_page.dart` | Live (`app_shell.dart:79,89`; only when `assistedCareEnabled`) | UI; stubs (SnackBars, :296-305, :385-390, :455-460); English date arrays (:25-54); **reads `HomeController.stops` (:79-84)**, so M4 must rewire it (Home spec H-R36) | No | LEGACY |
+| `lib/features/assisted_care/assisted_care_home_page.dart` | Live (`app_shell.dart:58,62`; only when `assistedCareEnabled`) | UI on Assisted Care providers (M8); no stubs | `docs/design/assisted-care/spec.md` (AC-R1..AC-R40) | MIGRATED (M8) |
 
 **Dead files: none.** Nothing here is proposed for deletion. (Dead *members* are below, for Marcus to approve or keep.)
 
@@ -115,7 +115,7 @@ Inconsistencies inside the sample data: Next Up (`HomeController`) and Events (`
 |---|---|
 | ETAs are a fixed table (driving 18, walking 38, transit 24, cycling 22 minutes) regardless of origin or destination, duplicated in two places | `calendar_event.dart:314-324`, `event_editor_sheet.dart:115-124`; sample ETAs: Events dataset 18/12/20 at `calendar_event.dart:215,229,254`; Home dataset 18/12/25 at `home_stop.dart:157,169,181` |
 | Leave-by is a literal string, not computed | `home_stop.dart:156,168,180`; displayed at `next_stop_hero_card.dart:99`, `later_today_stop_card.dart:54` |
-| "Start directions", "Route all", "Take me there", "Go" show a SnackBar only; no Maps handoff, no TTS | `home_page.dart:19-57`; `assisted_care_home_page.dart:296-305,385-390,455-460`; `event_detail_sheet.dart:414-423`; `places_page.dart:18-27`; `group_detail_page.dart:529-538` |
+| "Start directions", "Route all", "Take me there", "Go" show a SnackBar only; no Maps handoff, no TTS | `home_page.dart:19-57`; `event_detail_sheet.dart:414-423`; `places_page.dart:18-27`; `group_detail_page.dart:529-538` (Assisted Care: replaced by Maps launches in M8) |
 | Fake group tokens when no client: `'token_$id'`, `'token_family_care_sample'` | `groups_controller.dart:270,332,84` |
 | Fake group create/join/rotate/rename/day-sheet/place/event mutations when no client (local-only). Ids come from `DateTime.now()` only for create, join, place and event (`groups_controller.dart:261,323,631,751`); rotate, rename and day-sheet keep the existing ids | `groups_controller.dart:260-271, 322-333, 377-383, 419-424, 539-544, 629-636, 750-757` |
 | Random 6-char join code generator | `groups_controller.dart:159-163` |
@@ -268,7 +268,7 @@ CLAUDE.md says the originals move to `docs/legacy/` once anything still true is 
 
 1. ~~First-run onboarding default: `hasOnboarded = true` skips onboarding on every cold start (#22). Intended?~~ Decided 2026-11-15 (M7): no, default `false`, persisted once completed (`docs/design/settings/spec.md` S-R2).
 2. Should the Events screen honor the selected calendar source and primary/extra calendars (#14, #35)?
-3. Assisted Care "Quick Places" and "Later Today" data sources: pinned/shared (current) vs `assistedGroupId` (docs) (#30).
+3. ~~Assisted Care "Quick Places" and "Later Today" data sources~~ Decided 2026-11-15 (M8): Later Today = Home's Next Up rules plus the assisted group's events; Quick Places = the assisted group's shared places, else pinned/saved places, max 4 (`docs/design/assisted-care/spec.md` AC-R11..AC-R19).
 4. ~~Debug/preview controls in production UI ("Preview .writeOnly recovery", "Permission recovery preview", "Grant Full Access (Preview)"): remove, or gate behind a demo flavor?~~ Decided 2026-11-15 (M7): shown only when `APP_FLAVOR` is dev or demo (`docs/design/settings/spec.md` S-R38).
 5. ~~Do viewers get a read-only group UI?~~ Answered 2026-11-15 (M3): yes, via `GroupRole.canEdit` (spec G-R28).
 6. ~~Where should the NMD backend contract live?~~ Decided 2026-11-15 (M3): `docs/integrations/nmd-backend.md` (written; the section in app-map.md can be reduced to a pointer once M3 lands).

@@ -329,6 +329,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsShowLaterTodayTitle => 'Show later today';
 
   @override
+  String get settingsAssistedGroupTitle => 'Assisted group';
+
+  @override
+  String get settingsAssistedGroupNone => 'None';
+
+  @override
+  String get settingsAssistedGroupSheetTitle => 'Assisted group';
+
+  @override
+  String get settingsAssistedGroupSheetMessage =>
+      'Choose whose events and places this screen shows';
+
+  @override
   String get settingsReplayOnboardingTitle => 'Replay onboarding';
 
   @override
@@ -608,4 +621,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionRecoveryGrantPreview => 'Grant Full Access (Preview)';
+
+  @override
+  String get assistedCareHeading => 'Your next stop';
+
+  @override
+  String get assistedCareSettingsTooltip => 'Open settings';
+
+  @override
+  String get assistedCareBackTooltip => 'Back';
+
+  @override
+  String get assistedCareTakeMeThere => 'Take me there';
+
+  @override
+  String assistedCareStartsAt(String time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String assistedCareStartedAt(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String assistedCareHeroMeta(String range, String address) {
+    return '$range · $address';
+  }
+
+  @override
+  String get assistedCareAllClearTitle => 'You\'re all clear today';
+
+  @override
+  String get assistedCareAllClearBody =>
+      'Tap any saved place below for directions.';
+
+  @override
+  String get assistedCareLaterToday => 'Later today';
+
+  @override
+  String assistedCareLaterRow(String time, String title) {
+    return '$time · $title';
+  }
+
+  @override
+  String get assistedCareSavedPlaces => 'Saved places';
+
+  @override
+  String assistedCareGroupPlaces(String group) {
+    return '$group places';
+  }
 }
