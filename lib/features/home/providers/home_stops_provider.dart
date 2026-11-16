@@ -64,6 +64,7 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
           etaMinutes: eventsNotifier.etaMinutesFor(
             location: address,
             mode: mode,
+            eventStart: event.startsAt,
           ),
           calendarName: event.calendarName,
         );
