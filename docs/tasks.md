@@ -181,8 +181,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [x] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
         Done: added `INAlternativeAppNames` ("My Day", hint "my day"); no `NSSiriUsageDescription` or entitlement needed for App Intents; plist lints OK
-  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**` (expose a pure URL builder only), `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
-        Done:
+  - [x] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**` (expose a pure URL builder only), `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
+        Done: `SiriSnapshot` models, `MethodChannelSiriSnapshotPublisher` (`nmd/siri` `publishSnapshot`), fake, `UrlMapsLauncher.directionsUri`, `SiriSnapshotChannel.swift` + pbxproj, `docs/integrations/siri.md`; analyze, maps tests and iOS debug build OK
   - [ ] **M9-4** Publish the snapshot whenever Home's next stop, saved places or the maps-app setting change; also call `updateAppShortcutParameters` · agent: feature-builder · files: `lib/features/siri/**`, `lib/main.dart` · depends on: M9-3
         Done:
   - [ ] **M9-5** Tests: snapshot serialization, publish triggers, channel contract · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M9-4

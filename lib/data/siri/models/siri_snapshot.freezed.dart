@@ -1,0 +1,860 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'siri_snapshot.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// dart format off
+T _$identity<T>(T value) => value;
+
+/// @nodoc
+mixin _$SiriSnapshot {
+
+ int get version;/// UTC; serialized as ISO-8601 with `Z`.
+ DateTime get updatedAt;/// A `MapsAppPreference` enum name (`appleMaps`, `googleMaps`).
+ String get mapsApp;/// Written as an explicit `null` when there is none.
+ SiriStop? get nextStop; List<SiriPlace> get places;
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SiriSnapshotCopyWith<SiriSnapshot> get copyWith => _$SiriSnapshotCopyWithImpl<SiriSnapshot>(this as SiriSnapshot, _$identity);
+
+  /// Serializes this SiriSnapshot to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,nextStop,const DeepCollectionEquality().hash(places));
+
+@override
+String toString() {
+  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, nextStop: $nextStop, places: $places)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SiriSnapshotCopyWith<$Res>  {
+  factory $SiriSnapshotCopyWith(SiriSnapshot value, $Res Function(SiriSnapshot) _then) = _$SiriSnapshotCopyWithImpl;
+@useResult
+$Res call({
+ int version, DateTime updatedAt, String mapsApp, SiriStop? nextStop, List<SiriPlace> places
+});
+
+
+$SiriStopCopyWith<$Res>? get nextStop;
+
+}
+/// @nodoc
+class _$SiriSnapshotCopyWithImpl<$Res>
+    implements $SiriSnapshotCopyWith<$Res> {
+  _$SiriSnapshotCopyWithImpl(this._self, this._then);
+
+  final SiriSnapshot _self;
+  final $Res Function(SiriSnapshot) _then;
+
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? nextStop = freezed,Object? places = null,}) {
+  return _then(_self.copyWith(
+version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
+as String,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
+as SiriStop?,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
+as List<SiriPlace>,
+  ));
+}
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SiriStopCopyWith<$Res>? get nextStop {
+    if (_self.nextStop == null) {
+    return null;
+  }
+
+  return $SiriStopCopyWith<$Res>(_self.nextStop!, (value) {
+    return _then(_self.copyWith(nextStop: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [SiriSnapshot].
+extension SiriSnapshotPatterns on SiriSnapshot {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SiriSnapshot value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SiriSnapshot() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SiriSnapshot value)  $default,){
+final _that = this;
+switch (_that) {
+case _SiriSnapshot():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SiriSnapshot value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SiriSnapshot() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SiriSnapshot() when $default != null:
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places)  $default,) {final _that = this;
+switch (_that) {
+case _SiriSnapshot():
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places)?  $default,) {final _that = this;
+switch (_that) {
+case _SiriSnapshot() when $default != null:
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _SiriSnapshot extends SiriSnapshot {
+  const _SiriSnapshot({this.version = SiriSnapshot.currentVersion, required this.updatedAt, required this.mapsApp, required this.nextStop, required this.places}): super._();
+  factory _SiriSnapshot.fromJson(Map<String, dynamic> json) => _$SiriSnapshotFromJson(json);
+
+@override@JsonKey() final  int version;
+/// UTC; serialized as ISO-8601 with `Z`.
+@override final  DateTime updatedAt;
+/// A `MapsAppPreference` enum name (`appleMaps`, `googleMaps`).
+@override final  String mapsApp;
+/// Written as an explicit `null` when there is none.
+@override final  SiriStop? nextStop;
+@override final  List<SiriPlace> places;
+
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SiriSnapshotCopyWith<_SiriSnapshot> get copyWith => __$SiriSnapshotCopyWithImpl<_SiriSnapshot>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SiriSnapshotToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,nextStop,const DeepCollectionEquality().hash(places));
+
+@override
+String toString() {
+  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, nextStop: $nextStop, places: $places)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SiriSnapshotCopyWith<$Res> implements $SiriSnapshotCopyWith<$Res> {
+  factory _$SiriSnapshotCopyWith(_SiriSnapshot value, $Res Function(_SiriSnapshot) _then) = __$SiriSnapshotCopyWithImpl;
+@override @useResult
+$Res call({
+ int version, DateTime updatedAt, String mapsApp, SiriStop? nextStop, List<SiriPlace> places
+});
+
+
+@override $SiriStopCopyWith<$Res>? get nextStop;
+
+}
+/// @nodoc
+class __$SiriSnapshotCopyWithImpl<$Res>
+    implements _$SiriSnapshotCopyWith<$Res> {
+  __$SiriSnapshotCopyWithImpl(this._self, this._then);
+
+  final _SiriSnapshot _self;
+  final $Res Function(_SiriSnapshot) _then;
+
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? nextStop = freezed,Object? places = null,}) {
+  return _then(_SiriSnapshot(
+version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
+as String,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
+as SiriStop?,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
+as List<SiriPlace>,
+  ));
+}
+
+/// Create a copy of SiriSnapshot
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SiriStopCopyWith<$Res>? get nextStop {
+    if (_self.nextStop == null) {
+    return null;
+  }
+
+  return $SiriStopCopyWith<$Res>(_self.nextStop!, (value) {
+    return _then(_self.copyWith(nextStop: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$SiriStop {
+
+ String get title; String? get address; String get url;
+/// Create a copy of SiriStop
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SiriStopCopyWith<SiriStop> get copyWith => _$SiriStopCopyWithImpl<SiriStop>(this as SiriStop, _$identity);
+
+  /// Serializes this SiriStop to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,title,address,url);
+
+@override
+String toString() {
+  return 'SiriStop(title: $title, address: $address, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SiriStopCopyWith<$Res>  {
+  factory $SiriStopCopyWith(SiriStop value, $Res Function(SiriStop) _then) = _$SiriStopCopyWithImpl;
+@useResult
+$Res call({
+ String title, String? address, String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$SiriStopCopyWithImpl<$Res>
+    implements $SiriStopCopyWith<$Res> {
+  _$SiriStopCopyWithImpl(this._self, this._then);
+
+  final SiriStop _self;
+  final $Res Function(SiriStop) _then;
+
+/// Create a copy of SiriStop
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? url = null,}) {
+  return _then(_self.copyWith(
+title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SiriStop].
+extension SiriStopPatterns on SiriStop {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SiriStop value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SiriStop() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SiriStop value)  $default,){
+final _that = this;
+switch (_that) {
+case _SiriStop():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SiriStop value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SiriStop() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String title,  String? address,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SiriStop() when $default != null:
+return $default(_that.title,_that.address,_that.url);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String title,  String? address,  String url)  $default,) {final _that = this;
+switch (_that) {
+case _SiriStop():
+return $default(_that.title,_that.address,_that.url);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String title,  String? address,  String url)?  $default,) {final _that = this;
+switch (_that) {
+case _SiriStop() when $default != null:
+return $default(_that.title,_that.address,_that.url);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SiriStop implements SiriStop {
+  const _SiriStop({required this.title, this.address, required this.url});
+  factory _SiriStop.fromJson(Map<String, dynamic> json) => _$SiriStopFromJson(json);
+
+@override final  String title;
+@override final  String? address;
+@override final  String url;
+
+/// Create a copy of SiriStop
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SiriStopCopyWith<_SiriStop> get copyWith => __$SiriStopCopyWithImpl<_SiriStop>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SiriStopToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,title,address,url);
+
+@override
+String toString() {
+  return 'SiriStop(title: $title, address: $address, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SiriStopCopyWith<$Res> implements $SiriStopCopyWith<$Res> {
+  factory _$SiriStopCopyWith(_SiriStop value, $Res Function(_SiriStop) _then) = __$SiriStopCopyWithImpl;
+@override @useResult
+$Res call({
+ String title, String? address, String url
+});
+
+
+
+
+}
+/// @nodoc
+class __$SiriStopCopyWithImpl<$Res>
+    implements _$SiriStopCopyWith<$Res> {
+  __$SiriStopCopyWithImpl(this._self, this._then);
+
+  final _SiriStop _self;
+  final $Res Function(_SiriStop) _then;
+
+/// Create a copy of SiriStop
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? title = null,Object? address = freezed,Object? url = null,}) {
+  return _then(_SiriStop(
+title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$SiriPlace {
+
+ String get id; String get name; String? get address; String get url;
+/// Create a copy of SiriPlace
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SiriPlaceCopyWith<SiriPlace> get copyWith => _$SiriPlaceCopyWithImpl<SiriPlace>(this as SiriPlace, _$identity);
+
+  /// Serializes this SiriPlace to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,name,address,url);
+
+@override
+String toString() {
+  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SiriPlaceCopyWith<$Res>  {
+  factory $SiriPlaceCopyWith(SiriPlace value, $Res Function(SiriPlace) _then) = _$SiriPlaceCopyWithImpl;
+@useResult
+$Res call({
+ String id, String name, String? address, String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$SiriPlaceCopyWithImpl<$Res>
+    implements $SiriPlaceCopyWith<$Res> {
+  _$SiriPlaceCopyWithImpl(this._self, this._then);
+
+  final SiriPlace _self;
+  final $Res Function(SiriPlace) _then;
+
+/// Create a copy of SiriPlace
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SiriPlace].
+extension SiriPlacePatterns on SiriPlace {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SiriPlace value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SiriPlace() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SiriPlace value)  $default,){
+final _that = this;
+switch (_that) {
+case _SiriPlace():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SiriPlace value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SiriPlace() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SiriPlace() when $default != null:
+return $default(_that.id,_that.name,_that.address,_that.url);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url)  $default,) {final _that = this;
+switch (_that) {
+case _SiriPlace():
+return $default(_that.id,_that.name,_that.address,_that.url);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? address,  String url)?  $default,) {final _that = this;
+switch (_that) {
+case _SiriPlace() when $default != null:
+return $default(_that.id,_that.name,_that.address,_that.url);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SiriPlace implements SiriPlace {
+  const _SiriPlace({required this.id, required this.name, this.address, required this.url});
+  factory _SiriPlace.fromJson(Map<String, dynamic> json) => _$SiriPlaceFromJson(json);
+
+@override final  String id;
+@override final  String name;
+@override final  String? address;
+@override final  String url;
+
+/// Create a copy of SiriPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SiriPlaceCopyWith<_SiriPlace> get copyWith => __$SiriPlaceCopyWithImpl<_SiriPlace>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SiriPlaceToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,name,address,url);
+
+@override
+String toString() {
+  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SiriPlaceCopyWith<$Res> implements $SiriPlaceCopyWith<$Res> {
+  factory _$SiriPlaceCopyWith(_SiriPlace value, $Res Function(_SiriPlace) _then) = __$SiriPlaceCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, String? address, String url
+});
+
+
+
+
+}
+/// @nodoc
+class __$SiriPlaceCopyWithImpl<$Res>
+    implements _$SiriPlaceCopyWith<$Res> {
+  __$SiriPlaceCopyWithImpl(this._self, this._then);
+
+  final _SiriPlace _self;
+  final $Res Function(_SiriPlace) _then;
+
+/// Create a copy of SiriPlace
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,}) {
+  return _then(_SiriPlace(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+// dart format on

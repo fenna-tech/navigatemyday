@@ -101,26 +101,39 @@ class UrlMapsLauncher implements MapsLauncher {
   final String? _osVersion;
   final UrlLaunch _launch;
 
+  /// The https directions URL [openDirections] opens first for [address],
+  /// [mode] and [app] on this launcher's platform (Apple Maps unified or
+  /// legacy form by iOS version, else Google Maps). Pure: nothing is launched.
+  /// Returns `null` for a blank address. The Android `geo:` fallback is not
+  /// included.
+  Uri? directionsUri({
+    required String address,
+    required TravelMode mode,
+    MapsAppPreference? app,
+  }) {
+    final trimmed = address.trim();
+    if (trimmed.isEmpty) return null;
+    final effective = MapsAppPreference.resolve(_platform, app);
+    if (effective == MapsAppPreference.appleMaps) {
+      return supportsUnifiedMapsUrls(_readOsVersion())
+          ? appleDirectionsUri(trimmed, mode)
+          : appleLegacyDirectionsUri(trimmed, mode);
+    }
+    return googleDirectionsUri(trimmed, mode);
+  }
+
   @override
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
   }) async {
-    final trimmed = address.trim();
-    if (trimmed.isEmpty) return false;
-
-    final effective = MapsAppPreference.resolve(_platform, app);
-    if (effective == MapsAppPreference.appleMaps) {
-      return _tryLaunch(
-        supportsUnifiedMapsUrls(_readOsVersion())
-            ? appleDirectionsUri(trimmed, mode)
-            : appleLegacyDirectionsUri(trimmed, mode),
-      );
-    }
-    if (await _tryLaunch(googleDirectionsUri(trimmed, mode))) return true;
+    final uri = directionsUri(address: address, mode: mode, app: app);
+    if (uri == null) return false;
+    if (uri.host == 'maps.apple.com') return _tryLaunch(uri);
+    if (await _tryLaunch(uri)) return true;
     if (_platform == TargetPlatform.android) {
-      return _tryLaunch(geoUri(trimmed));
+      return _tryLaunch(geoUri(address.trim()));
     }
     return false;
   }
