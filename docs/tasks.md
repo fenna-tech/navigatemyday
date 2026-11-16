@@ -41,7 +41,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
-| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | IN PROGRESS |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | PR OPEN |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
@@ -289,8 +289,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `Events.etaMinutesFor(eventStart:)` with a 2 min stale-while-revalidate memo (pending shows nothing), Home passes stop start, `AnnouncedDirections` and Siri sync pass `CurrentAreaResolver`; Assisted Care untouched (no ETA, AC-R8) (d4897de)
   - [x] **M13-7** Tests · agent: test-writer · files: `test/data/eta/**`, `test/data/location/**`, `test/features/**` · depends on: M13-6
         Done: ~281 tests: caching estimator (TTLs, cells, single flight, concurrency, cap), ORS/MapKit sources, flavor/platform selection, geolocator service and permission, location-aware permission service, geocoder `coordinates`, out-of-area suffix and area resolver, Events ETA memo, Home stops, announce and Siri area; 1 skipped for a BUG: ORS source requests `eta` without a leading slash (`/api/nmdeta` under the default base URL) (83213ad)
-  - [ ] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
-        Done:
+  - [x] **M13-8** `tester` → `integration-verifier` (location permission strings, no key in app) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M13-7
+        Done: tester 3187 pass / 0 fail / 10 pre-existing skips, iOS sim + Android debug builds OK; integration-verifier READY; code-reviewer APPROVE x2 + re-review (fixes 35bc8bd, 77ad7d1, 65c6838, 58424d4; tests b2d983d); ORS path bug fixed (226fae6)
   - [x] **M13-9** Out-of-area announce (M12 follow-up, Marcus 2026-11-16): when the destination's province/state or country (from the M12 geocoder result) differs from the user's current one (reverse-geocoded position from M13-1, cached), the announcement adds it ("…, Seattle, Washington" / "…, Vancouver, British Columbia, Canada") · agent: api-integrator · files: `lib/data/announce/**`, `lib/features/siri/**` · depends on: M13-1
         Done: `CurrentAreaResolver` (30 min cache, 1.5 s budget), pure `outOfAreaSuffix`, `buildAnnouncement(userArea:)`, `computeSiriAnnouncements(areaResolver:)`; callers wired in M13-6 (e69e24f)
 - **Parallel:** M13-0 ∥ M13-1 ∥ M13-3; then M13-2 ∥ M13-4 (M13-1 edits `Info.plist`, M13-2 edits `project.pbxproj` and `AppDelegate.swift`: no overlap).
@@ -376,3 +376,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M11 | Merged (PR #22); set DONE | https://github.com/mfan88/nmd/pull/22 |
 | 2026-11-16 | M12 | Merged (PR #24); set DONE | https://github.com/mfan88/nmd/pull/24 |
 | 2026-11-16 | M13 | Started; geolocator, proxy at /api/nmd/eta + X-Device-Id, location prompt in onboarding decided | |
+| 2026-11-16 | M13 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; 3187 tests, 10 skips); ETA engine MIGRATED; proxy not yet deployed | |
