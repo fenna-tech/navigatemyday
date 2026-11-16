@@ -233,7 +233,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [x] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/l10n/app_en.arb` (share text) · depends on: M11-4 (arb)
         Done: invite sheet shows a real dark-on-light QR (qr_flutter) of https://fenna.tech/join/<CODE>; Share uses share_plus via InviteShareService; legacy scheme removed; l10n keys added (362b43f)
   - [x] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
-        Done: tests for join-link parsing, deep-link routing and hub prefill, QR scan result handling (fake scanner) and share/copy/QR in the invite sheet; stale M11 expectations in groups_rules_test (G-R29/G-R30 https link, G-R37 skipped) fixed (af5cde6)
+        Done: tests for join-link parsing, deep-link routing and hub prefill, QR scan result handling (fake scanner) and share/copy/QR in the invite sheet; stale M11 expectations in groups_rules_test (G-R29/G-R30 https link, G-R37 rewritten for the camera sheet via a hub test seam) fixed (af5cde6, 3355022, d11f394)
   - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
         Done:
 - **Parallel:** M11-1 ∥ M11-2; then M11-3, M11-4, M11-5 in sequence (they share `groups_hub_page.dart`, the arb and the manifest).
