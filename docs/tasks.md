@@ -337,8 +337,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** design-only (Figma + `docs/design/redesign/`, nothing under `lib/`): explore navigation without a bottom bar, an earth-tone default theme plus alternates, and logo concepts, so Marcus can choose before any build task.
 - **Decided (Marcus, 2026-11-16):** navigation is either a **floating** bar (detached pill, not edge-docked) or **no bar at all**: 3 contrasting clickable options (1 floating-bar, 2 no-bar) after Mobbin research; earth tones are the default theme, plus 3 user-selectable alternates (Settings → Appearance), each light and dark; Branding page refines the legacy route-and-stops mark (2–3 refinements) plus 3–4 fresh directions; research runs through the connected claude.ai Mobbin connector (the project Mobbin MCP is not authorized). Baseline: Figma page "Current State" (`docs/design/current-state/flow.md`).
 - **Subtasks:**
-  - [ ] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
-        Done:
+  - [x] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
+        Done: `context.md` with NC-1..NC-16 must-haves (deep links, Assisted Care precedent, back/a11y gaps, routing constraints); app-map.md found stale
   - [ ] **D1-2** Mobbin research: iOS floating tab bars and navigation without a tab bar (planner, calendar, maps, travel apps) · agent: ui-researcher brief via a research agent (connected Mobbin) · files: `docs/design/redesign/research.md` · depends on: —
         Done:
   - [ ] **D1-3** Palettes: Earth (default) + 3 alternates, light and dark, semantic roles mapped to `AppPalette`, measured contrast · agent: color-designer · files: `docs/design/redesign/tokens.md` · depends on: —
