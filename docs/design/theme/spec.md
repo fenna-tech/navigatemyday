@@ -199,7 +199,7 @@ Spacing 9, radius 6, text slots 11 (of 15 Material slots), size/stroke/motion to
 
 ## 12. Decisions log (Marcus, 2026-11-15)
 
-Folded in from the former `docs/design/theme/questions.md` (deleted with the Gemini-era docs cleanup).
+Folded in from the former theme questions file (deleted with the Gemini-era docs cleanup).
 
 - Dark accent split ACCEPTED: `primary` `#4B93FF` for text, `primaryFill` `#2563EB` with a white label.
 - Badge darkening and amber merge ACCEPTED.
