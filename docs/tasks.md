@@ -344,6 +344,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - **Themes:** Earth (default) plus Forest, Coast and Dusk, all selectable in Appearance, each in light and dark.
   - **Colour calls (tokens.md):** accepted all three. Dark `primaryFill` is a light accent with a dark label; badges are retuned to the earth family; Earth/Forest status colours rely on icon + label under CVD.
   - **Logo:** **F1 Sunrise with a stop** (Branding `95:2`).
+  - **Icons:** **Phosphor** (`phosphor_flutter`, MIT) replaces CupertinoIcons in the redesign: regular weight by default, fill for selected states. The dependency is approved; there was no comparison page.
   - **Mocks:** the exploration pages stay unchanged. The finalized redesign gets a new Figma page (next task).
 - **Subtasks:**
   - [x] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
