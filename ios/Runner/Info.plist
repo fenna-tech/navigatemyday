@@ -66,6 +66,38 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>msauth.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			</array>
+		</dict>
+	</array>
+	<key>GIDClientID</key>
+	<string>218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>msauthv2</string>
+		<string>msauthv3</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>NavigateMyDay reads and updates your calendar events so it can plan when you need to leave.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>NavigateMyDay reads and updates your calendar events so it can plan when you need to leave.</string>
 	<key>NavigateAPIBaseURL</key>
 	<string>https://fenna.tech/api/nmd</string>
 </dict>
