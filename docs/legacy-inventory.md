@@ -31,12 +31,12 @@ Each spec's behavior rules are pinned by one test per rule in `test/features/<fe
 Unbuilt plans carried from the former Gemini architecture and storyboard docs (both removed; git history keeps them). Nothing here is a commitment until a feature spec adopts it. Items with an ID are queued in `docs/tasks.md`; the rest have no task.
 
 - **Storage recovery** (storyboard S16): offer `Reset Local Data` if local storage fails to load, keeping the device ID so groups can be restored via `/groups/restore`. Likely not applicable (the app uses drift, not a JSON store); dropped unless Marcus wants it.
-- **Siri and App Intents** (storyboard S17): `NextStopIntent` and `NavigateToPlaceIntent`. Queued as **M9** ("Next stop in My Day", "Go to <place> with My Day").
+- **Siri and App Intents** (storyboard S17): `NextStopIntent` and `NavigateToPlaceIntent`. MIGRATED in **M9** ("Next stop in My Day", "Go to <place> with My Day"; iOS 18+ only; `ios/Runner/AppIntents/`).
 - **CarPlay list** (Next Event and Places, filtered by Assisted Care): **M10**. The maps hand-off there also needs `comgooglemaps://` when Google Maps is selected and installed.
 - **Home-screen widget** `NavigateMyDayNextUp` (up to 8 stops from a `WidgetSnapshot`): Dropped (Marcus, 2026-11-15).
 - **Deep links**: `navigatemyday://join/<CODE>` (group invite) is replaced by the universal and App Link `https://fenna.tech/join/<code>` in **M11** (M11-3 keeps the legacy scheme as a fallback). `navigatemyday://navigate?event=<id>` (widget tap, immediate Maps launch) is dropped with the widget (Marcus, 2026-11-15). MSAL redirect is `msauth.tech.fenna.navigatemyday://auth` (iOS) / `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D` (Android), built in C1.
 - **iOS native plans**:
-  - App Group and the `nmd.widget.snapshot.v2` UserDefaults key: **M9-3** defines a shared-UserDefaults snapshot (channel `nmd/siri`, contract in `docs/integrations/siri.md`). The App Group id and key are not set by M9-3.
+  - App Group and the `nmd.widget.snapshot.v2` UserDefaults key: replaced in **M9-3** by `UserDefaults.standard` key `nmd.siri.snapshot` in the Runner target (no App Group; channel `nmd/siri`, contract in `docs/integrations/siri.md`).
   - Background refresh id `com.fenna.NavigateMyDay.refresh` (`BGAppRefreshTask`): **M14-4** (the id is not decided).
   - Leave-by wake time `clamp(earliestLeaveBy - 20m, now + 15m, now + 60m)` and notification id `leave.<eventId>`: **M14** (planner M14-3). The wake-time clamp is not in M14's decided text, so it stays open.
 - **ETA engine**: **M13** (MapKit on iOS; OpenRouteService behind a proxy on Android; the 10 min / 2 min-within-30-min cache, ~500 m origin cell, single-flight and max 3 concurrent carry over). Still unplanned: minimum 1 min, and re-estimating only when the user moved >= 1,000 m. Spoken directions before the maps app opens (`AVSpeechSynthesizer`, 8 s fallback): **M12** (its timeout fallback).

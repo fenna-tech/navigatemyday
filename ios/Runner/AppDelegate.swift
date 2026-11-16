@@ -15,5 +15,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EventKitChannel") {
       EventKitChannel.register(with: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SiriSnapshotChannel") {
+      SiriSnapshotChannel.register(with: registrar.messenger())
+    }
   }
 }

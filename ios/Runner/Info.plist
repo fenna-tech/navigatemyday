@@ -89,6 +89,15 @@
 	<string>218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
 	<string>218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>My Day</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>my day</string>
+		</dict>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>msauthv2</string>
