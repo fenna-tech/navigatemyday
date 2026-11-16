@@ -251,9 +251,13 @@ class PluginGoogleAuth implements GoogleAuth {
 /// recognised by that text ([_looksOffline]). That heuristic must be checked on
 /// device (airplane mode on iOS and Android).
 ///
-/// [silent] is true for token calls: an unexplained failure there means the
-/// session is gone (`needsReauth`); for interactive calls it is `unknown`.
-/// [AppFailure.debugMessage] holds only the exception code, never the
+/// [silent] is true for token calls. There, `needsReauth` (which sends the user
+/// to reconnect) is used only on positive evidence: the plugin's
+/// `userMismatch`, or text that says the grant or credential is gone
+/// ([_looksLikeReauth]). Anything unrecognised is `unknown`, and a network
+/// failure is `offline`, so a flaky connection or a plugin quirk never signs
+/// the user out. Interactive calls (sign-in) never map to `needsReauth` from
+/// text. [AppFailure.debugMessage] holds only the exception code, never the
 /// plugin's description (it can contain the account e-mail).
 AppFailure mapGoogleAuthError(Object error, {bool silent = false}) {
   switch (error) {
@@ -274,14 +278,14 @@ AppFailure mapGoogleAuthError(Object error, {bool silent = false}) {
         _ =>
           _looksOffline(error.description, error.details)
               ? AppFailure.offline(debugMessage: error.code.name)
-              : (silent && error.code == GoogleSignInExceptionCode.unknownError
+              : (silent && _looksLikeReauth(error.description, error.details)
                     ? AppFailure.needsReauth(debugMessage: error.code.name)
                     : AppFailure.unknown(debugMessage: error.code.name)),
       };
     case PlatformException():
       return _looksOffline(error.message, error.details)
           ? AppFailure.offline(debugMessage: error.code)
-          : (silent
+          : (silent && _looksLikeReauth(error.message, error.details)
                 ? AppFailure.needsReauth(debugMessage: error.code)
                 : AppFailure.unknown(debugMessage: error.code));
     case SocketException():
@@ -301,10 +305,33 @@ const List<String> _offlineMarkers = [
   'unknownhost',
   'unable to resolve host',
   'timed out',
+  'timeout',
+  'unreachable',
+  'failed to connect',
+  'ioexception',
+  'ssl',
   'connection',
+  'connection reset',
+  'connection abort',
 ];
 
 bool _looksOffline(String? description, Object? details) {
   final text = '${description ?? ''} ${details ?? ''}'.toLowerCase();
   return _offlineMarkers.any(text.contains);
+}
+
+/// Text that says the grant or the credential is gone: the plugin's own
+/// "No credential available" (Android, `throwForNoAuth`), Google Play
+/// services' reauthentication and `SIGN_IN_REQUIRED` statuses, and the OAuth
+/// `invalid_grant` of a revoked refresh token. Checked after [_looksOffline].
+const List<String> _reauthMarkers = [
+  'no credential available',
+  'reauth',
+  'sign_in_required',
+  'invalid_grant',
+];
+
+bool _looksLikeReauth(String? description, Object? details) {
+  final text = '${description ?? ''} ${details ?? ''}'.toLowerCase();
+  return _reauthMarkers.any(text.contains);
 }

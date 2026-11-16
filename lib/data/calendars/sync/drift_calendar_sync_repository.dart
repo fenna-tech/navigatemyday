@@ -12,11 +12,12 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 /// Whether [failure] means the provider session is unusable until the user
-/// connects again: the session expired or was revoked (`needsReauth`), or the
-/// token lacks a scope the app needs (Google 403 `insufficientPermissions`,
+/// connects again: the session expired or was revoked (`needsReauth`), a 401
+/// that survived the provider's one refresh (`unauthorized`), or the token
+/// lacks a scope the app needs (Google 403 `insufficientPermissions`,
 /// Microsoft `declined_scope`).
 bool failureNeedsReauth(AppFailure failure) => switch (failure) {
-  NeedsReauthFailure() => true,
+  NeedsReauthFailure() || UnauthorizedFailure() => true,
   ForbiddenFailure(:final serverCode) =>
     serverCode == kGoogleInsufficientPermissions ||
         serverCode == kMicrosoftDeclinedScope,
@@ -46,9 +47,44 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
   final void Function(CalendarSource source, AppFailure failure)
   _onReauthNeeded;
 
-  /// The refresh of each source that is running or queued last.
-  final Map<CalendarSource, ({Set<String> ids, Future<SyncOutcome> future})>
+  /// The refresh of each source that is running or queued last, with the
+  /// calendars and the fetch window it covers.
+  final Map<
+    CalendarSource,
+    ({Set<String> ids, SyncWindow window, Future<SyncOutcome> future})
+  >
   _running = {};
+
+  /// Bumped by [forgetSource]. Work that started under an older number (a
+  /// refresh fetch, a write) belongs to a session that is gone and must not
+  /// touch the cache.
+  final Map<CalendarSource, int> _generations = {};
+
+  int _generationOf(CalendarSource source) => _generations[source] ?? 0;
+
+  bool _isStale(CalendarSource source, int generation) =>
+      _generationOf(source) != generation;
+
+  static const AppFailure _forgotten = AppFailure.signedOut(
+    debugMessage: 'source was forgotten during the sync',
+  );
+
+  // -- forget -----------------------------------------------------------------
+
+  @override
+  Future<Result<void, AppFailure>> forgetSource(CalendarSource source) async {
+    // First, synchronously: from here on a refresh or write that started
+    // earlier finds its generation outdated and leaves the cache alone, and a
+    // new refresh starts a run of its own instead of joining an old one.
+    _generations[source] = _generationOf(source) + 1;
+    _running.remove(source);
+    try {
+      await _cache.clearSource(source);
+      return const Ok(null);
+    } on Object catch (e) {
+      return Err(AppFailure.storage(debugMessage: e.runtimeType.toString()));
+    }
+  }
 
   // -- read -------------------------------------------------------------------
 
@@ -79,31 +115,47 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
     required DateTime nowUtc,
   }) {
     final ids = Set<String>.of(calendarIds);
+    final window = calendarSyncWindow(nowUtc);
+    final generation = _generationOf(source);
     final running = _running[source];
-    // The same calendars (or fewer) are already being fetched: join that run.
-    if (running != null && running.ids.containsAll(ids)) return running.future;
-    // Other calendars: run after the current one, so a source is never
-    // fetched twice at once.
+    // The same calendars (or fewer) are already being fetched for the same
+    // window (local day): join that run. A caller on another day (midnight
+    // passed) needs its own window, so it queues a run instead.
+    if (running != null &&
+        running.window == window &&
+        running.ids.containsAll(ids)) {
+      return running.future;
+    }
+    // Otherwise run after the current one, so a source is never fetched twice
+    // at once.
     final previous = running?.future;
     final future = () async {
-      if (previous != null) await previous;
-      return _refresh(source, ids, nowUtc);
-    }();
-    _running[source] = (ids: ids, future: future);
-    unawaited(
-      future.whenComplete(() {
-        if (identical(_running[source]?.future, future)) {
-          _running.remove(source);
+      if (previous != null) {
+        // The earlier run's own callers get its error; this run does not.
+        try {
+          await previous;
+        } on Object {
+          // Ignored on purpose, see above.
         }
-      }),
-    );
+      }
+      return _refresh(source, ids, window, generation);
+    }();
+    _running[source] = (ids: ids, window: window, future: future);
+    // `ignore`: a failed run reports to its callers, not as an unhandled error
+    // of this bookkeeping future.
+    future.whenComplete(() {
+      if (identical(_running[source]?.future, future)) {
+        _running.remove(source);
+      }
+    }).ignore();
     return future;
   }
 
   Future<SyncOutcome> _refresh(
     CalendarSource source,
     Set<String> ids,
-    DateTime nowUtc,
+    SyncWindow window,
+    int generation,
   ) async {
     final failures = <String, AppFailure>{};
     var anySucceeded = false;
@@ -115,16 +167,23 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
         failures[id] = const AppFailure.notConfigured();
       }
     } else {
-      final window = calendarSyncWindow(nowUtc);
       AppFailure? sourceWide;
       for (final id in order) {
+        // The source was signed out meanwhile: nothing more to fetch for it.
+        if (_isStale(source, generation)) sourceWide ??= _forgotten;
         // The session is gone or the device is offline: the other calendars
         // would fail the same way, so do not ask the provider again.
         if (sourceWide != null) {
           failures[id] = sourceWide;
           continue;
         }
-        final failure = await _syncCalendar(provider, source, id, window);
+        final failure = await _syncCalendar(
+          provider,
+          source,
+          id,
+          window,
+          generation,
+        );
         if (failure == null) {
           anySucceeded = true;
           continue;
@@ -134,7 +193,9 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
       }
     }
 
-    _reportReauth(source, failures.values);
+    // A failure of a session that was signed out meanwhile says nothing about
+    // the session that may have connected since.
+    if (!_isStale(source, generation)) _reportReauth(source, failures.values);
     return SyncOutcome(
       failures: failures,
       anySucceeded: anySucceeded,
@@ -147,7 +208,8 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
     CalendarProvider provider,
     CalendarSource source,
     String calendarId,
-    ({DateTime startUtc, DateTime endUtc}) window,
+    SyncWindow window,
+    int generation,
   ) async {
     String? token;
     try {
@@ -172,6 +234,10 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
 
     final page = result.valueOrNull;
     if (page == null) return result.errorOrNull;
+
+    // The source was signed out (or switched) while this was fetched: the page
+    // belongs to a session that is gone, and must not fill the cleared cache.
+    if (_isStale(source, generation)) return _forgotten;
 
     final cleaned = _clean(page, window);
     try {
@@ -241,8 +307,7 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
       failureNeedsReauth(failure) ||
       failure is OfflineFailure ||
       failure is SignedOutFailure ||
-      failure is NotConfiguredFailure ||
-      failure is UnauthorizedFailure;
+      failure is NotConfiguredFailure;
 
   void _reportReauth(CalendarSource source, Iterable<AppFailure> failures) {
     for (final failure in failures) {
@@ -264,11 +329,20 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
     if (provider == null) return const Err(AppFailure.notConfigured());
     if (!event.isWritable) return const Err(_readOnly);
 
-    final result = await _write(source, () => provider.createEvent(event));
+    final generation = _generationOf(source);
+    final result = await _write(
+      source,
+      generation,
+      () => provider.createEvent(event),
+    );
     final saved = result.valueOrNull;
     if (saved == null) return result;
     final normalized = _normalized(saved);
-    await _writeThrough(() => _cache.putEvent(source, normalized));
+    await _writeThrough(
+      source,
+      generation,
+      () => _cache.putEvent(source, normalized),
+    );
     return Ok(normalized);
   }
 
@@ -284,11 +358,18 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
     final refusal = await _refusal(event);
     if (refusal != null) return Err(refusal);
 
-    final result = await _write(source, () => provider.updateEvent(event));
+    final generation = _generationOf(source);
+    final result = await _write(
+      source,
+      generation,
+      () => provider.updateEvent(event),
+    );
     final saved = result.valueOrNull;
     if (saved == null) return result;
     final normalized = _normalized(saved);
     await _writeThrough(
+      source,
+      generation,
       () => _cache.putEvent(source, normalized, replacesId: event.id),
     );
     return Ok(normalized);
@@ -305,9 +386,14 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
     final cached = await _cached(event.id);
     if (cached != null && !cached.isWritable) return const Err(_readOnly);
 
-    final result = await _write(source, () => provider.deleteEvent(event));
+    final generation = _generationOf(source);
+    final result = await _write(
+      source,
+      generation,
+      () => provider.deleteEvent(event),
+    );
     if (result.isErr) return result;
-    await _writeThrough(() => _cache.removeEvent(event.id));
+    await _writeThrough(source, generation, () => _cache.removeEvent(event.id));
     return const Ok(null);
   }
 
@@ -337,6 +423,7 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
   /// again, and turns anything thrown into a failure.
   Future<Result<T, AppFailure>> _write<T>(
     CalendarSource source,
+    int generation,
     Future<Result<T, AppFailure>> Function() call,
   ) async {
     Result<T, AppFailure> result;
@@ -346,7 +433,9 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
       result = Err(mapProviderError(e));
     }
     final failure = result.errorOrNull;
-    if (failure != null && failureNeedsReauth(failure)) {
+    if (failure != null &&
+        failureNeedsReauth(failure) &&
+        !_isStale(source, generation)) {
       _onReauthNeeded(source, failure);
     }
     return result;
@@ -354,7 +443,26 @@ class DriftCalendarSyncRepository implements CalendarSyncRepository {
 
   /// The provider already saved the change, so a cache that cannot follow
   /// must not turn the write into a failure: the next refresh converges.
-  Future<void> _writeThrough(Future<void> Function() write) async {
+  ///
+  /// Runs after the source's in-flight refresh (and the runs queued behind
+  /// it): a page fetched before the write confirmed would otherwise be applied
+  /// after it and put the old copy back (or bring a deleted event back).
+  /// Skipped when the source was forgotten meanwhile (signed out or switched
+  /// account): the write belongs to a session that is gone.
+  Future<void> _writeThrough(
+    CalendarSource source,
+    int generation,
+    Future<void> Function() write,
+  ) async {
+    final refreshing = _running[source]?.future;
+    if (refreshing != null) {
+      try {
+        await refreshing;
+      } on Object {
+        // A failed refresh changed nothing; the write goes through anyway.
+      }
+    }
+    if (_isStale(source, generation)) return;
     try {
       await write();
     } on Object {

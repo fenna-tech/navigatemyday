@@ -27,7 +27,9 @@ import 'package:navigatemyday/data/result.dart';
 /// reference passed `endDate` through unchanged and so never needed this; its
 /// UI was happy with an inclusive end, ours is not.)
 ///
-/// Notes are never read or written.
+/// An event of a snapshot that cannot be mapped (a missing time or date part)
+/// is skipped, not an error for the whole calendar. Notes are never read or
+/// written.
 class AppleCalendarProvider implements CalendarProvider {
   AppleCalendarProvider({required this._api, TargetPlatform? platform})
     : _platform = platform ?? defaultTargetPlatform;
@@ -122,7 +124,16 @@ class AppleCalendarProvider implements CalendarProvider {
     final byId = <String, CalendarEvent>{};
     for (final dto in dtos) {
       if (dto.calendarId != calendarId) continue;
-      final event = _toEvent(dto, calendar);
+      final CalendarEvent event;
+      try {
+        event = _toEvent(dto, calendar);
+      } on FormatException {
+        // One event the native side could not fully describe (no times or
+        // date parts) is left out; the others of the calendar still show. Like
+        // the Google and Microsoft providers. Nothing about it is logged: an
+        // event is the user's data.
+        continue;
+      }
       byId[event.id] = event;
     }
     final upserts = byId.values.toList()

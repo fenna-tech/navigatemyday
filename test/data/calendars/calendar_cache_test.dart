@@ -292,6 +292,59 @@ void main() {
         },
       );
 
+      test('the owner account is recorded per source', () async {
+        expect(await cache.ownerAccountId(_google), isNull);
+        await cache.setOwnerAccountId(_google, 'acct-1');
+        await cache.setOwnerAccountId(_ms, 'acct-ms');
+        expect(await cache.ownerAccountId(_google), 'acct-1');
+        expect(await cache.ownerAccountId(_ms), 'acct-ms');
+
+        await cache.setOwnerAccountId(_google, 'acct-2');
+        expect(await cache.ownerAccountId(_google), 'acct-2');
+      });
+
+      test('setting the owner leaves the events alone', () async {
+        await cache.applyPage(
+          _google,
+          'cal-1',
+          _full([_timed('google:cal-1:a')]),
+          window: _window,
+        );
+        await cache.setOwnerAccountId(_google, 'acct-1');
+        expect(await cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+      });
+
+      test('clearSource forgets the owner of that source only', () async {
+        await cache.setOwnerAccountId(_google, 'acct-1');
+        await cache.setOwnerAccountId(_ms, 'acct-ms');
+        await cache.clearSource(_google);
+        expect(await cache.ownerAccountId(_google), isNull);
+        expect(await cache.ownerAccountId(_ms), 'acct-ms');
+      });
+
+      test('watchEventsFor with many calendars', () async {
+        final ids = {for (var i = 0; i < 1200; i++) 'cal-$i'};
+        await cache.applyPage(
+          _google,
+          'cal-1100',
+          _full([_timed('google:cal-1100:a', calendarId: 'cal-1100')]),
+          window: _window,
+        );
+        await cache.applyPage(
+          _google,
+          'other',
+          _full([_timed('google:other:b', calendarId: 'other')]),
+          window: _window,
+        );
+
+        final events = await cache.watchEventsFor(_google, ids).first;
+
+        expect(events.map((e) => e.id), ['google:cal-1100:a']);
+        expect((await cache.eventsFor(_google, ids)).map((e) => e.id), [
+          'google:cal-1100:a',
+        ]);
+      });
+
       test(
         'clearSyncTokens keeps the events and forgets every token',
         () async {

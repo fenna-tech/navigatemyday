@@ -484,25 +484,45 @@ void main() {
       );
     });
 
-    test('a timed event without its times is invalidResponse', () async {
-      api.eventList = [_timed().copyWith(startMs: null)];
-      expect(
-        failureOf(
-          await provider.events(calendarId: 'cal-home', window: _window),
-        ),
-        isA<InvalidResponseFailure>(),
-      );
+    test('a timed event without its times is skipped, not an error', () async {
+      api.eventList = [
+        _timed(id: 'bad').copyWith(startMs: null),
+        _timed(id: 'good'),
+      ];
+      final page = (await provider.events(
+        calendarId: 'cal-home',
+        window: _window,
+      )).valueOrNull!;
+      expect([for (final e in page.upserts) e.id], ['apple:good']);
+      expect(page.fullResync, isTrue);
     });
 
-    test('an all-day event without date parts is invalidResponse', () async {
-      api.eventList = [_allDay().copyWith(endD: null)];
-      expect(
-        failureOf(
-          await provider.events(calendarId: 'cal-home', window: _window),
-        ),
-        isA<InvalidResponseFailure>(),
-      );
+    test('an all-day event without date parts is skipped', () async {
+      api.eventList = [
+        _allDay(id: 'bad').copyWith(endD: null),
+        _timed(id: 'good'),
+      ];
+      final page = (await provider.events(
+        calendarId: 'cal-home',
+        window: _window,
+      )).valueOrNull!;
+      expect([for (final e in page.upserts) e.id], ['apple:good']);
     });
+
+    test(
+      'a calendar whose events are all unreadable is an empty page',
+      () async {
+        api.eventList = [
+          _timed(id: 'a').copyWith(endMs: null),
+          _allDay(id: 'b').copyWith(startY: null),
+        ];
+        final result = await provider.events(
+          calendarId: 'cal-home',
+          window: _window,
+        );
+        expect(result.valueOrNull!.upserts, isEmpty);
+      },
+    );
   });
 
   group('createEvent', () {

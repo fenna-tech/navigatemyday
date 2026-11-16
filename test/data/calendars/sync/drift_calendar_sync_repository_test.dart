@@ -32,8 +32,16 @@ String _gid(String event, [String calendar = 'cal-1']) =>
 
 class _Reauth {
   final List<(CalendarSource, AppFailure)> calls = [];
-  void call(CalendarSource source, AppFailure failure) =>
-      calls.add((source, failure));
+
+  /// Thrown (once) by the next call, like a broken callback.
+  Object? throwOnce;
+
+  void call(CalendarSource source, AppFailure failure) {
+    calls.add((source, failure));
+    final error = throwOnce;
+    throwOnce = null;
+    if (error != null) throw error;
+  }
 }
 
 class _Harness {
@@ -94,8 +102,9 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('failureNeedsReauth', () {
-    test('needsReauth, Google insufficientPermissions, MS declined_scope', () {
+    test('needsReauth, 401, Google insufficientPermissions, MS declined', () {
       expect(failureNeedsReauth(const AppFailure.needsReauth()), isTrue);
+      expect(failureNeedsReauth(const AppFailure.unauthorized()), isTrue);
       expect(
         failureNeedsReauth(
           const AppFailure.forbidden(serverCode: 'insufficientPermissions'),
@@ -863,6 +872,362 @@ void main() {
         });
       });
 
+      group('forgetSource', () {
+        test(
+          'clears events, sync state and the owner of that source',
+          () async {
+            h.serve({
+              'cal-1': [
+                _full([timedEvent(_gid('e1'))]),
+              ],
+            });
+            await h.refresh({'cal-1'});
+            await h.cache.setOwnerAccountId(_google, 'acct-1');
+            await h.cache.setOwnerAccountId(_ms, 'acct-ms');
+
+            final result = await h.repo.forgetSource(_google);
+
+            expect(result.isOk, isTrue);
+            expect(await h.cached({'cal-1'}), isEmpty);
+            expect(await h.cache.syncState(_google, 'cal-1'), isNull);
+            expect(await h.cache.ownerAccountId(_google), isNull);
+            expect(await h.cache.ownerAccountId(_ms), 'acct-ms');
+          },
+        );
+
+        test('a refresh in flight does not refill the cleared cache', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return Ok(_full([timedEvent(_gid('e1'))]));
+          };
+          final pending = h.refresh({'cal-1'});
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          gate.complete();
+          final outcome = await pending;
+
+          expect(await h.cached({'cal-1'}), isEmpty);
+          expect(await h.cache.syncState(_google, 'cal-1'), isNull);
+          expect(outcome.anySucceeded, isFalse);
+          expect(outcome.failures['cal-1'], isA<SignedOutFailure>());
+          expect(await h.repo.lastSuccess(_google), isNull);
+        });
+
+        test('every calendar of the run in flight is dropped', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return Ok(_full([timedEvent(_gid('e', call.calendarId))]));
+          };
+          final pending = h.refresh({'cal-1', 'cal-2'});
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          gate.complete();
+          final outcome = await pending;
+
+          expect(await h.cached({'cal-1', 'cal-2'}), isEmpty);
+          expect(outcome.failures.keys, {'cal-1', 'cal-2'});
+          // cal-2 was not even fetched.
+          expect(h.google.eventCalls.map((c) => c.calendarId), ['cal-1']);
+        });
+
+        test('a queued run that had not started is dropped too', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return Ok(_full([timedEvent(_gid('e', call.calendarId))]));
+          };
+          final first = h.refresh({'cal-1'});
+          final queued = h.refresh({'cal-2'});
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          gate.complete();
+          await Future.wait([first, queued]);
+
+          expect(await h.cached({'cal-1', 'cal-2'}), isEmpty);
+        });
+
+        test('a refresh after it starts a run of its own', () async {
+          final gate = Completer<void>();
+          var calls = 0;
+          h.google.onEvents = (call) async {
+            if (++calls == 1) await gate.future;
+            return Ok(_full([timedEvent(_gid('e$calls'))]));
+          };
+          final old = h.refresh({'cal-1'});
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          // The next session refreshes: it must not join the old, dropped run.
+          final fresh = await h.refresh({'cal-1'});
+          gate.complete();
+          await old;
+
+          expect(fresh.anySucceeded, isTrue);
+          expect(calls, 2);
+          expect((await h.cached({'cal-1'})).map((e) => e.id), [_gid('e2')]);
+        });
+
+        test('a write confirmed after it is not cached', () async {
+          final gate = Completer<void>();
+          h.google.onUpdate = (event) async {
+            await gate.future;
+            return Ok(event);
+          };
+          final pending = h.repo.updateEvent(timedEvent(_gid('e1')));
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          gate.complete();
+          final result = await pending;
+
+          // The provider write itself went through...
+          expect(result.isOk, isTrue);
+          // ...but the cache of the gone session stays empty.
+          expect(await h.cached({'cal-1'}), isEmpty);
+        });
+
+        test('a reauth failure of the gone session is not reported', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return const Err(AppFailure.needsReauth());
+          };
+          final pending = h.refresh({'cal-1'});
+          await pumpEventQueue();
+
+          await h.repo.forgetSource(_google);
+          gate.complete();
+          await pending;
+
+          expect(h.reauth.calls, isEmpty);
+        });
+
+        test('other sources keep their work', () async {
+          h.microsoft.onEvents = (call) =>
+              Ok(_full([timedEvent('ms:e1', calendarId: 'cal-1')]));
+          await h.repo.forgetSource(_google);
+          final outcome = await h.refresh({'cal-1'}, source: _ms);
+          expect(outcome.anySucceeded, isTrue);
+        });
+      });
+
+      group('write after a refresh in flight', () {
+        test('an update is not reverted by the older page', () async {
+          h.serve({
+            'cal-1': [
+              _full([timedEvent(_gid('e1'), title: 'Old')]),
+            ],
+          });
+          await h.refresh({'cal-1'});
+
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            // Fetched before the update reached the provider.
+            return Ok(_delta(upserts: [timedEvent(_gid('e1'), title: 'Old')]));
+          };
+          final refresh = h.refresh({'cal-1'}, now: _afternoon);
+          await pumpEventQueue();
+
+          var writeDone = false;
+          final write = h.repo
+              .updateEvent(timedEvent(_gid('e1'), title: 'New'))
+              .then((r) {
+                writeDone = true;
+                return r;
+              });
+          await pumpEventQueue();
+          // The provider has the change; the cache waits for the refresh.
+          expect(h.google.updated.single.title, 'New');
+          expect(writeDone, isFalse);
+
+          gate.complete();
+          await Future.wait([refresh, write]);
+
+          expect((await h.cached({'cal-1'})).single.title, 'New');
+        });
+
+        test('a delete is not undone by the older page', () async {
+          h.serve({
+            'cal-1': [
+              _full([timedEvent(_gid('e1'))]),
+            ],
+          });
+          await h.refresh({'cal-1'});
+
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return Ok(_delta(upserts: [timedEvent(_gid('e1'))]));
+          };
+          final refresh = h.refresh({'cal-1'}, now: _afternoon);
+          await pumpEventQueue();
+          final write = h.repo.deleteEvent(timedEvent(_gid('e1')));
+          await pumpEventQueue();
+
+          gate.complete();
+          await Future.wait([refresh, write]);
+
+          expect(await h.cached({'cal-1'}), isEmpty);
+        });
+
+        test(
+          'a write waits for refreshes queued behind the running one',
+          () async {
+            h.serve({
+              'cal-1': [
+                _full([timedEvent(_gid('e1'), title: 'Old')]),
+              ],
+            });
+            await h.refresh({'cal-1'});
+
+            final gate = Completer<void>();
+            h.google.onEvents = (call) async {
+              await gate.future;
+              return Ok(
+                _delta(upserts: [timedEvent(_gid('e1'), title: 'Old')]),
+              );
+            };
+            final first = h.refresh({'cal-1'}, now: _afternoon);
+            final queued = h.refresh({'cal-1', 'cal-2'}, now: _afternoon);
+            await pumpEventQueue();
+            final write = h.repo.updateEvent(
+              timedEvent(_gid('e1'), title: 'New'),
+            );
+
+            gate.complete();
+            await Future.wait([first, queued, write]);
+
+            expect((await h.cached({'cal-1'})).single.title, 'New');
+          },
+        );
+
+        test('a failed refresh does not stop the write-through', () async {
+          h.serve({
+            'cal-1': [
+              _full([timedEvent(_gid('e1'), title: 'Old')]),
+            ],
+          });
+          await h.refresh({'cal-1'});
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return const Err(AppFailure.offline());
+          };
+          final refresh = h.refresh({'cal-1'}, now: _afternoon);
+          await pumpEventQueue();
+          final write = h.repo.updateEvent(
+            timedEvent(_gid('e1'), title: 'New'),
+          );
+
+          gate.complete();
+          await Future.wait([refresh, write]);
+
+          expect((await h.cached({'cal-1'})).single.title, 'New');
+        });
+      });
+
+      group('refresh queueing', () {
+        test('a failed run does not fail the runs queued behind it', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return call.calendarId == 'cal-1'
+                ? const Err(AppFailure.needsReauth())
+                : Ok(
+                    _full([
+                      timedEvent(_gid('e2', 'cal-2'), calendarId: 'cal-2'),
+                    ]),
+                  );
+          };
+          // The first run's bookkeeping blows up once.
+          h.reauth.throwOnce = StateError('callback broke');
+          final first = h.refresh({'cal-1'});
+          final queued = h.refresh({'cal-2'});
+          final firstResult = expectLater(first, throwsStateError);
+          await pumpEventQueue();
+
+          gate.complete();
+          await firstResult;
+          final outcome = await queued;
+
+          expect(outcome.anySucceeded, isTrue);
+          expect(outcome.failures, isEmpty);
+          expect((await h.cached({'cal-2'})).map((e) => e.id), [
+            _gid('e2', 'cal-2'),
+          ]);
+        });
+
+        test('a caller on the next local day does not join the run', () async {
+          final gate = Completer<void>();
+          var calls = 0;
+          h.google.onEvents = (call) async {
+            if (++calls == 1) await gate.future;
+            return Ok(_full([timedEvent(_gid('e$calls'))]));
+          };
+          final today = h.refresh({'cal-1'}, now: _morning);
+          await pumpEventQueue();
+          final tomorrow = h.refresh({'cal-1'}, now: _tomorrow);
+
+          expect(identical(today, tomorrow), isFalse);
+          gate.complete();
+          await Future.wait([today, tomorrow]);
+
+          expect(h.google.eventCalls.map((c) => c.window), [
+            calendarSyncWindow(_morning),
+            calendarSyncWindow(_tomorrow),
+          ]);
+        });
+
+        test('a caller on the same local day still joins it', () async {
+          final gate = Completer<void>();
+          h.google.onEvents = (call) async {
+            await gate.future;
+            return Ok(_full([timedEvent(_gid('e1'))]));
+          };
+          final first = h.refresh({'cal-1'}, now: _morning);
+          await pumpEventQueue();
+          final second = h.refresh({'cal-1'}, now: _afternoon);
+
+          expect(identical(first, second), isTrue);
+          gate.complete();
+          await Future.wait([first, second]);
+          expect(h.google.eventCalls, hasLength(1));
+        });
+      });
+
+      group('401 is a reauth', () {
+        test(
+          'a source-wide 401 is reported once and spares the rest',
+          () async {
+            h.google.onEvents = (call) => const Err(AppFailure.unauthorized());
+
+            final outcome = await h.refresh({'cal-1', 'cal-2'});
+
+            expect(
+              outcome.failures.values.every((f) => f is UnauthorizedFailure),
+              isTrue,
+            );
+            expect(h.google.eventCalls, hasLength(1));
+            expect(h.reauth.calls, hasLength(1));
+            expect(h.reauth.calls.single.$1, _google);
+            expect(h.reauth.calls.single.$2, isA<UnauthorizedFailure>());
+          },
+        );
+
+        test('a 401 on a write is reported', () async {
+          h.google.onUpdate = (event) => const Err(AppFailure.unauthorized());
+          final result = await h.repo.updateEvent(timedEvent(_gid('e1')));
+          expect(result.errorOrNull, isA<UnauthorizedFailure>());
+          expect(h.reauth.calls.single.$2, isA<UnauthorizedFailure>());
+        });
+      });
+
       group('lastSuccess', () {
         test('null before any sync, then the latest sync', () async {
           expect(await h.repo.lastSuccess(_google), isNull);
@@ -898,6 +1263,12 @@ void main() {
       cache.failure = const AppFailure.storage();
       final result = await h.repo.createEvent(_google, timedEvent('draft'));
       expect(result.isOk, isTrue);
+    });
+
+    test('forgetSource reports a storage failure', () async {
+      cache.failure = const AppFailure.storage();
+      final result = await h.repo.forgetSource(_google);
+      expect(result.errorOrNull, isA<StorageFailure>());
     });
 
     test('setTravelModeOverride does not throw', () async {

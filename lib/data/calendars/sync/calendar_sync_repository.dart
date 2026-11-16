@@ -39,7 +39,8 @@ abstract interface class CalendarSyncRepository {
   /// today's is fetched in full again (the daily reset); otherwise
   /// incrementally. Calendars sync independently (a failure of one does not
   /// affect the others), and calls for the same source never run
-  /// concurrently: an overlapping call joins the running one.
+  /// concurrently: an overlapping call for the same calendars and the same
+  /// local day joins the running one, any other runs after it.
   ///
   /// When the provider reports that the session is gone (`needsReauth`, a
   /// missing scope) the account becomes `needsReauth` in `CalendarAccounts`.
@@ -70,6 +71,17 @@ abstract interface class CalendarSyncRepository {
   /// Deletes [event] at its provider and from the cache. A provider that no
   /// longer has it counts as success. `Err(forbidden)` if read-only.
   Future<Result<void, AppFailure>> deleteEvent(CalendarEvent event);
+
+  /// Forgets everything of [source]: removes its cached events, sync state and
+  /// account marker. Call it when the account signs out or another account
+  /// takes over (`CalendarAccounts`), instead of clearing the cache directly.
+  ///
+  /// Also invalidates the work in flight for [source]: a refresh that started
+  /// before this call does not apply its fetched page afterwards (it reports
+  /// `signedOut` for its calendars), and a write's write-through is skipped, so
+  /// a signed-out account's events never come back. `Err(storage)` when the
+  /// cache could not be cleared (the in-flight work is invalidated anyway).
+  Future<Result<void, AppFailure>> forgetSource(CalendarSource source);
 
   /// Sets or, with null, clears the travel mode override of the cached event
   /// [eventId]. Local only: never sent to a provider; survives refreshes.

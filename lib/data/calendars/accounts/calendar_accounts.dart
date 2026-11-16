@@ -8,6 +8,7 @@ import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/calendars/providers/calendar_provider.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/http/provider_error_mapper.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -43,7 +44,13 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   Future<void>? _restoring;
   // Sources whose first restore has not completed; they read `connecting`.
   final Set<CalendarSource> _unrestored = {};
+  // Bumped when an interactive connect succeeds or a disconnect starts. A
+  // silent restore that began earlier is out of date and must not set the
+  // state.
+  final Map<CalendarSource, int> _epochs = {};
   bool _disposed = false;
+
+  int _epochOf(CalendarSource source) => _epochs[source] ?? 0;
 
   @override
   Map<CalendarSource, AccountStatus> build() {
@@ -97,12 +104,24 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   Future<void> _restore(CalendarSource source) async {
     final provider = _providers[source]!;
     final before = state[source]!;
-    final first = _unrestored.remove(source);
+    _unrestored.remove(source);
     // An interactive sign-in already running owns the state.
-    if (first && _connecting.containsKey(source)) return;
+    if (_connecting.containsKey(source)) return;
+    final epoch = _epochOf(source);
+    // A connect or disconnect that starts while the restore runs owns the
+    // state from then on, also after it has finished: the restore's answer is
+    // older than what the user did.
+    bool superseded() =>
+        _epochOf(source) != epoch || _connecting.containsKey(source);
+
     final result = await _call(provider.restore);
+    if (superseded()) return;
     switch (result) {
       case Ok(:final value):
+        if (value != null) {
+          await _reconcileAccount(source, value);
+          if (superseded()) return;
+        }
         _set(
           source,
           value == null
@@ -117,7 +136,7 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
                 ),
         );
       case Err(:final error):
-        await _applyRestoreFailure(source, before, error);
+        await _applyRestoreFailure(source, before, error, superseded);
     }
   }
 
@@ -125,13 +144,16 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     CalendarSource source,
     AccountStatus before,
     AppFailure failure,
+    bool Function() superseded,
   ) async {
+    void set(AccountStatus status) {
+      if (!superseded()) _set(source, status);
+    }
+
     switch (failure) {
       case CancelledFailure():
-        if (before.connection == CalendarConnection.connecting &&
-            !_connecting.containsKey(source)) {
-          _set(
-            source,
+        if (before.connection == CalendarConnection.connecting) {
+          set(
             AccountStatus(
               source: source,
               connection: CalendarConnection.signedOut,
@@ -139,20 +161,13 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
           );
         }
       case NotConfiguredFailure():
-        _set(
-          source,
-          _status(source, CalendarConnection.notConfigured, failure),
-        );
+        set(_status(source, CalendarConnection.notConfigured, failure));
       case SignedOutFailure():
-        _set(source, _status(source, CalendarConnection.signedOut, failure));
+        set(_status(source, CalendarConnection.signedOut, failure));
       case NeedsReauthFailure() || UnauthorizedFailure():
-        _set(
-          source,
-          _status(source, CalendarConnection.needsReauth, failure, before),
-        );
+        set(_status(source, CalendarConnection.needsReauth, failure, before));
       case ForbiddenFailure():
-        _set(
-          source,
+        set(
           source == CalendarSource.apple
               ? _status(source, CalendarConnection.denied, failure)
               : _status(
@@ -167,12 +182,9 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         // still good. With synced events on the device keep using them.
         final cached = await _hasCachedEvents(source);
         if (cached || before.connection == CalendarConnection.connected) {
-          _set(
-            source,
-            _status(source, CalendarConnection.connected, failure, before),
-          );
+          set(_status(source, CalendarConnection.connected, failure, before));
         } else {
-          _set(source, _status(source, CalendarConnection.signedOut, failure));
+          set(_status(source, CalendarConnection.signedOut, failure));
         }
     }
   }
@@ -191,7 +203,8 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   /// account picker or OS prompt, also asking for the calendar scopes.
   ///
   /// On success the source is `connected`; if the account differs from the
-  /// one before, the cached events of the source are cleared. A dismissed
+  /// one the cached events belong to (see [_reconcileAccount]), the cached
+  /// events of the source are cleared. A dismissed
   /// prompt (`Err(cancelled)`) restores the previous state. `Err(forbidden)`
   /// from Apple means `denied`; other failures keep the previous state and
   /// are recorded in [AccountStatus.lastFailure]. Overlapping calls for one
@@ -235,10 +248,10 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     final result = await _call(provider.signIn);
     switch (result) {
       case Ok(:final value):
+        // A restore that is still running answers an older question.
+        _epochs[source] = _epochOf(source) + 1;
         // Another account: the old account's events must not linger.
-        if (before.account?.accountId != value.accountId) {
-          await _clearCache(source);
-        }
+        await _reconcileAccount(source, value);
         _set(
           source,
           AccountStatus(
@@ -248,7 +261,15 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
           ),
         );
       case Err(:final error):
-        _set(source, _afterConnectFailure(source, before, error));
+        var next = _afterConnectFailure(source, before, error);
+        // `before` was the startup `connecting` of a restore that is still
+        // running (or whose answer this connect made obsolete): do not leave
+        // the source loading for good. `signedOut` is asked again by the next
+        // `restoreAll`.
+        if (next.connection == CalendarConnection.connecting) {
+          next = next.copyWith(connection: CalendarConnection.signedOut);
+        }
+        _set(source, next);
     }
     return result;
   }
@@ -291,9 +312,11 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         AppFailure.notConfigured(debugMessage: 'provider unavailable'),
       );
     }
+    // A restore that is still running must not bring the account back.
+    _epochs[source] = _epochOf(source) + 1;
     final result = await _call(provider.signOut);
     if (result.isErr) return result;
-    final cleared = await _clearCache(source);
+    final cleared = await _forget(source);
     _set(
       source,
       AccountStatus(source: source, connection: CalendarConnection.signedOut),
@@ -322,12 +345,47 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
 
   // -- plumbing ---------------------------------------------------------------
 
-  Future<bool> _clearCache(CalendarSource source) async {
+  /// Removes everything cached for [source] through the sync repository, which
+  /// also stops a refresh or write that is still in flight from putting events
+  /// back. False when the cache could not be cleared.
+  Future<bool> _forget(CalendarSource source) async {
     try {
-      await ref.read(calendarCacheProvider).clearSource(source);
-      return true;
+      final result = await ref
+          .read(calendarSyncRepositoryProvider)
+          .forgetSource(source);
+      return result.isOk;
     } on Object {
       return false;
+    }
+  }
+
+  /// Makes sure the cached events of [source] belong to [account].
+  ///
+  /// The cache records the account id it belongs to. A restore or sign-in with
+  /// another id forgets the cache ([_forget]) and records the new id. The same
+  /// id keeps it: coming back after an offline start (the status had no
+  /// account), a sign-out of the app's state, or a session restore all find the
+  /// recorded id equal. An unrecorded owner with events in the cache (the
+  /// marker could not be written earlier) is treated as another account:
+  /// showing a stranger's events is worse than fetching again.
+  ///
+  /// A storage error is ignored: nothing can be compared, and the next restore
+  /// or connect tries again. When clearing fails the old id stays recorded for
+  /// the same reason.
+  Future<void> _reconcileAccount(
+    CalendarSource source,
+    ProviderAccount account,
+  ) async {
+    try {
+      final cache = ref.read(calendarCacheProvider);
+      final owner = await cache.ownerAccountId(source);
+      if (owner == account.accountId) return;
+      if (owner != null || await cache.lastSuccess(source) != null) {
+        if (!await _forget(source)) return;
+      }
+      await cache.setOwnerAccountId(source, account.accountId);
+    } on Object {
+      // See above.
     }
   }
 

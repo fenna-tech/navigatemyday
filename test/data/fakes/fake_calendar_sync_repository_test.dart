@@ -128,5 +128,26 @@ void main() {
         isA<OfflineFailure>(),
       );
     });
+
+    test('forgetSource records the call and forgets the last sync', () async {
+      await repo.refresh(_google, {
+        'cal-1',
+      }, nowUtc: DateTime.utc(2026, 11, 15));
+      expect(await repo.lastSuccess(_google), isNotNull);
+
+      final result = await repo.forgetSource(_google);
+
+      expect(result.isOk, isTrue);
+      expect(repo.forgotten, [_google]);
+      expect(await repo.lastSuccess(_google), isNull);
+    });
+
+    test('forgetFailure fails forgetSource', () async {
+      repo.forgetFailure = const AppFailure.storage();
+      expect(
+        (await repo.forgetSource(_google)).errorOrNull,
+        isA<StorageFailure>(),
+      );
+    });
   });
 }

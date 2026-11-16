@@ -138,18 +138,114 @@ void main() {
       }
     });
 
-    test('an unexplained failure of a silent token call is needsReauth', () {
+    test('an unexplained failure of a silent token call is unknown', () {
+      for (final silent in [true, false]) {
+        expect(
+          mapGoogleAuthError(
+            _ex(GoogleSignInExceptionCode.unknownError, 'boom'),
+            silent: silent,
+          ),
+          isA<UnknownFailure>(),
+          reason: 'silent=$silent',
+        );
+      }
       expect(
         mapGoogleAuthError(
-          _ex(GoogleSignInExceptionCode.unknownError, 'boom'),
+          PlatformException(code: 'x', message: 'oops'),
+          silent: true,
+        ),
+        isA<UnknownFailure>(),
+      );
+      expect(
+        mapGoogleAuthError(
+          _ex(GoogleSignInExceptionCode.interrupted),
+          silent: true,
+        ),
+        isA<UnknownFailure>(),
+      );
+    });
+
+    test('a silent call is needsReauth only on positive evidence', () {
+      for (final text in [
+        'No credential available: ',
+        'SDK reported an exception: Reauthentication is required',
+        'API: SIGN_IN_REQUIRED',
+        'invalid_grant: Token has been expired or revoked.',
+      ]) {
+        expect(
+          mapGoogleAuthError(
+            _ex(GoogleSignInExceptionCode.unknownError, text),
+            silent: true,
+          ),
+          isA<NeedsReauthFailure>(),
+          reason: text,
+        );
+        expect(
+          mapGoogleAuthError(
+            PlatformException(code: 'x', message: text),
+            silent: true,
+          ),
+          isA<NeedsReauthFailure>(),
+          reason: 'platform: $text',
+        );
+        // The interactive path does not guess from text.
+        expect(
+          mapGoogleAuthError(_ex(GoogleSignInExceptionCode.unknownError, text)),
+          isA<UnknownFailure>(),
+          reason: 'interactive: $text',
+        );
+      }
+      expect(
+        mapGoogleAuthError(
+          _ex(GoogleSignInExceptionCode.userMismatch),
           silent: true,
         ),
         isA<NeedsReauthFailure>(),
       );
+    });
+
+    test('network trouble wins over reauth text, silent or not', () {
       expect(
-        mapGoogleAuthError(_ex(GoogleSignInExceptionCode.unknownError, 'boom')),
-        isA<UnknownFailure>(),
+        mapGoogleAuthError(
+          _ex(
+            GoogleSignInExceptionCode.unknownError,
+            'No credential available: network error',
+          ),
+          silent: true,
+        ),
+        isA<OfflineFailure>(),
       );
+    });
+
+    test('the broadened offline markers are offline', () {
+      for (final text in [
+        'java.net.SocketTimeoutException: timeout',
+        'Network is unreachable',
+        'Failed to connect to oauth2.googleapis.com/142.250.0.1:443',
+        'java.io.IOException: unexpected end of stream',
+        'javax.net.ssl.SSLHandshakeException',
+        'Connection reset by peer',
+        'software caused connection abort',
+      ]) {
+        for (final silent in [true, false]) {
+          expect(
+            mapGoogleAuthError(
+              _ex(GoogleSignInExceptionCode.unknownError, text),
+              silent: silent,
+            ),
+            isA<OfflineFailure>(),
+            reason: '$text silent=$silent',
+          );
+          expect(
+            mapGoogleAuthError(
+              PlatformException(code: 'x', message: text),
+              silent: silent,
+            ),
+            isA<OfflineFailure>(),
+            reason: 'platform $text silent=$silent',
+          );
+        }
+      }
     });
 
     test('the plugin text never reaches debugMessage', () {

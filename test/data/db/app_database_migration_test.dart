@@ -120,6 +120,7 @@ void main() {
   const allTables = [
     'app_settings',
     'cached_events',
+    'calendar_cache_owners',
     'calendar_sync_states',
     'saved_places',
   ];
@@ -179,19 +180,20 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all four tables at version 3', () async {
+  test('a new database has all five tables at version 3', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
 
   group('v2 -> v3 (calendar cache)', () {
-    test('creates only the two cache tables', () async {
+    test('creates only the three cache tables', () async {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
       expect(version.read<int>('user_version'), 3);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
+      expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
     });
 
     test('saved places and settings survive unchanged', () async {
@@ -210,7 +212,11 @@ void main() {
       db = _openV2();
       final fresh = AppDatabase.inMemory();
       addTearDown(fresh.close);
-      for (final table in ['cached_events', 'calendar_sync_states']) {
+      for (final table in [
+        'cached_events',
+        'calendar_sync_states',
+        'calendar_cache_owners',
+      ]) {
         Future<List<String>> describe(AppDatabase d) async {
           final rows = await d.customSelect('PRAGMA table_info($table)').get();
           return [
@@ -237,6 +243,31 @@ void main() {
       expect(row.isAllDay, isFalse);
       expect(row.isWritable, isTrue);
     });
+
+    test(
+      'the upgraded database accepts a cache owner, one per source',
+      () async {
+        db = _openV2();
+        final owners = db.calendarCacheOwners;
+        await db
+            .into(owners)
+            .insertOnConflictUpdate(
+              CalendarCacheOwnersCompanion.insert(
+                source: 'google',
+                accountId: 'a',
+              ),
+            );
+        await db
+            .into(owners)
+            .insertOnConflictUpdate(
+              CalendarCacheOwnersCompanion.insert(
+                source: 'google',
+                accountId: 'b',
+              ),
+            );
+        expect((await db.select(owners).getSingle()).accountId, 'b');
+      },
+    );
   });
 
   group('app_settings table', () {

@@ -72,9 +72,4 @@ abstract final class AppEnv {
     'NMD_API_BASE_URL',
     defaultValue: 'https://fenna.tech/api/nmd',
   );
-
-  static bool get hasGoogleCredentials =>
-      googleIosClientId.isNotEmpty || googleWebClientId.isNotEmpty;
-
-  static bool get hasMicrosoftCredentials => msalClientId.isNotEmpty;
 }

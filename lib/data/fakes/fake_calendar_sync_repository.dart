@@ -39,6 +39,12 @@ class FakeCalendarSyncRepository implements CalendarSyncRepository {
   /// When set, every write returns this failure.
   AppFailure? writeFailure;
 
+  /// When set, [forgetSource] returns this failure.
+  AppFailure? forgetFailure;
+
+  /// Sources passed to [forgetSource], in order.
+  final List<CalendarSource> forgotten = [];
+
   /// Refresh calls, in order.
   final List<({CalendarSource source, Set<String> calendarIds})> refreshes = [];
 
@@ -153,6 +159,16 @@ class FakeCalendarSyncRepository implements CalendarSyncRepository {
     if (held == null) return;
     _events[eventId] = held.copyWith(travelModeOverride: mode);
     _notify();
+  }
+
+  /// Records the call and forgets the last sync time of [source]. The held
+  /// events are not filed by source, so none is removed.
+  @override
+  Future<Result<void, AppFailure>> forgetSource(CalendarSource source) async {
+    forgotten.add(source);
+    _lastSuccess.remove(source);
+    final failure = forgetFailure;
+    return failure == null ? const Ok(null) : Err(failure);
   }
 
   @override

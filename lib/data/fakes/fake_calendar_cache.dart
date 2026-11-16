@@ -22,6 +22,7 @@ class FakeCalendarCache implements CalendarCache {
 
   final Map<(CalendarSource, String), Map<String, CalendarEvent>> _events = {};
   final Map<(CalendarSource, String), SyncState> _states = {};
+  final Map<CalendarSource, String> _owners = {};
 
   /// Pings every [watchEventsFor] stream after a change.
   final StreamController<void> _changed = StreamController<void>.broadcast(
@@ -191,7 +192,23 @@ class FakeCalendarCache implements CalendarCache {
     _checkFailure();
     _events.removeWhere((key, _) => key.$1 == source);
     _states.removeWhere((key, _) => key.$1 == source);
+    _owners.remove(source);
     _notify();
+  }
+
+  @override
+  Future<String?> ownerAccountId(CalendarSource source) async {
+    _checkFailure();
+    return _owners[source];
+  }
+
+  @override
+  Future<void> setOwnerAccountId(
+    CalendarSource source,
+    String accountId,
+  ) async {
+    _checkFailure();
+    _owners[source] = accountId;
   }
 
   @override

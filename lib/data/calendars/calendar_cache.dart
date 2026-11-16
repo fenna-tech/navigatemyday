@@ -81,8 +81,18 @@ abstract interface class CalendarCache {
   /// The sync state of one calendar, or null before its first full sync.
   Future<SyncState?> syncState(CalendarSource source, String calendarId);
 
-  /// Sign-out: removes every event and sync state of [source].
+  /// Sign-out: removes every event, sync state and the account marker of
+  /// [source].
   Future<void> clearSource(CalendarSource source);
+
+  /// The provider account id the cached events of [source] belong to, or null
+  /// when none was recorded (before the first connect, or after
+  /// [clearSource]). Opaque id, not an e-mail.
+  Future<String?> ownerAccountId(CalendarSource source);
+
+  /// Records that the cache of [source] belongs to [accountId]. Does not touch
+  /// the events: the caller clears them first when the account changed.
+  Future<void> setOwnerAccountId(CalendarSource source, String accountId);
 
   /// Daily reset: forgets every sync token (all sources) so the next sync of
   /// each calendar is a full fetch. Cached events stay until that fetch
@@ -93,8 +103,8 @@ abstract interface class CalendarCache {
   Future<DateTime?> lastSuccess(CalendarSource source);
 }
 
-/// [CalendarCache] over the drift [AppDatabase] (tables `cached_events` and
-/// `calendar_sync_states`).
+/// [CalendarCache] over the drift [AppDatabase] (tables `cached_events`,
+/// `calendar_sync_states` and `calendar_cache_owners`).
 class DriftCalendarCache implements CalendarCache {
   /// [clock] stamps `fetchedAt` and the sync times.
   DriftCalendarCache(this._db, {this._clock = const SystemClock()});
@@ -130,12 +140,22 @@ class DriftCalendarCache implements CalendarCache {
     Set<String> calendarIds,
   ) {
     if (calendarIds.isEmpty) return Stream.value(const <CalendarEvent>[]);
+    // SQLite caps the bound variables of one statement (see [_chunks]). A
+    // list that fits is filtered in SQL; a longer one cannot be one `IN (...)`
+    // and is filtered here instead (the watched query then covers the whole
+    // source, so unrelated rows of the source re-emit it, which is harmless).
+    final fits = calendarIds.length <= _maxBoundIds;
     final query = _db.select(_db.cachedEvents)
       ..where(
-        (t) => t.source.equals(source.name) & t.calendarId.isIn(calendarIds),
+        (t) => fits
+            ? t.source.equals(source.name) & t.calendarId.isIn(calendarIds)
+            : t.source.equals(source.name),
       );
     return query.watch().map((rows) {
-      final events = [for (final row in rows) _fromRow(row)];
+      final events = [
+        for (final row in rows)
+          if (fits || calendarIds.contains(row.calendarId)) _fromRow(row),
+      ];
       events.sort(_byStartThenId);
       return events;
     });
@@ -298,7 +318,28 @@ class DriftCalendarCache implements CalendarCache {
     await (_db.delete(
       _db.calendarSyncStates,
     )..where((t) => t.source.equals(source.name))).go();
+    await (_db.delete(
+      _db.calendarCacheOwners,
+    )..where((t) => t.source.equals(source.name))).go();
   });
+
+  @override
+  Future<String?> ownerAccountId(CalendarSource source) async {
+    final row = await (_db.select(
+      _db.calendarCacheOwners,
+    )..where((t) => t.source.equals(source.name))).getSingleOrNull();
+    return row?.accountId;
+  }
+
+  @override
+  Future<void> setOwnerAccountId(CalendarSource source, String accountId) => _db
+      .into(_db.calendarCacheOwners)
+      .insertOnConflictUpdate(
+        CalendarCacheOwnersCompanion.insert(
+          source: source.name,
+          accountId: accountId,
+        ),
+      );
 
   @override
   Future<void> clearSyncTokens() => _db
@@ -325,9 +366,11 @@ int _byStartThenId(CalendarEvent a, CalendarEvent b) {
   return byStart != 0 ? byStart : a.id.compareTo(b.id);
 }
 
+const int _maxBoundIds = 500;
+
 /// SQLite caps the number of bound variables per statement (999 on old
 /// builds), so big `IN (...)` lists are split.
-Iterable<List<T>> _chunks<T>(List<T> items, [int size = 500]) sync* {
+Iterable<List<T>> _chunks<T>(List<T> items, [int size = _maxBoundIds]) sync* {
   for (var i = 0; i < items.length; i += size) {
     yield items.sublist(i, i + size > items.length ? items.length : i + size);
   }

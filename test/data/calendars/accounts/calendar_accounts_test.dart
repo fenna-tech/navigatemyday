@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/calendars/models/provider_events_page.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_cache.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
@@ -50,6 +55,11 @@ class _Setup {
 
   CalendarAccounts get accounts =>
       container.read(calendarAccountsProvider.notifier);
+
+  /// The real sync repository over [cache] and the fake providers (what the
+  /// accounts call `forgetSource` on).
+  CalendarSyncRepository get repo =>
+      container.read(calendarSyncRepositoryProvider);
 
   AccountStatus status(CalendarSource source) =>
       container.read(calendarAccountsProvider)[source]!;
@@ -408,6 +418,403 @@ void main() {
       final result = await setup.accounts.disconnect(_apple);
       expect(result.errorOrNull, isA<NotConfiguredFailure>());
     });
+  });
+
+  group('connect and restore overlap', () {
+    test('a restore that ends while the sign-in runs does not set state', () async {
+      setup = _Setup();
+      final signIn = Completer<void>();
+      setup.google
+        ..signInGate = signIn.future
+        ..restoreResult = const Ok(null);
+      final connecting = setup.accounts.connect(_google);
+      await setup.accounts.restoreAll();
+
+      // The restore found nobody, but the user is signing in: still connecting.
+      expect(setup.status(_google).connection, CalendarConnection.connecting);
+
+      signIn.complete();
+      await connecting;
+      expect(setup.status(_google).connection, CalendarConnection.connected);
+    });
+
+    test(
+      'a restore failure that ends while the sign-in runs does not set state',
+      () async {
+        setup = _Setup();
+        final signIn = Completer<void>();
+        setup.google
+          ..signInGate = signIn.future
+          ..restoreResult = const Err(AppFailure.needsReauth());
+        final connecting = setup.accounts.connect(_google);
+        await setup.accounts.restoreAll();
+        expect(setup.status(_google).connection, CalendarConnection.connecting);
+        expect(setup.status(_google).lastFailure, isNull);
+
+        signIn.complete();
+        await connecting;
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+      },
+    );
+
+    test(
+      'an offline restore (cache check) that ends during sign-in is ignored',
+      () async {
+        setup = _Setup();
+        await setup.seedCache(_google);
+        final signIn = Completer<void>();
+        setup.google
+          ..signInGate = signIn.future
+          ..restoreResult = const Err(AppFailure.offline());
+        final connecting = setup.accounts.connect(_google);
+        await setup.accounts.restoreAll();
+        expect(setup.status(_google).connection, CalendarConnection.connecting);
+
+        signIn.complete();
+        await connecting;
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+        expect(setup.status(_google).account, isNotNull);
+      },
+    );
+
+    for (final scripted in <(String, Result<ProviderAccount?, AppFailure>)>[
+      ('found nobody', const Ok(null)),
+      ('expired', const Err(AppFailure.needsReauth())),
+      ('offline', const Err(AppFailure.offline())),
+    ]) {
+      test(
+        'a restore that ${scripted.$1} while the sign-in is running is dropped',
+        () async {
+          setup = _Setup();
+          await setup.seedCache(_google);
+          final restore = Completer<void>();
+          final signIn = Completer<void>();
+          setup.google
+            ..restoreGate = restore.future
+            ..restoreResult = scripted.$2
+            ..signInGate = signIn.future;
+          final restoring = setup.accounts.restoreAll();
+          await pumpEventQueue();
+          final connecting = setup.accounts.connect(_google);
+          await pumpEventQueue();
+
+          restore.complete();
+          await restoring;
+          expect(
+            setup.status(_google).connection,
+            CalendarConnection.connecting,
+          );
+          expect(setup.status(_google).lastFailure, isNull);
+
+          signIn.complete();
+          await connecting;
+          expect(
+            setup.status(_google).connection,
+            CalendarConnection.connected,
+          );
+          expect(setup.status(_google).account, isNotNull);
+        },
+      );
+    }
+
+    test(
+      'a restore that ends after the sign-in finished does not undo it',
+      () async {
+        setup = _Setup();
+        final restore = Completer<void>();
+        setup.google
+          ..restoreGate = restore.future
+          ..restoreResult = const Ok(null);
+        final restoring = setup.accounts.restoreAll();
+        await pumpEventQueue();
+
+        final result = await setup.accounts.connect(_google);
+        expect(result.isOk, isTrue);
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+
+        restore.complete();
+        await restoring;
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+        expect(setup.status(_google).account, isNotNull);
+      },
+    );
+
+    test(
+      'a failed restore that ends after the sign-in does not undo it',
+      () async {
+        setup = _Setup();
+        final restore = Completer<void>();
+        setup.google
+          ..restoreGate = restore.future
+          ..restoreResult = const Err(AppFailure.needsReauth());
+        final restoring = setup.accounts.restoreAll();
+        await pumpEventQueue();
+
+        await setup.accounts.connect(_google);
+        restore.complete();
+        await restoring;
+
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+        expect(setup.status(_google).lastFailure, isNull);
+      },
+    );
+
+    test('a cancelled sign-in leaves the restore in charge', () async {
+      setup = _Setup();
+      final restore = Completer<void>();
+      setup.google
+        ..restoreGate = restore.future
+        ..account = accountOf(_google);
+      final restoring = setup.accounts.restoreAll();
+      await pumpEventQueue();
+      setup.google.signInResult = const Err(AppFailure.cancelled());
+
+      final result = await setup.accounts.connect(_google);
+      expect(result.errorOrNull, isA<CancelledFailure>());
+      // Not stuck loading.
+      expect(
+        setup.status(_google).connection,
+        isNot(CalendarConnection.connecting),
+      );
+
+      restore.complete();
+      await restoring;
+      expect(setup.status(_google).connection, CalendarConnection.connected);
+    });
+
+    test(
+      'a restore that ends after a disconnect does not bring the account back',
+      () async {
+        setup = _Setup();
+        final restore = Completer<void>();
+        setup.google
+          ..restoreGate = restore.future
+          ..restoreResult = Ok(accountOf(_google));
+        final restoring = setup.accounts.restoreAll();
+        await pumpEventQueue();
+
+        await setup.accounts.disconnect(_google);
+        expect(setup.status(_google).connection, CalendarConnection.signedOut);
+
+        restore.complete();
+        await restoring;
+        expect(setup.status(_google).connection, CalendarConnection.signedOut);
+        expect(setup.status(_google).account, isNull);
+      },
+    );
+  });
+
+  group('in-flight refresh vs disconnect or account switch', () {
+    test('a refresh in flight does not refill a disconnected source', () async {
+      setup = _Setup();
+      await setup.accounts.connect(_google);
+      final gate = Completer<void>();
+      setup.google.onEvents = (call) async {
+        await gate.future;
+        return Ok(
+          ProviderEventsPage(
+            upserts: [timedEvent('google:cal-1:e1')],
+            nextSyncToken: 't',
+            fullResync: true,
+          ),
+        );
+      };
+      final refresh = setup.repo.refresh(_google, {
+        'cal-1',
+      }, nowUtc: localInstant(11, 15));
+      await pumpEventQueue();
+
+      await setup.accounts.disconnect(_google);
+      gate.complete();
+      final outcome = await refresh;
+
+      expect(outcome.anySucceeded, isFalse);
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+      expect(await setup.cache.syncState(_google, 'cal-1'), isNull);
+      expect(await setup.cache.lastSuccess(_google), isNull);
+    });
+
+    test(
+      'a refresh of the old account does not fill the new account',
+      () async {
+        setup = _Setup();
+        setup.google.account = accountOf(_google, id: 'old');
+        await setup.accounts.restoreAll();
+        final gate = Completer<void>();
+        setup.google.onEvents = (call) async {
+          await gate.future;
+          return Ok(
+            ProviderEventsPage(
+              upserts: [timedEvent('google:cal-1:old-event')],
+              nextSyncToken: 't',
+              fullResync: true,
+            ),
+          );
+        };
+        final refresh = setup.repo.refresh(_google, {
+          'cal-1',
+        }, nowUtc: localInstant(11, 15));
+        await pumpEventQueue();
+
+        setup.google.signInAccount = accountOf(_google, id: 'new');
+        await setup.accounts.connect(_google);
+        gate.complete();
+        await refresh;
+
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+        expect(await setup.cache.ownerAccountId(_google), 'new');
+      },
+    );
+  });
+
+  group('cache account identity', () {
+    test('a restore of another account clears the cache', () async {
+      setup = _Setup();
+      await setup.seedCache(_google);
+      await setup.cache.setOwnerAccountId(_google, 'old');
+      setup.google.account = accountOf(_google, id: 'new');
+
+      await setup.accounts.restoreAll();
+
+      expect(setup.status(_google).connection, CalendarConnection.connected);
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+      expect(await setup.cache.ownerAccountId(_google), 'new');
+    });
+
+    test('a restore of the same account keeps the cache', () async {
+      setup = _Setup();
+      await setup.seedCache(_google);
+      await setup.cache.setOwnerAccountId(_google, 'acct-1');
+      setup.google.account = accountOf(_google);
+
+      await setup.accounts.restoreAll();
+
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+    });
+
+    /// The state after an offline launch: a good earlier session left events
+    /// and the owner; the restore failed offline, so the source is `connected`
+    /// without an account.
+    Future<void> offlineStart() async {
+      await setup.seedCache(_google);
+      await setup.cache.setOwnerAccountId(_google, 'acct-1');
+      setup.google.restoreResult = const Err(AppFailure.offline());
+      await setup.accounts.restoreAll();
+      expect(setup.status(_google).connection, CalendarConnection.connected);
+      expect(setup.status(_google).account, isNull);
+    }
+
+    test(
+      'the same account restored after an offline start keeps the cache',
+      () async {
+        setup = _Setup();
+        await offlineStart();
+
+        setup.google
+          ..restoreResult = null
+          ..account = accountOf(_google);
+        await setup.accounts.restoreAll();
+
+        expect(setup.status(_google).account, accountOf(_google));
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+      },
+    );
+
+    test(
+      'signing in as the same account after an offline start keeps the cache',
+      () async {
+        setup = _Setup();
+        await offlineStart();
+
+        setup.google.signInAccount = accountOf(_google);
+        await setup.accounts.connect(_google);
+
+        expect(setup.status(_google).account, accountOf(_google));
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+      },
+    );
+
+    test(
+      'signing in as another account after an offline start clears the cache',
+      () async {
+        setup = _Setup();
+        await offlineStart();
+
+        setup.google.signInAccount = accountOf(_google, id: 'other');
+        await setup.accounts.connect(_google);
+
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+        expect(await setup.cache.ownerAccountId(_google), 'other');
+      },
+    );
+
+    test('the first sign-in records the account', () async {
+      setup = _Setup();
+      expect(await setup.cache.ownerAccountId(_google), isNull);
+
+      await setup.accounts.connect(_google);
+
+      expect(await setup.cache.ownerAccountId(_google), 'fake-google');
+    });
+
+    test('events of an unrecorded owner are not trusted', () async {
+      setup = _Setup();
+      await setup.seedCache(_google);
+      expect(await setup.cache.ownerAccountId(_google), isNull);
+      setup.google.account = accountOf(_google);
+
+      await setup.accounts.restoreAll();
+
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+      expect(await setup.cache.ownerAccountId(_google), 'acct-1');
+    });
+
+    test(
+      'a restore that finds nobody leaves the cache and its owner',
+      () async {
+        setup = _Setup();
+        await setup.seedCache(_google);
+        await setup.cache.setOwnerAccountId(_google, 'acct-1');
+
+        await setup.accounts.restoreAll();
+
+        expect(setup.status(_google).connection, CalendarConnection.signedOut);
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+        expect(await setup.cache.ownerAccountId(_google), 'acct-1');
+      },
+    );
+
+    test('disconnect forgets the owner', () async {
+      setup = _Setup();
+      await setup.accounts.connect(_google);
+      expect(await setup.cache.ownerAccountId(_google), isNotNull);
+
+      await setup.accounts.disconnect(_google);
+
+      expect(await setup.cache.ownerAccountId(_google), isNull);
+    });
+
+    test(
+      'a cache that cannot be read is retried at the next connect',
+      () async {
+        setup = _Setup();
+        await setup.seedCache(_google);
+        await setup.cache.setOwnerAccountId(_google, 'old');
+        setup.google.account = accountOf(_google, id: 'new');
+        setup.cache.failure = const AppFailure.storage();
+
+        // Storage is down: nothing can be compared; the state still follows.
+        await setup.accounts.restoreAll();
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+
+        setup.cache.failure = null;
+        setup.google.signInAccount = accountOf(_google, id: 'new');
+        await setup.accounts.connect(_google);
+
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+        expect(await setup.cache.ownerAccountId(_google), 'new');
+      },
+    );
   });
 
   group('markNeedsReauth', () {

@@ -89,3 +89,26 @@ class CalendarSyncStates extends Table {
   @override
   Set<Column> get primaryKey => {source, calendarId};
 }
+
+/// Which provider account the cached events of a source belong to, one row per
+/// source (absent until an account has connected).
+///
+/// Lets a restore or sign-in tell "the same account came back" (keep the
+/// cache, e.g. after an offline start) from "another account" (clear it). Holds
+/// the provider's opaque account id, never a credential or an e-mail.
+///
+/// The row class is `CalendarCacheOwnerRow`.
+@DataClassName('CalendarCacheOwnerRow')
+class CalendarCacheOwners extends Table {
+  @override
+  String get tableName => 'calendar_cache_owners';
+
+  /// `CalendarSource.name`.
+  TextColumn get source => text()();
+
+  /// `ProviderAccount.accountId`.
+  TextColumn get accountId => text()();
+
+  @override
+  Set<Column> get primaryKey => {source};
+}

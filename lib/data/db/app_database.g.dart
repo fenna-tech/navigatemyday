@@ -2941,6 +2941,227 @@ class CalendarSyncStatesCompanion
   }
 }
 
+class $CalendarCacheOwnersTable extends CalendarCacheOwners
+    with TableInfo<$CalendarCacheOwnersTable, CalendarCacheOwnerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarCacheOwnersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [source, accountId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_cache_owners';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarCacheOwnerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {source};
+  @override
+  CalendarCacheOwnerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarCacheOwnerRow(
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarCacheOwnersTable createAlias(String alias) {
+    return $CalendarCacheOwnersTable(attachedDatabase, alias);
+  }
+}
+
+class CalendarCacheOwnerRow extends DataClass
+    implements Insertable<CalendarCacheOwnerRow> {
+  /// `CalendarSource.name`.
+  final String source;
+
+  /// `ProviderAccount.accountId`.
+  final String accountId;
+  const CalendarCacheOwnerRow({required this.source, required this.accountId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['source'] = Variable<String>(source);
+    map['account_id'] = Variable<String>(accountId);
+    return map;
+  }
+
+  CalendarCacheOwnersCompanion toCompanion(bool nullToAbsent) {
+    return CalendarCacheOwnersCompanion(
+      source: Value(source),
+      accountId: Value(accountId),
+    );
+  }
+
+  factory CalendarCacheOwnerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarCacheOwnerRow(
+      source: serializer.fromJson<String>(json['source']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'source': serializer.toJson<String>(source),
+      'accountId': serializer.toJson<String>(accountId),
+    };
+  }
+
+  CalendarCacheOwnerRow copyWith({String? source, String? accountId}) =>
+      CalendarCacheOwnerRow(
+        source: source ?? this.source,
+        accountId: accountId ?? this.accountId,
+      );
+  CalendarCacheOwnerRow copyWithCompanion(CalendarCacheOwnersCompanion data) {
+    return CalendarCacheOwnerRow(
+      source: data.source.present ? data.source.value : this.source,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarCacheOwnerRow(')
+          ..write('source: $source, ')
+          ..write('accountId: $accountId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(source, accountId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarCacheOwnerRow &&
+          other.source == this.source &&
+          other.accountId == this.accountId);
+}
+
+class CalendarCacheOwnersCompanion
+    extends UpdateCompanion<CalendarCacheOwnerRow> {
+  final Value<String> source;
+  final Value<String> accountId;
+  final Value<int> rowid;
+  const CalendarCacheOwnersCompanion({
+    this.source = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarCacheOwnersCompanion.insert({
+    required String source,
+    required String accountId,
+    this.rowid = const Value.absent(),
+  }) : source = Value(source),
+       accountId = Value(accountId);
+  static Insertable<CalendarCacheOwnerRow> custom({
+    Expression<String>? source,
+    Expression<String>? accountId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (source != null) 'source': source,
+      if (accountId != null) 'account_id': accountId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarCacheOwnersCompanion copyWith({
+    Value<String>? source,
+    Value<String>? accountId,
+    Value<int>? rowid,
+  }) {
+    return CalendarCacheOwnersCompanion(
+      source: source ?? this.source,
+      accountId: accountId ?? this.accountId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarCacheOwnersCompanion(')
+          ..write('source: $source, ')
+          ..write('accountId: $accountId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2949,6 +3170,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CachedEventsTable cachedEvents = $CachedEventsTable(this);
   late final $CalendarSyncStatesTable calendarSyncStates =
       $CalendarSyncStatesTable(this);
+  late final $CalendarCacheOwnersTable calendarCacheOwners =
+      $CalendarCacheOwnersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2958,6 +3181,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     storedSettings,
     cachedEvents,
     calendarSyncStates,
+    calendarCacheOwners,
   ];
 }
 
@@ -4350,6 +4574,165 @@ typedef $$CalendarSyncStatesTableProcessedTableManager =
       CalendarSyncStateRow,
       PrefetchHooks Function()
     >;
+typedef $$CalendarCacheOwnersTableCreateCompanionBuilder =
+    CalendarCacheOwnersCompanion Function({
+      required String source,
+      required String accountId,
+      Value<int> rowid,
+    });
+typedef $$CalendarCacheOwnersTableUpdateCompanionBuilder =
+    CalendarCacheOwnersCompanion Function({
+      Value<String> source,
+      Value<String> accountId,
+      Value<int> rowid,
+    });
+
+class $$CalendarCacheOwnersTableFilterComposer
+    extends Composer<_$AppDatabase, $CalendarCacheOwnersTable> {
+  $$CalendarCacheOwnersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarCacheOwnersTableOrderingComposer
+    extends Composer<_$AppDatabase, $CalendarCacheOwnersTable> {
+  $$CalendarCacheOwnersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarCacheOwnersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CalendarCacheOwnersTable> {
+  $$CalendarCacheOwnersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+}
+
+class $$CalendarCacheOwnersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CalendarCacheOwnersTable,
+          CalendarCacheOwnerRow,
+          $$CalendarCacheOwnersTableFilterComposer,
+          $$CalendarCacheOwnersTableOrderingComposer,
+          $$CalendarCacheOwnersTableAnnotationComposer,
+          $$CalendarCacheOwnersTableCreateCompanionBuilder,
+          $$CalendarCacheOwnersTableUpdateCompanionBuilder,
+          (
+            CalendarCacheOwnerRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CalendarCacheOwnersTable,
+              CalendarCacheOwnerRow
+            >,
+          ),
+          CalendarCacheOwnerRow,
+          PrefetchHooks Function()
+        > {
+  $$CalendarCacheOwnersTableTableManager(
+    _$AppDatabase db,
+    $CalendarCacheOwnersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarCacheOwnersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarCacheOwnersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CalendarCacheOwnersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> source = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarCacheOwnersCompanion(
+                source: source,
+                accountId: accountId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String source,
+                required String accountId,
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarCacheOwnersCompanion.insert(
+                source: source,
+                accountId: accountId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarCacheOwnersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CalendarCacheOwnersTable,
+      CalendarCacheOwnerRow,
+      $$CalendarCacheOwnersTableFilterComposer,
+      $$CalendarCacheOwnersTableOrderingComposer,
+      $$CalendarCacheOwnersTableAnnotationComposer,
+      $$CalendarCacheOwnersTableCreateCompanionBuilder,
+      $$CalendarCacheOwnersTableUpdateCompanionBuilder,
+      (
+        CalendarCacheOwnerRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CalendarCacheOwnersTable,
+          CalendarCacheOwnerRow
+        >,
+      ),
+      CalendarCacheOwnerRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4362,4 +4745,6 @@ class $AppDatabaseManager {
       $$CachedEventsTableTableManager(_db, _db.cachedEvents);
   $$CalendarSyncStatesTableTableManager get calendarSyncStates =>
       $$CalendarSyncStatesTableTableManager(_db, _db.calendarSyncStates);
+  $$CalendarCacheOwnersTableTableManager get calendarCacheOwners =>
+      $$CalendarCacheOwnersTableTableManager(_db, _db.calendarCacheOwners);
 }

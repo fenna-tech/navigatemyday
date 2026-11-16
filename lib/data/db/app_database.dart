@@ -11,12 +11,18 @@ part 'app_database.g.dart';
 /// The app's SQLite database (drift).
 ///
 /// Holds the private saved places (v1), the user's settings (v2) and the
-/// calendar event cache with its sync state (v3). The
+/// calendar event cache with its sync state and account marker (v3). The
 /// on-device file is opened by `openAppDatabaseConnection`
 /// (`app_database_connection.dart`), which is kept out of this file because it
 /// imports Flutter; tests use [AppDatabase.inMemory].
 @DriftDatabase(
-  tables: [SavedPlaces, StoredSettings, CachedEvents, CalendarSyncStates],
+  tables: [
+    SavedPlaces,
+    StoredSettings,
+    CachedEvents,
+    CalendarSyncStates,
+    CalendarCacheOwners,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the database on [executor].
@@ -37,11 +43,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(storedSettings);
       }
-      // v2 -> v3: the calendar event cache and its sync state. Only creates
-      // the new tables; places and settings are kept.
+      // v2 -> v3: the calendar event cache, its sync state and the account the
+      // cache belongs to. Only creates the new tables; places and settings are
+      // kept.
       if (from < 3) {
         await m.createTable(cachedEvents);
         await m.createTable(calendarSyncStates);
+        await m.createTable(calendarCacheOwners);
       }
       // Add `if (from < 4) { ... }` steps here.
     },
