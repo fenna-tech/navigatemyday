@@ -58,7 +58,20 @@ Future<String> buildAnnouncement(
   AddressGeocoder geocoder, {
   Duration geocodeBudget = announceGeocodeBudget,
   GeocodedAddress? userArea,
+  Future<GeocodedAddress?>? userAreaFuture,
 }) async {
+  // [userArea] wins when both are given. The future is awaited only when the
+  // suffix is computed, so it runs concurrently with the destination geocode.
+  Future<GeocodedAddress?> area() async {
+    if (userArea != null) return userArea;
+    if (userAreaFuture == null) return null;
+    try {
+      return await userAreaFuture;
+    } on Object {
+      return null;
+    }
+  }
+
   switch (target) {
     case PlaceAnnounceTarget(:final name):
       final n = name.trim();
@@ -70,7 +83,7 @@ Future<String> buildAnnouncement(
         geocodeBudget,
         title.trim(),
         location.trim(),
-        userArea,
+        area,
       );
   }
 }
@@ -81,7 +94,7 @@ Future<String> _eventAnnouncement(
   Duration budget,
   String title,
   String location,
-  GeocodedAddress? userArea,
+  Future<GeocodedAddress?> Function() userArea,
 ) async {
   if (location.isEmpty) {
     return title.isEmpty ? '' : l10n.announceTitleOnly(title);
@@ -100,7 +113,7 @@ Future<String> _eventAnnouncement(
       return title.isEmpty ? '' : l10n.announceTitleOnly(title);
     }
     final spoken = speakableAddress(
-      area + outOfAreaSuffix(found, userArea, area),
+      area + outOfAreaSuffix(found, await userArea(), area),
     );
     return title.isEmpty
         ? l10n.announceDestinationAddressOnly(spoken)
@@ -117,7 +130,7 @@ Future<String> _eventAnnouncement(
     title: title,
     rawAddress: location,
     short: short,
-    suffix: outOfAreaSuffix(destination, userArea, short),
+    suffix: outOfAreaSuffix(destination, await userArea(), short),
   );
 }
 

@@ -65,12 +65,13 @@ class AnnouncedDirections {
     _inFlight = true;
     try {
       if (settings.announceDestination) {
-        final area = await _areaResolver?.currentAreaWithin();
+        // The area lookup runs alongside the destination geocode, so the wait
+        // is the longer of the two, not their sum.
         final sentence = await buildAnnouncement(
           target,
           l10n,
           _geocoder,
-          userArea: area,
+          userAreaFuture: _areaResolver?.currentAreaWithin(),
         );
         if (sentence.isNotEmpty) await _announcer.announce(sentence);
       }
