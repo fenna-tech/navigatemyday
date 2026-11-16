@@ -40,8 +40,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
-| M12 | Announce destination | `feature/announce-destination` | M9 | PR OPEN |
-| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
+| M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | IN PROGRESS |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
@@ -269,6 +269,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** real ETAs and leave-by times for events and stops, replacing `NoEtaEstimator`.
 - **Decided (Marcus, 2026-11-15):** iOS uses Apple MapKit (`MKDirections`, with traffic) via a native channel. Android uses open-source OSM routing with **no traffic** (accepted Android drawback): OpenRouteService behind a proxy endpoint on `fenna.tech/api` (key `ORS_API_KEY` in Vercel env, already created; never in the app). Self-hosted Valhalla later if volume grows. Caching as Swift: 10 min per (destination, mode, ~500 m origin cell), 2 min within 30 min of an event; identical in-flight requests share one call; max 3 concurrent.
 - **Reference:** Swift `NavigateMyDay/Data/Navigation/TravelEstimator.swift`.
+- **Decided (Marcus, 2026-11-16):** location via the `geolocator` package (foreground, while-in-use). The proxy lives at `/api/nmd/eta` under the existing `NMD_API_BASE_URL` (no new app env key), requires the `X-Device-Id` header the app already sends, and is rate limited per device and per IP. The location prompt happens in onboarding: the existing Location switch on the permissions step (S0) calls `PermissionService.requestLocation`, which M13-1 makes real; ETA code never prompts, and without permission ETAs are unknown (`null`).
 - **Needs:** location permission (foreground) — real permission service for location lands here; the proxy endpoint in the fenna.tech repo (PM drafts the handler).
 - **Open (design, for the redesign):** an Android "times exclude traffic" note.
 - **Subtasks:**
@@ -278,7 +279,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M13-2** iOS MapKit estimator via channel `nmd/eta` · agent: api-integrator · files: `ios/Runner/EtaChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `lib/data/eta/mapkit_eta_estimator.dart` · depends on: M13-0
         Done:
-  - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
+  - [ ] **M13-3** Draft the fenna.tech proxy handler (`/api/nmd/eta`: ORS directions, server-side key, rate limit, cache headers) for Marcus to deploy · agent: api-integrator · files: `docs/integrations/eta-proxy.md` · depends on: —
         Done:
   - [ ] **M13-4** Android ORS-proxy estimator · agent: api-integrator · files: `lib/data/eta/ors_eta_estimator.dart`, `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: M13-0, M13-3
         Done:
@@ -373,3 +374,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M12 | Started; default off, flutter_tts, CarPlay speaks + Siri full sentence | |
 | 2026-11-16 | M12 | Ready for review (code-reviewer APPROVE after fixes) | |
 | 2026-11-16 | M11 | Merged (PR #22); set DONE | https://github.com/mfan88/nmd/pull/22 |
+| 2026-11-16 | M12 | Merged (PR #24); set DONE | https://github.com/mfan88/nmd/pull/24 |
+| 2026-11-16 | M13 | Started; geolocator, proxy at /api/nmd/eta + X-Device-Id, location prompt in onboarding decided | |
