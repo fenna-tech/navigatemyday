@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
@@ -24,7 +25,6 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -47,8 +47,7 @@ Future<HomeHarness> _pump(
   WidgetTester tester, {
   List<CalendarEvent>? events,
   void Function(SettingsNotifier s)? configure,
-  CalendarPermissionState calendarPermission =
-      CalendarPermissionState.fullAccess,
+  CalendarConnection connection = CalendarConnection.connected,
   FakePlacesRepository? places,
   FakeGroupsRepository? groups,
   bool syncGroups = true,
@@ -62,7 +61,7 @@ Future<HomeHarness> _pump(
     groups: groups,
     maps: maps,
     events: events ?? threeStopsToday(),
-    calendarPermission: calendarPermission,
+    connection: connection,
     configure: (s) {
       s.setAssistedCareEnabled(true);
       s.setShowPageBar(false);
@@ -178,15 +177,14 @@ Future<HomeHarness> _providers({
   FakeGroupsRepository? groups,
   FakePlacesRepository? places,
   bool sync = true,
-  CalendarPermissionState calendarPermission =
-      CalendarPermissionState.fullAccess,
+  CalendarConnection connection = CalendarConnection.connected,
   void Function(SettingsNotifier s)? configure,
 }) async {
   final h = HomeHarness(
     events: events ?? threeStopsToday(),
     groups: groups,
     places: places ?? FakePlacesRepository(seed: const []),
-    calendarPermission: calendarPermission,
+    connection: connection,
     configure: configure,
   );
   await h.ready();
@@ -480,7 +478,7 @@ void main() {
     testWidgets('without full calendar access it shows the same card', (
       tester,
     ) async {
-      await _pump(tester, calendarPermission: CalendarPermissionState.denied);
+      await _pump(tester, connection: CalendarConnection.needsReauth);
       expect(find.text("You're all clear today"), findsOneWidget);
       expect(find.text('Dentist Appointment'), findsNothing);
     });
@@ -732,7 +730,7 @@ void main() {
       await _pump(
         tester,
         groups: repo,
-        calendarPermission: CalendarPermissionState.denied,
+        connection: CalendarConnection.needsReauth,
         configure: (s) => s.setAssistedGroupId(group.id),
       );
       expect(find.text('Group Lunch'), findsOneWidget);
@@ -743,7 +741,7 @@ void main() {
 
   testWidgets('AC-R16: with access denied and no group the all-clear card '
       'shows and no permission prompt is added', (tester) async {
-    await _pump(tester, calendarPermission: CalendarPermissionState.denied);
+    await _pump(tester, connection: CalendarConnection.needsReauth);
     expect(find.text("You're all clear today"), findsOneWidget);
     expect(find.textContaining('permission'), findsNothing);
     expect(find.textContaining('Allow'), findsNothing);
@@ -1683,16 +1681,14 @@ void main() {
       );
       final h = await _providers(
         groups: repo,
-        calendarPermission: CalendarPermissionState.denied,
+        connection: CalendarConnection.needsReauth,
         configure: (s) => s.setAssistedGroupId(group.id),
       );
       expect(_stopIds(h), ['g1']);
     });
 
     test('with access denied and no group the list is empty', () async {
-      final h = await _providers(
-        calendarPermission: CalendarPermissionState.denied,
-      );
+      final h = await _providers(connection: CalendarConnection.needsReauth);
       expect(_stopIds(h), isEmpty);
     });
   });
@@ -2033,9 +2029,7 @@ void main() {
   });
 
   group('AC-R40: the Events editor group destination is unchanged', () {
-    testWidgets('is Family Care with the fallback id when no group is set', (
-      tester,
-    ) async {
+    test('is Family Care with the fallback id when no group is set', () {
       final h = HomeHarness(events: const []);
       final group = h.events.writableDestinations.last;
       expect(group.isGroup, isTrue);
@@ -2043,9 +2037,7 @@ void main() {
       expect(group.id, 'group_family_care');
     });
 
-    testWidgets('uses assistedGroupId as the id but keeps the name', (
-      tester,
-    ) async {
+    test('uses assistedGroupId as the id but keeps the name', () {
       final h = HomeHarness(
         events: const [],
         configure: (s) => s.setAssistedGroupId('real-group'),

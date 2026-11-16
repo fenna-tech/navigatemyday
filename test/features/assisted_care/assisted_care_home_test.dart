@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/cupertino.dart';
@@ -11,7 +12,6 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
@@ -26,8 +26,7 @@ Future<HomeHarness> _pump(
   WidgetTester tester, {
   List<CalendarEvent>? events,
   void Function(SettingsNotifier s)? configure,
-  CalendarPermissionState calendarPermission =
-      CalendarPermissionState.fullAccess,
+  CalendarConnection connection = CalendarConnection.connected,
   FakePlacesRepository? places,
   FakeGroupsRepository? groups,
 }) async {
@@ -37,7 +36,7 @@ Future<HomeHarness> _pump(
     places: places,
     groups: groups,
     events: events ?? threeStopsToday(),
-    calendarPermission: calendarPermission,
+    connection: connection,
     configure: (s) {
       s.setAssistedCareEnabled(true);
       s.setShowPageBar(false);
@@ -169,7 +168,7 @@ void main() {
     testWidgets('H-R31/H-R36: without full calendar access it shows no stops', (
       tester,
     ) async {
-      await _pump(tester, calendarPermission: CalendarPermissionState.denied);
+      await _pump(tester, connection: CalendarConnection.needsReauth);
       expect(find.text("You're all clear today"), findsOneWidget);
       expect(find.text('Dentist Appointment'), findsNothing);
     });

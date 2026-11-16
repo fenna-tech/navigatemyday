@@ -12,8 +12,7 @@ import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
-import 'package:navigatemyday/data/events/events_repository_provider.dart';
-import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
@@ -36,6 +35,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import 'events_fixtures.dart';
 import 'places_fixtures.dart';
 import 'settings_fixtures.dart';
+import '../support/calendar_test_overrides.dart';
 
 /// Clock whose time a test moves by hand (timer, resume, midnight tests).
 class MutableClock implements Clock {
@@ -147,12 +147,27 @@ class HomeHarness {
     void Function(SettingsNotifier settings)? configure,
     CalendarPermissionState calendarPermission =
         CalendarPermissionState.fullAccess,
+    CalendarSource activeSource = CalendarSource.google,
+    CalendarConnection connection = CalendarConnection.connected,
     FakePlacesRepository? places,
     FakeGroupsRepository? groups,
     AddressSearch? search,
   }) : clock = clock ?? MutableClock(now ?? eventsFixtureNow),
        maps = maps ?? FakeMapsLauncher() {
     permissions = FakePermissionService(calendar: calendarPermission);
+    // Calendar events come from the sync repository (group events from the
+    // local list). Access follows the active source: Apple the OS permission
+    // above, Google and Microsoft the account's [connection].
+    calendar = fxCalendar(
+      events: events,
+      accounts: {
+        for (final source in CalendarSource.values)
+          source: fxStatus(
+            source,
+            source == activeSource ? connection : CalendarConnection.connected,
+          ),
+      },
+    );
     container = ProviderContainer(
       overrides: [
         // The four legacy sample places, a fake address search and an empty
@@ -163,17 +178,15 @@ class HomeHarness {
           groups: groups ?? FakeGroupsRepository.empty(),
         ),
         ...fxSettingsOverrides(
-          settings: fxDemoSettings(),
+          settings: fxDemoSettings(activeSource: activeSource),
           permissions: permissions,
         ),
+        ...calendar.overrides,
         clockProvider.overrideWithValue(this.clock),
         etaEstimatorProvider.overrideWithValue(
           eta ?? const FixedEtaEstimator(),
         ),
         mapsLauncherProvider.overrideWithValue(launcher ?? this.maps),
-        eventsRepositoryProvider.overrideWithValue(
-          InMemoryEventsRepository(events),
-        ),
       ],
     );
     configure?.call(settings);
@@ -185,6 +198,7 @@ class HomeHarness {
   final MutableClock clock;
   final FakeMapsLauncher maps;
   late final FakePermissionService permissions;
+  late final FxCalendar calendar;
   late final ProviderContainer container;
 
   SettingsNotifier get settings =>

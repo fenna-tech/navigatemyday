@@ -1,6 +1,7 @@
 // HomePage in the app shell, states and accessibility (docs/design/home/
 // spec.md). Rule-by-rule behavior is in home_rules_test.dart.
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
@@ -12,13 +13,13 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/calendar_test_overrides.dart';
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -49,6 +50,9 @@ void main() {
                 settings: fxDemoSettings(),
                 catalog: FakeCalendarCatalog.empty(),
               ),
+              // A connected account, so the no-sample-data empty state shows
+              // (without one the Connect state would).
+              ...fxCalendarOverrides(),
               secureStoreProvider.overrideWithValue(FakeSecureStore()),
             ],
             child: const NavigateMyDayApp(),
@@ -218,7 +222,8 @@ void main() {
         final handle = tester.ensureSemantics();
         final h = HomeHarness(
           events: threeStopsToday(),
-          calendarPermission: CalendarPermissionState.denied,
+          // An expired Google sign-in: the Sign in again permission state.
+          connection: CalendarConnection.needsReauth,
         );
         await pumpHome(tester, h, theme: entry.value);
 
@@ -262,7 +267,7 @@ void main() {
       'success': () => HomeHarness(events: threeStopsToday()),
       'empty': () => HomeHarness(),
       'permission denied': () =>
-          HomeHarness(calendarPermission: CalendarPermissionState.denied),
+          HomeHarness(connection: CalendarConnection.needsReauth),
     }.entries) {
       testWidgets('renders without overflow at a 2.0 text scale on a phone '
           '(${scenario.key})', (tester) async {
