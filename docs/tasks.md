@@ -38,7 +38,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
-| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | IN PROGRESS |
+| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | PR OPEN |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
@@ -201,17 +201,17 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Open:** none.
 - **Subtasks:**
   - [x] **M10-6** iPhone-only + explicit automatic signing on the Runner target · agent: api-integrator · files: `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist` · depends on: M10-1, M10-2
-        Done: `TARGETED_DEVICE_FAMILY = 1` in all project configs, iPad orientations removed from Info.plist, `CODE_SIGN_STYLE = Automatic` added to Runner Debug/Release/Profile; plist lint OK, `flutter build ios --no-codesign --debug` OK
+        Done: `TARGETED_DEVICE_FAMILY = 1` in all project configs, iPad orientations removed from Info.plist, `CODE_SIGN_STYLE = Automatic` added to Runner Debug/Release/Profile; plist lint OK, `flutter build ios --no-codesign --debug` OK (2847fa2)
   - [x] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) + `LSApplicationQueriesSchemes` `comgooglemaps` · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
-        Done: `com.apple.developer.carplay-driving-task` entitlement, CarPlay scene config (`CarPlaySceneDelegate`), `comgooglemaps` query scheme; `UIApplicationSupportsMultipleScenes` set to true for the CarPlay scene (verify on device); plists lint OK
+        Done: `com.apple.developer.carplay-driving-task` entitlement, CarPlay scene config (`CarPlaySceneDelegate`), `comgooglemaps` query scheme; `UIApplicationSupportsMultipleScenes` set to true for the CarPlay scene (verify on device); plists lint OK (416306c)
   - [x] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppIntents/SiriSnapshot.swift` (decode new fields), `ios/Runner/SiriSnapshotChannel.swift` (post notification) · depends on: —
-        Done: `CarPlaySceneDelegate` list (Upcoming, Places) from the snapshot, tap → `carUrl` then `carFallbackUrl`, alert on failure, refresh on `nmd.siri.snapshotDidChange`; lenient decoding of the new arrays in `SiriSnapshot.swift`; Swift typechecks (full iOS build after M10-3)
+        Done: `CarPlaySceneDelegate` list (Upcoming, Places) from the snapshot, tap → `carUrl` then `carFallbackUrl`, alert on failure, refresh on `nmd.siri.snapshotDidChange`; lenient decoding of the new arrays in `SiriSnapshot.swift`; Swift typechecks (full iOS build after M10-3) (24854a4, a2e4975)
   - [x] **M10-3** Snapshot additions CarPlay needs (`upcomingStops`, `carPlaces`, car URLs, Assisted Care source) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**`, `lib/features/siri/**`, `docs/integrations/siri.md`, `docs/integrations/maps.md` · depends on: —
-        Done: `upcomingStops` (≤3) and `carPlaces` in the snapshot, following Assisted Care; `CarMapsUrls` (driving, `comgooglemaps://` + Apple fallback); sync coalesces publishes via `Timer.run` and retries only on primary-source changes; siri.md, maps.md updated; analyze and data/siri/home/assisted-care tests green
+        Done: `upcomingStops` (≤3) and `carPlaces` in the snapshot, following Assisted Care; `CarMapsUrls` (driving, `comgooglemaps://` + Apple fallback); sync coalesces publishes via `Timer.run` and retries only on primary-source changes; siri.md, maps.md updated; analyze and data/siri/home/assisted-care tests green (acee1e1)
   - [x] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
-        Done: `car_maps_urls_test.dart` (URLs, encoding, driving, fallback, OS version), snapshot contract and builder CarPlay cases, new `siri_snapshot_sync_carplay_test.dart` (Assisted Care source switch, toggle, one publish per change, retry rules); 0 bugs, 0 skips; data/siri, features/siri, data/maps tests and analyze green
-  - [ ] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M10-1, M10-4, M10-6
-        Done:
+        Done: `car_maps_urls_test.dart` (URLs, encoding, driving, fallback, OS version), snapshot contract and builder CarPlay cases, new `siri_snapshot_sync_carplay_test.dart` (Assisted Care source switch, toggle, one publish per change, retry rules); 0 bugs, 0 skips; data/siri, features/siri, data/maps tests and analyze green (0621ee1, 98ff50f)
+  - [x] **M10-5** `tester` → `integration-verifier` (entitlement, scene manifest) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M10-1, M10-4, M10-6
+        Done: tester PASS (analyze clean, 2459 pass / 10 pre-existing skips, iOS build OK with `CarPlaySceneDelegate`); integration-verifier READY (entitlement, scene manifest; re-check of iPhone-only + automatic signing READY); code-reviewer APPROVE x2 + re-review APPROVE; app map refreshed (c92036c); PR opened
 - **How to test:** Xcode → I/O → External Displays → CarPlay (or CarPlay Simulator from Additional Tools); then a real head unit.
 
 ### M11: Join flow (QR, share sheet, universal links)
@@ -353,3 +353,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | M9 | Ready for review (code-reviewer APPROVE x2, integration-verifier READY) | |
 | 2026-11-15 | M9 | Merged (PR #20); set DONE | https://github.com/mfan88/nmd/pull/20 |
 | 2026-11-15 | M10 | Started; Assisted Care, 3 stops, Google Maps hand-off decided | |
+| 2026-11-16 | M10 | Ready for review (code-reviewer APPROVE, integration-verifier READY) | |
