@@ -18,6 +18,16 @@ _SiriSnapshot _$SiriSnapshotFromJson(Map<String, dynamic> json) =>
       places: (json['places'] as List<dynamic>)
           .map((e) => SiriPlace.fromJson(e as Map<String, dynamic>))
           .toList(),
+      upcomingStops:
+          (json['upcomingStops'] as List<dynamic>?)
+              ?.map((e) => SiriCarStop.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <SiriCarStop>[],
+      carPlaces:
+          (json['carPlaces'] as List<dynamic>?)
+              ?.map((e) => SiriCarPlace.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <SiriCarPlace>[],
     );
 
 Map<String, dynamic> _$SiriSnapshotToJson(_SiriSnapshot instance) =>
@@ -27,6 +37,8 @@ Map<String, dynamic> _$SiriSnapshotToJson(_SiriSnapshot instance) =>
       'mapsApp': instance.mapsApp,
       'nextStop': instance.nextStop?.toJson(),
       'places': instance.places.map((e) => e.toJson()).toList(),
+      'upcomingStops': instance.upcomingStops.map((e) => e.toJson()).toList(),
+      'carPlaces': instance.carPlaces.map((e) => e.toJson()).toList(),
     };
 
 _SiriStop _$SiriStopFromJson(Map<String, dynamic> json) => _SiriStop(
@@ -54,4 +66,39 @@ Map<String, dynamic> _$SiriPlaceToJson(_SiriPlace instance) =>
       'name': instance.name,
       'address': instance.address,
       'url': instance.url,
+    };
+
+_SiriCarStop _$SiriCarStopFromJson(Map<String, dynamic> json) => _SiriCarStop(
+  title: json['title'] as String,
+  address: json['address'] as String?,
+  timeLabel: json['timeLabel'] as String,
+  carUrl: json['carUrl'] as String,
+  carFallbackUrl: json['carFallbackUrl'] as String?,
+);
+
+Map<String, dynamic> _$SiriCarStopToJson(_SiriCarStop instance) =>
+    <String, dynamic>{
+      'title': instance.title,
+      'address': instance.address,
+      'timeLabel': instance.timeLabel,
+      'carUrl': instance.carUrl,
+      'carFallbackUrl': instance.carFallbackUrl,
+    };
+
+_SiriCarPlace _$SiriCarPlaceFromJson(Map<String, dynamic> json) =>
+    _SiriCarPlace(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      address: json['address'] as String?,
+      carUrl: json['carUrl'] as String,
+      carFallbackUrl: json['carFallbackUrl'] as String?,
+    );
+
+Map<String, dynamic> _$SiriCarPlaceToJson(_SiriCarPlace instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'address': instance.address,
+      'carUrl': instance.carUrl,
+      'carFallbackUrl': instance.carFallbackUrl,
     };

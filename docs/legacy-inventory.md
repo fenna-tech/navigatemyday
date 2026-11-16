@@ -32,7 +32,7 @@ Unbuilt plans carried from the former Gemini architecture and storyboard docs (b
 
 - **Storage recovery** (storyboard S16): offer `Reset Local Data` if local storage fails to load, keeping the device ID so groups can be restored via `/groups/restore`. Likely not applicable (the app uses drift, not a JSON store); dropped unless Marcus wants it.
 - **Siri and App Intents** (storyboard S17): `NextStopIntent` and `NavigateToPlaceIntent`. MIGRATED in **M9** ("Next stop in My Day", "Go to <place> with My Day"; iOS 18+ only; `ios/Runner/AppIntents/`).
-- **CarPlay list** (Next Event and Places, filtered by Assisted Care): **M10**. The maps hand-off there also needs `comgooglemaps://` when Google Maps is selected and installed.
+- **CarPlay list** (Next Event and Places, filtered by Assisted Care): MIGRATED in **M10** (`ios/Runner/CarPlay/`; Upcoming ≤3 + Places, follows Assisted Care). The maps hand-off there also needs `comgooglemaps://` when Google Maps is selected and installed.
 - **Home-screen widget** `NavigateMyDayNextUp` (up to 8 stops from a `WidgetSnapshot`): Dropped (Marcus, 2026-11-15).
 - **Deep links**: `navigatemyday://join/<CODE>` (group invite) is replaced by the universal and App Link `https://fenna.tech/join/<code>` in **M11** (M11-3 keeps the legacy scheme as a fallback). `navigatemyday://navigate?event=<id>` (widget tap, immediate Maps launch) is dropped with the widget (Marcus, 2026-11-15). MSAL redirect is `msauth.tech.fenna.navigatemyday://auth` (iOS) / `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D` (Android), built in C1.
 - **iOS native plans**:

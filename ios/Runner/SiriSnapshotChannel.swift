@@ -25,6 +25,9 @@ final class SiriSnapshotChannel {
         if #available(iOS 18.0, *) {
           MyDayShortcuts.updateAppShortcutParameters()
         }
+        DispatchQueue.main.async {
+          NotificationCenter.default.post(name: .nmdSiriSnapshotDidChange, object: nil)
+        }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
