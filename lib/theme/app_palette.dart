@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 
 /// App color palette: 37 semantic roles for four schemes (Earth, Forest,
 /// Coast, Dusk) in light and dark. Values and contrast ratios are specified in
@@ -167,6 +168,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Earth (the default scheme). Prefer the scheme-specific instances in new
   /// code.
   static const AppPalette dark = earthDark;
+
+  /// The palette for [scheme] in [brightness].
+  static AppPalette of(AppColorScheme scheme, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    switch (scheme) {
+      case AppColorScheme.earth:
+        return isDark ? earthDark : earthLight;
+      case AppColorScheme.forest:
+        return isDark ? forestDark : forestLight;
+      case AppColorScheme.coast:
+        return isDark ? coastDark : coastLight;
+      case AppColorScheme.dusk:
+        return isDark ? duskDark : duskLight;
+    }
+  }
 
   /// Earth light.
   static const earthLight = AppPalette(
