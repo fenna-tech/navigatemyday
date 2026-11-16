@@ -135,8 +135,8 @@ Assisted Care shows "Quick places" from `PlacesController.places`: places that a
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
-| P-R54 | M6 makes the **minimal rewire**: `AssistedCareHomePage` reads `savedPlacesProvider` instead of `placesController` (constructor parameter removed, `shell:80,88`), keeps the selection rule (shared or pinned, first 4, else first 4 of all) and the icon logic, and now sees deterministic order (pinned/private A-Z, then shared, same as the Places page order) instead of insertion order | `test/features/assisted_care/assisted_care_home_test.dart` builds `PlacesController`-dependent pages (it also depends on Home's stops, Home spec H-R36): re-point with the places provider override | DECIDED (Marcus 2026-11-15) (Q19) |
-| P-R55 | The Assisted Care place card tap stays a SnackBar stub in M6; it moves to `MapsLauncher` with the rest of Assisted Care in M8 | The stub text is a hard-coded English string (`ac:473`) outside M6 | DECIDED (Marcus 2026-11-15) (Q19) |
+| P-R54 | M6 makes the **minimal rewire**: `AssistedCareHomePage` reads `savedPlacesProvider` instead of `placesController` (constructor parameter removed, `shell:80,88`), keeps the selection rule (shared or pinned, first 4, else first 4 of all) and the icon logic, and now sees deterministic order (pinned/private A-Z, then shared, same as the Places page order) instead of insertion order | `test/features/assisted_care/assisted_care_home_test.dart` builds `PlacesController`-dependent pages (it also depends on Home's stops, Home spec H-R36): re-point with the places provider override | DECIDED (Marcus 2026-11-15) (Q19) Superseded by M8: see assisted-care spec AC-R17..R21, AC-R25 |
+| P-R55 | The Assisted Care place card tap stays a SnackBar stub in M6; it moves to `MapsLauncher` with the rest of Assisted Care in M8 | The stub text is a hard-coded English string (`ac:473`) outside M6 | DECIDED (Marcus 2026-11-15) (Q19) Superseded by M8: see assisted-care spec AC-R17..R21, AC-R25 |
 
 ### 2.10 Profiles and sample data
 
