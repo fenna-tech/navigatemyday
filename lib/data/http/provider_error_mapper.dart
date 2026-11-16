@@ -26,6 +26,11 @@ const Set<String> kGoogleRateLimitReasons = {
   'userRateLimitExceeded',
 };
 
+/// Google's 403 reason for a token that lacks a scope the call needs. The
+/// mapped `forbidden` failure carries it as `serverCode` (never retried; the
+/// user must consent again).
+const String kGoogleInsufficientPermissions = 'insufficientPermissions';
+
 /// The machine-readable reasons in a Google or Graph error body: Google
 /// `error.errors[].reason` and `error.details[].reason`, `error.status`;
 /// Graph `error.code`. Empty when the body is not a JSON error.
@@ -151,7 +156,11 @@ AppFailure _mapStatus(DioException e) {
   final response = e.response;
   final status = response?.statusCode;
   final reasons = providerErrorReasons(response?.data);
-  final code = reasons.isEmpty ? null : reasons.first;
+  // Google puts `error.status` (`PERMISSION_DENIED`) ahead of the reasons, so
+  // the useful reason for a missing scope would never be first.
+  final code = reasons.contains(kGoogleInsufficientPermissions)
+      ? kGoogleInsufficientPermissions
+      : (reasons.isEmpty ? null : reasons.first);
   final debug = _debugMessage(response, reasons);
   switch (status) {
     case 401:

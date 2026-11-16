@@ -27,6 +27,38 @@ abstract interface class CalendarCache {
     Set<String> calendarIds,
   );
 
+  /// Like [eventsFor], and emits again whenever any of those rows change
+  /// (a sync, a write-through, a travel mode override, a sign-out). Emits the
+  /// current rows first. Not filtered by window, for the same reason.
+  Stream<List<CalendarEvent>> watchEventsFor(
+    CalendarSource source,
+    Set<String> calendarIds,
+  );
+
+  /// The cached copy of the event with [id], or null.
+  Future<CalendarEvent?> eventById(String id);
+
+  /// Write-through after a successful provider write: inserts or replaces
+  /// [event] under its own `calendarId`, in one transaction, without touching
+  /// the sync state (the next sync converges either way).
+  ///
+  /// When [replacesId] differs from `event.id` (the provider changed the id,
+  /// as EventKit does for a recurring occurrence) the old row is removed in the
+  /// same transaction. The travel mode override of the replaced or previous row
+  /// survives when [event] carries none.
+  Future<void> putEvent(
+    CalendarSource source,
+    CalendarEvent event, {
+    String? replacesId,
+  });
+
+  /// Write-through after a successful delete. Unknown ids are ignored.
+  Future<void> removeEvent(String id);
+
+  /// Sets (or, with null, clears) the app-local travel mode override of the
+  /// event with [id]. Unknown ids are ignored. Never sent to a provider.
+  Future<void> setTravelModeOverride(String id, TravelMode? mode);
+
   /// Applies one provider result for [calendarId] in a single transaction, so a
   /// reader never sees half of it.
   ///
@@ -88,11 +120,81 @@ class DriftCalendarCache implements CalendarCache {
       );
     }
     final events = [for (final row in rows) _fromRow(row)];
-    events.sort((a, b) {
-      final byStart = a.startsAt.compareTo(b.startsAt);
-      return byStart != 0 ? byStart : a.id.compareTo(b.id);
-    });
+    events.sort(_byStartThenId);
     return events;
+  }
+
+  @override
+  Stream<List<CalendarEvent>> watchEventsFor(
+    CalendarSource source,
+    Set<String> calendarIds,
+  ) {
+    if (calendarIds.isEmpty) return Stream.value(const <CalendarEvent>[]);
+    final query = _db.select(_db.cachedEvents)
+      ..where(
+        (t) => t.source.equals(source.name) & t.calendarId.isIn(calendarIds),
+      );
+    return query.watch().map((rows) {
+      final events = [for (final row in rows) _fromRow(row)];
+      events.sort(_byStartThenId);
+      return events;
+    });
+  }
+
+  @override
+  Future<CalendarEvent?> eventById(String id) async {
+    final row = await (_db.select(
+      _db.cachedEvents,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _fromRow(row);
+  }
+
+  @override
+  Future<void> putEvent(
+    CalendarSource source,
+    CalendarEvent event, {
+    String? replacesId,
+  }) => _db.transaction(() async {
+    final replaced = replacesId != null && replacesId != event.id
+        ? replacesId
+        : null;
+    final rows = await (_db.select(
+      _db.cachedEvents,
+    )..where((t) => t.id.isIn([event.id, ?replaced]))).get();
+    // The same event's override wins over the replaced row's.
+    String? kept;
+    for (final row in rows) {
+      if (row.travelModeOverride == null) continue;
+      if (row.id == event.id || kept == null) kept = row.travelModeOverride;
+    }
+    if (replaced != null) {
+      await (_db.delete(
+        _db.cachedEvents,
+      )..where((t) => t.id.equals(replaced))).go();
+    }
+    await _db
+        .into(_db.cachedEvents)
+        .insertOnConflictUpdate(
+          _toCompanion(
+            source,
+            event.calendarId,
+            event,
+            _clock.now().toUtc(),
+            kept,
+          ),
+        );
+  });
+
+  @override
+  Future<void> removeEvent(String id) async {
+    await (_db.delete(_db.cachedEvents)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> setTravelModeOverride(String id, TravelMode? mode) async {
+    await (_db.update(_db.cachedEvents)..where((t) => t.id.equals(id))).write(
+      CachedEventsCompanion(travelModeOverride: Value(mode?.name)),
+    );
   }
 
   @override
@@ -216,6 +318,11 @@ class DriftCalendarCache implements CalendarCache {
     }
     return latest;
   }
+}
+
+int _byStartThenId(CalendarEvent a, CalendarEvent b) {
+  final byStart = a.startsAt.compareTo(b.startsAt);
+  return byStart != 0 ? byStart : a.id.compareTo(b.id);
 }
 
 /// SQLite caps the number of bound variables per statement (999 on old

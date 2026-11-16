@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog_provider.dart';
+import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
 import 'package:navigatemyday/data/calendars/empty_calendar_catalog.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+import 'package:navigatemyday/data/calendars/provider_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 
 import '../../fixtures/settings_fixtures.dart';
@@ -44,18 +48,29 @@ void main() {
   });
 
   group('provider binding', () {
-    test('S-R39: demo binds the fake, dev and prod the empty catalog', () {
+    test('S-R39: demo binds the fake; dev and prod the live catalog, else '
+        'an empty one', () {
       expect(
         calendarCatalogForFlavor(AppFlavor.demo),
         isA<FakeCalendarCatalog>(),
       );
+      for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
+        expect(calendarCatalogForFlavor(flavor), isA<EmptyCalendarCatalog>());
+        expect(
+          calendarCatalogForFlavor(
+            flavor,
+            live: () => ProviderCalendarCatalog(const {}),
+          ),
+          isA<ProviderCalendarCatalog>(),
+        );
+      }
+      // The demo flavor never builds the live catalog.
       expect(
-        calendarCatalogForFlavor(AppFlavor.dev),
-        isA<EmptyCalendarCatalog>(),
-      );
-      expect(
-        calendarCatalogForFlavor(AppFlavor.prod),
-        isA<EmptyCalendarCatalog>(),
+        calendarCatalogForFlavor(
+          AppFlavor.demo,
+          live: () => throw StateError('not for demo'),
+        ),
+        isA<FakeCalendarCatalog>(),
       );
     });
 
@@ -64,8 +79,43 @@ void main() {
       addTearDown(container.dispose);
       expect(
         container.read(calendarCatalogProvider),
-        isA<EmptyCalendarCatalog>(),
+        isA<ProviderCalendarCatalog>(),
       );
+    });
+
+    test('the provider binds the fake in the demo flavor', () {
+      final container = ProviderContainer(
+        overrides: [appFlavorProvider.overrideWithValue(AppFlavor.demo)],
+      );
+      addTearDown(container.dispose);
+      expect(
+        container.read(calendarCatalogProvider),
+        isA<FakeCalendarCatalog>(),
+      );
+    });
+
+    test('dev lists the calendars of the live providers', () async {
+      final container = ProviderContainer(
+        overrides: [
+          liveCalendarProvidersProvider.overrideWithValue({
+            CalendarSource.google: FakeCalendarProvider(
+              source: CalendarSource.google,
+              calendarList: const [
+                CalendarInfo(
+                  id: 'g1',
+                  name: 'G',
+                  accountLabel: 'me',
+                  colorValue: 1,
+                ),
+              ],
+            ),
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final loaded =
+          (await container.read(calendarCatalogProvider).load()).valueOrNull!;
+      expect(loaded[CalendarSource.google]!.single.id, 'g1');
     });
   });
 

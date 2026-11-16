@@ -20,6 +20,7 @@ targets:
       riverpod_generator:
         generate_for:
           - lib/data/calendars/calendar_catalog_provider.dart
+          - lib/data/calendars/calendar_providers_provider.dart
           - lib/data/clock_providers.dart
           - lib/data/eta/eta_estimator_provider.dart
           - lib/data/events/events_repository_provider.dart

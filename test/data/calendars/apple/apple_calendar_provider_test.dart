@@ -428,13 +428,13 @@ void main() {
       expect(events.map((e) => e.id), ['apple:e1']);
     });
 
-    test('empty title becomes Untitled and empty location null', () async {
+    test('an empty title stays empty and empty location is null', () async {
       api.eventList = [_timed(title: '  ', location: '')];
       final event = (await provider.events(
         calendarId: 'cal-home',
         window: _window,
       )).valueOrNull!.upserts.single;
-      expect(event.title, 'Untitled');
+      expect(event.title, '');
       expect(event.location, isNull);
     });
 

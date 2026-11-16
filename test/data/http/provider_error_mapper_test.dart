@@ -41,6 +41,20 @@ const _google403 =
 
 void main() {
   group('statuses', () {
+    test('403 insufficientPermissions wins over error.status', () {
+      // The shape Google really sends: `status` comes with the reasons.
+      final f = mapProviderError(
+        _status(
+          403,
+          body:
+              '{"error":{"code":403,"errors":[{"domain":"global","reason":'
+              '"insufficientPermissions"}],"status":"PERMISSION_DENIED"}}',
+        ),
+      );
+      expect(f, isA<ForbiddenFailure>());
+      expect(f.serverCode, 'insufficientPermissions');
+    });
+
     test('401 is needsReauth with the Graph code', () {
       final f = mapProviderError(_status(401, body: _graph401));
       expect(f, isA<NeedsReauthFailure>());

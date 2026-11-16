@@ -53,6 +53,7 @@ dependencies:
   drift_flutter: 0.2.6
   google_sign_in: ^7.2.0
   msal_auth: ^3.5.3
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

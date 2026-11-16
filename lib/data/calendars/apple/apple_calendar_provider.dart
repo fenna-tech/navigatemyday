@@ -247,7 +247,8 @@ class AppleCalendarProvider implements CalendarProvider {
 
   static CalendarEvent _toEvent(EventKitEventDto dto, EventKitCalendarDto cal) {
     final span = _span(dto);
-    final title = dto.title.trim().isEmpty ? 'Untitled' : dto.title;
+    // An empty title stays empty: the UI shows its own placeholder.
+    final title = dto.title.trim().isEmpty ? '' : dto.title;
     final location = dto.location;
     return CalendarEvent(
       id: AppleEventId.build(
@@ -287,7 +288,7 @@ class AppleCalendarProvider implements CalendarProvider {
               )
             : null,
       ),
-      title: dto.title.trim().isEmpty ? 'Untitled' : dto.title,
+      title: dto.title.trim().isEmpty ? '' : dto.title,
       location: location == null || location.isEmpty ? null : location,
       startsAt: span.start,
       endsAt: span.end,
