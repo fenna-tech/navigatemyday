@@ -17,7 +17,10 @@ mixin _$SiriSnapshot {
 
  int get version;/// UTC; serialized as ISO-8601 with `Z`.
  DateTime get updatedAt;/// A `MapsAppPreference` enum name (`appleMaps`, `googleMaps`).
- String get mapsApp;/// Written as an explicit `null` when there is none.
+ String get mapsApp;/// Settings > Announce destination (M12). Always written. When true, Siri
+/// replies with, and CarPlay speaks, the entries' [SiriStop.announcement]
+/// (built by Dart; Swift only speaks it).
+ bool get announce;/// Written as an explicit `null` when there is none.
  SiriStop? get nextStop; List<SiriPlace> get places;/// CarPlay's "Upcoming" section: at most 3 stops (M10). Always written,
 /// empty when none.
  List<SiriCarStop> get upcomingStops;/// CarPlay's "Places" section (M10). Always written, empty when none.
@@ -34,16 +37,16 @@ $SiriSnapshotCopyWith<SiriSnapshot> get copyWith => _$SiriSnapshotCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.announce, announce) || other.announce == announce)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
+int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,announce,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
 
 @override
 String toString() {
-  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
+  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, announce: $announce, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
 }
 
 
@@ -54,7 +57,7 @@ abstract mixin class $SiriSnapshotCopyWith<$Res>  {
   factory $SiriSnapshotCopyWith(SiriSnapshot value, $Res Function(SiriSnapshot) _then) = _$SiriSnapshotCopyWithImpl;
 @useResult
 $Res call({
- int version, DateTime updatedAt, String mapsApp, SiriStop? nextStop, List<SiriPlace> places, List<SiriCarStop> upcomingStops, List<SiriCarPlace> carPlaces
+ int version, DateTime updatedAt, String mapsApp, bool announce, SiriStop? nextStop, List<SiriPlace> places, List<SiriCarStop> upcomingStops, List<SiriCarPlace> carPlaces
 });
 
 
@@ -71,12 +74,13 @@ class _$SiriSnapshotCopyWithImpl<$Res>
 
 /// Create a copy of SiriSnapshot
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? nextStop = freezed,Object? places = null,Object? upcomingStops = null,Object? carPlaces = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? announce = null,Object? nextStop = freezed,Object? places = null,Object? upcomingStops = null,Object? carPlaces = null,}) {
   return _then(_self.copyWith(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
-as String,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
+as String,announce: null == announce ? _self.announce : announce // ignore: cast_nullable_to_non_nullable
+as bool,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
 as SiriStop?,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
 as List<SiriPlace>,upcomingStops: null == upcomingStops ? _self.upcomingStops : upcomingStops // ignore: cast_nullable_to_non_nullable
 as List<SiriCarStop>,carPlaces: null == carPlaces ? _self.carPlaces : carPlaces // ignore: cast_nullable_to_non_nullable
@@ -177,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  bool announce,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SiriSnapshot() when $default != null:
-return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.announce,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
   return orElse();
 
 }
@@ -198,10 +202,10 @@ return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int version,  DateTime updatedAt,  String mapsApp,  bool announce,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)  $default,) {final _that = this;
 switch (_that) {
 case _SiriSnapshot():
-return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.announce,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -218,10 +222,10 @@ return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int version,  DateTime updatedAt,  String mapsApp,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int version,  DateTime updatedAt,  String mapsApp,  bool announce,  SiriStop? nextStop,  List<SiriPlace> places,  List<SiriCarStop> upcomingStops,  List<SiriCarPlace> carPlaces)?  $default,) {final _that = this;
 switch (_that) {
 case _SiriSnapshot() when $default != null:
-return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
+return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.announce,_that.nextStop,_that.places,_that.upcomingStops,_that.carPlaces);case _:
   return null;
 
 }
@@ -233,7 +237,7 @@ return $default(_that.version,_that.updatedAt,_that.mapsApp,_that.nextStop,_that
 
 @JsonSerializable(explicitToJson: true)
 class _SiriSnapshot extends SiriSnapshot {
-  const _SiriSnapshot({this.version = SiriSnapshot.currentVersion, required this.updatedAt, required this.mapsApp, required this.nextStop, required this.places, this.upcomingStops = const <SiriCarStop>[], this.carPlaces = const <SiriCarPlace>[]}): super._();
+  const _SiriSnapshot({this.version = SiriSnapshot.currentVersion, required this.updatedAt, required this.mapsApp, this.announce = false, required this.nextStop, required this.places, this.upcomingStops = const <SiriCarStop>[], this.carPlaces = const <SiriCarPlace>[]}): super._();
   factory _SiriSnapshot.fromJson(Map<String, dynamic> json) => _$SiriSnapshotFromJson(json);
 
 @override@JsonKey() final  int version;
@@ -241,6 +245,10 @@ class _SiriSnapshot extends SiriSnapshot {
 @override final  DateTime updatedAt;
 /// A `MapsAppPreference` enum name (`appleMaps`, `googleMaps`).
 @override final  String mapsApp;
+/// Settings > Announce destination (M12). Always written. When true, Siri
+/// replies with, and CarPlay speaks, the entries' [SiriStop.announcement]
+/// (built by Dart; Swift only speaks it).
+@override@JsonKey() final  bool announce;
 /// Written as an explicit `null` when there is none.
 @override final  SiriStop? nextStop;
 @override final  List<SiriPlace> places;
@@ -263,16 +271,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.announce, announce) || other.announce == announce)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
+int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,announce,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
 
 @override
 String toString() {
-  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
+  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, announce: $announce, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
 }
 
 
@@ -283,7 +291,7 @@ abstract mixin class _$SiriSnapshotCopyWith<$Res> implements $SiriSnapshotCopyWi
   factory _$SiriSnapshotCopyWith(_SiriSnapshot value, $Res Function(_SiriSnapshot) _then) = __$SiriSnapshotCopyWithImpl;
 @override @useResult
 $Res call({
- int version, DateTime updatedAt, String mapsApp, SiriStop? nextStop, List<SiriPlace> places, List<SiriCarStop> upcomingStops, List<SiriCarPlace> carPlaces
+ int version, DateTime updatedAt, String mapsApp, bool announce, SiriStop? nextStop, List<SiriPlace> places, List<SiriCarStop> upcomingStops, List<SiriCarPlace> carPlaces
 });
 
 
@@ -300,12 +308,13 @@ class __$SiriSnapshotCopyWithImpl<$Res>
 
 /// Create a copy of SiriSnapshot
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? nextStop = freezed,Object? places = null,Object? upcomingStops = null,Object? carPlaces = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? announce = null,Object? nextStop = freezed,Object? places = null,Object? upcomingStops = null,Object? carPlaces = null,}) {
   return _then(_SiriSnapshot(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
-as String,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
+as String,announce: null == announce ? _self.announce : announce // ignore: cast_nullable_to_non_nullable
+as bool,nextStop: freezed == nextStop ? _self.nextStop : nextStop // ignore: cast_nullable_to_non_nullable
 as SiriStop?,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
 as List<SiriPlace>,upcomingStops: null == upcomingStops ? _self.upcomingStops : upcomingStops // ignore: cast_nullable_to_non_nullable
 as List<SiriCarStop>,carPlaces: null == carPlaces ? _self.carPlaces : carPlaces // ignore: cast_nullable_to_non_nullable
@@ -332,7 +341,10 @@ $SiriStopCopyWith<$Res>? get nextStop {
 /// @nodoc
 mixin _$SiriStop {
 
- String get title; String? get address; String get url;
+ String get title; String? get address; String get url;/// The sentence to speak (M12). Present only when the snapshot's
+/// `announce` is true and the sentence is non-empty; an explicit `null`
+/// otherwise.
+ String? get announcement;
 /// Create a copy of SiriStop
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -345,16 +357,16 @@ $SiriStopCopyWith<SiriStop> get copyWith => _$SiriStopCopyWithImpl<SiriStop>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,url);
+int get hashCode => Object.hash(runtimeType,title,address,url,announcement);
 
 @override
 String toString() {
-  return 'SiriStop(title: $title, address: $address, url: $url)';
+  return 'SiriStop(title: $title, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -365,7 +377,7 @@ abstract mixin class $SiriStopCopyWith<$Res>  {
   factory $SiriStopCopyWith(SiriStop value, $Res Function(SiriStop) _then) = _$SiriStopCopyWithImpl;
 @useResult
 $Res call({
- String title, String? address, String url
+ String title, String? address, String url, String? announcement
 });
 
 
@@ -382,12 +394,13 @@ class _$SiriStopCopyWithImpl<$Res>
 
 /// Create a copy of SiriStop
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? url = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
   return _then(_self.copyWith(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -472,10 +485,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String title,  String? address,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String title,  String? address,  String url,  String? announcement)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SiriStop() when $default != null:
-return $default(_that.title,_that.address,_that.url);case _:
+return $default(_that.title,_that.address,_that.url,_that.announcement);case _:
   return orElse();
 
 }
@@ -493,10 +506,10 @@ return $default(_that.title,_that.address,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String title,  String? address,  String url)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String title,  String? address,  String url,  String? announcement)  $default,) {final _that = this;
 switch (_that) {
 case _SiriStop():
-return $default(_that.title,_that.address,_that.url);case _:
+return $default(_that.title,_that.address,_that.url,_that.announcement);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -513,10 +526,10 @@ return $default(_that.title,_that.address,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String title,  String? address,  String url)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String title,  String? address,  String url,  String? announcement)?  $default,) {final _that = this;
 switch (_that) {
 case _SiriStop() when $default != null:
-return $default(_that.title,_that.address,_that.url);case _:
+return $default(_that.title,_that.address,_that.url,_that.announcement);case _:
   return null;
 
 }
@@ -528,12 +541,16 @@ return $default(_that.title,_that.address,_that.url);case _:
 @JsonSerializable()
 
 class _SiriStop implements SiriStop {
-  const _SiriStop({required this.title, this.address, required this.url});
+  const _SiriStop({required this.title, this.address, required this.url, this.announcement});
   factory _SiriStop.fromJson(Map<String, dynamic> json) => _$SiriStopFromJson(json);
 
 @override final  String title;
 @override final  String? address;
 @override final  String url;
+/// The sentence to speak (M12). Present only when the snapshot's
+/// `announce` is true and the sentence is non-empty; an explicit `null`
+/// otherwise.
+@override final  String? announcement;
 
 /// Create a copy of SiriStop
 /// with the given fields replaced by the non-null parameter values.
@@ -548,16 +565,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,url);
+int get hashCode => Object.hash(runtimeType,title,address,url,announcement);
 
 @override
 String toString() {
-  return 'SiriStop(title: $title, address: $address, url: $url)';
+  return 'SiriStop(title: $title, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -568,7 +585,7 @@ abstract mixin class _$SiriStopCopyWith<$Res> implements $SiriStopCopyWith<$Res>
   factory _$SiriStopCopyWith(_SiriStop value, $Res Function(_SiriStop) _then) = __$SiriStopCopyWithImpl;
 @override @useResult
 $Res call({
- String title, String? address, String url
+ String title, String? address, String url, String? announcement
 });
 
 
@@ -585,12 +602,13 @@ class __$SiriStopCopyWithImpl<$Res>
 
 /// Create a copy of SiriStop
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? title = null,Object? address = freezed,Object? url = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? title = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
   return _then(_SiriStop(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -601,7 +619,8 @@ as String,
 /// @nodoc
 mixin _$SiriPlace {
 
- String get id; String get name; String? get address; String get url;
+ String get id; String get name; String? get address; String get url;/// See [SiriStop.announcement].
+ String? get announcement;
 /// Create a copy of SiriPlace
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -614,16 +633,16 @@ $SiriPlaceCopyWith<SiriPlace> get copyWith => _$SiriPlaceCopyWithImpl<SiriPlace>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,url);
+int get hashCode => Object.hash(runtimeType,id,name,address,url,announcement);
 
 @override
 String toString() {
-  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url)';
+  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -634,7 +653,7 @@ abstract mixin class $SiriPlaceCopyWith<$Res>  {
   factory $SiriPlaceCopyWith(SiriPlace value, $Res Function(SiriPlace) _then) = _$SiriPlaceCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? address, String url
+ String id, String name, String? address, String url, String? announcement
 });
 
 
@@ -651,13 +670,14 @@ class _$SiriPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SiriPlace
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -742,10 +762,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url,  String? announcement)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SiriPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.url);case _:
+return $default(_that.id,_that.name,_that.address,_that.url,_that.announcement);case _:
   return orElse();
 
 }
@@ -763,10 +783,10 @@ return $default(_that.id,_that.name,_that.address,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String url,  String? announcement)  $default,) {final _that = this;
 switch (_that) {
 case _SiriPlace():
-return $default(_that.id,_that.name,_that.address,_that.url);case _:
+return $default(_that.id,_that.name,_that.address,_that.url,_that.announcement);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -783,10 +803,10 @@ return $default(_that.id,_that.name,_that.address,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? address,  String url)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? address,  String url,  String? announcement)?  $default,) {final _that = this;
 switch (_that) {
 case _SiriPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.url);case _:
+return $default(_that.id,_that.name,_that.address,_that.url,_that.announcement);case _:
   return null;
 
 }
@@ -798,13 +818,15 @@ return $default(_that.id,_that.name,_that.address,_that.url);case _:
 @JsonSerializable()
 
 class _SiriPlace implements SiriPlace {
-  const _SiriPlace({required this.id, required this.name, this.address, required this.url});
+  const _SiriPlace({required this.id, required this.name, this.address, required this.url, this.announcement});
   factory _SiriPlace.fromJson(Map<String, dynamic> json) => _$SiriPlaceFromJson(json);
 
 @override final  String id;
 @override final  String name;
 @override final  String? address;
 @override final  String url;
+/// See [SiriStop.announcement].
+@override final  String? announcement;
 
 /// Create a copy of SiriPlace
 /// with the given fields replaced by the non-null parameter values.
@@ -819,16 +841,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,url);
+int get hashCode => Object.hash(runtimeType,id,name,address,url,announcement);
 
 @override
 String toString() {
-  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url)';
+  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -839,7 +861,7 @@ abstract mixin class _$SiriPlaceCopyWith<$Res> implements $SiriPlaceCopyWith<$Re
   factory _$SiriPlaceCopyWith(_SiriPlace value, $Res Function(_SiriPlace) _then) = __$SiriPlaceCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? address, String url
+ String id, String name, String? address, String url, String? announcement
 });
 
 
@@ -856,13 +878,14 @@ class __$SiriPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SiriPlace
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
   return _then(_SiriPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -873,7 +896,8 @@ as String,
 /// @nodoc
 mixin _$SiriCarStop {
 
- String get title; String? get address; String get timeLabel; String get carUrl; String? get carFallbackUrl;
+ String get title; String? get address; String get timeLabel; String get carUrl; String? get carFallbackUrl;/// See [SiriStop.announcement].
+ String? get announcement;
 /// Create a copy of SiriCarStop
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -886,16 +910,16 @@ $SiriCarStopCopyWith<SiriCarStop> get copyWith => _$SiriCarStopCopyWithImpl<Siri
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl);
+int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl,announcement);
 
 @override
 String toString() {
-  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl)';
+  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 
@@ -906,7 +930,7 @@ abstract mixin class $SiriCarStopCopyWith<$Res>  {
   factory $SiriCarStopCopyWith(SiriCarStop value, $Res Function(SiriCarStop) _then) = _$SiriCarStopCopyWithImpl;
 @useResult
 $Res call({
- String title, String? address, String timeLabel, String carUrl, String? carFallbackUrl
+ String title, String? address, String timeLabel, String carUrl, String? carFallbackUrl, String? announcement
 });
 
 
@@ -923,13 +947,14 @@ class _$SiriCarStopCopyWithImpl<$Res>
 
 /// Create a copy of SiriCarStop
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? timeLabel = null,Object? carUrl = null,Object? carFallbackUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? timeLabel = null,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
   return _then(_self.copyWith(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,timeLabel: null == timeLabel ? _self.timeLabel : timeLabel // ignore: cast_nullable_to_non_nullable
 as String,carUrl: null == carUrl ? _self.carUrl : carUrl // ignore: cast_nullable_to_non_nullable
 as String,carFallbackUrl: freezed == carFallbackUrl ? _self.carFallbackUrl : carFallbackUrl // ignore: cast_nullable_to_non_nullable
+as String?,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -1015,10 +1040,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl,  String? announcement)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SiriCarStop() when $default != null:
-return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   return orElse();
 
 }
@@ -1036,10 +1061,10 @@ return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.car
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl,  String? announcement)  $default,) {final _that = this;
 switch (_that) {
 case _SiriCarStop():
-return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1056,10 +1081,10 @@ return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.car
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String title,  String? address,  String timeLabel,  String carUrl,  String? carFallbackUrl,  String? announcement)?  $default,) {final _that = this;
 switch (_that) {
 case _SiriCarStop() when $default != null:
-return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   return null;
 
 }
@@ -1071,7 +1096,7 @@ return $default(_that.title,_that.address,_that.timeLabel,_that.carUrl,_that.car
 @JsonSerializable()
 
 class _SiriCarStop implements SiriCarStop {
-  const _SiriCarStop({required this.title, this.address, required this.timeLabel, required this.carUrl, this.carFallbackUrl});
+  const _SiriCarStop({required this.title, this.address, required this.timeLabel, required this.carUrl, this.carFallbackUrl, this.announcement});
   factory _SiriCarStop.fromJson(Map<String, dynamic> json) => _$SiriCarStopFromJson(json);
 
 @override final  String title;
@@ -1079,6 +1104,8 @@ class _SiriCarStop implements SiriCarStop {
 @override final  String timeLabel;
 @override final  String carUrl;
 @override final  String? carFallbackUrl;
+/// See [SiriStop.announcement].
+@override final  String? announcement;
 
 /// Create a copy of SiriCarStop
 /// with the given fields replaced by the non-null parameter values.
@@ -1093,16 +1120,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl);
+int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl,announcement);
 
 @override
 String toString() {
-  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl)';
+  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 
@@ -1113,7 +1140,7 @@ abstract mixin class _$SiriCarStopCopyWith<$Res> implements $SiriCarStopCopyWith
   factory _$SiriCarStopCopyWith(_SiriCarStop value, $Res Function(_SiriCarStop) _then) = __$SiriCarStopCopyWithImpl;
 @override @useResult
 $Res call({
- String title, String? address, String timeLabel, String carUrl, String? carFallbackUrl
+ String title, String? address, String timeLabel, String carUrl, String? carFallbackUrl, String? announcement
 });
 
 
@@ -1130,13 +1157,14 @@ class __$SiriCarStopCopyWithImpl<$Res>
 
 /// Create a copy of SiriCarStop
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? title = null,Object? address = freezed,Object? timeLabel = null,Object? carUrl = null,Object? carFallbackUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? title = null,Object? address = freezed,Object? timeLabel = null,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
   return _then(_SiriCarStop(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,timeLabel: null == timeLabel ? _self.timeLabel : timeLabel // ignore: cast_nullable_to_non_nullable
 as String,carUrl: null == carUrl ? _self.carUrl : carUrl // ignore: cast_nullable_to_non_nullable
 as String,carFallbackUrl: freezed == carFallbackUrl ? _self.carFallbackUrl : carFallbackUrl // ignore: cast_nullable_to_non_nullable
+as String?,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -1148,7 +1176,8 @@ as String?,
 /// @nodoc
 mixin _$SiriCarPlace {
 
- String get id; String get name; String? get address; String get carUrl; String? get carFallbackUrl;
+ String get id; String get name; String? get address; String get carUrl; String? get carFallbackUrl;/// See [SiriStop.announcement].
+ String? get announcement;
 /// Create a copy of SiriCarPlace
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1161,16 +1190,16 @@ $SiriCarPlaceCopyWith<SiriCarPlace> get copyWith => _$SiriCarPlaceCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl);
+int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl,announcement);
 
 @override
 String toString() {
-  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl)';
+  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 
@@ -1181,7 +1210,7 @@ abstract mixin class $SiriCarPlaceCopyWith<$Res>  {
   factory $SiriCarPlaceCopyWith(SiriCarPlace value, $Res Function(SiriCarPlace) _then) = _$SiriCarPlaceCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? address, String carUrl, String? carFallbackUrl
+ String id, String name, String? address, String carUrl, String? carFallbackUrl, String? announcement
 });
 
 
@@ -1198,13 +1227,14 @@ class _$SiriCarPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SiriCarPlace
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? carUrl = null,Object? carFallbackUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,carUrl: null == carUrl ? _self.carUrl : carUrl // ignore: cast_nullable_to_non_nullable
 as String,carFallbackUrl: freezed == carFallbackUrl ? _self.carFallbackUrl : carFallbackUrl // ignore: cast_nullable_to_non_nullable
+as String?,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -1290,10 +1320,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl,  String? announcement)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SiriCarPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   return orElse();
 
 }
@@ -1311,10 +1341,10 @@ return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallback
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl,  String? announcement)  $default,) {final _that = this;
 switch (_that) {
 case _SiriCarPlace():
-return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1331,10 +1361,10 @@ return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallback
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? address,  String carUrl,  String? carFallbackUrl,  String? announcement)?  $default,) {final _that = this;
 switch (_that) {
 case _SiriCarPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl);case _:
+return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallbackUrl,_that.announcement);case _:
   return null;
 
 }
@@ -1346,7 +1376,7 @@ return $default(_that.id,_that.name,_that.address,_that.carUrl,_that.carFallback
 @JsonSerializable()
 
 class _SiriCarPlace implements SiriCarPlace {
-  const _SiriCarPlace({required this.id, required this.name, this.address, required this.carUrl, this.carFallbackUrl});
+  const _SiriCarPlace({required this.id, required this.name, this.address, required this.carUrl, this.carFallbackUrl, this.announcement});
   factory _SiriCarPlace.fromJson(Map<String, dynamic> json) => _$SiriCarPlaceFromJson(json);
 
 @override final  String id;
@@ -1354,6 +1384,8 @@ class _SiriCarPlace implements SiriCarPlace {
 @override final  String? address;
 @override final  String carUrl;
 @override final  String? carFallbackUrl;
+/// See [SiriStop.announcement].
+@override final  String? announcement;
 
 /// Create a copy of SiriCarPlace
 /// with the given fields replaced by the non-null parameter values.
@@ -1368,16 +1400,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl);
+int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl,announcement);
 
 @override
 String toString() {
-  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl)';
+  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 
@@ -1388,7 +1420,7 @@ abstract mixin class _$SiriCarPlaceCopyWith<$Res> implements $SiriCarPlaceCopyWi
   factory _$SiriCarPlaceCopyWith(_SiriCarPlace value, $Res Function(_SiriCarPlace) _then) = __$SiriCarPlaceCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? address, String carUrl, String? carFallbackUrl
+ String id, String name, String? address, String carUrl, String? carFallbackUrl, String? announcement
 });
 
 
@@ -1405,13 +1437,14 @@ class __$SiriCarPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SiriCarPlace
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? carUrl = null,Object? carFallbackUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
   return _then(_SiriCarPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,carUrl: null == carUrl ? _self.carUrl : carUrl // ignore: cast_nullable_to_non_nullable
 as String,carFallbackUrl: freezed == carFallbackUrl ? _self.carFallbackUrl : carFallbackUrl // ignore: cast_nullable_to_non_nullable
+as String?,announcement: freezed == announcement ? _self.announcement : announcement // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

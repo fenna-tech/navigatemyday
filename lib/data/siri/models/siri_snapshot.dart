@@ -19,6 +19,11 @@ abstract class SiriSnapshot with _$SiriSnapshot {
     /// A `MapsAppPreference` enum name (`appleMaps`, `googleMaps`).
     required String mapsApp,
 
+    /// Settings > Announce destination (M12). Always written. When true, Siri
+    /// replies with, and CarPlay speaks, the entries' [SiriStop.announcement]
+    /// (built by Dart; Swift only speaks it).
+    @Default(false) bool announce,
+
     /// Written as an explicit `null` when there is none.
     required SiriStop? nextStop,
     required List<SiriPlace> places,
@@ -54,6 +59,11 @@ abstract class SiriStop with _$SiriStop {
     required String title,
     String? address,
     required String url,
+
+    /// The sentence to speak (M12). Present only when the snapshot's
+    /// `announce` is true and the sentence is non-empty; an explicit `null`
+    /// otherwise.
+    String? announcement,
   }) = _SiriStop;
 
   factory SiriStop.fromJson(Map<String, dynamic> json) =>
@@ -68,6 +78,9 @@ abstract class SiriPlace with _$SiriPlace {
     required String name,
     String? address,
     required String url,
+
+    /// See [SiriStop.announcement].
+    String? announcement,
   }) = _SiriPlace;
 
   factory SiriPlace.fromJson(Map<String, dynamic> json) =>
@@ -85,6 +98,9 @@ abstract class SiriCarStop with _$SiriCarStop {
     required String timeLabel,
     required String carUrl,
     String? carFallbackUrl,
+
+    /// See [SiriStop.announcement].
+    String? announcement,
   }) = _SiriCarStop;
 
   factory SiriCarStop.fromJson(Map<String, dynamic> json) =>
@@ -100,6 +116,9 @@ abstract class SiriCarPlace with _$SiriCarPlace {
     String? address,
     required String carUrl,
     String? carFallbackUrl,
+
+    /// See [SiriStop.announcement].
+    String? announcement,
   }) = _SiriCarPlace;
 
   factory SiriCarPlace.fromJson(Map<String, dynamic> json) =>

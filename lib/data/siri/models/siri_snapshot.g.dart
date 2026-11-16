@@ -12,6 +12,7 @@ _SiriSnapshot _$SiriSnapshotFromJson(Map<String, dynamic> json) =>
           (json['version'] as num?)?.toInt() ?? SiriSnapshot.currentVersion,
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       mapsApp: json['mapsApp'] as String,
+      announce: json['announce'] as bool? ?? false,
       nextStop: json['nextStop'] == null
           ? null
           : SiriStop.fromJson(json['nextStop'] as Map<String, dynamic>),
@@ -35,6 +36,7 @@ Map<String, dynamic> _$SiriSnapshotToJson(_SiriSnapshot instance) =>
       'version': instance.version,
       'updatedAt': instance.updatedAt.toIso8601String(),
       'mapsApp': instance.mapsApp,
+      'announce': instance.announce,
       'nextStop': instance.nextStop?.toJson(),
       'places': instance.places.map((e) => e.toJson()).toList(),
       'upcomingStops': instance.upcomingStops.map((e) => e.toJson()).toList(),
@@ -45,12 +47,14 @@ _SiriStop _$SiriStopFromJson(Map<String, dynamic> json) => _SiriStop(
   title: json['title'] as String,
   address: json['address'] as String?,
   url: json['url'] as String,
+  announcement: json['announcement'] as String?,
 );
 
 Map<String, dynamic> _$SiriStopToJson(_SiriStop instance) => <String, dynamic>{
   'title': instance.title,
   'address': instance.address,
   'url': instance.url,
+  'announcement': instance.announcement,
 };
 
 _SiriPlace _$SiriPlaceFromJson(Map<String, dynamic> json) => _SiriPlace(
@@ -58,6 +62,7 @@ _SiriPlace _$SiriPlaceFromJson(Map<String, dynamic> json) => _SiriPlace(
   name: json['name'] as String,
   address: json['address'] as String?,
   url: json['url'] as String,
+  announcement: json['announcement'] as String?,
 );
 
 Map<String, dynamic> _$SiriPlaceToJson(_SiriPlace instance) =>
@@ -66,6 +71,7 @@ Map<String, dynamic> _$SiriPlaceToJson(_SiriPlace instance) =>
       'name': instance.name,
       'address': instance.address,
       'url': instance.url,
+      'announcement': instance.announcement,
     };
 
 _SiriCarStop _$SiriCarStopFromJson(Map<String, dynamic> json) => _SiriCarStop(
@@ -74,6 +80,7 @@ _SiriCarStop _$SiriCarStopFromJson(Map<String, dynamic> json) => _SiriCarStop(
   timeLabel: json['timeLabel'] as String,
   carUrl: json['carUrl'] as String,
   carFallbackUrl: json['carFallbackUrl'] as String?,
+  announcement: json['announcement'] as String?,
 );
 
 Map<String, dynamic> _$SiriCarStopToJson(_SiriCarStop instance) =>
@@ -83,6 +90,7 @@ Map<String, dynamic> _$SiriCarStopToJson(_SiriCarStop instance) =>
       'timeLabel': instance.timeLabel,
       'carUrl': instance.carUrl,
       'carFallbackUrl': instance.carFallbackUrl,
+      'announcement': instance.announcement,
     };
 
 _SiriCarPlace _$SiriCarPlaceFromJson(Map<String, dynamic> json) =>
@@ -92,6 +100,7 @@ _SiriCarPlace _$SiriCarPlaceFromJson(Map<String, dynamic> json) =>
       address: json['address'] as String?,
       carUrl: json['carUrl'] as String,
       carFallbackUrl: json['carFallbackUrl'] as String?,
+      announcement: json['announcement'] as String?,
     );
 
 Map<String, dynamic> _$SiriCarPlaceToJson(_SiriCarPlace instance) =>
@@ -101,4 +110,5 @@ Map<String, dynamic> _$SiriCarPlaceToJson(_SiriCarPlace instance) =>
       'address': instance.address,
       'carUrl': instance.carUrl,
       'carFallbackUrl': instance.carFallbackUrl,
+      'announcement': instance.announcement,
     };

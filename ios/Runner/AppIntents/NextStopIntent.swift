@@ -10,11 +10,13 @@ struct NextStopIntent: AppIntent {
   static let openAppWhenRun = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
-    guard let next = SiriSnapshotReader.load()?.nextStop,
-      let url = URL(string: next.url)
-    else {
+    let snapshot = SiriSnapshotReader.load()
+    guard let next = snapshot?.nextStop, let url = URL(string: next.url) else {
       throw SiriIntentError.noNextStop
     }
-    return .result(opensIntent: OpenURLIntent(url), dialog: "Heading to \(next.title).")
+    // With Announce destination on, Siri's reply is the full sentence (Siri's own voice, said
+    // once; no separate speech here). Otherwise the short form.
+    let spoken = snapshot?.spokenAnnouncement(next.announcement) ?? "Heading to \(next.title)."
+    return .result(opensIntent: OpenURLIntent(url), dialog: "\(spoken)")
   }
 }

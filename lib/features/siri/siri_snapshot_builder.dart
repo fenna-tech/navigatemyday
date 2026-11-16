@@ -18,6 +18,16 @@ typedef DirectionsUriBuilder = Uri? Function({
 /// CarPlay shows at most this many stops under "Upcoming" (M10).
 const int carPlayMaxStops = 3;
 
+/// Keys of the precomputed announcement sentences passed to
+/// [buildSiriSnapshot] (M12). Stops share one key between Siri's `nextStop`
+/// and CarPlay's `upcomingStops`; Siri places and CarPlay places have their
+/// own namespaces so an id can never pick up the wrong place's name.
+abstract final class SiriAnnouncementKeys {
+  static String stop(String eventId) => 'stop:$eventId';
+  static String place(String placeId) => 'place:$placeId';
+  static String carPlace(String placeId) => 'carPlace:$placeId';
+}
+
 /// All [entries] (private and shared) in Places order: pinned, mine, then each
 /// group's section (`buildPlacesSections` with no query and the All filter).
 /// Entries with a blank address are dropped. This is the CarPlay place list
@@ -49,6 +59,12 @@ List<PlaceEntry> selectCarPlaces(List<PlaceEntry> entries) {
 /// are dropped (Swift rejects the snapshot if an entry lacks `url`/`carUrl`).
 /// Stop times are labelled like Home: `EventTimeFormat.time` with the
 /// 24-hour setting.
+///
+/// With `settings.announceDestination` on, each entry gets its sentence from
+/// [announcements] (keyed by [SiriAnnouncementKeys]; computed beforehand by
+/// `computeSiriAnnouncements`, so this stays pure). Missing or blank sentences
+/// leave `announcement` null; with the setting off none is written and the
+/// snapshot's `announce` is false.
 SiriSnapshot buildSiriSnapshot({
   required List<HomeStop> stops,
   required List<SavedPlace> places,
@@ -56,8 +72,16 @@ SiriSnapshot buildSiriSnapshot({
   required AppSettings settings,
   required DirectionsUriBuilder directionsUri,
   CarUrlsBuilder? carUrls,
+  Map<String, String> announcements = const {},
   required DateTime now,
 }) {
+  final announce = settings.announceDestination;
+  String? sentence(String key) {
+    if (!announce) return null;
+    final text = announcements[key]?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
   final buildCarUrls = carUrls ?? CarMapsUrls().build;
   final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
 
@@ -74,6 +98,7 @@ SiriSnapshot buildSiriSnapshot({
         title: stop.title,
         address: stop.address.trim(),
         url: uri.toString(),
+        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
       );
     }
   }
@@ -92,6 +117,7 @@ SiriSnapshot buildSiriSnapshot({
         name: place.name,
         address: place.address.trim(),
         url: uri.toString(),
+        announcement: sentence(SiriAnnouncementKeys.place(place.id)),
       ),
     );
   }
@@ -107,6 +133,7 @@ SiriSnapshot buildSiriSnapshot({
         timeLabel: timeFormat.time(stop.startsAt),
         carUrl: urls.carUrl,
         carFallbackUrl: urls.carFallbackUrl,
+        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
       ),
     );
   }
@@ -122,6 +149,7 @@ SiriSnapshot buildSiriSnapshot({
         address: entry.address.trim(),
         carUrl: urls.carUrl,
         carFallbackUrl: urls.carFallbackUrl,
+        announcement: sentence(SiriAnnouncementKeys.carPlace(entry.id)),
       ),
     );
   }
@@ -129,6 +157,7 @@ SiriSnapshot buildSiriSnapshot({
   return SiriSnapshot(
     updatedAt: now.toUtc(),
     mapsApp: settings.mapsApp.name,
+    announce: announce,
     nextStop: nextStop,
     places: siriPlaces,
     upcomingStops: upcoming,

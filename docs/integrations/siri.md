@@ -15,11 +15,11 @@ JSON **string** in `UserDefaults.standard`, key `nmd.siri.snapshot`, Runner targ
 
 ## JSON v1
 ```json
-{"version":1,"updatedAt":"2026-11-15T08:00:00.000Z","mapsApp":"appleMaps",
- "nextStop":{"title":"Dentist","address":"1 Main St","url":"https://maps.apple.com/..."},
- "places":[{"id":"p1","name":"Home","address":"2 Oak Ave","url":"https://..."}],
- "upcomingStops":[{"title":"Dentist","address":"1 Main St","timeLabel":"09:30","carUrl":"comgooglemaps://?daddr=...","carFallbackUrl":"https://maps.apple.com/..."}],
- "carPlaces":[{"id":"p1","name":"Home","address":"2 Oak Ave","carUrl":"https://maps.apple.com/...","carFallbackUrl":null}]}
+{"version":1,"updatedAt":"2026-11-15T08:00:00.000Z","mapsApp":"appleMaps","announce":true,
+ "nextStop":{"title":"Dentist","address":"1 Main St","url":"https://maps.apple.com/...","announcement":"Heading to Dentist, at 1 Main Street, Springfield."},
+ "places":[{"id":"p1","name":"Home","address":"2 Oak Ave","url":"https://...","announcement":"Heading to Home."}],
+ "upcomingStops":[{"title":"Dentist","address":"1 Main St","timeLabel":"09:30","carUrl":"comgooglemaps://?daddr=...","carFallbackUrl":"https://maps.apple.com/...","announcement":"Heading to Dentist, at 1 Main Street, Springfield."}],
+ "carPlaces":[{"id":"p1","name":"Home","address":"2 Oak Ave","carUrl":"https://maps.apple.com/...","carFallbackUrl":null,"announcement":"Heading to Home."}]}
 ```
 - `version`: integer, currently `1`. Swift ignores a snapshot whose version it does not support. Any breaking change bumps it and ships the Swift reader first. M10 added fields only, so it stays `1` (additive).
 - `updatedAt`: UTC ISO-8601 ending in `Z`.
@@ -32,6 +32,15 @@ JSON **string** in `UserDefaults.standard`, key `nmd.siri.snapshot`, Runner targ
   - `carPlaces[]`: `id`, `name`, `address?`, `carUrl` (required), `carFallbackUrl` (nullable, always serialized).
   - Entries whose `carUrl` cannot be built (blank address) are dropped.
   - `timeLabel` is the stop's `startsAt` formatted exactly as Home shows a stop time: `EventTimeFormat.time` (`lib/features/events/event_time_format.dart`), local time, `HH:mm` with the 24-hour setting, else `h:mm a`. Home has no separate label for all-day or ongoing stops (all-day events are not stops), so there is none here either.
+
+## Announce destination (M12)
+Settings > Announce destination (`AppSettings.announceDestination`, default off). Additive, `version` stays `1`.
+- `announce`: top-level bool, **always written** (the setting). Swift treats an absent or malformed value as `false`.
+- `announcement`: string on `nextStop`, each `places[]`, `upcomingStops[]` and `carPlaces[]` entry. Written only when `announce` is `true` and the sentence is non-empty; otherwise an explicit `null` (Dart `String? announcement`, serialized like `carFallbackUrl`). Swift decodes it leniently (absent, `null` or a wrong type is "no announcement") and never lets it break the rest of the snapshot.
+- **Dart builds the text, Swift only speaks it.** Sentences are exactly the phone's (`buildAnnouncement`, `lib/data/announce/announcement_text.dart`, English strings): saved places and CarPlay places say the name only ("Heading to Home."); stops say the title and a short address ("Heading to Dentist, at 1 Main Street, Springfield." / "In the area of" for coordinates). Computed in `computeSiriAnnouncements` (`lib/features/siri/siri_announcements.dart`) by `SiriSnapshotSync` for the first 3 stops (Siri's next stop is the first), every Siri place and every CarPlay place, concurrently, each address lookup bounded by the 3 s geocode budget (`addressGeocoderProvider`, test seam). With the setting off nothing is computed and no geocoding happens. `buildSiriSnapshot` stays pure: it receives the sentences as `announcements`, keyed by `SiriAnnouncementKeys` (`stop:<eventId>`, `place:<id>`, `carPlace:<id>`).
+- A slow geocode never publishes a stale snapshot: a source change during the lookup discards that run and the latest state is built and published instead.
+- **Siri:** with `announce` on and a non-empty `announcement`, the intent's dialog is that sentence (Siri's own voice, said once; no separate speech). Otherwise the dialog stays "Heading to <name>."
+- **CarPlay:** with `announce` on and a non-empty `announcement`, a row tap speaks it (`CarPlayAnnouncer`, `AVSpeechSynthesizer`; audio session `.playback`, mode `.voicePrompt`, options `duckOthers` + `interruptSpokenAudioAndMixWithOthers`, deactivated with `notifyOthersOnDeactivation`) and then opens the maps URL; it opens anyway when speech finishes, is cancelled, or after 8 s, exactly once. Taps during an announcement are ignored (single flight). With it off, or no sentence, the tap opens immediately and CarPlay is silent.
 
 ## Source rule (Siri and CarPlay agree)
 Chosen in `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) from `settings.assistedCareEnabled`:

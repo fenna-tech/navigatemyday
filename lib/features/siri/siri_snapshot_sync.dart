@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod/riverpod.dart';
 
+import 'package:navigatemyday/data/geocoding/address_geocoder_provider.dart';
 import 'package:navigatemyday/data/maps/car_maps_urls.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/siri/models/siri_snapshot.dart';
@@ -12,6 +13,7 @@ import 'package:navigatemyday/features/assisted_care/providers/assisted_care_sto
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/features/siri/siri_announcements.dart';
 import 'package:navigatemyday/features/siri/siri_snapshot_builder.dart';
 
 // Hand-written, not @riverpod: url_launcher breaks riverpod_generator (see
@@ -27,7 +29,9 @@ final carMapsUrlsProvider = Provider<CarUrlsBuilder>(
 
 /// Keeps the Siri and CarPlay snapshot current: publishes it when the stops
 /// (Home's, or Assisted Care's when that mode is on), the saved places, the
-/// CarPlay places, or the maps app / default travel mode change.
+/// CarPlay places, or the maps app / default travel mode / announce setting
+/// change. With Announce destination on it also computes the spoken sentences
+/// (M12) before publishing: test seam `addressGeocoderProvider`.
 class SiriSnapshotSync {
   SiriSnapshotSync(this._container, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -49,6 +53,10 @@ class SiriSnapshotSync {
   bool _scheduled = false;
   bool _disposed = false;
   Timer? _timer;
+
+  /// Bumped by every source change. A publish that awaited announcement
+  /// geocoding drops its snapshot when this moved: the newer state wins.
+  int _changeSeq = 0;
 
   void start() {
     if (_subs.isNotEmpty || _disposed) return;
@@ -119,6 +127,7 @@ class SiriSnapshotSync {
   /// the failed-attempt memory.
   void _maybePublish({bool retry = false}) {
     if (_disposed) return;
+    _changeSeq++;
     if (retry) _attempted = null;
     if (_scheduled) return;
     _scheduled = true;
@@ -151,6 +160,7 @@ class SiriSnapshotSync {
   }
 
   Future<void> _publishIfChanged() async {
+    final seq = _changeSeq;
     final placesAsync = _container.read(savedPlacesProvider);
     if (placesAsync.isLoading &&
         !placesAsync.hasValue &&
@@ -171,7 +181,21 @@ class SiriSnapshotSync {
         : selectCarPlaces(
             _container.read(placeEntriesProvider).valueOrNull ?? const [],
           );
+    // Only with the setting on: no geocoding (and no await) otherwise.
+    Map<String, String> announcements = const {};
+    if (settings.announceDestination) {
+      announcements = await computeSiriAnnouncements(
+        stops: stops,
+        places: places,
+        carPlaces: carPlaces,
+        geocoder: _container.read(addressGeocoderProvider),
+      );
+      // A change arrived while geocoding: this state is stale. Its own
+      // notification (timer or dirty flag) re-runs with the latest state.
+      if (_disposed || seq != _changeSeq) return;
+    }
     final snapshot = buildSiriSnapshot(
+      announcements: announcements,
       stops: stops,
       places: places,
       carPlaces: carPlaces,

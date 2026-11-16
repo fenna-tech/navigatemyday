@@ -19,6 +19,7 @@
 		5C0A71FA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A71EA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift */; };
 		5C0A72A012F1E4B6A00A1B2C3 /* SiriSnapshotChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A72A112F1E4B6A00A1B2C3 /* SiriSnapshotChannel.swift */; };
 		5C0A73A012F1E4B6A00A1B2C3 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A73A112F1E4B6A00A1B2C3 /* CarPlaySceneDelegate.swift */; };
+		5C0A73A412F1E4B6A00A1B2C3 /* CarPlayAnnouncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A73A312F1E4B6A00A1B2C3 /* CarPlayAnnouncer.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -69,6 +70,7 @@
 		5C0A71EA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyDayShortcuts.swift; sourceTree = "<group>"; };
 		5C0A72A112F1E4B6A00A1B2C3 /* SiriSnapshotChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriSnapshotChannel.swift; sourceTree = "<group>"; };
 		5C0A73A112F1E4B6A00A1B2C3 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		5C0A73A312F1E4B6A00A1B2C3 /* CarPlayAnnouncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayAnnouncer.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -142,6 +144,7 @@
 			isa = PBXGroup;
 			children = (
 				5C0A73A112F1E4B6A00A1B2C3 /* CarPlaySceneDelegate.swift */,
+				5C0A73A312F1E4B6A00A1B2C3 /* CarPlayAnnouncer.swift */,
 			);
 			path = CarPlay;
 			sourceTree = "<group>";
@@ -425,6 +428,7 @@
 				5C0A71FA42F1E4B6A00A1B2C3 /* GoToPlaceIntent.swift in Sources */,
 				5C0A71FA52F1E4B6A00A1B2C3 /* MyDayShortcuts.swift in Sources */,
 				5C0A73A012F1E4B6A00A1B2C3 /* CarPlaySceneDelegate.swift in Sources */,
+				5C0A73A412F1E4B6A00A1B2C3 /* CarPlayAnnouncer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
