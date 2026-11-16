@@ -74,10 +74,18 @@ void main() {
   tearDown(() => setup.dispose());
 
   group('initial state', () {
-    test('a configured provider starts signed out', () {
+    test('a configured provider reads connecting until restored', () async {
       setup = _Setup();
-      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).connection, CalendarConnection.connecting);
       expect(setup.status(_google).account, isNull);
+      await setup.accounts.restoreAll();
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+    });
+
+    test('stays connecting when restoreAll is never called', () async {
+      setup = _Setup();
+      await Future<void>.delayed(Duration.zero);
+      expect(setup.status(_ms).connection, CalendarConnection.connecting);
     });
 
     test('a provider without client id is notConfigured', () {
@@ -98,7 +106,7 @@ void main() {
         setup.container.read(calendarAccountsProvider).keys,
         containsAll(CalendarSource.values),
       );
-      expect(setup.status(_apple).connection, CalendarConnection.signedOut);
+      expect(setup.status(_apple).connection, CalendarConnection.connecting);
     });
   });
 
@@ -240,6 +248,7 @@ void main() {
 
     test('cancelled from signed out stays signed out', () async {
       setup = _Setup();
+      await setup.accounts.restoreAll();
       setup.google.signInResult = const Err(AppFailure.cancelled());
       await setup.accounts.connect(_google);
       expect(setup.status(_google).connection, CalendarConnection.signedOut);
@@ -258,6 +267,7 @@ void main() {
 
     test('another failure keeps the previous state and records it', () async {
       setup = _Setup();
+      await setup.accounts.restoreAll();
       setup.google.signInResult = const Err(AppFailure.offline());
       final result = await setup.accounts.connect(_google);
       expect(result.errorOrNull, isA<OfflineFailure>());
@@ -413,8 +423,9 @@ void main() {
       expect(setup.status(_google).lastFailure, isA<NeedsReauthFailure>());
     });
 
-    test('other states are left alone', () {
+    test('other states are left alone', () async {
       setup = _Setup();
+      await setup.accounts.restoreAll();
       setup.accounts.markNeedsReauth(_google, const AppFailure.needsReauth());
       expect(setup.status(_google).connection, CalendarConnection.signedOut);
       expect(setup.status(_google).lastFailure, isNull);

@@ -23,9 +23,11 @@ export 'package:navigatemyday/data/calendars/accounts/models/account_status.dart
 /// screens, call the methods through `.notifier`.
 ///
 /// There is an entry for every [CalendarSource]. Call [restoreAll] once at
-/// startup (and again when the app resumes) and do not show "connect" prompts
-/// before its future completes: until then a configured source reads
-/// `signedOut`.
+/// startup (and again when the app resumes). Until the first restore of a
+/// source completes, a configured and available source reads `connecting`
+/// (so screens show a loading state, not "connect"); then it becomes what
+/// the restore yields. If [restoreAll] is never called the state stays
+/// `connecting`: callers must call it (`main.dart` does).
 ///
 /// Holds no credentials (the sign-in plugins keep them) and persists nothing:
 /// the state is rebuilt by [restoreAll].
@@ -39,6 +41,8 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   final Map<CalendarSource, Future<Result<ProviderAccount, AppFailure>>>
   _connecting = {};
   Future<void>? _restoring;
+  // Sources whose first restore has not completed; they read `connecting`.
+  final Set<CalendarSource> _unrestored = {};
   bool _disposed = false;
 
   @override
@@ -46,6 +50,7 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
     _providers = ref.watch(calendarProvidersProvider);
+    _unrestored.clear();
     return {
       for (final source in CalendarSource.values) source: _initial(source),
     };
@@ -57,7 +62,8 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         ? CalendarConnection.unavailable
         : !provider.isConfigured
         ? CalendarConnection.notConfigured
-        : CalendarConnection.signedOut;
+        : CalendarConnection.connecting;
+    if (connection == CalendarConnection.connecting) _unrestored.add(source);
     return AccountStatus(source: source, connection: connection);
   }
 
@@ -76,7 +82,8 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   Future<void> _restoreAll() async {
     await Future.wait([
       for (final source in CalendarSource.values)
-        if (_needsRestore(state[source]!)) _restore(source),
+        if (_unrestored.contains(source) || _needsRestore(state[source]!))
+          _restore(source),
     ]);
   }
 
@@ -90,6 +97,9 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   Future<void> _restore(CalendarSource source) async {
     final provider = _providers[source]!;
     final before = state[source]!;
+    final first = _unrestored.remove(source);
+    // An interactive sign-in already running owns the state.
+    if (first && _connecting.containsKey(source)) return;
     final result = await _call(provider.restore);
     switch (result) {
       case Ok(:final value):
@@ -118,7 +128,16 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   ) async {
     switch (failure) {
       case CancelledFailure():
-        return;
+        if (before.connection == CalendarConnection.connecting &&
+            !_connecting.containsKey(source)) {
+          _set(
+            source,
+            AccountStatus(
+              source: source,
+              connection: CalendarConnection.signedOut,
+            ),
+          );
+        }
       case NotConfiguredFailure():
         _set(
           source,

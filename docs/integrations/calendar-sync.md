@@ -32,13 +32,13 @@ State: `Map<CalendarSource, AccountStatus>` with an entry for every source. `Acc
 |---|---|
 | `unavailable` | No provider on this platform (Apple off iOS) |
 | `notConfigured` | The provider has no client id in this build |
-| `signedOut` | No account: never connected, signed out, or restore found none |
-| `connecting` | An interactive sign-in is running |
+| `signedOut` | No account: signed out, or restore found none |
+| `connecting` | Initial state of every configured, available source until its first `restoreAll()` completes (no "Connect" flash at startup; stays `connecting` if `restoreAll()` is never called, so `main.dart` must call it), and while an interactive sign-in runs |
 | `connected` | An account is signed in. After an offline restore it may have no `account` yet |
 | `needsReauth` | The session expired or was revoked, or a scope is missing. Cached events stay |
 | `denied` | The OS refused calendar access (Apple) |
 
-- `restoreAll()` (startup, and again on resume): silent, no UI. `Ok(account)` is `connected`, `Ok(null)` `signedOut`, `needsReauth`/`unauthorized` is `needsReauth`, Apple `forbidden` is `denied` (a `forbidden` from Google or Microsoft is `needsReauth`). A transient failure (offline, timeout, 5xx) with cached events on the device keeps the source `connected`, so offline launches keep working; without cached events it is `signedOut` with `lastFailure` set. Only `signedOut`, `denied` and account-less `connected` sources are asked again. Overlapping calls share one run.
+- `restoreAll()` (startup, and again on resume): silent, no UI. The first run asks every `connecting` source (a cancelled restore leaves it `signedOut`). Demo fakes follow the same rule. `Ok(account)` is `connected`, `Ok(null)` `signedOut`, `needsReauth`/`unauthorized` is `needsReauth`, Apple `forbidden` is `denied` (a `forbidden` from Google or Microsoft is `needsReauth`). A transient failure (offline, timeout, 5xx) with cached events on the device keeps the source `connected`, so offline launches keep working; without cached events it is `signedOut` with `lastFailure` set. Only `signedOut`, `denied` and account-less `connected` sources are asked again. Overlapping calls share one run.
 - `connect(source)` (user gesture): `connecting`, then `connected` on success. A different account than before clears the cached events of that source. `cancelled` returns `Err(cancelled)` and restores the previous state exactly. Apple `forbidden` is `denied`. Any other failure keeps the previous state and records `lastFailure`. Overlapping calls share one sign-in.
 - `disconnect(source)`: provider `signOut` (which revokes where possible), then `CalendarCache.clearSource`, then `signedOut`. If the provider cannot sign out nothing changes. If only the cache cannot be cleared the source is `signedOut` and `Err(storage)` is returned. Apple access cannot be revoked from the app: `restoreAll` connects it again while iOS access stays granted.
 - `markNeedsReauth(source, failure)`: called by the sync repository; a `connected` source becomes `needsReauth` (other states are left alone).
