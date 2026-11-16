@@ -2,22 +2,24 @@
 // sections 2.1 and 2.2: S-R1..S-R16). Settings rules S-R17+ live in
 // test/features/settings/settings_rules_test.dart.
 //
-// These pin the CURRENT behavior before the M7 refactor. Rules whose decided
-// target differs from the code are written for the target and skipped with
-// `KNOWN BUG / M7 target: S-Rn`; unskip them as the refactor lands.
+// Every rule is built and tested against the migrated code (M7); none is
+// skipped.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
+import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/settings/models/app_settings.dart';
+import 'package:navigatemyday/data/settings/settings_repository.dart';
+import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
-import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -70,12 +72,10 @@ void main() {
   // The full app builds one AppDatabase per pump (no override seam on the root).
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  // The test host is Android; Apple Calendar and the Maps picker are iOS.
-  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
-  tearDown(() => debugDefaultTargetPlatformOverride = null);
-
+  // Widget tests run on iOS (`testWidgetsOn`); the test host is Android and
+  // Apple Calendar and the Maps picker are iOS.
   group('2.1 Root wiring and the onboarding gate', () {
-    testWidgets(
+    testWidgetsOn(
       'S-R1: root shows OnboardingFlow while !hasOnboarded, else AppShell, '
       'rebuilt on every settings change',
       (tester) async {
@@ -99,7 +99,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R1: replaying onboarding drops AppShell state; completing recreates '
       'it at tab 0',
       (tester) async {
@@ -122,10 +122,50 @@ void main() {
       },
     );
 
-    test('S-R2: hasOnboarded defaults to false on a fresh install', () {
-      final controller = TestSettings();
-      expect(controller.hasOnboarded, isFalse);
-    }, skip: 'KNOWN BUG / M7 target: S-R2');
+    test('S-R2: hasOnboarded defaults to false on a fresh install', () async {
+      expect(
+        AppSettings.initial(
+          platform: TargetPlatform.iOS,
+          use24HourTime: false,
+        ).hasOnboarded,
+        isFalse,
+      );
+      // Nothing stored: the repository returns the defaults, not onboarded.
+      final repository = FakeSettingsRepository();
+      expect((await repository.load()).valueOrNull!.hasOnboarded, isFalse);
+      expect(TestSettings(settings: fxFreshSettings()).hasOnboarded, isFalse);
+    });
+
+    testWidgetsOn('S-R2: a fresh install opens on the onboarding flow', (
+      tester,
+    ) async {
+      await useTallSurface(tester);
+      final controller = TestSettings(settings: fxFreshSettings());
+      await tester.pumpWidget(controller.root());
+
+      expect(find.byType(OnboardingFlow), findsOneWidget);
+      expect(find.byType(AppShell), findsNothing);
+    });
+
+    test(
+      'S-R2: completing onboarding is stored, so the next launch skips it',
+      () async {
+        final repository = FakeSettingsRepository();
+        final controller = TestSettings(
+          settings: fxFreshSettings(),
+          overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
+        );
+        controller.completeOnboarding();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(repository.saved.last.hasOnboarded, isTrue);
+        expect(
+          (await repository.loadOrDefaults()).hasOnboarded,
+          isTrue,
+          reason: 'the stored value wins over the defaults',
+        );
+      },
+    );
 
     test('S-R3: completeOnboarding sets hasOnboarded and is a no-op when '
         'already true', () {
@@ -142,7 +182,7 @@ void main() {
       expect(notifications, 1);
     });
 
-    testWidgets('S-R3: Finish setup on step 4 completes onboarding', (
+    testWidgetsOn('S-R3: Finish setup on step 4 completes onboarding', (
       tester,
     ) async {
       final controller = TestSettings(onboarded: false);
@@ -157,7 +197,7 @@ void main() {
       expect(controller.hasOnboarded, isTrue);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R3: Join a shared group without a callback completes onboarding',
       (tester) async {
         final controller = TestSettings(onboarded: false);
@@ -169,7 +209,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R3: Join a shared group with a callback hands over to the callback',
       (tester) async {
         final controller = TestSettings(onboarded: false);
@@ -183,7 +223,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R4: Join a shared group completes onboarding, then opens the Groups '
       'hub',
       (tester) async {
@@ -220,7 +260,7 @@ void main() {
       expect(notifications, 1, reason: 'already false: no-op');
     });
 
-    testWidgets('S-R5: replay restarts the flow at step 1 with the previous '
+    testWidgetsOn('S-R5: replay restarts the flow at step 1 with the previous '
         'selection shown', (tester) async {
       await useTallSurface(tester);
       final controller = TestSettings(onboarded: true)
@@ -242,16 +282,64 @@ void main() {
       );
     });
 
-    test(
-      'S-R6: startup loads settings before the first frame and falls back to '
-      'defaults when the read fails',
-      () => targetNotBuildable(
-        'main() override of the settings provider from a SettingsRepository',
-      ),
-      skip: 'KNOWN BUG / M7 target: S-R6 (Q5: fall back to defaults)',
-    );
+    test('S-R6: loadOrDefaults returns the stored settings, or the defaults '
+        'when the read fails (Q5)', () async {
+      final stored = fxCustomSettings();
+      expect(
+        await FakeSettingsRepository(stored: stored).loadOrDefaults(),
+        stored,
+      );
 
-    testWidgets(
+      final failing = FakeSettingsRepository(
+        stored: stored,
+        readFailure: const AppFailure.storage(),
+      );
+      final settings = await failing.loadOrDefaults();
+      expect(settings, failing.defaults);
+      expect(settings.hasOnboarded, isFalse, reason: 'onboarding again (safe)');
+    });
+
+    testWidgetsOn('S-R6: the settings loaded at startup decide the first '
+        'frame: shell when onboarded, onboarding when the read failed', (
+      tester,
+    ) async {
+      await useTallSurface(tester);
+
+      final loaded = await FakeSettingsRepository(stored: fxDemoSettings())
+          .loadOrDefaults();
+      await tester.pumpWidget(TestSettings(settings: loaded).root());
+      // One frame, no settling: the route is right from the start.
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(find.byType(OnboardingFlow), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      final fallback = await FakeSettingsRepository(
+        stored: fxDemoSettings(),
+        readFailure: const AppFailure.storage(),
+      ).loadOrDefaults();
+      await tester.pumpWidget(TestSettings(settings: fallback).root());
+      expect(find.byType(OnboardingFlow), findsOneWidget);
+      expect(find.byType(AppShell), findsNothing);
+    });
+
+    testWidgetsOn('S-R6: the theme preference is known on the first frame', (
+      tester,
+    ) async {
+      await useTallSurface(tester);
+      final loaded = await FakeSettingsRepository(
+        stored: fxDemoSettings().copyWith(
+          themePreference: AppThemePreference.dark,
+        ),
+      ).loadOrDefaults();
+      await tester.pumpWidget(TestSettings(settings: loaded).root());
+
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark,
+      );
+    });
+
+    testWidgetsOn(
       'S-R7: root configures localization, light/dark themes and themeMode',
       (tester) async {
         await useTallSurface(tester);
@@ -286,7 +374,7 @@ void main() {
   });
 
   group('2.2 Onboarding flow', () {
-    testWidgets('S-R8: four steps in order; the step is local, choices are '
+    testWidgetsOn('S-R8: four steps in order; the step is local, choices are '
         'applied at once', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
@@ -314,7 +402,7 @@ void main() {
       expect(controller.mapsApp, MapsAppPreference.googleMaps);
     });
 
-    testWidgets('S-R9: back chevron on steps 2-4 only, step label, four '
+    testWidgetsOn('S-R9: back chevron on steps 2-4 only, step label, four '
         'progress pills', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
@@ -345,7 +433,7 @@ void main() {
       expect(controller.hasOnboarded, isFalse);
     });
 
-    testWidgets('S-R9: there is no Skip and no system-back handling', (
+    testWidgetsOn('S-R9: there is no Skip and no system-back handling', (
       tester,
     ) async {
       final controller = TestSettings(onboarded: false);
@@ -361,7 +449,7 @@ void main() {
       );
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R10: step 1 shows the compass, headline, three feature cards, '
       'Continue and Join a shared group',
       (tester) async {
@@ -378,7 +466,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R11: step 2 lists three providers; a tap only sets '
+    testWidgetsOn('S-R11: step 2 lists three providers; a tap only sets '
         'activeSource; Continue is always enabled', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
@@ -423,12 +511,10 @@ void main() {
       (TargetPlatform.iOS, CalendarSource.apple, true),
       (TargetPlatform.android, CalendarSource.google, false),
     ]) {
-      testWidgets(
+      testWidgetsOn(
         'S-R11: default source and the Apple card follow the platform '
         '($platform)',
         (tester) async {
-          debugDefaultTargetPlatformOverride = platform;
-          addTearDown(() => debugDefaultTargetPlatformOverride = null);
           final controller = TestSettings(
             settings: fxFreshSettings(platform: platform),
           );
@@ -441,10 +527,11 @@ void main() {
             hasApple ? findsOneWidget : findsNothing,
           );
         },
+        platform: platform,
       );
     }
 
-    testWidgets(
+    testWidgetsOn(
       'S-R12: in dev/demo, step 2 shows Preview .writeOnly recovery, which '
       'opens the recovery sheet',
       (tester) async {
@@ -458,7 +545,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R12: in prod the preview button is not built', (
+    testWidgetsOn('S-R12: in prod the preview button is not built', (
       tester,
     ) async {
       final controller = TestSettings(
@@ -471,7 +558,7 @@ void main() {
       expect(find.text('Preview .writeOnly recovery'), findsNothing);
     });
 
-    testWidgets('S-R13: step 3 has Location and Leave-By switches and an '
+    testWidgetsOn('S-R13: step 3 has Location and Leave-By switches and an '
         'always-enabled Continue', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
@@ -486,7 +573,7 @@ void main() {
       expect(continueButton.onPressed, isNotNull);
     });
 
-    testWidgets('S-R13: a switch reads on only when the OS permission is '
+    testWidgetsOn('S-R13: a switch reads on only when the OS permission is '
         'granted', (tester) async {
       final controller = TestSettings(
         onboarded: false,
@@ -507,7 +594,7 @@ void main() {
       expect(values(), everyElement(isTrue));
     });
 
-    testWidgets('S-R13: turning a switch on requests the permission and '
+    testWidgetsOn('S-R13: turning a switch on requests the permission and '
         'shows the returned status', (tester) async {
       final controller = TestSettings(
         onboarded: false,
@@ -527,7 +614,7 @@ void main() {
       );
     });
 
-    testWidgets('S-R13 (Q8): a refused request leaves the switch off and '
+    testWidgetsOn('S-R13 (Q8): a refused request leaves the switch off and '
         'opens the recovery sheet', (tester) async {
       final controller = TestSettings(
         onboarded: false,
@@ -546,17 +633,18 @@ void main() {
       expect(find.text('Allow full calendar access'), findsOneWidget);
     });
 
-    testWidgets('S-R14: the privacy card makes no unverified "locally" claim', (
-      tester,
-    ) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 2);
+    testWidgetsOn(
+      'S-R14: the privacy card makes no unverified "locally" claim',
+      (tester) async {
+        final controller = TestSettings(onboarded: false);
+        await _pumpFlow(tester, controller);
+        await _continue(tester, 2);
 
-      expect(find.textContaining('locally'), findsNothing);
-    });
+        expect(find.textContaining('locally'), findsNothing);
+      },
+    );
 
-    testWidgets('S-R15: step 4 controls bind to mapsApp, travel mode and '
+    testWidgetsOn('S-R15: step 4 controls bind to mapsApp, travel mode and '
         'Assisted Care and apply at once', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
@@ -585,21 +673,22 @@ void main() {
       expect(controller.assistedCareEnabled, isTrue);
     });
 
-    testWidgets('S-R15: travel-mode segments follow TravelMode.values order', (
-      tester,
-    ) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 3);
+    testWidgetsOn(
+      'S-R15: travel-mode segments follow TravelMode.values order',
+      (tester) async {
+        final controller = TestSettings(onboarded: false);
+        await _pumpFlow(tester, controller);
+        await _continue(tester, 3);
 
-      final xs = [
-        for (final mode in ['Driving', 'Walking', 'Transit', 'Cycling'])
-          tester.getTopLeft(find.text(mode)).dx,
-      ];
-      expect(xs, orderedEquals([...xs]..sort()));
-    });
+        final xs = [
+          for (final mode in ['Driving', 'Walking', 'Transit', 'Cycling'])
+            tester.getTopLeft(find.text(mode)).dx,
+        ];
+        expect(xs, orderedEquals([...xs]..sort()));
+      },
+    );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R15: the Assisted Care subtitle does not promise high contrast',
       (tester) async {
         final controller = TestSettings(onboarded: false);
@@ -610,10 +699,9 @@ void main() {
       },
     );
 
-    testWidgets('S-R15 (Q1): on Android step 4 has no Maps app control', (
+    testWidgetsOn('S-R15 (Q1): on Android step 4 has no Maps app control', (
       tester,
     ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);
       await _continue(tester, 3);
@@ -621,9 +709,9 @@ void main() {
       expect(find.text('PREFERRED MAPS APP'), findsNothing);
       expect(find.text('Apple Maps'), findsNothing);
       expect(find.text('DEFAULT TRAVEL MODE'), findsOneWidget);
-    });
+    }, platform: TargetPlatform.android);
 
-    testWidgets('S-R16: step content rebuilds when settings change '
+    testWidgetsOn('S-R16: step content rebuilds when settings change '
         'underneath it', (tester) async {
       final controller = TestSettings(onboarded: false);
       await _pumpFlow(tester, controller);

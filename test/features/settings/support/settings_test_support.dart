@@ -2,6 +2,7 @@
 //
 // No real network: the Groups repository is always the in-memory fake.
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,27 +54,31 @@ Future<void> useTallSurface(WidgetTester tester) async {
   addTearDown(() => tester.binding.setSurfaceSize(null));
 }
 
-/// Fails with a pointer to the missing M7 API. Used as the body of target
-/// tests that cannot compile against today's code (they are always skipped).
-Never targetNotBuildable(String what) =>
-    fail('M7 target not buildable against current code: $what');
-
 /// The switch in the row titled [title] (nearest enclosing `Row`).
 Finder switchInRow(String title) => find.descendant(
   of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first,
   matching: find.byType(CupertinoSwitch),
 );
 
-/// A skipped widget test with a string skip reason (`testWidgets` only takes
-/// a bool). Reported as `<description> (target)`.
-void skippedWidgetTest(
+/// A `testWidgets` that runs on [platform] (iOS by default: Apple Calendar and
+/// the Maps picker exist there; the test host is Android).
+///
+/// The platform override is set and reset inside the test body. A `setUp` /
+/// `addTearDown` reset runs after the binding's invariant check, which fails
+/// the test with "The value of a foundation debug variable was changed".
+void testWidgetsOn(
   String description,
   WidgetTesterCallback body, {
-  required String skip,
+  TargetPlatform platform = TargetPlatform.iOS,
 }) {
-  group(description, () {
-    testWidgets('(target)', body);
-  }, skip: skip);
+  testWidgets(description, (tester) async {
+    debugDefaultTargetPlatformOverride = platform;
+    try {
+      await body(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }
 
 /// The settings, permissions and calendar catalog of one test, over a

@@ -2,21 +2,30 @@
 // S-R17..S-R44). Root wiring and onboarding rules S-R1..S-R16 live in
 // test/features/onboarding/onboarding_rules_test.dart.
 //
-// These pin the CURRENT behavior before the M7 refactor. Rules whose decided
-// target differs from the code are written for the target and skipped with
-// `KNOWN BUG / M7 target: S-Rn`; unskip them as the refactor lands. Where a
-// target API does not exist yet (repository, PermissionService, mapsApp on the
-// launcher, injectable flavor) the body is a `targetNotBuildable` stub or a
-// dynamic call, to be replaced by the builder.
+// Every rule is built and tested against the migrated code (M7); none is
+// skipped.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
+import 'package:navigatemyday/data/calendars/calendar_catalog_provider.dart';
+import 'package:navigatemyday/data/calendars/empty_calendar_catalog.dart';
+import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
+import 'package:navigatemyday/data/permissions/permission_service_provider.dart';
+import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/events_strings.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
@@ -37,37 +46,22 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
+import '../../fixtures/home_fixtures.dart';
+import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import 'support/settings_test_support.dart';
-
-/// Sets the device platform for a test. The pumps default to iOS, where Apple
-/// Calendar and the Maps picker exist (the test host default is Android).
-Future<void> _useDevicePlatform(TargetPlatform platform) async {
-  debugDefaultTargetPlatformOverride = platform;
-  addTearDown(() => debugDefaultTargetPlatformOverride = null);
-}
 
 const _permissionLabels = {
   CalendarPermissionState.writeOnly: 'Write Only',
   CalendarPermissionState.denied: 'Denied',
 };
 
-Future<void> _pumpSettings(
-  WidgetTester tester,
-  TestSettings controller, {
-  TargetPlatform platform = TargetPlatform.iOS,
-}) async {
-  await _useDevicePlatform(platform);
+Future<void> _pumpSettings(WidgetTester tester, TestSettings controller) async {
   await useTallSurface(tester);
   await tester.pumpWidget(controller.app(const SettingsPage()));
 }
 
-Future<void> _pumpPicker(
-  WidgetTester tester,
-  TestSettings controller, {
-  TargetPlatform platform = TargetPlatform.iOS,
-}) async {
-  await _useDevicePlatform(platform);
+Future<void> _pumpPicker(WidgetTester tester, TestSettings controller) async {
   await useTallSurface(tester);
   await tester.pumpWidget(controller.app(const CalendarPickerPage()));
 }
@@ -100,7 +94,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('2.3 Settings hub', () {
-    testWidgets('S-R17: one list with the title and five sections in order', (
+    testWidgetsOn('S-R17: one list with the title and five sections in order', (
       tester,
     ) async {
       await _pumpSettings(tester, _controller());
@@ -119,7 +113,7 @@ void main() {
       expect(find.byType(ListView), findsOneWidget);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R17: no Privacy Policy, Terms or Version row yet (Q10: later pass)',
       (tester) async {
         await _pumpSettings(tester, _controller());
@@ -130,7 +124,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R18: Travel mode row shows the mode and opens an action sheet in '
       'TravelMode.values order with the selection marked',
       (tester) async {
@@ -163,7 +157,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R18: Cancel closes the travel-mode sheet without change', (
+    testWidgetsOn('S-R18: Cancel closes the travel-mode sheet without change', (
       tester,
     ) async {
       final controller = _controller();
@@ -177,7 +171,7 @@ void main() {
       expect(find.text('Default Travel Mode'), findsNothing);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R18: Maps app row opens a sheet of both apps and stores the choice',
       (tester) async {
         final controller = _controller();
@@ -194,11 +188,10 @@ void main() {
         expect(controller.mapsApp, MapsAppPreference.googleMaps);
         expect(find.text('Google Maps'), findsOneWidget);
       },
-      // Q1: the picker exists on iOS only, so pin it there.
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      // Q1: the picker exists on iOS only (the default platform).
     );
 
-    testWidgets('S-R18: Leave-by alerts switch defaults on and toggles', (
+    testWidgetsOn('S-R18: Leave-by alerts switch defaults on and toggles', (
       tester,
     ) async {
       final controller = _controller();
@@ -213,7 +206,7 @@ void main() {
       expect(controller.leaveByReminders, isFalse);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R18: Auto-start navigation and Speak destination rows are removed',
       (tester) async {
         await _pumpSettings(tester, _controller());
@@ -223,18 +216,44 @@ void main() {
       },
     );
 
-    test('S-R18: removed fields are gone from the settings model', () {
-      final dynamic c = _controller();
+    test('S-R18: removed fields are gone from the settings model and the '
+        'store (Q2)', () async {
+      final dynamic settings = fxFreshSettings();
+      final dynamic notifier = _controller().notifier;
       for (final getter in <Object? Function()>[
-        () => c.autoStartNavigation,
-        () => c.speakDestination,
-        () => c.siriIntegrationEnabled,
+        () => settings.autoStartNavigation,
+        () => settings.speakDestination,
+        () => settings.siriIntegrationEnabled,
+        () => settings.contrastPreference,
+        () => settings.densityPreference,
+        () => settings.emphasizePlaces,
+        () => settings.appIcon,
+        () => notifier.setAutoStartNavigation,
+        () => notifier.setSpeakDestination,
       ]) {
         expect(getter, throwsNoSuchMethodError);
       }
-    }, skip: 'KNOWN BUG / M7 target: S-R18 (Q2: remove unused fields)');
 
-    testWidgets(
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      final columns = await db
+          .customSelect('PRAGMA table_info(app_settings)')
+          .get();
+      final names = columns.map((c) => c.read<String>('name')).join(',');
+      for (final removed in [
+        'auto_start',
+        'speak',
+        'siri',
+        'contrast',
+        'density',
+        'emphasize',
+        'app_icon',
+      ]) {
+        expect(names, isNot(contains(removed)), reason: removed);
+      }
+    });
+
+    testWidgetsOn(
       'S-R19: Calendar source row shows the short label and opens the picker',
       (tester) async {
         final controller = _controller();
@@ -253,7 +272,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R20: Shared groups row shows the group count and opens '
+    testWidgetsOn('S-R20: Shared groups row shows the group count and opens '
         'the Groups hub', (tester) async {
       final repo = FakeGroupsRepository();
       await _pumpSettings(
@@ -281,7 +300,7 @@ void main() {
       expect(find.byType(GroupsHubPage), findsOneWidget);
     });
 
-    testWidgets('S-R21: Assisted Care switch defaults off; turning it on '
+    testWidgetsOn('S-R21: Assisted Care switch defaults off; turning it on '
         'reveals Simple display and Show later today (both on)', (
       tester,
     ) async {
@@ -315,7 +334,7 @@ void main() {
       expect(controller.simpleDisplay, isFalse);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R21: Assisted Care without the page bar shows only its home page',
       (tester) async {
         await useTallSurface(tester);
@@ -329,7 +348,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R21: Assisted Care with the page bar swaps tab 0 and keeps the bar',
       (tester) async {
         await useTallSurface(tester);
@@ -345,7 +364,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R22: Appearance row opens the Appearance page (the icon label is '
       'gone with the app-icon option, Q2)',
       (tester) async {
@@ -362,7 +381,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R23: Support & setup lists Replay onboarding and, in '
+    testWidgetsOn('S-R23: Support & setup lists Replay onboarding and, in '
         'dev/demo, Permission recovery preview', (tester) async {
       final controller = _controller();
       await _pumpSettings(tester, controller);
@@ -375,7 +394,7 @@ void main() {
       expect(find.byType(PermissionRecoverySheet), findsOneWidget);
     });
 
-    testWidgets('S-R23: Replay onboarding resets hasOnboarded at once', (
+    testWidgetsOn('S-R23: Replay onboarding resets hasOnboarded at once', (
       tester,
     ) async {
       final controller = _controller();
@@ -386,7 +405,7 @@ void main() {
       expect(controller.hasOnboarded, isFalse);
     });
 
-    testWidgets('S-R23: in prod only Replay onboarding is shown', (
+    testWidgetsOn('S-R23: in prod only Replay onboarding is shown', (
       tester,
     ) async {
       final controller = _controller(
@@ -398,7 +417,7 @@ void main() {
       expect(find.text('Permission recovery preview'), findsNothing);
     });
 
-    testWidgets('S-R24: Settings is reachable from tab 4 of the shell', (
+    testWidgetsOn('S-R24: Settings is reachable from tab 4 of the shell', (
       tester,
     ) async {
       await useTallSurface(tester);
@@ -412,7 +431,7 @@ void main() {
       expect(find.text('NAVIGATION'), findsOneWidget);
     });
 
-    testWidgets('S-R24: the Assisted Care gear pushes a full Settings page', (
+    testWidgetsOn('S-R24: the Assisted Care gear pushes a full Settings page', (
       tester,
     ) async {
       await useTallSurface(tester);
@@ -428,7 +447,7 @@ void main() {
   });
 
   group('2.4 Calendar picker', () {
-    testWidgets('S-R25: segments set activeSource and each source keeps its '
+    testWidgetsOn('S-R25: segments set activeSource and each source keeps its '
         'own choice', (tester) async {
       final controller = _controller();
       await _pumpPicker(tester, controller);
@@ -456,19 +475,20 @@ void main() {
       expect(controller.choicesBySource[CalendarSource.google], googleBefore);
     });
 
-    testWidgets('S-R26: a source without calendars shows the neutral banner', (
-      tester,
-    ) async {
-      final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
-      await _pumpPicker(tester, controller);
-      await tester.pumpAndSettle();
+    testWidgetsOn(
+      'S-R26: a source without calendars shows the neutral banner',
+      (tester) async {
+        final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
+        await _pumpPicker(tester, controller);
+        await tester.pumpAndSettle();
 
-      expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
-      expect(find.textContaining('OAuth'), findsNothing);
-      expect(find.textContaining('preview calendars'), findsNothing);
-    });
+        expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
+        expect(find.textContaining('OAuth'), findsNothing);
+        expect(find.textContaining('preview calendars'), findsNothing);
+      },
+    );
 
-    testWidgets('S-R26: no banner while the source has calendars', (
+    testWidgetsOn('S-R26: no banner while the source has calendars', (
       tester,
     ) async {
       await _pumpPicker(tester, _controller());
@@ -481,7 +501,7 @@ void main() {
       CalendarPermissionState.writeOnly,
       CalendarPermissionState.denied,
     ]) {
-      testWidgets(
+      testWidgetsOn(
         'S-R27: restricted banner with Fix access shows for ${state.name}',
         (tester) async {
           final controller = _controller()..setPermissionState(state);
@@ -502,7 +522,7 @@ void main() {
       );
     }
 
-    testWidgets('S-R27: notDetermined shows an Allow banner on Apple', (
+    testWidgetsOn('S-R27: notDetermined shows an Allow banner on Apple', (
       tester,
     ) async {
       final controller = _controller()
@@ -515,7 +535,7 @@ void main() {
       expect(find.text('Fix access'), findsNothing);
     });
 
-    testWidgets('S-R27: no restricted banner for fullAccess', (tester) async {
+    testWidgetsOn('S-R27: no restricted banner for fullAccess', (tester) async {
       final controller = _controller()
         ..setPermissionState(CalendarPermissionState.fullAccess);
       await _pumpPicker(tester, controller);
@@ -529,20 +549,21 @@ void main() {
       expect(find.text('Fix access'), findsNothing);
     });
 
-    testWidgets('S-R27: the restricted banner is scoped to the Apple source', (
-      tester,
-    ) async {
-      final controller = _controller()
-        ..setPermissionState(CalendarPermissionState.denied);
-      await _pumpPicker(tester, controller); // Google is the default source
+    testWidgetsOn(
+      'S-R27: the restricted banner is scoped to the Apple source',
+      (tester) async {
+        final controller = _controller()
+          ..setPermissionState(CalendarPermissionState.denied);
+        await _pumpPicker(tester, controller); // Google is the default source
 
-      expect(find.text('Fix access'), findsNothing);
-      await tester.tap(find.text('Apple'));
-      await tester.pumpAndSettle();
-      expect(find.text('Fix access'), findsOneWidget);
-    });
+        expect(find.text('Fix access'), findsNothing);
+        await tester.tap(find.text('Apple'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fix access'), findsOneWidget);
+      },
+    );
 
-    testWidgets('S-R28: primary list shows all calendars; tapping one sets '
+    testWidgetsOn('S-R28: primary list shows all calendars; tapping one sets '
         'it as primary and removes it from the extras', (tester) async {
       final controller = _controller();
       await _pumpPicker(tester, controller);
@@ -560,7 +581,7 @@ void main() {
       expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
     });
 
-    testWidgets('S-R28: a read-only calendar cannot be chosen as primary', (
+    testWidgetsOn('S-R28: a read-only calendar cannot be chosen as primary', (
       tester,
     ) async {
       final controller = _controller();
@@ -571,7 +592,7 @@ void main() {
       expect(controller.activeChoice.primaryId, 'google_primary');
     });
 
-    testWidgets('S-R29: extras list every calendar except the primary, each '
+    testWidgetsOn('S-R29: extras list every calendar except the primary, each '
         'with a switch; read-only ones show a lock', (tester) async {
       final controller = _controller();
       await _pumpPicker(tester, controller);
@@ -610,15 +631,18 @@ void main() {
       expect(notifications, 0);
     });
 
-    testWidgets('S-R29: with no calendars the extras list reads "No additional '
-        'calendars available."', (tester) async {
-      final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
-      await _pumpPicker(tester, controller);
-      await tester.pumpAndSettle();
+    testWidgetsOn(
+      'S-R29: with no calendars the extras list reads "No additional '
+      'calendars available."',
+      (tester) async {
+        final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
+        await _pumpPicker(tester, controller);
+        await tester.pumpAndSettle();
 
-      expect(find.text('No additional calendars available.'), findsOneWidget);
-      expect(find.byType(CupertinoSwitch), findsNothing);
-    });
+        expect(find.text('No additional calendars available.'), findsOneWidget);
+        expect(find.byType(CupertinoSwitch), findsNothing);
+      },
+    );
 
     test('S-R29: stale calendar ids are pruned when the catalog loads', () {
       // Q14: missing extras are dropped; a missing primary falls back to the
@@ -702,38 +726,126 @@ void main() {
         },
       );
 
-      test(
-        'S-R30: Home, Events detail and Places Go pass mapsApp to the launcher',
-        () => targetNotBuildable(
-          'FakeMapsLauncher recording the app argument for the three callers',
-        ),
-        skip: 'KNOWN BUG / M7 target: S-R30 (callers do not pass mapsApp)',
-      );
+      group('callers pass the stored mapsApp', () {
+        HomeHarness harness(
+          MapsAppPreference? app,
+          List<CalendarEvent> events,
+        ) => HomeHarness(
+          events: events,
+          configure: (s) {
+            if (app != null) s.setMapsApp(app);
+          },
+        );
+
+        for (final app in MapsAppPreference.values) {
+          testWidgetsOn('S-R30: Home Start directions passes ${app.name}', (
+            tester,
+          ) async {
+            final h = harness(app, [
+              todayStop('a', 10, 0, location: '5 Hero Rd'),
+            ]);
+            await pumpHome(tester, h);
+            await tester.tap(
+              find.widgetWithText(ElevatedButton, 'Start directions'),
+            );
+            await tester.pumpAndSettle();
+
+            expect(h.maps.calls.single.address, '5 Hero Rd');
+            expect(h.maps.apps, [app]);
+          });
+
+          testWidgetsOn(
+            'S-R30: Events detail Start directions passes ${app.name}',
+            (tester) async {
+              final h = harness(app, [
+                todayStop('a', 10, 0, title: 'Ev A', location: '7 Events Way'),
+              ]);
+              await tester.binding.setSurfaceSize(const Size(1000, 1600));
+              addTearDown(() => tester.binding.setSurfaceSize(null));
+              await tester.pumpWidget(
+                UncontrolledProviderScope(
+                  container: h.container,
+                  child: MaterialApp(
+                    theme: AppTheme.light,
+                    localizationsDelegates:
+                        AppLocalizations.localizationsDelegates,
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    home: const EventsPage(),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Ev A'));
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Start directions'));
+              await tester.pumpAndSettle();
+
+              expect(h.maps.calls.single.address, '7 Events Way');
+              expect(h.maps.apps, [app]);
+            },
+          );
+
+          test('S-R30: Places Go passes ${app.name}', () async {
+            final h = harness(app, const []);
+            final result = await h.container
+                .read(placesActionsProvider.notifier)
+                .go(PlaceEntry.private(fxHome));
+
+            expect(result.isOk, isTrue);
+            expect(h.maps.apps, [app]);
+          });
+        }
+
+        test('S-R30: changing the preference changes what the next call '
+            'passes', () async {
+          final h = harness(MapsAppPreference.appleMaps, const []);
+          final go = h.container.read(placesActionsProvider.notifier).go;
+          await go(PlaceEntry.private(fxHome));
+          h.settings.setMapsApp(MapsAppPreference.googleMaps);
+          await go(PlaceEntry.private(fxHome));
+
+          expect(h.maps.apps, [
+            MapsAppPreference.appleMaps,
+            MapsAppPreference.googleMaps,
+          ]);
+        });
+      });
     });
 
     test('S-R31: mapsApp defaults to the platform Maps app (iOS Apple, '
-        'Android Google)', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final ios = _controller().mapsApp;
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final android = _controller().mapsApp;
-      debugDefaultTargetPlatformOverride = null;
+        'Android Google)', () async {
+      for (final (platform, expected) in [
+        (TargetPlatform.iOS, MapsAppPreference.appleMaps),
+        (TargetPlatform.android, MapsAppPreference.googleMaps),
+      ]) {
+        expect(
+          fxFreshSettings(platform: platform).mapsApp,
+          expected,
+          reason: '$platform',
+        );
 
-      expect(ios, MapsAppPreference.appleMaps);
-      expect(android, MapsAppPreference.googleMaps);
-    }, skip: 'KNOWN BUG / M7 target: S-R31 (default is appleMaps everywhere)');
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        final repository = DriftSettingsRepository(
+          db,
+          platform: platform,
+          systemUses24HourTime: () => false,
+        );
+        expect(
+          (await repository.load()).valueOrNull!.mapsApp,
+          expected,
+          reason: 'a fresh install on $platform',
+        );
+      }
+    });
 
-    testWidgets('S-R31: Android hides the Maps app picker in Settings', (
+    testWidgetsOn('S-R31: Android hides the Maps app picker in Settings', (
       tester,
     ) async {
-      await _pumpSettings(
-        tester,
-        _controller(),
-        platform: TargetPlatform.android,
-      );
+      await _pumpSettings(tester, _controller());
 
       expect(find.text('Maps app'), findsNothing);
-    });
+    }, platform: TargetPlatform.android);
 
     test(
       'S-R31: a stored impossible value reads as the platform default',
@@ -757,7 +869,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    testWidgetsOn(
       'S-R32: theme preference defaults to System and the segments set it',
       (tester) async {
         final controller = _controller();
@@ -776,7 +888,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R32: the preference switches the whole app theme mode', (
+    testWidgetsOn('S-R32: the preference switches the whole app theme mode', (
       tester,
     ) async {
       await useTallSurface(tester);
@@ -792,7 +904,7 @@ void main() {
       expect(mode(), ThemeMode.dark);
     });
 
-    testWidgets(
+    testWidgetsOn(
       'S-R33: the Appearance page has no Contrast and Density section',
       (tester) async {
         await _pumpAppearance(tester, _controller());
@@ -803,7 +915,7 @@ void main() {
       },
     );
 
-    testWidgets('S-R34: display switches default off and write through', (
+    testWidgetsOn('S-R34: display switches default off and write through', (
       tester,
     ) async {
       final controller = _controller();
@@ -825,7 +937,7 @@ void main() {
       expect(controller.showPageBar, isTrue);
     });
 
-    testWidgets('S-R34: Show page bar brings the tab bar back in Assisted '
+    testWidgetsOn('S-R34: Show page bar brings the tab bar back in Assisted '
         'Care', (tester) async {
       await useTallSurface(tester);
       final controller = _controller()..setAssistedCareEnabled(true);
@@ -838,47 +950,57 @@ void main() {
       expect(find.text('Events'), findsOneWidget);
     });
 
-    testWidgets('S-R34: the Emphasize places row is removed', (tester) async {
+    testWidgetsOn('S-R34: the Emphasize places row is removed', (tester) async {
       await _pumpAppearance(tester, _controller());
 
       expect(find.text('Emphasize places'), findsNothing);
     });
 
-    skippedWidgetTest(
-      'S-R34: 24-hour time defaults from the OS setting on first launch',
-      (tester) async {
-        tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
+    test('S-R34 (Q15): 24-hour time defaults from the OS clock on first '
+        'launch, then the stored value wins', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      DriftSettingsRepository open({required bool os24}) =>
+          DriftSettingsRepository(
+            db,
+            platform: TargetPlatform.iOS,
+            systemUses24HourTime: () => os24,
+          );
 
-        expect(
-          TestSettings(
-            settings: fxFreshSettings(
-              use24HourTime: tester.platformDispatcher.alwaysUse24HourFormat,
-            ),
-          ).use24HourTime,
-          isTrue,
-        );
-      },
-      skip: 'KNOWN BUG / M7 target: S-R34 (Q15: default from the OS)',
-    );
-
-    testWidgets('S-R35: the app-icon picker and its Settings row are removed', (
-      tester,
-    ) async {
-      await _pumpAppearance(tester, _controller());
-      expect(find.text('APP ICON'), findsNothing);
-      expect(find.text("Founder's"), findsNothing);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _pumpSettings(tester, _controller());
-      expect(find.text('Appearance & icon'), findsNothing);
+      expect(
+        (await open(os24: true).load()).valueOrNull!.use24HourTime,
+        isTrue,
+        reason: 'first launch on a 24-hour OS',
+      );
+      // The OS clock changes later: the stored value is kept.
+      expect(
+        (await open(os24: false).load()).valueOrNull!.use24HourTime,
+        isTrue,
+      );
     });
+
+    test('S-R34 (Q15): a 12-hour OS clock starts the app on 12-hour time', () {
+      expect(fxFreshSettings(use24HourTime: false).use24HourTime, isFalse);
+      expect(FakeSettingsRepository().defaults.use24HourTime, isFalse);
+    });
+
+    testWidgetsOn(
+      'S-R35: the app-icon picker and its Settings row are removed',
+      (tester) async {
+        await _pumpAppearance(tester, _controller());
+        expect(find.text('APP ICON'), findsNothing);
+        expect(find.text("Founder's"), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _pumpSettings(tester, _controller());
+        expect(find.text('Appearance & icon'), findsNothing);
+      },
+    );
   });
 
   group('2.6 Permission recovery sheet', () {
     Future<void> openSheet(WidgetTester tester, TestSettings controller) async {
       await useTallSurface(tester);
-      await _useDevicePlatform(TargetPlatform.iOS);
       await tester.pumpWidget(
         controller.app(
           Builder(
@@ -897,7 +1019,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('S-R36: the sheet shows the warning card, the three steps '
+    testWidgetsOn('S-R36: the sheet shows the warning card, the three steps '
         'and two buttons, with no "Not now"', (tester) async {
       await openSheet(
         tester,
@@ -914,7 +1036,7 @@ void main() {
       expect(find.textContaining('Not now'), findsNothing);
     });
 
-    testWidgets('S-R36: the sheet is dismissed by tapping the scrim', (
+    testWidgetsOn('S-R36: the sheet is dismissed by tapping the scrim', (
       tester,
     ) async {
       await openSheet(tester, _controller());
@@ -924,7 +1046,7 @@ void main() {
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgets('S-R36: a title and description override replace the '
+    testWidgetsOn('S-R36: a title and description override replace the '
         'headline text', (tester) async {
       await useTallSurface(tester);
       await tester.pumpWidget(
@@ -943,18 +1065,33 @@ void main() {
       expect(find.text('Allow full calendar access'), findsNothing);
     });
 
-    skippedWidgetTest(
-      'S-R36: Events and Home empty states open the sheet for '
-      'notDetermined, writeOnly and denied',
-      (tester) async {
-        targetNotBuildable('covered by the Events and Home rule tests');
-      },
-      skip:
-          'KNOWN BUG / M7 target: S-R36 (owned by the Events and Home rule '
-          'tests; permission now comes from PermissionService)',
-    );
+    // Events owns its empty states (events_rules_test R25/R26 open the sheet
+    // for notDetermined, writeOnly and denied); Home's three are here.
+    for (final (state, action) in [
+      (
+        CalendarPermissionState.notDetermined,
+        EventsStrings.permissionAllowAction,
+      ),
+      (CalendarPermissionState.writeOnly, EventsStrings.permissionFixAction),
+      (CalendarPermissionState.denied, EventsStrings.permissionFixAction),
+    ]) {
+      testWidgetsOn(
+        'S-R36: the Home empty state for ${state.name} opens the sheet',
+        (tester) async {
+          final h = HomeHarness(
+            events: threeStopsToday(),
+            calendarPermission: state,
+          );
+          await pumpHome(tester, h);
+          await tester.tap(find.text(action));
+          await tester.pumpAndSettle();
 
-    testWidgets('S-R37: Grant Full Access (Preview) sets fullAccess and '
+          expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgetsOn('S-R37: Grant Full Access (Preview) sets fullAccess and '
         'pops the sheet in dev/demo', (tester) async {
       final controller = _controller()
         ..setPermissionState(CalendarPermissionState.denied);
@@ -966,7 +1103,7 @@ void main() {
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgets('S-R37: Open iOS Settings calls the permission service '
+    testWidgetsOn('S-R37: Open iOS Settings calls the permission service '
         'instead of a SnackBar', (tester) async {
       final controller = _controller();
       await openSheet(tester, controller);
@@ -977,7 +1114,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('S-R37: in prod the sheet has no Grant Full Access (Preview) '
+    testWidgetsOn('S-R37: in prod the sheet has no Grant Full Access (Preview) '
         'button', (tester) async {
       await openSheet(
         tester,
@@ -990,10 +1127,9 @@ void main() {
       expect(find.text('Grant Full Access (Preview)'), findsNothing);
     });
 
-    testWidgets('S-R36 (Q16): on Android the sheet shows the Android steps '
+    testWidgetsOn('S-R36 (Q16): on Android the sheet shows the Android steps '
         'and Open Settings', (tester) async {
       await useTallSurface(tester);
-      await _useDevicePlatform(TargetPlatform.android);
       final controller = _controller();
       await tester.pumpWidget(
         controller.app(const Scaffold(body: PermissionRecoverySheet())),
@@ -1006,7 +1142,7 @@ void main() {
       await tester.tap(find.text('Open Settings'));
       await tester.pumpAndSettle();
       expect(controller.permissions.openSettingsCalls, 1);
-    });
+    }, platform: TargetPlatform.android);
   });
 
   group('2.7 Profiles, debug gating and sample data', () {
@@ -1028,14 +1164,30 @@ void main() {
       expect(showDebugControlsFor(AppFlavor.prod), isFalse);
     });
 
+    test('S-R39: the catalog is empty outside the demo profile, the sample '
+        'calendars come only with demo', () async {
+      for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
+        final catalog = calendarCatalogForFlavor(flavor);
+        expect(catalog, isA<EmptyCalendarCatalog>(), reason: '$flavor');
+        expect((await catalog.load()).valueOrNull, isEmpty);
+      }
+      final demo = calendarCatalogForFlavor(AppFlavor.demo);
+      expect(demo, isA<FakeCalendarCatalog>());
+      expect((await demo.load()).valueOrNull, fxCalendarsBySource());
+    });
+
     test(
-      'S-R39: sample calendars are absent outside the demo profile',
-      () {
-        final controller = _controller();
+      'S-R39: with an empty catalog there are no calendars to list',
+      () async {
+        final controller = TestSettings(
+          catalog: const EmptyCalendarCatalog(),
+          settings: fxFreshSettings(),
+        );
+        await fxSettleSettings(controller.container);
+
         expect(controller.calendarsBySource, isEmpty);
         expect(controller.activeCalendars, isEmpty);
       },
-      skip: 'KNOWN BUG / M7 target: S-R39 (nine sample calendars in prod code)',
     );
 
     test('S-R40: demo defaults pick a primary and one extra per source and '
@@ -1068,26 +1220,102 @@ void main() {
       }
     });
 
-    test('S-R40: outside demo the default choice is an empty primary', () {
-      final c = _controller();
-      expect(c.choicesBySource, isEmpty);
-      expect(c.activeChoice, const CalendarChoice(primaryId: ''));
-    }, skip: 'KNOWN BUG / M7 target: S-R40');
-
     test(
-      'S-R41: PermissionService replaces the in-memory permission fields',
-      () {
-        final dynamic c = _controller();
-        for (final getter in <Object? Function()>[
-          () => c.permissionState,
-          () => c.locationAlertsGranted,
-          () => c.notificationsGranted,
-        ]) {
-          expect(getter, throwsNoSuchMethodError);
+      'S-R40: outside demo the default choice is an empty primary',
+      () async {
+        final c = TestSettings(settings: fxFreshSettings());
+        expect(c.choicesBySource, isEmpty);
+        expect(c.activeChoice, const CalendarChoice(primaryId: ''));
+
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
+          final repository = settingsRepositoryForFlavor(
+            flavor,
+            database: () => db,
+            platform: TargetPlatform.iOS,
+            systemUses24HourTime: () => false,
+          );
+          final loaded = (await repository.load()).valueOrNull!;
+          expect(loaded.choicesBySource, isEmpty, reason: '$flavor');
+          expect(loaded.activeChoice, const CalendarChoice(primaryId: ''));
         }
       },
-      skip: 'KNOWN BUG / M7 target: S-R41 (PermissionService + fake)',
     );
+
+    test('S-R40: the demo repository carries the demo selections, Google '
+        'active and onboarding done', () async {
+      final repository = settingsRepositoryForFlavor(
+        AppFlavor.demo,
+        database: () => throw StateError('demo does not open the database'),
+        platform: TargetPlatform.iOS,
+        systemUses24HourTime: () => false,
+      );
+      final loaded = (await repository.load()).valueOrNull!;
+
+      expect(loaded.choicesBySource, fxDemoChoices());
+      expect(loaded.activeSource, CalendarSource.google);
+      expect(loaded.hasOnboarded, isTrue);
+    });
+
+    test('S-R41: PermissionService replaces the in-memory permission '
+        'fields', () {
+      final dynamic settings = fxFreshSettings();
+      final dynamic notifier = _controller().notifier;
+      for (final getter in <Object? Function()>[
+        () => settings.permissionState,
+        () => settings.locationAlertsGranted,
+        () => settings.notificationsGranted,
+        () => notifier.permissionState,
+        () => notifier.locationAlertsGranted,
+        () => notifier.notificationsGranted,
+      ]) {
+        expect(getter, throwsNoSuchMethodError);
+      }
+    });
+
+    test('S-R41: the picker, Events and Home read the service, so a change '
+        'on it shows in the provider', () async {
+      final c = _controller();
+      await fxSettleSettings(c.container);
+      expect(
+        c.container
+            .read(permissionStatusNotifierProvider)
+            .valueOrNull
+            ?.calendar,
+        CalendarPermissionState.fullAccess,
+      );
+
+      c.setPermissionState(CalendarPermissionState.denied);
+      await fxSettleSettings(c.container);
+      expect(
+        c.container
+            .read(permissionStatusNotifierProvider)
+            .valueOrNull
+            ?.calendar,
+        CalendarPermissionState.denied,
+      );
+    });
+
+    test('S-R41 (Q18): dev and prod bind the conservative unknown service, '
+        'demo the fake', () async {
+      for (final flavor in [AppFlavor.dev, AppFlavor.prod]) {
+        final service = permissionServiceForFlavor(flavor);
+        expect(service, isA<UnknownPermissionService>(), reason: '$flavor');
+        expect(
+          await service.calendarStatus(),
+          CalendarPermissionState.notDetermined,
+        );
+        expect(await service.requestCalendar(), CalendarPermissionState.denied);
+        expect(
+          await service.locationStatus(),
+          isNot(AppPermissionStatus.granted),
+        );
+      }
+      final demo = permissionServiceForFlavor(AppFlavor.demo);
+      expect(demo, isA<FakePermissionService>());
+      (demo as FakePermissionService).dispose();
+    });
   });
 
   group('2.8 Persistence', () {

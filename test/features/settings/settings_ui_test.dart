@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,10 +17,8 @@ import 'package:navigatemyday/features/settings/widgets/permission_recovery_shee
 import 'support/settings_test_support.dart';
 
 void main() {
-  // Apple Calendar and the Maps picker exist on iOS only (S-R11, S-R31).
-  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
-  tearDown(() => debugDefaultTargetPlatformOverride = null);
-
+  // Every test runs on iOS (`testWidgetsOn`): Apple Calendar and the Maps
+  // picker exist there only (S-R11, S-R31).
   group('PermissionRecoverySheet (S15) Widget Tests', () {
     late TestSettings controller;
 
@@ -30,7 +27,7 @@ void main() {
       controller.setPermissionState(CalendarPermissionState.writeOnly);
     });
 
-    testWidgets('renders warning card, 3-step guide, and action buttons', (
+    testWidgetsOn('renders warning card, 3-step guide, and action buttons', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
@@ -49,7 +46,8 @@ void main() {
       expect(find.text('Grant Full Access (Preview)'), findsOneWidget);
     });
 
-    testWidgets('tapping Open iOS Settings shows SnackBar', (tester) async {
+    testWidgetsOn('tapping Open iOS Settings calls the permission service '
+        'and shows no SnackBar (S-R37)', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -60,10 +58,12 @@ void main() {
       await tester.tap(find.text('Open iOS Settings'));
       await tester.pump();
 
-      expect(find.text('Opening iOS Settings...'), findsOneWidget);
+      expect(controller.permissions.openSettingsCalls, 1);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Opening iOS Settings...'), findsNothing);
     });
 
-    testWidgets('tapping Grant Full Access updates controller and pops', (
+    testWidgetsOn('tapping Grant Full Access updates controller and pops', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
@@ -113,7 +113,7 @@ void main() {
       controller = TestSettings();
     });
 
-    testWidgets(
+    testWidgetsOn(
       'renders provider segments, primary & extra calendars, and handles selection',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(800, 1000));
@@ -150,7 +150,7 @@ void main() {
       },
     );
 
-    testWidgets('shows warning banner when permission is restricted', (
+    testWidgetsOn('shows warning banner when permission is restricted', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1000));
@@ -159,6 +159,10 @@ void main() {
       controller.setPermissionState(CalendarPermissionState.writeOnly);
 
       await tester.pumpWidget(controller.app(const CalendarPickerPage()));
+      // The banner is scoped to the Apple source (S-R27, Q12).
+      expect(find.text('Fix access'), findsNothing);
+      await tester.tap(find.text('Apple'));
+      await tester.pumpAndSettle();
 
       expect(
         find.text('Calendar access is restricted (Write Only).'),
@@ -180,7 +184,7 @@ void main() {
       controller = TestSettings();
     });
 
-    testWidgets('renders theme and display options', (tester) async {
+    testWidgetsOn('renders theme and display options', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -208,26 +212,27 @@ void main() {
       expect(controller.use24HourTime, isTrue);
     });
 
-    testWidgets('renders under dark theme with uppercased localized headers', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgetsOn(
+      'renders under dark theme with uppercased localized headers',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1200));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        controller.scope(
-          MaterialApp(
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const AppearancePage(),
+        await tester.pumpWidget(
+          controller.scope(
+            MaterialApp(
+              theme: AppTheme.dark,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const AppearancePage(),
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('THEME'), findsOneWidget);
-      expect(find.text('DISPLAY'), findsOneWidget);
-    });
+        expect(find.text('THEME'), findsOneWidget);
+        expect(find.text('DISPLAY'), findsOneWidget);
+      },
+    );
   });
 
   group('SettingsPage (S12) Widget Tests', () {
@@ -237,7 +242,9 @@ void main() {
       settingsController = TestSettings();
     });
 
-    testWidgets('renders all grouped settings rows and badges', (tester) async {
+    testWidgetsOn('renders all grouped settings rows and badges', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -263,7 +270,9 @@ void main() {
       expect(find.text('Permission recovery preview'), findsOneWidget);
     });
 
-    testWidgets('tapping Replay onboarding updates controller', (tester) async {
+    testWidgetsOn('tapping Replay onboarding updates controller', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -275,7 +284,7 @@ void main() {
       expect(settingsController.hasOnboarded, isFalse);
     });
 
-    testWidgets('tapping Permission recovery preview opens sheet', (
+    testWidgetsOn('tapping Permission recovery preview opens sheet', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
@@ -294,14 +303,14 @@ void main() {
 
     setUp(() => settingsController = TestSettings());
 
-    testWidgets('production starts with 0 active groups', (tester) async {
+    testWidgetsOn('production starts with 0 active groups', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(settingsController.app(const SettingsPage()));
       expect(find.text('0 active groups'), findsOneWidget);
     });
 
-    testWidgets('subtitle follows the synced group count', (tester) async {
+    testWidgetsOn('subtitle follows the synced group count', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = FakeGroupsRepository();
@@ -330,7 +339,7 @@ void main() {
       controller = TestSettings(onboarded: false);
     });
 
-    testWidgets('progresses through 4 steps to completion', (tester) async {
+    testWidgetsOn('progresses through 4 steps to completion', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -383,7 +392,7 @@ void main() {
       expect(controller.hasOnboarded, isTrue);
     });
 
-    testWidgets('Join a shared group invokes callback', (tester) async {
+    testWidgetsOn('Join a shared group invokes callback', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -405,7 +414,7 @@ void main() {
   });
 
   group('NavigateMyDayApp Theme and Flow Integration Tests', () {
-    testWidgets('shows OnboardingFlow when !hasOnboarded', (tester) async {
+    testWidgetsOn('shows OnboardingFlow when !hasOnboarded', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
