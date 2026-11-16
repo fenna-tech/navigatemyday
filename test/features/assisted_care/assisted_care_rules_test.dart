@@ -20,9 +20,13 @@ import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_places_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_stops_provider.dart';
+import 'package:navigatemyday/features/assisted_care/providers/assisted_care_sync_provider.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
+import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
@@ -167,6 +171,43 @@ List<SavedPlace> _saved(List<String> names, {bool pinned = false}) => [
       minutesAgo: i,
       isPinned: pinned,
     ),
+];
+
+/// Provider-level harness (slice A: data only, no page): the Assisted Care
+/// providers kept alive over [HomeHarness], with the Groups repository synced
+/// unless [sync] is false. Without [places] the private places are empty.
+Future<HomeHarness> _providers({
+  List<CalendarEvent>? events,
+  FakeGroupsRepository? groups,
+  FakePlacesRepository? places,
+  bool sync = true,
+  CalendarPermissionState calendarPermission =
+      CalendarPermissionState.fullAccess,
+  void Function(SettingsNotifier s)? configure,
+}) async {
+  final h = HomeHarness(
+    events: events ?? threeStopsToday(),
+    groups: groups,
+    places: places ?? FakePlacesRepository(seed: const []),
+    calendarPermission: calendarPermission,
+    configure: configure,
+  );
+  await h.ready();
+  h.container.listen(assistedCareStopsProvider, (_, _) {});
+  h.container.listen(assistedCarePlacesProvider, (_, _) {});
+  await h.container.read(savedPlacesProvider.future);
+  if (groups != null && sync) {
+    await h.container.read(groupsNotifierProvider.notifier).syncAll();
+  }
+  return h;
+}
+
+List<String> _stopIds(HomeHarness h) => [
+  for (final s in h.container.read(assistedCareStopsProvider)) s.eventId,
+];
+
+List<String> _quickNames(HomeHarness h) => [
+  for (final e in h.container.read(assistedCarePlacesProvider).entries) e.name,
 ];
 
 /// A widget test for target behavior that the current code does not have yet:
@@ -1538,6 +1579,502 @@ void main() {
       expect(source, isNot(contains('EdgeInsets.all(20)')));
     },
   );
+
+  // --- Provider level (slice A): the data the page will render ----------
+
+  group('AC-R12 (providers): the assisted group events join the stops', () {
+    test('without an assistedGroupId group events are not added', () async {
+      final (repo, _) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'Group Lunch', fixtureDay(0, 12), fixtureDay(0, 13)),
+        ],
+      );
+      final h = await _providers(groups: repo);
+      expect(_stopIds(h), ['dentist', 'pharmacy', 'dinner']);
+    });
+
+    test('an id that matches no group adds nothing', () async {
+      final (repo, _) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'Group Lunch', fixtureDay(0, 12), fixtureDay(0, 13)),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId('left-group'),
+      );
+      expect(_stopIds(h), ['dentist', 'pharmacy', 'dinner']);
+    });
+
+    test('today remaining timed events with an address are added', () async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'Group Lunch', fixtureDay(0, 12), fixtureDay(0, 13)),
+          _gEvent('g2', 'Group Done', fixtureDay(0, 6), fixtureDay(0, 7)),
+          _gEvent(
+            'g3',
+            'Group Blank',
+            fixtureDay(0, 14),
+            fixtureDay(0, 15),
+            address: '  ',
+          ),
+          _gEvent('g4', 'Group Tomorrow', fixtureDay(1, 9), fixtureDay(1, 10)),
+          _gEvent('g5', 'Group Retreat', fixtureDay(-1, 9), fixtureDay(2, 9)),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['dentist', 'pharmacy', 'g1', 'dinner']);
+    });
+
+    test(
+      'group stops use the default travel mode, no ETA, no calendar',
+      () async {
+        final (repo, group) = await _group(
+          'Family',
+          events: [
+            _gEvent(
+              'g1',
+              'Group Lunch',
+              fixtureDay(0, 12),
+              fixtureDay(0, 13),
+              address: ' 77 Lunch Ln ',
+            ),
+          ],
+        );
+        final h = await _providers(
+          groups: repo,
+          events: const [],
+          configure: (s) {
+            s.setAssistedGroupId(group.id);
+            s.setDefaultTravelMode(TravelMode.transit);
+          },
+        );
+        final stop = h.container.read(assistedCareStopsProvider).single;
+        expect(stop.eventId, 'g1');
+        expect(stop.address, '77 Lunch Ln');
+        expect(stop.travelMode, TravelMode.transit);
+        expect(stop.etaMinutes, isNull);
+        expect(stop.calendarName, '');
+      },
+    );
+
+    test('events of another group are not added', () async {
+      final (repo, group) = await _group('Family');
+      await _group(
+        'Other',
+        into: repo,
+        events: [
+          _gEvent('o1', 'Other Event', fixtureDay(0, 12), fixtureDay(0, 13)),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['dentist', 'pharmacy', 'dinner']);
+    });
+  });
+
+  group('AC-R13 (providers): personal and group stops are merged', () {
+    test('a group event before the first personal stop is the first', () async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent(
+            'g1',
+            'Early Group Visit',
+            fixtureDay(0, 9, 15),
+            fixtureDay(0, 9, 40),
+          ),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['g1', 'dentist', 'pharmacy', 'dinner']);
+    });
+
+    test('ties order by end, title (case-insensitive), id', () async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'beta', fixtureDay(0, 9, 45), fixtureDay(0, 10, 30)),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        events: [todayStop('p1', 9, 45, title: 'Alpha')],
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['p1', 'g1']);
+    });
+  });
+
+  group('AC-R16 (providers): group stops do not depend on calendar access', () {
+    test('with access denied the group stops remain', () async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'Group Lunch', fixtureDay(0, 12), fixtureDay(0, 13)),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        calendarPermission: CalendarPermissionState.denied,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['g1']);
+    });
+
+    test('with access denied and no group the list is empty', () async {
+      final h = await _providers(
+        calendarPermission: CalendarPermissionState.denied,
+      );
+      expect(_stopIds(h), isEmpty);
+    });
+  });
+
+  group('AC-R17 (providers): with an assisted group the Quick Places are '
+      'its shared places', () {
+    test('only the group places, not private or other groups', () async {
+      final (repo, group) = await _group(
+        'Family',
+        places: [
+          (id: 's1', name: 'Oak Clinic', address: '1 Oak St'),
+          (id: 's2', name: 'Pharmacy', address: '2 Elm St'),
+        ],
+      );
+      await _group(
+        'Other',
+        into: repo,
+        places: [(id: 'o1', name: 'Other Place', address: '3 Other St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        places: FakePlacesRepository(
+          seed: [fxSaved('p1', name: 'Mine', isPinned: true)],
+        ),
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_quickNames(h), ['Oak Clinic', 'Pharmacy']);
+      final places = h.container.read(assistedCarePlacesProvider);
+      expect(places.isGroupSource, isTrue);
+      expect(places.groupName, 'Family');
+    });
+  });
+
+  group('AC-R18 (providers): with no assisted group the Quick Places are '
+      'private places', () {
+    test('pinned places only when any is pinned', () async {
+      final h = await _providers(
+        places: FakePlacesRepository(
+          seed: [
+            fxSaved('p1', name: 'Pinned', isPinned: true),
+            fxSaved('p2', name: 'Plain'),
+          ],
+        ),
+      );
+      expect(_quickNames(h), ['Pinned']);
+      expect(h.container.read(assistedCarePlacesProvider).groupName, isNull);
+    });
+
+    test('the saved places when none is pinned', () async {
+      final h = await _providers(
+        places: FakePlacesRepository(seed: _saved(['Bravo', 'Alpha'])),
+      );
+      expect(_quickNames(h), ['Alpha', 'Bravo']);
+    });
+
+    test('the shared places of the user groups are excluded', () async {
+      final (repo, _) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Shared Spot', address: '1 S St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        places: FakePlacesRepository(
+          seed: [fxSaved('p1', name: 'Mine', isPinned: true)],
+        ),
+      );
+      expect(_quickNames(h), ['Mine']);
+    });
+
+    test(
+      'no group and no private places: none, even with shared ones',
+      () async {
+        final (repo, _) = await _group(
+          'Family',
+          places: [(id: 's1', name: 'Shared Spot', address: '1 S St')],
+        );
+        final h = await _providers(groups: repo);
+        expect(_quickNames(h), isEmpty);
+      },
+    );
+  });
+
+  group('AC-R19 (providers): at most four Quick Places, in Places order', () {
+    test('private places: the first four A-Z, case-insensitive', () async {
+      final h = await _providers(
+        places: FakePlacesRepository(
+          seed: _saved(['Echo', 'alpha', 'Delta', 'Bravo', 'Charlie']),
+        ),
+      );
+      expect(_quickNames(h), ['alpha', 'Bravo', 'Charlie', 'Delta']);
+    });
+
+    test('pinned places in A-Z order, at most four', () async {
+      final h = await _providers(
+        places: FakePlacesRepository(
+          seed: _saved(['E', 'D', 'C', 'B', 'A'], pinned: true),
+        ),
+      );
+      expect(_quickNames(h), ['A', 'B', 'C', 'D']);
+    });
+
+    test('group places: the first four by name then id', () async {
+      final names = ['Echo', 'Alpha', 'Delta', 'Bravo', 'Charlie'];
+      final (repo, group) = await _group(
+        'Family',
+        places: [
+          for (final (i, n) in names.indexed)
+            (id: 's$i', name: n, address: '$i G St'),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_quickNames(h), ['Alpha', 'Bravo', 'Charlie', 'Delta']);
+    });
+
+    test(
+      'a selected group with no places falls back to private places',
+      () async {
+        final (repo, group) = await _group('Family');
+        final h = await _providers(
+          groups: repo,
+          places: FakePlacesRepository(
+            seed: [fxSaved('p1', name: 'Mine', isPinned: true)],
+          ),
+          configure: (s) => s.setAssistedGroupId(group.id),
+        );
+        expect(_quickNames(h), ['Mine']);
+        expect(h.container.read(assistedCarePlacesProvider).groupName, isNull);
+      },
+    );
+
+    test('before the first sync the selected group falls back too', () async {
+      final (repo, group) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Oak Clinic', address: '1 Oak St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        places: FakePlacesRepository(seed: [fxSaved('p1', name: 'Mine')]),
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_quickNames(h), ['Mine']);
+      await h.container.read(groupsNotifierProvider.notifier).syncAll();
+      expect(_quickNames(h), ['Oak Clinic']);
+    });
+  });
+
+  group('AC-R20 (providers): blank-address places are not Quick Places', () {
+    test('four usable private places fill the slots', () async {
+      final h = await _providers(
+        places: FakePlacesRepository(
+          seed: [
+            fxSaved('b1', name: 'Aaa Blank', address: ' '),
+            for (final (i, n) in [
+              'Bravo',
+              'Charlie',
+              'Delta',
+              'Echo',
+              'Foxtrot',
+            ].indexed)
+              fxSaved('q$i', name: n, address: '$i Quick St'),
+          ],
+        ),
+      );
+      expect(_quickNames(h), ['Bravo', 'Charlie', 'Delta', 'Echo']);
+    });
+  });
+
+  group('AC-R27 (providers): Assisted Care syncs Groups', () {
+    test('ensureSynced loads the group data once per launch', () async {
+      final (repo, group) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Oak Clinic', address: '1 Oak St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(h.container.read(groupsNotifierProvider).hasSyncedOnce, isFalse);
+      final sync = h.container.read(assistedCareSyncProvider.notifier);
+      await sync.ensureSynced();
+      expect(h.container.read(groupsNotifierProvider).hasSyncedOnce, isTrue);
+      expect(_quickNames(h), ['Oak Clinic']);
+
+      // A second call does nothing: new data stays unseen until a refresh.
+      await repo.createPlace(
+        group.id,
+        id: 's2',
+        name: 'New Spot',
+        address: '2 New St',
+      );
+      await sync.ensureSynced();
+      expect(_quickNames(h), ['Oak Clinic']);
+    });
+
+    test('refresh runs a sync that picks up new data', () async {
+      final (repo, group) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Oak Clinic', address: '1 Oak St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      final sync = h.container.read(assistedCareSyncProvider.notifier);
+      await sync.ensureSynced();
+      await repo.createPlace(
+        group.id,
+        id: 's2',
+        name: 'New Spot',
+        address: '2 New St',
+      );
+      await sync.refresh();
+      expect(_quickNames(h), ['New Spot', 'Oak Clinic']);
+    });
+
+    test('a failed sync is swallowed and keeps what is loaded', () async {
+      final (repo, group) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Oak Clinic', address: '1 Oak St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      repo.failNextWith(const AppFailure.offline());
+      await h.container.read(assistedCareSyncProvider.notifier).refresh();
+      expect(_quickNames(h), ['Oak Clinic']);
+    });
+  });
+
+  group('AC-R28 (providers): resolving the stored assistedGroupId', () {
+    test('an id that matches no group acts as None and is cleared after a '
+        'clean sync', () async {
+      final (repo, _) = await _group(
+        'Family',
+        places: [(id: 's1', name: 'Shared Spot', address: '1 S St')],
+      );
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        places: FakePlacesRepository(
+          seed: [fxSaved('p1', name: 'Mine', isPinned: true)],
+        ),
+        configure: (s) => s.setAssistedGroupId('left-group'),
+      );
+      expect(h.container.read(assistedCareGroupProvider), isNull);
+      // Not cleared while the groups are unloaded.
+      expect(
+        h.container.read(settingsNotifierProvider).assistedGroupId,
+        'left-group',
+      );
+      await h.container.read(assistedCareSyncProvider.notifier).ensureSynced();
+      expect(_quickNames(h), ['Mine']);
+      expect(
+        h.container.read(settingsNotifierProvider).assistedGroupId,
+        isNull,
+      );
+    });
+
+    test('an id that matches a group is kept', () async {
+      final (repo, group) = await _group('Family');
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      await h.container.read(assistedCareSyncProvider.notifier).ensureSynced();
+      expect(h.container.read(assistedCareGroupProvider)?.id, group.id);
+      expect(
+        h.container.read(settingsNotifierProvider).assistedGroupId,
+        group.id,
+      );
+    });
+
+    test('a failed sync never clears the id', () async {
+      final (repo, _) = await _group('Family');
+      final h = await _providers(
+        groups: repo,
+        sync: false,
+        configure: (s) => s.setAssistedGroupId('left-group'),
+      );
+      repo.failNextWith(const AppFailure.offline());
+      await h.container.read(assistedCareSyncProvider.notifier).ensureSynced();
+      expect(
+        h.container.read(settingsNotifierProvider).assistedGroupId,
+        'left-group',
+      );
+    });
+  });
+
+  group('AC-R35 (providers): today follows the injected clock', () {
+    test('a group event after local midnight is not today', () async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'After Midnight', fixtureDay(1, 0), fixtureDay(1, 1)),
+          _gEvent(
+            'g2',
+            'Late Tonight',
+            fixtureDay(0, 23, 30),
+            fixtureDay(1, 0, 30),
+          ),
+        ],
+      );
+      final h = await _providers(
+        groups: repo,
+        events: const [],
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(_stopIds(h), ['g2']);
+    });
+
+    test(
+      'a group stop that has ended after the clock moves is dropped',
+      () async {
+        final (repo, group) = await _group(
+          'Family',
+          events: [
+            _gEvent('g1', 'Group Lunch', fixtureDay(0, 12), fixtureDay(0, 13)),
+          ],
+        );
+        final h = await _providers(
+          groups: repo,
+          events: const [],
+          configure: (s) => s.setAssistedGroupId(group.id),
+        );
+        expect(_stopIds(h), ['g1']);
+        h.refreshNowTo(fixtureDay(0, 13));
+        expect(_stopIds(h), isEmpty);
+      },
+    );
+  });
 
   group('AC-R40: the Events editor group destination is unchanged', () {
     testWidgets('is Family Care with the fallback id when no group is set', (
