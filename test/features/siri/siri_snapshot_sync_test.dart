@@ -19,7 +19,7 @@ import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
-import 'siri_snapshot_builder_test.dart' show fakeUri, stop;
+import '../../fixtures/siri_fixtures.dart';
 
 /// Publisher whose calls finish only when the test says so, and which records
 /// the highest number of publishes running at once.
