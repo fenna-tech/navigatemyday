@@ -1197,6 +1197,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grant Full Access (Preview)'**
   String get permissionRecoveryGrantPreview;
+
+  /// Assisted Care page heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next stop'**
+  String get assistedCareHeading;
+
+  /// Tooltip of the gear on the Assisted Care page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get assistedCareSettingsTooltip;
+
+  /// Tooltip of the back button on the Settings page opened from Assisted Care.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get assistedCareBackTooltip;
+
+  /// Hero button that opens directions to the next stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Take me there'**
+  String get assistedCareTakeMeThere;
+
+  /// Hero overline for a stop that has not started; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String assistedCareStartsAt(String time);
+
+  /// Hero overline for a stop in progress; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String assistedCareStartedAt(String time);
+
+  /// Hero metadata line: time range and address.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} · {address}'**
+  String assistedCareHeroMeta(String range, String address);
+
+  /// Hero title when there are no stops.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all clear today'**
+  String get assistedCareAllClearTitle;
+
+  /// Hero body when there are no stops.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any saved place below for directions.'**
+  String get assistedCareAllClearBody;
+
+  /// Heading of the later stops card; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Later today'**
+  String get assistedCareLaterToday;
+
+  /// Later today row: start time and title.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {title}'**
+  String assistedCareLaterRow(String time, String title);
+
+  /// Heading of the Quick Places when they are the private places; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get assistedCareSavedPlaces;
+
+  /// Heading of the Quick Places when they are the assisted group places; shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} places'**
+  String assistedCareGroupPlaces(String group);
 }
 
 class _AppLocalizationsDelegate

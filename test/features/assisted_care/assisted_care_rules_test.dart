@@ -1,9 +1,6 @@
 // Rule tests for Assisted Care (docs/design/assisted-care/spec.md, AC-R1..AC-R40).
 //
-// Written before the M8 refactor. A test whose rule the current code already
-// follows passes now. A test for behavior the decided target adds or changes
-// is written for the target and skipped with `M8 target: AC-Rn`; the builder
-// removes the skip as each slice lands.
+// Written before the M8 refactor; every target rule is now built and enabled.
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -210,18 +207,6 @@ List<String> _quickNames(HomeHarness h) => [
   for (final e in h.container.read(assistedCarePlacesProvider).entries) e.name,
 ];
 
-/// A widget test for target behavior that the current code does not have yet:
-/// wrapped in a skipped group, as the M7 tests did.
-void skippedWidgets(
-  String rule,
-  String description,
-  WidgetTesterCallback body,
-) {
-  group(description, () {
-    testWidgets('M8 target', body);
-  }, skip: 'M8 target: $rule');
-}
-
 void main() {
   // --- 2.1 Entry, shell and navigation ---------------------------------
 
@@ -312,7 +297,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Monday, November 16'), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R4');
+  });
 
   group('AC-R5: the heading is always "Your next stop"', () {
     testWidgets('with stops', (tester) async {
@@ -474,7 +459,7 @@ void main() {
       expect(find.text(_mapsFailed), findsOneWidget);
       expect(h.maps.calls, hasLength(1));
     });
-  }, skip: 'M8 target: AC-R9');
+  });
 
   group('AC-R10: the all-clear hero', () {
     testWidgets('with no stops: check, title, body and no button', (
@@ -638,7 +623,7 @@ void main() {
         expect(find.textContaining('Other Event'), findsNothing);
       });
     });
-  }, skip: 'M8 target: AC-R12');
+  });
 
   testWidgets('AC-R12: without an assistedGroupId the Next Up list is only '
       'the personal stops', (tester) async {
@@ -692,7 +677,7 @@ void main() {
       expect(find.text('Alpha'), findsOneWidget);
       expect(find.text('9:45 AM · beta'), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R13');
+  });
 
   group('AC-R14: Later Today rows', () {
     testWidgets('time and title on one ellipsized line, dot and chevron, no '
@@ -733,7 +718,7 @@ void main() {
       await tester.pump();
       expect(find.text(_mapsFailed), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R15');
+  });
 
   group('AC-R16: group stops do not depend on calendar access', () {
     testWidgets('with access denied, group stops are still shown and there is '
@@ -754,7 +739,7 @@ void main() {
       expect(find.text('Dentist Appointment'), findsNothing);
       expect(find.text("You're all clear today"), findsNothing);
     });
-  }, skip: 'M8 target: AC-R16');
+  });
 
   testWidgets('AC-R16: with access denied and no group the all-clear card '
       'shows and no permission prompt is added', (tester) async {
@@ -798,7 +783,7 @@ void main() {
       expect(find.text('Mine'), findsNothing);
       expect(find.text('Other Place'), findsNothing);
     });
-  }, skip: 'M8 target: AC-R17');
+  });
 
   group('AC-R18: with no assisted group the Quick Places are private '
       'places', () {
@@ -841,7 +826,7 @@ void main() {
       expect(find.text('Mine'), findsOneWidget);
       expect(find.text('Shared Spot'), findsNothing);
     });
-  }, skip: 'M8 target: AC-R18');
+  });
 
   group('AC-R19: at most four Quick Places, in Places order', () {
     testWidgets('private places: the first four A-Z, case-insensitive', (
@@ -892,7 +877,7 @@ void main() {
       );
       expect(find.text('Mine'), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R19');
+  });
 
   testWidgets('AC-R19: private places show at most four, A-Z, case-'
       'insensitive', (tester) async {
@@ -902,29 +887,25 @@ void main() {
     expect(find.text('Echo'), findsNothing);
   });
 
-  skippedWidgets(
-    'AC-R20',
-    'AC-R20: places with a blank address are not Quick Places, so '
-        'four usable ones fill the slots',
-    (tester) async {
-      await _pump(
-        tester,
-        places: FakePlacesRepository(
-          seed: [
-            fxSaved('blank', name: 'Aardvark', address: ''),
-            ..._saved(['Alpha', 'Bravo', 'Charlie', 'Delta']),
-          ],
-        ),
-      );
-      expect(find.text('Aardvark'), findsNothing);
-      expect(_onScreen(tester, ['Alpha', 'Bravo', 'Charlie', 'Delta']), [
-        'Alpha',
-        'Bravo',
-        'Charlie',
-        'Delta',
-      ]);
-    },
-  );
+  testWidgets('AC-R20: places with a blank address are not Quick Places, so '
+      'four usable ones fill the slots', (tester) async {
+    await _pump(
+      tester,
+      places: FakePlacesRepository(
+        seed: [
+          fxSaved('blank', name: 'Aardvark', address: ''),
+          ..._saved(['Alpha', 'Bravo', 'Charlie', 'Delta']),
+        ],
+      ),
+    );
+    expect(find.text('Aardvark'), findsNothing);
+    expect(_onScreen(tester, ['Alpha', 'Bravo', 'Charlie', 'Delta']), [
+      'Alpha',
+      'Bravo',
+      'Charlie',
+      'Delta',
+    ]);
+  });
 
   group('AC-R21: heading of the places section', () {
     testWidgets('private source: "Saved places"', (tester) async {
@@ -954,7 +935,7 @@ void main() {
       expect(_textIgnoringCase('Saved places'), findsNothing);
       expect(find.byType(GridView), findsNothing);
     });
-  }, skip: 'M8 target: AC-R21');
+  });
 
   group('AC-R22: Quick Places layout', () {
     testWidgets('two columns at phone width', (tester) async {
@@ -972,26 +953,24 @@ void main() {
       expect(c.dy, greaterThan(a.dy));
     });
 
-    skippedWidgets(
-      'AC-R22',
-      'at a large text scale the cards neither overflow nor clip',
-      (tester) async {
-        await _pump(
-          tester,
-          textScale: 2.0,
-          places: FakePlacesRepository(
-            seed: _saved(['Alpha', 'Bravo', 'Charlie', 'Delta']),
-          ),
-        );
-        expect(tester.takeException(), isNull);
-        // One column when the scale is large: all cards share a left edge.
-        final lefts = {
-          for (final n in ['Alpha', 'Bravo', 'Charlie', 'Delta'])
-            tester.getTopLeft(find.text(n)).dx,
-        };
-        expect(lefts, hasLength(1));
-      },
-    );
+    testWidgets('at a large text scale the cards neither overflow nor clip', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        textScale: 2.0,
+        places: FakePlacesRepository(
+          seed: _saved(['Alpha', 'Bravo', 'Charlie', 'Delta']),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      // One column when the scale is large: all cards share a left edge.
+      final lefts = {
+        for (final n in ['Alpha', 'Bravo', 'Charlie', 'Delta'])
+          tester.getTopLeft(find.text(n)).dx,
+      };
+      expect(lefts, hasLength(1));
+    });
   });
 
   group('AC-R23: place icons', () {
@@ -1124,7 +1103,7 @@ void main() {
       await tester.pump();
       expect(find.text(_mapsFailed), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R25');
+  });
 
   testWidgets('AC-R26: a places read error renders as no places, with no '
       'error text or spinner', (tester) async {
@@ -1187,7 +1166,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('New Spot'), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R27');
+  });
 
   group('AC-R28: resolving the stored assistedGroupId', () {
     testWidgets('an id that matches no group acts as None and is cleared '
@@ -1224,7 +1203,7 @@ void main() {
         group.id,
       );
     });
-  }, skip: 'M8 target: AC-R28');
+  });
 
   // --- 2.7 Settings rows ------------------------------------------------
 
@@ -1243,27 +1222,23 @@ void main() {
 
       t.notifier.setAssistedCareEnabled(true);
       await tester.pumpAndSettle();
-      expect(find.text('Simple display'), findsOneWidget);
+      expect(find.text('Simple display'), findsNothing);
       expect(find.text('Show later today'), findsOneWidget);
     });
 
-    skippedWidgets(
-      'AC-R29',
-      'the assisted-group selector row appears with them when the '
-          'user has groups',
-      (tester) async {
-        final (repo, _) = await _group('Family');
-        final t = TestSettings(
-          overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
-        );
-        await useTallSurface(tester);
-        await tester.pumpWidget(t.app(const SettingsPage()));
-        t.notifier.setAssistedCareEnabled(true);
-        await t.container.read(groupsNotifierProvider.notifier).syncAll();
-        await tester.pumpAndSettle();
-        expect(find.text('Assisted group'), findsOneWidget);
-      },
-    );
+    testWidgets('the assisted-group selector row appears with them when the '
+        'user has groups', (tester) async {
+      final (repo, _) = await _group('Family');
+      final t = TestSettings(
+        overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+      );
+      await useTallSurface(tester);
+      await tester.pumpWidget(t.app(const SettingsPage()));
+      t.notifier.setAssistedCareEnabled(true);
+      await t.container.read(groupsNotifierProvider.notifier).syncAll();
+      await tester.pumpAndSettle();
+      expect(find.text('Assisted group'), findsOneWidget);
+    });
   });
 
   testWidgets('AC-R30: showLaterToday defaults to on and its switch '
@@ -1292,9 +1267,7 @@ void main() {
       expect(find.text('LATER TODAY'), findsOneWidget);
     });
 
-    skippedWidgets('AC-R31', 'the Simple display row is hidden', (
-      tester,
-    ) async {
+    testWidgets('the Simple display row is hidden', (tester) async {
       final t = TestSettings(
         settings: fxDemoSettings().copyWith(assistedCareEnabled: true),
       );
@@ -1330,96 +1303,87 @@ void main() {
       return t;
     }
 
-    skippedWidgets(
-      'AC-R32',
-      'AC-R32: the row shows None and opens an action sheet with '
-          'None, the groups and Cancel',
-      (tester) async {
-        await pumpSettings(tester, groupNames: ['Family', 'Club']);
-        expect(find.text('Assisted group'), findsOneWidget);
-        expect(find.text('None'), findsOneWidget);
+    testWidgets('AC-R32: the row shows None and opens an action sheet with '
+        'None, the groups and Cancel', (tester) async {
+      await pumpSettings(tester, groupNames: ['Family', 'Club']);
+      expect(find.text('Assisted group'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
 
-        await tester.tap(find.text('Assisted group'));
-        await tester.pumpAndSettle();
-        expect(find.byType(CupertinoActionSheet), findsOneWidget);
-        expect(find.text('Family'), findsOneWidget);
-        expect(find.text('Club'), findsOneWidget);
-        expect(find.text('Cancel'), findsOneWidget);
-      },
-    );
+      await tester.tap(find.text('Assisted group'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CupertinoActionSheet), findsOneWidget);
+      expect(find.text('Family'), findsOneWidget);
+      expect(find.text('Club'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+    });
 
-    skippedWidgets(
-      'AC-R32',
-      'AC-R32: choosing a group writes assistedGroupId, choosing '
-          'None clears it',
-      (tester) async {
-        final t = await pumpSettings(tester, groupNames: ['Family']);
-        await tester.tap(find.text('Assisted group'));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: find.byType(CupertinoActionSheet),
-            matching: find.text('Family'),
+    testWidgets('AC-R32: choosing a group writes assistedGroupId, choosing '
+        'None clears it', (tester) async {
+      final t = await pumpSettings(tester, groupNames: ['Family']);
+      await tester.tap(find.text('Assisted group'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CupertinoActionSheet),
+          matching: find.text('Family'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final id = t.container.read(groupsNotifierProvider).groups.single.id;
+      expect(t.state.assistedGroupId, id);
+      expect(find.byType(CupertinoActionSheet), findsNothing);
+
+      await tester.tap(find.text('Assisted group'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CupertinoActionSheet),
+          matching: find.text('None'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(t.state.assistedGroupId, isNull);
+    });
+
+    testWidgets('AC-R33: options are None first, then groups A-Z '
+        '(case-insensitive)', (tester) async {
+      await pumpSettings(tester, groupNames: ['zeta', 'Alpha', 'beta']);
+      await tester.tap(find.text('Assisted group'));
+      await tester.pumpAndSettle();
+      final names = ['None', 'Alpha', 'beta', 'zeta'];
+      final inSheet = {
+        for (final n in names)
+          n: tester.getTopLeft(
+            find.descendant(
+              of: find.byType(CupertinoActionSheet),
+              matching: find.text(n),
+            ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final id = t.container.read(groupsNotifierProvider).groups.single.id;
-        expect(t.state.assistedGroupId, id);
-        expect(find.byType(CupertinoActionSheet), findsNothing);
+      };
+      final ordered = [...names]
+        ..sort((a, b) => inSheet[a]!.dy.compareTo(inSheet[b]!.dy));
+      expect(ordered, names);
+    });
 
-        await tester.tap(find.text('Assisted group'));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: find.byType(CupertinoActionSheet),
-            matching: find.text('None'),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(t.state.assistedGroupId, isNull);
-      },
-    );
+    testWidgets('AC-R34: the row is hidden when the user has no groups', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      expect(find.text('Show later today'), findsOneWidget);
+      expect(find.text('Assisted group'), findsNothing);
+    });
 
-    skippedWidgets(
-      'AC-R33',
-      'AC-R33: options are None first, then groups A-Z '
-          '(case-insensitive)',
-      (tester) async {
-        await pumpSettings(tester, groupNames: ['zeta', 'Alpha', 'beta']);
-        await tester.tap(find.text('Assisted group'));
-        await tester.pumpAndSettle();
-        expect(_onScreen(tester, ['None', 'Alpha', 'beta', 'zeta']), [
-          'None',
-          'Alpha',
-          'beta',
-          'zeta',
-        ]);
-      },
-    );
-
-    skippedWidgets(
-      'AC-R34',
-      'AC-R34: the row is hidden when the user has no groups',
-      (tester) async {
-        await pumpSettings(tester);
-        expect(find.text('Show later today'), findsOneWidget);
-        expect(find.text('Assisted group'), findsNothing);
-      },
-    );
-
-    skippedWidgets(
-      'AC-R34',
-      'AC-R34: a stored id that matches no group shows None',
-      (tester) async {
-        await pumpSettings(
-          tester,
-          groupNames: ['Family'],
-          assistedGroupId: 'gone',
-        );
-        expect(find.text('Assisted group'), findsOneWidget);
-        expect(find.text('None'), findsOneWidget);
-      },
-    );
+    testWidgets('AC-R34: a stored id that matches no group shows None', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        groupNames: ['Family'],
+        assistedGroupId: 'gone',
+      );
+      expect(find.text('Assisted group'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
+    });
   });
 
   // --- 2.8 Time, formatting, accessibility, feedback --------------------
@@ -1454,32 +1418,28 @@ void main() {
       expect(find.text('STARTS AT 6:30 PM'), findsOneWidget);
     });
 
-    skippedWidgets(
-      'AC-R35',
-      'a group event that starts just after local midnight is not '
-          'today',
-      (tester) async {
-        final (repo, group) = await _group(
-          'Family',
-          events: [
-            _gEvent('g1', 'After Midnight', fixtureDay(1, 0), fixtureDay(1, 1)),
-            _gEvent(
-              'g2',
-              'Late Tonight',
-              fixtureDay(0, 23, 30),
-              fixtureDay(1, 0, 30),
-            ),
-          ],
-        );
-        await _pump(
-          tester,
-          groups: repo,
-          configure: (s) => s.setAssistedGroupId(group.id),
-        );
-        expect(find.textContaining('After Midnight'), findsNothing);
-        expect(find.text('11:30 PM · Late Tonight'), findsOneWidget);
-      },
-    );
+    testWidgets('a group event that starts just after local midnight is not '
+        'today', (tester) async {
+      final (repo, group) = await _group(
+        'Family',
+        events: [
+          _gEvent('g1', 'After Midnight', fixtureDay(1, 0), fixtureDay(1, 1)),
+          _gEvent(
+            'g2',
+            'Late Tonight',
+            fixtureDay(0, 23, 30),
+            fixtureDay(1, 0, 30),
+          ),
+        ],
+      );
+      await _pump(
+        tester,
+        groups: repo,
+        configure: (s) => s.setAssistedGroupId(group.id),
+      );
+      expect(find.textContaining('After Midnight'), findsNothing);
+      expect(find.text('11:30 PM · Late Tonight'), findsOneWidget);
+    });
   });
 
   group('AC-R36: times follow the 24-hour setting', () {
@@ -1505,14 +1465,14 @@ void main() {
   });
 
   group('AC-R37: tap targets are at least 48 x 48', () {
-    skippedWidgets('AC-R37', 'the settings gear', (tester) async {
+    testWidgets('the settings gear', (tester) async {
       await _pump(tester);
       final size = tester.getSize(find.byTooltip('Open settings'));
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     });
 
-    skippedWidgets('AC-R37', 'the Settings Back button', (tester) async {
+    testWidgets('the Settings Back button', (tester) async {
       await _pump(tester);
       await tester.tap(find.byTooltip('Open settings'));
       await tester.pumpAndSettle();
@@ -1521,7 +1481,7 @@ void main() {
       expect(back.height, greaterThanOrEqualTo(48));
     });
 
-    skippedWidgets('AC-R37', 'every Later Today row', (tester) async {
+    testWidgets('every Later Today row', (tester) async {
       await _pump(tester);
       for (final label in [
         '11:00 AM · Pharmacy Pickup',
@@ -1561,24 +1521,20 @@ void main() {
       }
       expect(find.byType(AssistedCareHomePage), findsOneWidget);
     });
-  }, skip: 'M8 target: AC-R38');
+  });
 
-  skippedWidgets(
-    'AC-R39',
-    'AC-R39: the page has no hard-coded date arrays, DateTime.now() '
-        'or stub strings',
-    (tester) async {
-      final source = File(
-        'lib/features/assisted_care/assisted_care_home_page.dart',
-      ).readAsStringSync();
-      expect(source, isNot(contains('DateTime.now()')));
-      expect(source, isNot(contains("'Monday'")));
-      expect(source, isNot(contains('Starting directions')));
-      expect(source, isNot(contains("'Your next stop'")));
-      expect(source, isNot(contains('Colors.')));
-      expect(source, isNot(contains('EdgeInsets.all(20)')));
-    },
-  );
+  testWidgets('AC-R39: the page has no hard-coded date arrays, DateTime.now() '
+      'or stub strings', (tester) async {
+    final source = File(
+      'lib/features/assisted_care/assisted_care_home_page.dart',
+    ).readAsStringSync();
+    expect(source, isNot(contains('DateTime.now()')));
+    expect(source, isNot(contains("'Monday'")));
+    expect(source, isNot(contains('Starting directions')));
+    expect(source, isNot(contains("'Your next stop'")));
+    expect(source, isNot(contains('Colors.')));
+    expect(source, isNot(contains('EdgeInsets.all(20)')));
+  });
 
   // --- Provider level (slice A): the data the page will render ----------
 

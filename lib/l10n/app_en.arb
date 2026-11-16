@@ -788,5 +788,88 @@
   "permissionRecoveryGrantPreview": "Grant Full Access (Preview)",
   "@permissionRecoveryGrantPreview": {
     "description": "Debug-only button that grants calendar access on the demo permission service."
+  },
+  "assistedCareHeading": "Your next stop",
+  "@assistedCareHeading": {
+    "description": "Assisted Care page heading."
+  },
+  "assistedCareSettingsTooltip": "Open settings",
+  "@assistedCareSettingsTooltip": {
+    "description": "Tooltip of the gear on the Assisted Care page."
+  },
+  "assistedCareBackTooltip": "Back",
+  "@assistedCareBackTooltip": {
+    "description": "Tooltip of the back button on the Settings page opened from Assisted Care."
+  },
+  "assistedCareTakeMeThere": "Take me there",
+  "@assistedCareTakeMeThere": {
+    "description": "Hero button that opens directions to the next stop."
+  },
+  "assistedCareStartsAt": "Starts at {time}",
+  "@assistedCareStartsAt": {
+    "description": "Hero overline for a stop that has not started; shown uppercased.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistedCareStartedAt": "Started {time}",
+  "@assistedCareStartedAt": {
+    "description": "Hero overline for a stop in progress; shown uppercased.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistedCareHeroMeta": "{range} · {address}",
+  "@assistedCareHeroMeta": {
+    "description": "Hero metadata line: time range and address.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "assistedCareAllClearTitle": "You're all clear today",
+  "@assistedCareAllClearTitle": {
+    "description": "Hero title when there are no stops."
+  },
+  "assistedCareAllClearBody": "Tap any saved place below for directions.",
+  "@assistedCareAllClearBody": {
+    "description": "Hero body when there are no stops."
+  },
+  "assistedCareLaterToday": "Later today",
+  "@assistedCareLaterToday": {
+    "description": "Heading of the later stops card; shown uppercased."
+  },
+  "assistedCareLaterRow": "{time} · {title}",
+  "@assistedCareLaterRow": {
+    "description": "Later today row: start time and title.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "assistedCareSavedPlaces": "Saved places",
+  "@assistedCareSavedPlaces": {
+    "description": "Heading of the Quick Places when they are the private places; shown uppercased."
+  },
+  "assistedCareGroupPlaces": "{group} places",
+  "@assistedCareGroupPlaces": {
+    "description": "Heading of the Quick Places when they are the assisted group places; shown uppercased.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
   }
 }
