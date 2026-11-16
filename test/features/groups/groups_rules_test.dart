@@ -510,6 +510,10 @@ void main() {
           isEmpty,
         );
       },
+      // Skipped: M11 replaced the dialog with a camera sheet. MobileScanner
+      // needs the plugin and the hub cannot inject scannerOverride; the sheet
+      // is covered in qr_scan_sheet_test.dart.
+      skip: true,
     );
   });
 
@@ -1044,7 +1048,7 @@ void main() {
     }
 
     testWidgets(
-      'G-R29: Invite tab shows the deep link, Copy link and Share (both only copy)',
+      'G-R29: Invite tab shows the https invite link; Copy link copies it (Share opens the share sheet, see invite_share_test.dart)',
       (tester) async {
         final copied = <String>[];
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -1063,17 +1067,13 @@ void main() {
           ),
         );
         await openSheet(tester, FakeGroupsRepository(), sampleGroupId);
-        final link = 'navigatemyday://join/$sampleGroupJoinCode';
+        final link = 'https://fenna.tech/join/$sampleGroupJoinCode';
         expect(find.text(link), findsOneWidget);
         await tester.tap(find.text('Copy link'));
         await pumpFrames(tester);
         expect(find.text('Invite link copied to clipboard'), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
-        await tester.tap(find.text('Share'));
-        await pumpFrames(tester);
-        expect(find.text('Invite link ready to share'), findsOneWidget);
-        expect(copied, [link, link]);
-        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(copied, [link]);
       },
     );
 
@@ -1088,7 +1088,7 @@ void main() {
         final code = repo.groups.single.joinCode;
         expect(code, isNot(sampleGroupJoinCode));
         expect(code, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
-        expect(find.text('navigatemyday://join/$code'), findsOneWidget);
+        expect(find.text('https://fenna.tech/join/$code'), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
       },
     );
