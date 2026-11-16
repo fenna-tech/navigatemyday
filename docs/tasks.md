@@ -398,8 +398,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Goal:** the four schemes in code, selectable and persisted; no screen redesign yet.
 - **Decided (Marcus, 2026-11-16):** started stacked on the unmerged design branch `feature/redesign-storyboard` (PR #28), in parallel with R0; the PR targets that branch. Earth default, Forest/Coast/Dusk selectable; all three color-designer calls accepted (dark `primaryFill` = light accent + dark `primaryForeground`; retuned badges; Earth/Forest status relies on icon + label under CVD). Type scale from the v2 sizes in `docs/design/v2/flow.md` (34/32/30/22/20/17/16/15/14/13/12 + `text/section-label`), platform system font (Inter was a Figma stand-in). Setting is enum `AppColorScheme { earth, forest, coast, dusk }`, default earth, drift schema v6 with a migration test. R1-4's Appearance row is temporary (full redesign in R7).
 - **Subtasks:**
-  - [ ] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
-        Done:
+  - [x] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
+        Done: `AppPalette` has 37 roles (+`navSurface`/`navShadow`); eight instances `earthLight`…`duskDark` from tokens.md; `light`/`dark` alias Earth
   - [ ] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
         Done:
   - [ ] **R1-3** Type scale and spacing tokens from the v2 text styles (`text/section-label` and the others) · agent: feature-builder · files: `lib/theme/**` · depends on: R1-1
