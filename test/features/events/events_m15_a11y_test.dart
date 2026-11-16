@@ -116,18 +116,15 @@ void main() {
   });
 
   group('Event editor sheet tap targets', () {
-    testWidgets(
-      'meet the Android and iOS tap target guidelines',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _openEditor(tester);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-        handle.dispose();
-      },
-      // BUG: the editor title TextField is 328x46 dp (< 48 dp).
-      skip: true,
-    );
+    testWidgets('meet the Android and iOS tap target guidelines', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _openEditor(tester);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
 
     testWidgets('Save and the clear-location icon are at least 48 dp', (
       tester,
