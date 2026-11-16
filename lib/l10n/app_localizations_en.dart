@@ -737,4 +737,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventsOffline => 'Offline · Showing saved events';
+
+  @override
+  String announceDestinationNamed(String name, String address) {
+    return 'Heading to $name, at $address.';
+  }
+
+  @override
+  String announceDestinationAddressOnly(String address) {
+    return 'Heading to $address.';
+  }
 }

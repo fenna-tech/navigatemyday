@@ -1,0 +1,60 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:navigatemyday/data/announce/destination_announcer.dart';
+
+/// [DestinationAnnouncer] on `flutter_tts`. The plugin stays behind this class.
+///
+/// Uses the system default language and voice. Never blocks longer than
+/// [timeout]; errors are swallowed (logged with `debugPrint`, no text).
+class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
+  FlutterTtsDestinationAnnouncer({
+    FlutterTts? tts,
+    this.timeout = const Duration(seconds: 8),
+  }) : _tts = tts ?? FlutterTts();
+
+  final FlutterTts _tts;
+
+  /// Longest an [announce] call may take.
+  final Duration timeout;
+
+  bool _configured = false;
+  int _generation = 0;
+
+  Future<void> _configure() async {
+    if (_configured) return;
+    await _tts.awaitSpeakCompletion(true);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
+        IosTextToSpeechAudioCategoryOptions.duckOthers,
+        IosTextToSpeechAudioCategoryOptions
+            .interruptSpokenAudioAndMixWithOthers,
+      ], IosTextToSpeechAudioMode.voicePrompt);
+    }
+    _configured = true;
+  }
+
+  Future<void> _stopQuietly() async {
+    try {
+      await _tts.stop();
+    } catch (e) {
+      debugPrint('DestinationAnnouncer: stop failed (${e.runtimeType})');
+    }
+  }
+
+  @override
+  Future<void> announce(String text) async {
+    final id = ++_generation;
+    try {
+      await _stopQuietly();
+      await _configure();
+      await _tts.speak(text).timeout(timeout);
+    } on TimeoutException {
+      debugPrint('DestinationAnnouncer: timed out');
+      if (id == _generation) await _stopQuietly();
+    } catch (e) {
+      debugPrint('DestinationAnnouncer: speech failed (${e.runtimeType})');
+    }
+  }
+}

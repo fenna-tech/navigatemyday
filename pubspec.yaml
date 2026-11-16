@@ -54,6 +54,7 @@ dependencies:
   google_sign_in: ^7.2.0
   msal_auth: ^3.5.3
   flutter_timezone: ^5.1.1
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:

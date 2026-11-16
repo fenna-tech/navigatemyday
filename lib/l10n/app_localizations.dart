@@ -1383,6 +1383,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline · Showing saved events'**
   String get eventsOffline;
+
+  /// Sentence spoken before the maps app opens when the destination has a name that differs from its address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {name}, at {address}.'**
+  String announceDestinationNamed(String name, String address);
+
+  /// Sentence spoken before the maps app opens when the destination has no name, or its name equals the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {address}.'**
+  String announceDestinationAddressOnly(String address);
 }
 
 class _AppLocalizationsDelegate
