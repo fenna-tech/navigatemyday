@@ -482,38 +482,38 @@ void main() {
     });
 
     testWidgets(
-      'G-R37: the QR dialog has only Cancel and the instruction; no code is autofilled',
+      'G-R37: a scanned invite URL closes the sheet and fills the code field without joining',
       (tester) async {
-        await pumpHub(tester, FakeGroupsRepository());
+        late ValueChanged<String> detect;
+        final container = await pumpGroupsApp(
+          tester,
+          GroupsHubPage(
+            qrScannerOverride: (onRaw) {
+              detect = onRaw;
+              return const SizedBox.expand();
+            },
+          ),
+          repo: FakeGroupsRepository(),
+        );
+        await tester.pumpAndSettle();
+        final before = container.groups.state.groups.length;
         await tester.tap(find.text('Scan QR code'));
         await tester.pumpAndSettle();
-        expect(
-          find.text('Point camera at the group invite QR code.'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Use code'), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoDialogAction),
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Cancel'));
+        expect(find.text('Enter code instead'), findsOneWidget);
+        detect('https://fenna.tech/join/abc123');
         await tester.pumpAndSettle();
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(find.text('Enter code instead'), findsNothing);
         expect(
           tester
               .widget<CupertinoTextField>(find.byType(CupertinoTextField).last)
               .controller!
               .text,
-          isEmpty,
+          'ABC123',
         );
+        expect(find.byType(GroupDetailPage), findsNothing);
+        expect(find.textContaining('Joined'), findsNothing);
+        expect(container.groups.state.groups, hasLength(before));
       },
-      // Skipped: M11 replaced the dialog with a camera sheet. MobileScanner
-      // needs the plugin and the hub cannot inject scannerOverride; the sheet
-      // is covered in qr_scan_sheet_test.dart.
-      skip: true,
     );
   });
 
