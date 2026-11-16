@@ -11,7 +11,7 @@ No secrets in this file. Client IDs are public identifiers and are fine to recor
 - Google Calendar v3 (`GoogleCalendarProvider`, `lib/data/calendars/google/`): one account; read and write. `CalendarInfo.id`, `CalendarEvent.calendarId` and `events(calendarId:)` use the raw Google calendar id; only `CalendarEvent.id` is prefixed, `google:<calendarId>:<eventId>` (`GoogleEventId`). The plugin sits behind the `GoogleAuth` interface (`PluginGoogleAuth`; fake in `lib/data/fakes/fake_google_auth.dart`).
 
 ## Clients
-All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). The client IDs below are recorded here and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `.env.example` lists the keys (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, ...) with no values, and nothing loads that file).
+All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). The client IDs below are recorded here and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `env/<name>.example.json` lists the keys (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, ...) with no values).
 
 Cloud project number: `218065211822`. Project ID: not recorded.
 
