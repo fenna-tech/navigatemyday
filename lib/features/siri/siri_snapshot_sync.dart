@@ -127,6 +127,9 @@ class SiriSnapshotSync {
   /// the failed-attempt memory.
   void _maybePublish({bool retry = false}) {
     if (_disposed) return;
+    // Derived-source echoes (CarPlay stops/places) also bump this, so a geocoding
+    // publish can be dropped once and re-run via the dirty flag: bounded and
+    // cheap thanks to the geocoder cache, not a livelock.
     _changeSeq++;
     if (retry) _attempted = null;
     if (_scheduled) return;

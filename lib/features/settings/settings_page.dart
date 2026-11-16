@@ -554,46 +554,48 @@ class _SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            _SettingsBadge(color: badgeColor, icon: icon),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(color: palette.foreground),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: AppSpacing.xxs),
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: <Widget>[
+              _SettingsBadge(color: badgeColor, icon: icon),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
                     Text(
-                      subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: palette.mutedForeground),
+                      title,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: palette.foreground),
                     ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        subtitle!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.mutedForeground),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            SizedBox(
-              height: _switchBoxHeight,
-              child: CupertinoSwitch(
-                value: value,
-                activeTrackColor: palette.primaryFill,
-                onChanged: onChanged,
+              SizedBox(
+                height: _switchBoxHeight,
+                child: CupertinoSwitch(
+                  value: value,
+                  activeTrackColor: palette.primaryFill,
+                  onChanged: onChanged,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
