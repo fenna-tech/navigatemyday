@@ -1383,6 +1383,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline · Showing saved events'**
   String get eventsOffline;
+
+  /// Title of the sheet that scans a group invite QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan invite QR code'**
+  String get qrScanTitle;
+
+  /// Hint under the camera preview in the invite QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the QR code on the group\'s invite screen.'**
+  String get qrScanHint;
+
+  /// Inline message when a scanned QR code is not a group invite.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code isn\'t a NavigateMyDay invite.'**
+  String get qrScanNotInvite;
+
+  /// Button in the QR scanner that closes it and focuses the join code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code instead'**
+  String get qrScanEnterCode;
+
+  /// Button that closes the QR scanner without a result.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get qrScanCancel;
+
+  /// Label of the torch button in the QR scanner while the flashlight is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on flashlight'**
+  String get qrScanTorchOn;
+
+  /// Label of the torch button in the QR scanner while the flashlight is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off flashlight'**
+  String get qrScanTorchOff;
+
+  /// Heading in the QR scanner when camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get qrScanPermissionDenied;
+
+  /// Explanation in the QR scanner when camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'To scan invite codes, allow camera access for NavigateMyDay in Settings. You can also enter the code by hand.'**
+  String get qrScanPermissionDeniedBody;
+
+  /// Message in the QR scanner when the camera cannot start for a reason other than permission.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera isn\'t available right now. Enter the code by hand instead.'**
+  String get qrScanCameraUnavailable;
 }
 
 class _AppLocalizationsDelegate

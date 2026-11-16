@@ -9,6 +9,7 @@ import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/group_strings.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/groups/widgets/qr_scan_sheet.dart';
 
 /// Screen S8 + S9: Hub for shared groups, listing active groups and providing join/create flows.
 ///
@@ -37,6 +38,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   static bool _restoreDone = false;
 
   final TextEditingController _codeController = TextEditingController();
+  final FocusNode _codeFocusNode = FocusNode();
   bool _asViewer = false;
   bool _isJoining = false;
 
@@ -109,6 +111,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   @override
   void dispose() {
     _codeController.dispose();
+    _codeFocusNode.dispose();
     super.dispose();
   }
 
@@ -174,51 +177,22 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     }
   }
 
-  void _openQrScannerDialog() {
-    showCupertinoDialog<void>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Scan QR code'),
-        content: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  color: CupertinoColors.systemGrey6,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: CupertinoColors.systemGrey4,
-                    width: 2,
-                  ),
-                ),
-                child: const Center(
-                  child: Icon(
-                    CupertinoIcons.qrcode_viewfinder,
-                    size: 72,
-                    color: CupertinoColors.activeBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Point camera at the group invite QR code.',
-                style: TextStyle(fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        actions: <Widget>[
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _openQrScanner() async {
+    final result = await QrScanSheet.show(context);
+    if (!mounted) return;
+    switch (result) {
+      case QrScannedCode(:final code):
+        setState(() {
+          _codeController.value = TextEditingValue(
+            text: code,
+            selection: TextSelection.collapsed(offset: code.length),
+          );
+        });
+      case QrManualEntry():
+        _codeFocusNode.requestFocus();
+      case null:
+        break;
+    }
   }
 
   Future<void> _handleJoinGroup() async {
@@ -635,7 +609,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                               vertical: 8,
                             ),
                             minimumSize: const Size(0, 48),
-                            onPressed: _openQrScannerDialog,
+                            onPressed: _openQrScanner,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
@@ -672,6 +646,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                       const SizedBox(height: 6),
                       CupertinoTextField(
                         controller: _codeController,
+                        focusNode: _codeFocusNode,
                         maxLength: 12,
                         maxLengthEnforcement: MaxLengthEnforcement.enforced,
                         placeholder: 'e.g. XK92P4',
