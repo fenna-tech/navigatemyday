@@ -17,7 +17,9 @@ if (hasReleaseKeystore) {
 
 android {
     namespace = "tech.fenna.navigatemyday"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 and androidx.core 1.19 need compileSdk 37,
+    // which is above Flutter's default (and needs AGP 9.1.1+).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
