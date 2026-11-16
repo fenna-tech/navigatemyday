@@ -138,6 +138,14 @@ Finder get _saveButton => find.ancestor(
 bool _saveEnabled(WidgetTester tester) =>
     tester.widget<CupertinoButton>(_saveButton).onPressed != null;
 
+Finder get _deleteButton => find.ancestor(
+  of: find.text('Delete event'),
+  matching: find.byType(CupertinoButton),
+);
+
+bool _deleteEnabled(WidgetTester tester) =>
+    tester.widget<CupertinoButton>(_deleteButton).onPressed != null;
+
 Finder _inEditor(Finder f) =>
     find.descendant(of: find.byType(EventEditorSheet), matching: f);
 
@@ -361,14 +369,18 @@ void main() {
       expect(_repository.events, hasLength(1));
     });
 
-    testWidgets('a forbidden delete shows the same message', (tester) async {
+    testWidgets('a forbidden delete says the calendar is read-only', (
+      tester,
+    ) async {
       await _pumpPage(tester);
       await openDetail(tester);
       _repository.writeFailure = const AppFailure.forbidden();
 
       await confirmDelete(tester);
 
-      expect(_inDetail(find.text(_deleteFailed)), findsOneWidget);
+      expect(_inDetail(find.text(_readOnly)), findsOneWidget);
+      expect(_inDetail(find.text(_deleteFailed)), findsNothing);
+      expect(_deleteEnabled(tester), isTrue);
     });
 
     testWidgets('trying again clears the message and closes the sheet', (
@@ -419,6 +431,116 @@ void main() {
       final node = tester.getSemantics(find.text(_deleteFailed));
       expect(node.flagsCollection.isLiveRegion, isTrue);
       handle.dispose();
+    });
+  });
+
+  group('EventDetailSheet Delete while deleting', () {
+    Finder dialogAction(String label) => find.descendant(
+      of: find.byType(CupertinoAlertDialog),
+      matching: find.text(label),
+    );
+
+    testWidgets('is disabled while the delete runs, and a second tap opens no '
+        'dialog and deletes once', (tester) async {
+      await _pumpPage(tester);
+      await _tapText(tester, 'Dentist Visit');
+      _repository.gate = Completer<void>();
+
+      await _tapText(tester, 'Delete event');
+      await tester.tap(dialogAction('Delete'));
+      // Let the dialog close while the delete stays gated.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(CupertinoAlertDialog), findsNothing);
+
+      expect(_repository.writeCalls, 1);
+      expect(_deleteEnabled(tester), isFalse);
+
+      await tester.tap(find.text('Delete event'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.byType(CupertinoAlertDialog), findsNothing);
+      expect(_repository.writeCalls, 1);
+
+      _repository.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(_repository.writeCalls, 1);
+      expect(find.byType(EventDetailSheet), findsNothing);
+      expect(_repository.events, isEmpty);
+    });
+
+    testWidgets('is disabled while the confirmation dialog is open', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+      await _tapText(tester, 'Dentist Visit');
+
+      await _tapText(tester, 'Delete event');
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(_deleteEnabled(tester), isFalse);
+      expect(_repository.writeCalls, 0);
+    });
+
+    testWidgets('cancelling the confirmation enables Delete again', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+      await _tapText(tester, 'Dentist Visit');
+      await _tapText(tester, 'Delete event');
+
+      await tester.tap(dialogAction('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(_deleteEnabled(tester), isTrue);
+      expect(_repository.writeCalls, 0);
+
+      // A fresh tap opens the dialog again.
+      await _tapText(tester, 'Delete event');
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+    });
+
+    testWidgets('a forbidden result shows the read-only message and enables '
+        'Delete again', (tester) async {
+      await _pumpPage(tester);
+      await _tapText(tester, 'Dentist Visit');
+      _repository.gate = Completer<void>();
+      _repository.writeFailure = const AppFailure.forbidden();
+
+      await _tapText(tester, 'Delete event');
+      await tester.tap(dialogAction('Delete'));
+      // Let the dialog close while the delete stays gated.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_deleteEnabled(tester), isFalse);
+
+      _repository.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(_inDetail(find.text(_readOnly)), findsOneWidget);
+      expect(_inDetail(find.text(_deleteFailed)), findsNothing);
+      expect(_deleteEnabled(tester), isTrue);
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+    });
+
+    testWidgets('another failure shows the delete-failed message and enables '
+        'Delete again', (tester) async {
+      await _pumpPage(tester);
+      await _tapText(tester, 'Dentist Visit');
+      _repository.gate = Completer<void>();
+      _repository.writeFailure = const AppFailure.offline();
+
+      await _tapText(tester, 'Delete event');
+      await tester.tap(dialogAction('Delete'));
+      // Let the dialog close while the delete stays gated.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_deleteEnabled(tester), isFalse);
+
+      _repository.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(_inDetail(find.text(_deleteFailed)), findsOneWidget);
+      expect(_inDetail(find.text(_readOnly)), findsNothing);
+      expect(_deleteEnabled(tester), isTrue);
     });
   });
 }
