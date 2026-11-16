@@ -219,22 +219,16 @@ void main() {
     expect(fake.last!.places.single.url, contains('m=walking'));
   });
 
-  test(
-    'a places error publishes with empty places',
-    () async {
-      final fake = FakeSiriSnapshotPublisher();
-      startSync(fake);
+  test('a places error publishes with empty places', () async {
+    final fake = FakeSiriSnapshotPublisher();
+    startSync(fake);
 
-      places.addError(StateError('db'));
-      await settle();
+    places.addError(StateError('db'));
+    await settle();
 
-      expect(fake.published, hasLength(1));
-      expect(fake.last!.places, isEmpty);
-    },
-    skip:
-        'BUG: SiriSnapshotSync reads placesAsync.value on an AsyncError, '
-        'which rethrows in riverpod 2 (M9-4); no snapshot is published',
-  );
+    expect(fake.published, hasLength(1));
+    expect(fake.last!.places, isEmpty);
+  });
 
   test('a failed publish is retried on the next change', () async {
     final fake = FakeSiriSnapshotPublisher(

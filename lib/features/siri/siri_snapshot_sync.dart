@@ -82,7 +82,11 @@ class SiriSnapshotSync {
     try {
       do {
         _dirty = false;
-        await _publishIfChanged();
+        try {
+          await _publishIfChanged();
+        } catch (e) {
+          debugPrint('Siri snapshot sync failed: $e');
+        }
       } while (_dirty && !_disposed);
     } finally {
       _publishing = false;
@@ -96,7 +100,8 @@ class SiriSnapshotSync {
         !placesAsync.hasError) {
       return; // wait for the places to load
     }
-    final places = placesAsync.value ?? const [];
+    // On AsyncError `.value` rethrows; fall back to previous data or [].
+    final places = placesAsync.valueOrNull ?? const [];
     final snapshot = buildSiriSnapshot(
       stops: _container.read(homeStopsProvider).stops,
       places: places,
