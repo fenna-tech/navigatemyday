@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/group_strings.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -16,6 +17,10 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 /// (G-R41).
 class GroupsHubPage extends ConsumerStatefulWidget {
   const GroupsHubPage({super.key});
+
+  /// Route name of the hub, so an invite link can find an open hub instead of
+  /// stacking a second one.
+  static const String routeName = '/groups';
 
   /// Forgets that the cold-start restore ran, so tests can start clean.
   @visibleForTesting
@@ -38,11 +43,30 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   @override
   void initState() {
     super.initState();
+    // A code offered while the hub is open (an invite link) is applied too.
+    ref.listenManual<String?>(pendingJoinCodeProvider, (previous, next) {
+      if (next != null) _applyPendingCode();
+    });
     // Provider state may not change during build/initState.
     Future<void>.microtask(() {
       if (!mounted) return;
+      _applyPendingCode();
       _flushRemovedNotices();
       _sync();
+    });
+  }
+
+  /// Prefills the join code field from an invite link. Never joins: the user
+  /// still picks the role and taps Join.
+  void _applyPendingCode() {
+    if (!mounted) return;
+    final code = ref.read(pendingJoinCodeProvider.notifier).consume();
+    if (code == null) return;
+    setState(() {
+      _codeController.value = TextEditingValue(
+        text: code,
+        selection: TextSelection.collapsed(offset: code.length),
+      );
     });
   }
 
