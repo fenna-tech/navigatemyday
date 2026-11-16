@@ -141,39 +141,41 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: AppSizes.navBarHeight,
-          child: Row(
-            children: <Widget>[
-              _NavBarItem(
-                label: l10n.navTabNextUp,
-                icon: CupertinoIcons.compass,
-                activeIcon: CupertinoIcons.compass_fill,
-                isSelected: _currentIndex == 0,
-                onTap: () => _onSwitchTab(0),
-              ),
-              _NavBarItem(
-                label: l10n.navTabEvents,
-                icon: CupertinoIcons.calendar,
-                activeIcon: CupertinoIcons.calendar_today,
-                isSelected: _currentIndex == 1,
-                onTap: () => _onSwitchTab(1),
-              ),
-              _NavBarItem(
-                label: l10n.placesTitle,
-                icon: CupertinoIcons.map_pin,
-                activeIcon: CupertinoIcons.map_pin_ellipse,
-                isSelected: _currentIndex == 2,
-                onTap: () => _onSwitchTab(2),
-              ),
-              _NavBarItem(
-                label: l10n.settingsTitle,
-                icon: CupertinoIcons.gear,
-                activeIcon: CupertinoIcons.gear_solid,
-                isSelected: _currentIndex == 3,
-                onTap: () => _onSwitchTab(3),
-              ),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
+          child: IntrinsicHeight(
+            child: Row(
+              children: <Widget>[
+                _NavBarItem(
+                  label: l10n.navTabNextUp,
+                  icon: CupertinoIcons.compass,
+                  activeIcon: CupertinoIcons.compass_fill,
+                  isSelected: _currentIndex == 0,
+                  onTap: () => _onSwitchTab(0),
+                ),
+                _NavBarItem(
+                  label: l10n.navTabEvents,
+                  icon: CupertinoIcons.calendar,
+                  activeIcon: CupertinoIcons.calendar_today,
+                  isSelected: _currentIndex == 1,
+                  onTap: () => _onSwitchTab(1),
+                ),
+                _NavBarItem(
+                  label: l10n.placesTitle,
+                  icon: CupertinoIcons.map_pin,
+                  activeIcon: CupertinoIcons.map_pin_ellipse,
+                  isSelected: _currentIndex == 2,
+                  onTap: () => _onSwitchTab(2),
+                ),
+                _NavBarItem(
+                  label: l10n.settingsTitle,
+                  icon: CupertinoIcons.gear,
+                  activeIcon: CupertinoIcons.gear_solid,
+                  isSelected: _currentIndex == 3,
+                  onTap: () => _onSwitchTab(3),
+                ),
+              ],
+            ),
           ),
         ),
       ),

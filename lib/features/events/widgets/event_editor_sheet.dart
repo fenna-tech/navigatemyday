@@ -633,6 +633,9 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                           ),
                           border: InputBorder.none,
                           isDense: true,
+                          constraints: const BoxConstraints(
+                            minHeight: AppSizes.minTapTarget,
+                          ),
                           contentPadding: const EdgeInsets.symmetric(
                             vertical: 12,
                           ),
