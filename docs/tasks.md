@@ -43,7 +43,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
-| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | PR OPEN |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
+| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -332,6 +333,23 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
   - [x] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
         Done: tester 3481 passed / 9 skipped, integration-verifier READY (env key removal), code-reviewer APPROVE + re-review after fixes
 
+### D1: Redesign storyboard (navigation, color, branding)
+- **Goal:** design-only (Figma + `docs/design/redesign/`, nothing under `lib/`): explore navigation without a bottom bar, an earth-tone default theme plus alternates, and logo concepts, so Marcus can choose before any build task.
+- **Decided (Marcus, 2026-11-16):** navigation without a bottom bar, explored as 3 contrasting clickable options after Mobbin research; earth tones are the default theme, plus 3 user-selectable alternates (Settings → Appearance), each light and dark; Branding page refines the legacy route-and-stops mark (2–3 refinements) plus 3–4 fresh directions; research runs through the connected claude.ai Mobbin connector (the project Mobbin MCP is not authorized). Baseline: Figma page "Current State" (`docs/design/current-state/flow.md`).
+- **Subtasks:**
+  - [ ] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
+        Done:
+  - [ ] **D1-2** Mobbin research: iOS navigation without a bottom tab bar (planner, calendar, maps, travel apps) · agent: ui-researcher brief via a research agent (connected Mobbin) · files: `docs/design/redesign/research.md` · depends on: —
+        Done:
+  - [ ] **D1-3** Palettes: Earth (default) + 3 alternates, light and dark, semantic roles mapped to `AppPalette`, measured contrast · agent: color-designer · files: `docs/design/redesign/tokens.md` · depends on: —
+        Done:
+  - [ ] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
+        Done:
+  - [ ] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
+        Done:
+  - [ ] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
+        Done:
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -383,3 +401,5 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M14 | Merged (PR #26); set DONE | https://github.com/mfan88/nmd/pull/26 |
 | 2026-11-16 | M15 | Started; no open decisions | |
 | 2026-11-16 | M15 | Ready for review (code-reviewer APPROVE + re-review, integration-verifier READY; 3481 tests, 9 skips) | |
+| 2026-11-16 | M15 | Merged (PR #27); set DONE | https://github.com/mfan88/nmd/pull/27 |
+| 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
