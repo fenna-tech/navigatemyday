@@ -48,6 +48,7 @@ class SiriSnapshotSync {
   bool _dirty = false;
   bool _scheduled = false;
   bool _disposed = false;
+  Timer? _timer;
 
   void start() {
     if (_subs.isNotEmpty || _disposed) return;
@@ -102,6 +103,8 @@ class SiriSnapshotSync {
 
   void dispose() {
     _disposed = true;
+    _timer?.cancel();
+    _timer = null;
     for (final sub in _subs) {
       sub.close();
     }
@@ -119,7 +122,8 @@ class SiriSnapshotSync {
     if (retry) _attempted = null;
     if (_scheduled) return;
     _scheduled = true;
-    Timer.run(() {
+    _timer = Timer(Duration.zero, () {
+      _timer = null;
       _scheduled = false;
       if (_disposed) return;
       if (_publishing) {

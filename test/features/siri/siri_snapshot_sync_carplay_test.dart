@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/maps/car_maps_urls.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
@@ -34,6 +35,19 @@ final _assistedStops = StateProvider<List<HomeStop>>((ref) => const []);
 final _assistedPlaces = StateProvider<AssistedCarePlaces>(
   (ref) => const AssistedCarePlaces(),
 );
+
+class _GatedPublisher extends FakeSiriSnapshotPublisher {
+  final List<Completer<void>> gates = [];
+
+  @override
+  Future<Result<void, AppFailure>> publish(SiriSnapshot snapshot) async {
+    published.add(snapshot);
+    final gate = Completer<void>();
+    gates.add(gate);
+    await gate.future;
+    return const Ok(null);
+  }
+}
 
 Future<void> settle() async {
   for (var i = 0; i < 10; i++) {
@@ -630,5 +644,38 @@ void main() {
         expect(fake.published, hasLength(2));
       },
     );
+  });
+
+  group('dispose', () {
+    test('right after a source change publishes nothing', () async {
+      final fake = FakeSiriSnapshotPublisher();
+      startSync(fake);
+      places.add([fxSaved('p1')]);
+      await Future<void>.value(); // deliver the event, timer still pending
+      await Future<void>.value();
+      sync.dispose();
+      await settle();
+
+      expect(fake.published, isEmpty);
+    });
+
+    test('during an in-flight publish stops the loop after it', () async {
+      final fake = _GatedPublisher();
+      startSync(fake);
+      places.add([fxSaved('p1')]);
+      await settle();
+      expect(fake.published, hasLength(1));
+
+      // Another change while publishing sets the dirty flag.
+      places.add([fxSaved('p1'), fxSaved('p2', address: '2 Two St')]);
+      await settle();
+      expect(fake.published, hasLength(1));
+
+      sync.dispose();
+      fake.gates.first.complete();
+      await settle();
+
+      expect(fake.published, hasLength(1));
+    });
   });
 }
