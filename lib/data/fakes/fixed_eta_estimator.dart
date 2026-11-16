@@ -24,5 +24,6 @@ final class FixedEtaEstimator implements EtaEstimator {
     String? origin,
     required String destination,
     required TravelMode mode,
+    DateTime? eventStart,
   }) => SynchronousFuture<int?>(minutesFor(mode));
 }

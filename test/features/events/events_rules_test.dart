@@ -63,6 +63,7 @@ class _StubEtaEstimator implements EtaEstimator {
     String? origin,
     required String destination,
     required TravelMode mode,
+    DateTime? eventStart,
   }) {
     calls.add((destination: destination, mode: mode));
     return SynchronousFuture<int?>(switch (mode) {
@@ -83,6 +84,7 @@ class _NullEtaEstimator implements EtaEstimator {
     String? origin,
     required String destination,
     required TravelMode mode,
+    DateTime? eventStart,
   }) => SynchronousFuture<int?>(null);
 }
 

@@ -11,10 +11,14 @@ abstract interface class EtaEstimator {
   /// Minutes from [origin] (null: the user's current position) to
   /// [destination] using [mode], or null when no estimate is available.
   ///
+  /// [eventStart] is the event's start; estimators may use it to shorten how
+  /// long an answer is reused near the event.
+  ///
   /// Never throws: every failure completes with null.
   Future<int?> estimateMinutes({
     String? origin,
     required String destination,
     required TravelMode mode,
+    DateTime? eventStart,
   });
 }

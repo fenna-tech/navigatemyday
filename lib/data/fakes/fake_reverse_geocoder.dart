@@ -11,18 +11,26 @@ class FakeAddressGeocoder implements AddressGeocoder {
   FakeAddressGeocoder({
     Map<String, GeocodedAddress> forwardResults = const {},
     Map<String, GeocodedAddress> reverseResults = const {},
+    Map<String, GeoPoint> coordinateResults = const {},
     this.delay,
     this.throwOnLookup = false,
   }) : forwardResults = {...forwardResults},
-       reverseResults = {...reverseResults};
+       reverseResults = {...reverseResults},
+       coordinateResults = {...coordinateResults};
 
   final Map<String, GeocodedAddress> forwardResults;
   final Map<String, GeocodedAddress> reverseResults;
+
+  /// Results of [coordinates], keyed by trimmed lowercase text.
+  final Map<String, GeoPoint> coordinateResults;
   Duration? delay;
   bool throwOnLookup;
 
   /// Texts passed to [forward], in order.
   final List<String> forwardCalls = [];
+
+  /// Texts passed to [coordinates], in order.
+  final List<String> coordinatesCalls = [];
 
   /// Coordinates passed to [reverse], in order.
   final List<({double lat, double lng})> reverseCalls = [];
@@ -45,5 +53,13 @@ class FakeAddressGeocoder implements AddressGeocoder {
     if (delay != null) await Future<void>.delayed(delay!);
     if (throwOnLookup) throw StateError('fake geocoder failure');
     return reverseResults[coordinateKey(lat, lng)];
+  }
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async {
+    coordinatesCalls.add(text);
+    if (delay != null) await Future<void>.delayed(delay!);
+    if (throwOnLookup) throw StateError('fake geocoder failure');
+    return coordinateResults[text.trim().toLowerCase()];
   }
 }

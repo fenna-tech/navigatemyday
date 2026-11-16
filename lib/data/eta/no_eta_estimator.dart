@@ -16,5 +16,6 @@ final class NoEtaEstimator implements EtaEstimator {
     String? origin,
     required String destination,
     required TravelMode mode,
+    DateTime? eventStart,
   }) => SynchronousFuture<int?>(null);
 }

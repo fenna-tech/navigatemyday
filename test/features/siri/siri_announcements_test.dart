@@ -15,6 +15,9 @@ class _SyncThrowingGeocoder implements AddressGeocoder {
   @override
   Future<GeocodedAddress?> reverse(double lat, double lng) =>
       throw StateError('sync');
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async => null;
 }
 
 void main() {
