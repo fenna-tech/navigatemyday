@@ -6,7 +6,7 @@ part of 'permission_service_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$permissionServiceHash() => r'eb47e80800f0aba8f854ece0cb0d7206ec844dbb';
+String _$permissionServiceHash() => r'366a3707e25f99275208fbe7b220a239968c059a';
 
 /// The [PermissionService] for the current flavor. Kept alive for the
 /// session. Tests override it with `FakePermissionService`.
