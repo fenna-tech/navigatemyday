@@ -76,6 +76,7 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 
 - The **CarPlay Driving Task** entitlement (`com.apple.developer.carplay-driving-task`, in `ios/Runner/Runner.entitlements`) is approved and enabled on the App ID `tech.fenna.navigatemyday`. Without it, archive or export fails with a provisioning profile error.
 - An app record for `tech.fenna.navigatemyday` exists in App Store Connect (Apple ID 6835274245, team `Q6VDNMF2TC`).
+- No build above v0.1.0 has been uploaded (confirmed by Marcus 2026-11-16).
 - `ios/Podfile` and `ios/Podfile.lock` are committed on `main` (the CocoaPods integration). The workflow stops with a clear message if the Podfile is missing.
 
 ### 4. Runner image
@@ -84,7 +85,7 @@ The workflow uses `macos-26` and selects Xcode 26.6 explicitly (`XCODE_VERSION` 
 
 ## Export compliance
 
-TestFlight builds need the encryption (export compliance) question answered. This is pending Marcus's decision: if he approves, the PM adds `ITSAppUsesNonExemptEncryption` to `Info.plist` on the app branch. Until then, answer the question in App Store Connect for each build.
+Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-16) because the app only uses exempt standard encryption (HTTPS/TLS via the Apple, Google and Microsoft SDKs). If custom encryption is ever added, this must be revisited.
 
 ## Troubleshooting
 
