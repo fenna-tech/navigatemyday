@@ -345,8 +345,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `tokens.md`: Earth (default), Forest, Coast, Dusk × light/dark, 35 roles + `navSurface`/`navShadow`, contrast all passing, CVD notes, Figma variable plan; 3 PRODUCT DECISIONs deferred to D1-6
   - [x] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
         Done: Figma page "Branding" (`93:16`): current mark + R1–R3 refinements + F1–F4 new directions, theme variants; designer picks R2, F4 (`7fc239d`)
-  - [ ] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
-        Done:
+  - [x] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
+        Done: Figma page "Redesign – Navigation" (`94:519`): options A floating pill, B today feed, C hub (11 frames each, 148 links), `Theme` variables (4 schemes × light/dark), swatches, decision frame (`0f5cdaa`)
   - [ ] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
         Done:
 
