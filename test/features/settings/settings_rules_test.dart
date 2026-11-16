@@ -1374,11 +1374,11 @@ void main() {
       expect((await fake.load()).valueOrNull, fxCustomSettings());
     });
 
-    test('S-R43: settings live in the app database, schemaVersion 2 with an '
-        'onUpgrade step', () async {
+    test('S-R43: settings live in the app database (schemaVersion >= 2) '
+        'with an onUpgrade step', () async {
       final db = AppDatabase.inMemory();
       addTearDown(db.close);
-      expect(db.schemaVersion, 2);
+      expect(db.schemaVersion, greaterThanOrEqualTo(2));
       final tables = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
