@@ -178,27 +178,57 @@ void main() {
       expect(platform.spoken, ['Hi.']);
     });
 
-    test(
-      'never throws when configuration fails, and retries next time',
-      () async {
-        var failures = 1;
-        platform.onCall = (call) {
-          if (call.method == 'awaitSpeakCompletion' && failures-- > 0) {
-            throw PlatformException(code: 'config');
-          }
-          return _noOverride;
-        };
-        final announcer = build();
-        await expectLater(announcer.announce('One.'), completes);
-        expect(platform.spoken, isEmpty);
+    test('still speaks when configuration fails, and retries configuration next time', () async {
+      var failures = 1;
+      platform.onCall = (call) {
+        if (call.method == 'awaitSpeakCompletion' && failures-- > 0) {
+          throw PlatformException(code: 'config');
+        }
+        return _noOverride;
+      };
+      final announcer = build();
+      final first = announcer.announce('One.');
+      await pump();
+      platform.speakGates.single.complete(1);
+      await expectLater(first, completes);
 
-        final f = announcer.announce('Two.');
-        await pump();
-        platform.speakGates.single.complete(1);
-        await f;
-        expect(platform.spoken, ['Two.']);
-      },
-    );
+      final f = announcer.announce('Two.');
+      await pump();
+      platform.speakGates.last.complete(1);
+      await f;
+      expect(platform.spoken, ['One.', 'Two.']);
+      expect(
+        platform.methods.where((m) => m == 'awaitSpeakCompletion').length,
+        greaterThanOrEqualTo(2),
+        reason: 'configuration retried on the next call',
+      );
+    });
+
+    test('timeout covers a stalled stop step', () async {
+      var stops = 0;
+      platform.onCall = (call) {
+        // Only the first stop stalls; the post-timeout cleanup stop answers.
+        if (call.method == 'stop' && stops++ == 0) {
+          return Completer<Object?>().future;
+        }
+        return _noOverride;
+      };
+      final announcer = build(timeout: const Duration(milliseconds: 50));
+      await expectLater(announcer.announce('Hi.'), completes);
+      expect(platform.spoken, isEmpty);
+    });
+
+    test('timeout covers a stalled configure step', () async {
+      platform.onCall = (call) {
+        if (call.method == 'awaitSpeakCompletion') {
+          return Completer<Object?>().future;
+        }
+        return _noOverride;
+      };
+      final announcer = build(timeout: const Duration(milliseconds: 50));
+      await expectLater(announcer.announce('Hi.'), completes);
+      expect(platform.spoken, isEmpty);
+    });
 
     test('never throws when the plugin is missing', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

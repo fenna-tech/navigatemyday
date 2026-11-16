@@ -68,6 +68,22 @@ void main() {
 
   group('buildAnnouncement for an event with a text address', () {
     test(
+      'does not accept a geocoded "Main" street for "Maine Ave" text',
+      () async {
+        const t = '123 Maine Ave, Springfield';
+        final geocoder = FakeAddressGeocoder(
+          forwardResults: {t.toLowerCase(): fxSpringfield},
+        );
+        final text = await say(
+          const EventAnnounceTarget('Dentist', t),
+          geocoder: geocoder,
+        );
+        expect(text, isNot(contains('Main Street')));
+        expect(text, contains('Maine'));
+      },
+    );
+
+    test(
       'uses the forward geocoder: unit-less "number street, city" only',
       () async {
         final geocoder = FakeAddressGeocoder(
@@ -341,7 +357,7 @@ void main() {
       expect(geocoder.forwardCalls, isEmpty);
     });
 
-    test('speaks the area through the address normalizer', () async {
+    test('speaks street level only: no unit and no house number', () async {
       final geocoder = FakeAddressGeocoder(
         reverseResults: {
           key(): const GeocodedAddress(
@@ -351,13 +367,16 @@ void main() {
           ),
         },
       );
-      expect(
-        await say(
-          const EventAnnounceTarget('Dentist', coords),
-          geocoder: geocoder,
-        ),
-        'Heading to Dentist. In the area of: 9 05 Main Street, Portland.',
+      final text = await say(
+        const EventAnnounceTarget('Dentist', coords),
+        geocoder: geocoder,
       );
+      expect(
+        text,
+        'Heading to Dentist. In the area of: Main Street, Portland.',
+      );
+      expect(text, isNot(contains('905')));
+      expect(text, isNot(contains('9 05')));
     });
 
     test('with no result says the title only', () async {

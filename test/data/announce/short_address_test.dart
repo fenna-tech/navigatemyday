@@ -214,6 +214,12 @@ void main() {
       '123 Main St': null,
       'Central Library': null,
       '': null,
+      'Embassy Suite Hotel, 123 Main St': null,
+      '123 Rue Ste-Anne, Montreal': null,
+      'Unit Park': null,
+      'Apt E': 'Apt E',
+      'Unit 12': 'Unit 12',
+      'Suite 200': 'Suite 200',
     };
     cases.forEach((input, expected) {
       test('"$input" gives ${expected == null ? 'null' : '"$expected"'}', () {
@@ -223,6 +229,23 @@ void main() {
 
     test('a plain house number range is not a unit', () {
       expect(extractUnit('12-14 Main St'), isNull);
+    });
+  });
+
+  group('shortAddressFromGeocoded with streetLevel', () {
+    test('drops the unit and house number', () {
+      expect(
+        shortAddressFromGeocoded(
+          const GeocodedAddress(
+            unit: '4B',
+            streetNumber: '905',
+            street: 'Main St',
+            city: 'Portland',
+          ),
+          streetLevel: true,
+        ),
+        'Main St, Portland',
+      );
     });
   });
 }

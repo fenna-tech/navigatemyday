@@ -1,5 +1,7 @@
 // Settings > Announce destination (M12). The v3 -> v4 migration is covered in
 // test/data/db/app_database_migration_test.dart.
+import 'dart:ui' show Tristate;
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show MaterialApp;
@@ -64,6 +66,20 @@ void main() {
         expect(announce, lessThan(calendarsHeader));
       },
     );
+
+    testWidgetsOn('reads as one merged toggle with title and subtitle', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, build(announce: true));
+
+      final node = tester.getSemantics(find.text(_title));
+      final data = node.getSemanticsData();
+      expect(data.label, contains(_title));
+      expect(data.label, contains(_subtitle));
+      expect(data.flagsCollection.isToggled, Tristate.isTrue);
+      handle.dispose();
+    });
 
     testWidgetsOn('defaults to off', (tester) async {
       final s = TestSettings();
