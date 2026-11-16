@@ -482,33 +482,37 @@ void main() {
     });
 
     testWidgets(
-      'G-R37: the QR dialog has only Cancel and the instruction; no code is autofilled',
+      'G-R37: a scanned invite URL closes the sheet and fills the code field without joining',
       (tester) async {
-        await pumpHub(tester, FakeGroupsRepository());
+        late ValueChanged<String> detect;
+        final container = await pumpGroupsApp(
+          tester,
+          GroupsHubPage(
+            qrScannerOverride: (onRaw) {
+              detect = onRaw;
+              return const SizedBox.expand();
+            },
+          ),
+          repo: FakeGroupsRepository(),
+        );
+        await tester.pumpAndSettle();
+        final before = container.groups.state.groups.length;
         await tester.tap(find.text('Scan QR code'));
         await tester.pumpAndSettle();
-        expect(
-          find.text('Point camera at the group invite QR code.'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Use code'), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(CupertinoAlertDialog),
-            matching: find.byType(CupertinoDialogAction),
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Cancel'));
+        expect(find.text('Enter code instead'), findsOneWidget);
+        detect('https://fenna.tech/join/abc123');
         await tester.pumpAndSettle();
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(find.text('Enter code instead'), findsNothing);
         expect(
           tester
               .widget<CupertinoTextField>(find.byType(CupertinoTextField).last)
               .controller!
               .text,
-          isEmpty,
+          'ABC123',
         );
+        expect(find.byType(GroupDetailPage), findsNothing);
+        expect(find.textContaining('Joined'), findsNothing);
+        expect(container.groups.state.groups, hasLength(before));
       },
     );
   });
@@ -1044,7 +1048,7 @@ void main() {
     }
 
     testWidgets(
-      'G-R29: Invite tab shows the deep link, Copy link and Share (both only copy)',
+      'G-R29: Invite tab shows the https invite link; Copy link copies it (Share opens the share sheet, see invite_share_test.dart)',
       (tester) async {
         final copied = <String>[];
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -1063,17 +1067,13 @@ void main() {
           ),
         );
         await openSheet(tester, FakeGroupsRepository(), sampleGroupId);
-        final link = 'navigatemyday://join/$sampleGroupJoinCode';
+        final link = 'https://fenna.tech/join/$sampleGroupJoinCode';
         expect(find.text(link), findsOneWidget);
         await tester.tap(find.text('Copy link'));
         await pumpFrames(tester);
         expect(find.text('Invite link copied to clipboard'), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
-        await tester.tap(find.text('Share'));
-        await pumpFrames(tester);
-        expect(find.text('Invite link ready to share'), findsOneWidget);
-        expect(copied, [link, link]);
-        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(copied, [link]);
       },
     );
 
@@ -1088,7 +1088,7 @@ void main() {
         final code = repo.groups.single.joinCode;
         expect(code, isNot(sampleGroupJoinCode));
         expect(code, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
-        expect(find.text('navigatemyday://join/$code'), findsOneWidget);
+        expect(find.text('https://fenna.tech/join/$code'), findsOneWidget);
         await tester.pumpAndSettle(const Duration(seconds: 5));
       },
     );

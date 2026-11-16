@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Groups: invite links (`https://fenna.tech/join/<code>`) open the app on Groups with the join code filled in; the older `navigatemyday://join/<code>` links still work.
+- Groups: scan an invite QR code with the camera to fill in the join code, with a flashlight toggle and an "Enter code instead" option.
+- Groups: the invite screen shows a real QR code of the invite link, and Share opens the system share sheet.
 - CarPlay: a list of your next 3 stops and your places; tap one to start driving directions in Apple Maps or Google Maps. Follows Assisted Care when it is on.
 - iOS: the app is iPhone only.
 - iOS 18+: Siri and Shortcuts. "Next stop in My Day" and "Go to <place> with My Day" open your maps app with directions, without opening the app. In Assisted Care mode the next stop is the one Assisted Care shows.

@@ -54,6 +54,11 @@ dependencies:
   google_sign_in: ^7.2.0
   msal_auth: ^3.5.3
   flutter_timezone: ^5.1.1
+  # M11: invite links, QR scan, QR render, share sheet.
+  app_links: ^7.2.2
+  mobile_scanner: ^7.5.0
+  qr_flutter: ^4.1.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

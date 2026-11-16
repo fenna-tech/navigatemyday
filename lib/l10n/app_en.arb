@@ -963,5 +963,64 @@
   "eventsOffline": "Offline · Showing saved events",
   "@eventsOffline": {
     "description": "One-line notice above the events list when offline and no refresh has succeeded yet. Tapping it tries again."
+  },
+  "qrScanTitle": "Scan invite QR code",
+  "@qrScanTitle": {
+    "description": "Title of the sheet that scans a group invite QR code."
+  },
+  "qrScanHint": "Point the camera at the QR code on the group's invite screen.",
+  "@qrScanHint": {
+    "description": "Hint under the camera preview in the invite QR scanner."
+  },
+  "qrScanNotInvite": "This QR code isn't a NavigateMyDay invite.",
+  "@qrScanNotInvite": {
+    "description": "Inline message when a scanned QR code is not a group invite."
+  },
+  "qrScanEnterCode": "Enter code instead",
+  "@qrScanEnterCode": {
+    "description": "Button in the QR scanner that closes it and focuses the join code field."
+  },
+  "qrScanCancel": "Cancel",
+  "@qrScanCancel": {
+    "description": "Button that closes the QR scanner without a result."
+  },
+  "qrScanTorchOn": "Turn on flashlight",
+  "@qrScanTorchOn": {
+    "description": "Label of the torch button in the QR scanner while the flashlight is off."
+  },
+  "qrScanTorchOff": "Turn off flashlight",
+  "@qrScanTorchOff": {
+    "description": "Label of the torch button in the QR scanner while the flashlight is on."
+  },
+  "qrScanPermissionDenied": "Camera access is off",
+  "@qrScanPermissionDenied": {
+    "description": "Heading in the QR scanner when camera permission is denied."
+  },
+  "qrScanPermissionDeniedBody": "To scan invite codes, allow camera access for NavigateMyDay in Settings. You can also enter the code by hand.",
+  "@qrScanPermissionDeniedBody": {
+    "description": "Explanation in the QR scanner when camera permission is denied."
+  },
+  "qrScanCameraUnavailable": "The camera isn't available right now. Enter the code by hand instead.",
+  "@qrScanCameraUnavailable": {
+    "description": "Message in the QR scanner when the camera cannot start for a reason other than permission."
+  },
+  "inviteShareSubject": "Join {groupName} on NavigateMyDay",
+  "@inviteShareSubject": {
+    "description": "Subject line of the system share sheet when sharing a group invite.",
+    "placeholders": {"groupName": {"type": "String"}}
+  },
+  "inviteShareFailed": "Couldn't open the share sheet. Use Copy link instead.",
+  "@inviteShareFailed": {
+    "description": "Snackbar shown when the system share sheet fails to open from the group invite sheet."
+  },
+  "inviteShareText": "Join my group \"{groupName}\" on NavigateMyDay: {url}",
+  "@inviteShareText": {
+    "description": "Message shared from the group invite sheet; url is the https invite link.",
+    "placeholders": {"groupName": {"type": "String"}, "url": {"type": "String"}}
+  },
+  "inviteQrSemantics": "QR code to join {groupName}",
+  "@inviteQrSemantics": {
+    "description": "Screen reader label of the invite QR code in the group invite sheet.",
+    "placeholders": {"groupName": {"type": "String"}}
   }
 }

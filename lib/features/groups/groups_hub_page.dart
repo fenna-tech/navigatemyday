@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/group_strings.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/groups/widgets/qr_scan_sheet.dart';
 
 /// Screen S8 + S9: Hub for shared groups, listing active groups and providing join/create flows.
 ///
@@ -15,7 +17,14 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 /// tokens when none are stored and then syncs (G-R54); later opens just sync
 /// (G-R41).
 class GroupsHubPage extends ConsumerStatefulWidget {
-  const GroupsHubPage({super.key});
+  const GroupsHubPage({super.key, @visibleForTesting this.qrScannerOverride});
+
+  /// Replaces the camera preview in the QR scanner sheet in tests.
+  final QrScannerBuilder? qrScannerOverride;
+
+  /// Route name of the hub, so an invite link can find an open hub instead of
+  /// stacking a second one.
+  static const String routeName = '/groups';
 
   /// Forgets that the cold-start restore ran, so tests can start clean.
   @visibleForTesting
@@ -32,17 +41,37 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   static bool _restoreDone = false;
 
   final TextEditingController _codeController = TextEditingController();
+  final FocusNode _codeFocusNode = FocusNode();
   bool _asViewer = false;
   bool _isJoining = false;
 
   @override
   void initState() {
     super.initState();
+    // A code offered while the hub is open (an invite link) is applied too.
+    ref.listenManual<String?>(pendingJoinCodeProvider, (previous, next) {
+      if (next != null) _applyPendingCode();
+    });
     // Provider state may not change during build/initState.
     Future<void>.microtask(() {
       if (!mounted) return;
+      _applyPendingCode();
       _flushRemovedNotices();
       _sync();
+    });
+  }
+
+  /// Prefills the join code field from an invite link. Never joins: the user
+  /// still picks the role and taps Join.
+  void _applyPendingCode() {
+    if (!mounted) return;
+    final code = ref.read(pendingJoinCodeProvider.notifier).consume();
+    if (code == null) return;
+    setState(() {
+      _codeController.value = TextEditingValue(
+        text: code,
+        selection: TextSelection.collapsed(offset: code.length),
+      );
     });
   }
 
@@ -85,6 +114,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   @override
   void dispose() {
     _codeController.dispose();
+    _codeFocusNode.dispose();
     super.dispose();
   }
 
@@ -150,51 +180,27 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     }
   }
 
-  void _openQrScannerDialog() {
-    showCupertinoDialog<void>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Scan QR code'),
-        content: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  color: CupertinoColors.systemGrey6,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: CupertinoColors.systemGrey4,
-                    width: 2,
-                  ),
-                ),
-                child: const Center(
-                  child: Icon(
-                    CupertinoIcons.qrcode_viewfinder,
-                    size: 72,
-                    color: CupertinoColors.activeBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Point camera at the group invite QR code.',
-                style: TextStyle(fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        actions: <Widget>[
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
+  Future<void> _openQrScanner() async {
+    final result = await QrScanSheet.show(
+      context,
+      scannerOverride: widget.qrScannerOverride,
     );
+    if (!mounted) return;
+    switch (result) {
+      case QrScannedCode(:final code):
+        setState(() {
+          _codeController.value = TextEditingValue(
+            text: code,
+            selection: TextSelection.collapsed(offset: code.length),
+          );
+        });
+      case QrManualEntry():
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _codeFocusNode.requestFocus();
+        });
+      case null:
+        break;
+    }
   }
 
   Future<void> _handleJoinGroup() async {
@@ -611,7 +617,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                               vertical: 8,
                             ),
                             minimumSize: const Size(0, 48),
-                            onPressed: _openQrScannerDialog,
+                            onPressed: _openQrScanner,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
@@ -648,6 +654,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                       const SizedBox(height: 6),
                       CupertinoTextField(
                         controller: _codeController,
+                        focusNode: _codeFocusNode,
                         maxLength: 12,
                         maxLengthEnforcement: MaxLengthEnforcement.enforced,
                         placeholder: 'e.g. XK92P4',

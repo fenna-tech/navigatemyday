@@ -38,8 +38,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
-| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | PR OPEN |
-| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
+| M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
+| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | PR OPEN |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
@@ -218,22 +218,24 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** replace the dead join UI: real QR scanner, generated QR code, system share sheet, and invite links that open the app.
 - **Decided (Marcus, 2026-11-15):** invite links are `https://fenna.tech/join/<code>` (universal links on iOS, App Links on Android); the QR encodes the same URL. fenna.tech is Vercel + Neon and hosts `/.well-known/apple-app-site-association` (app ID `Q6VDNMF2TC.tech.fenna.navigatemyday`, paths `/join/*`), `/.well-known/assetlinks.json` (SHA-256 per signing key) and a `/join/[code]` fallback page. The website files live in the fenna.tech repo, not here.
 - **Needs Marcus:** enable **Associated Domains** on the App ID; SHA-256 fingerprints (debug now, upload/Play later); deploy the two `.well-known` files and fallback page (the PM drafts them).
-- **Open (PRODUCT DECISION):** QR scanner package (`mobile_scanner` recommended) and QR generator (`qr_flutter`); dependency approval.
+- **Decided (Marcus, 2026-11-16, /next gate):** dependencies approved: `app_links`, `mobile_scanner`, `qr_flutter`, `share_plus` (current stable versions; M11-3 adds all four to `pubspec.yaml`). Android debug signing SHA-256 `3E:89:63:E9:D7:6C:7F:B2:67:5B:1F:9E:D2:37:7B:86:5D:AE:AF:66:57:74:B8:96:46:A6:C2:4A:D3:CA:CE:6F` goes in the `assetlinks.json` draft (M11-1); the upload/Play key isn't created yet, so the draft carries a clearly marked placeholder plus the `keytool` command. Associated Domains on the App ID and deploying the fenna.tech files stay "Needs Marcus" (PR Open items); they don't block the code. Legacy `navigatemyday://join/<code>` stays as a fallback.
+- **Decided (PM, 2026-11-16):** cloud session (Linux, no Xcode): no Swift; iOS changes limited to `Runner.entitlements` and the `Info.plist` camera string. `tester` runs `flutter analyze`, full `flutter test` and `flutter build apk --debug`; `minSdk` raised only if a plugin requires it. iOS build and `mobile_scanner` pod install are verified on Marcus's Mac before merge.
+- **Open:** none.
 - **Subtasks:**
-  - [ ] **M11-1** Draft `apple-app-site-association`, `assetlinks.json` and the fallback page copy for Marcus to deploy · agent: api-integrator · files: `docs/integrations/universal-links.md` · depends on: —
-        Done:
-  - [ ] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
-  - [ ] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`, pending approval) · agent: api-integrator · files: `pubspec.yaml`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only) · depends on: M11-2
-        Done:
-  - [ ] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage), `android/app/src/main/AndroidManifest.xml` (CAMERA) · depends on: M11-3
-        Done:
-  - [ ] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/l10n/app_en.arb` (share text) · depends on: M11-4 (arb)
-        Done:
-  - [ ] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
-        Done:
-  - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
-        Done:
+  - [x] **M11-1** Draft `apple-app-site-association`, `assetlinks.json` and the fallback page copy for Marcus to deploy · agent: api-integrator · files: `docs/integrations/universal-links.md` · depends on: —
+        Done: AASA (`/join/*`), assetlinks (debug SHA-256 + marked upload/Play placeholders with `keytool`), Vercel headers, `/join/[code]` fallback copy, verification commands, Needs-Marcus checklist (f484e6c)
+  - [x] **M11-2** Associated Domains entitlement (`applinks:fenna.tech`) and Android App Links intent filter (`autoVerify`) · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` (legacy scheme, `FlutterDeepLinkingEnabled` false), `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: `applinks:fenna.tech`; `autoVerify` https filter (`fenna.tech`, `/join/`); legacy `navigatemyday://join` on iOS and Android; Flutter deep linking off on both; plist/XML parse OK (135fc9d)
+  - [x] **M11-3** Deep-link handling: parse `/join/<code>` (and legacy `navigatemyday://join/<code>`) → open the join flow with the code prefilled; adds all M11 packages (`app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`; approved 2026-11-16) · agent: api-integrator · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/links/**`, `lib/main.dart`, `lib/features/groups/groups_hub_page.dart` (prefill only), `lib/features/settings/settings_page.dart` (hub route name only) · depends on: M11-2
+        Done: `JoinLinks` parser, `DeepLinkSource` (+ `app_links` impl; its stream already emits the launch link once), `pendingJoinCodeProvider`; `main.dart` routes links to the hub (no stacking; onboarding via S-R4) and the hub prefills the code, no auto-join; 4 M11 packages added (fe30a39)
+  - [x] **M11-4** QR scanner screen replacing the placeholder dialog (camera permission copy, torch, manual-entry fallback) · agent: feature-builder · files: `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/qr_scan_sheet.dart`, `lib/l10n/app_en.arb`, `ios/Runner/Info.plist` (camera usage), `android/app/src/main/AndroidManifest.xml` (CAMERA) · depends on: M11-3
+        Done: `QrScanSheet` (mobile_scanner; torch, permission-denied/unavailable states, not-an-invite message, enter-code fallback) fills the hub code field, no auto-join; 10 `qrScan*` arb keys; iOS camera usage text; Android CAMERA + optional camera feature (5c163cf)
+  - [x] **M11-5** Invite sheet: real QR from the invite URL; Share opens the system share sheet with the URL · agent: feature-builder · files: `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/l10n/app_en.arb` (share text) · depends on: M11-4 (arb)
+        Done: invite sheet shows a real dark-on-light QR (qr_flutter) of https://fenna.tech/join/<CODE>; Share uses share_plus via InviteShareService; legacy scheme removed; l10n keys added (362b43f)
+  - [x] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
+        Done: tests for join-link parsing, deep-link routing and hub prefill, QR scan result handling (fake scanner) and share/copy/QR in the invite sheet; stale M11 expectations in groups_rules_test (G-R29/G-R30 https link, G-R37 rewritten for the camera sheet via a hub test seam) fixed (af5cde6, 3355022, d11f394)
+  - [x] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
+        Done: tester PASS (analyze clean, 2507 pass / 10 pre-existing skips, `flutter build apk --debug` OK, minSdk 24 unchanged, merged manifest has the App Links + legacy filters and CAMERA); integration-verifier READY; code-reviewer APPROVE x2 + re-review APPROVE of the fixes (da23885, 6b9630c); iOS build and pod install unverified (no Mac); PR opened
 - **Parallel:** M11-1 ∥ M11-2; then M11-3, M11-4, M11-5 in sequence (they share `groups_hub_page.dart`, the arb and the manifest).
 
 ### M12: Announce destination
@@ -354,3 +356,6 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | M9 | Merged (PR #20); set DONE | https://github.com/mfan88/nmd/pull/20 |
 | 2026-11-15 | M10 | Started; Assisted Care, 3 stops, Google Maps hand-off decided | |
 | 2026-11-16 | M10 | Ready for review (code-reviewer APPROVE, integration-verifier READY) | |
+| 2026-11-16 | M10 | Merged (PR #21); set DONE | https://github.com/mfan88/nmd/pull/21 |
+| 2026-11-16 | M11 | Started; dependencies, debug SHA-256 decided | |
+| 2026-11-16 | M11 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; iOS build unverified) | |

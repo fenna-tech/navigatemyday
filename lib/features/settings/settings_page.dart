@@ -272,6 +272,9 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () {
                     Navigator.of(context).push(
                       CupertinoPageRoute<void>(
+                        settings: const RouteSettings(
+                          name: GroupsHubPage.routeName,
+                        ),
                         builder: (ctx) => const GroupsHubPage(),
                       ),
                     );
