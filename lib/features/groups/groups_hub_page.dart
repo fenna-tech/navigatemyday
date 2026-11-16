@@ -783,14 +783,14 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                               : null,
                           child: _isJoining
                               ? const CupertinoActivityIndicator(
-                                  color: Colors.white,
+                                  color: palette.primaryForeground,
                                 )
                               : const Text(
                                   'Join group',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                                    color: palette.primaryForeground,
                                   ),
                                 ),
                         ),

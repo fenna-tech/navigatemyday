@@ -408,8 +408,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done:
   - [ ] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4, R1-6
         Done:
-  - [ ] **R1-6** Call sites with a white label on `primaryFill` (`onAccent`/`Colors.white`) switch to `primaryForeground`; the warning-filled action button switches to the tint model (`warningSoft` + `warning`), per tokens.md 3.1 · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/features/settings/calendar_picker_page.dart` · depends on: —
-        Done:
+  - [x] **R1-6** Call sites with a white label on `primaryFill` (`onAccent`/`Colors.white`) switch to `primaryForeground`; the warning-filled action button switches to the tint model (`warningSoft` + `warning`), per tokens.md 3.1 · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/features/settings/calendar_picker_page.dart` · depends on: —
+        Done: white labels on `primaryFill` (places, event detail, groups hub, invite sheet) now `primaryForeground`; calendar-picker warning button is `warningSoft` + `warning`
 
 ### R2: Icons and shared components
 - **Goal:** Phosphor everywhere, plus the v2 component library as Flutter widgets mapped to the Figma components.

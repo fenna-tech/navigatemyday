@@ -493,7 +493,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                               Icon(
                                 CupertinoIcons.location_fill,
                                 size: 18,
-                                color: Colors.white,
+                                color: palette.primaryForeground,
                               ),
                               SizedBox(width: 8),
                               Text(
@@ -501,7 +501,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                                  color: palette.primaryForeground,
                                 ),
                               ),
                             ],

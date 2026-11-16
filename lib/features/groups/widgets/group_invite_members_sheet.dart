@@ -484,7 +484,7 @@ class _GroupInviteMembersSheetState
                       Icon(
                         CupertinoIcons.doc_on_doc,
                         size: 18,
-                        color: Colors.white,
+                        color: palette.primaryForeground,
                       ),
                       SizedBox(width: 8),
                       Text(
@@ -492,7 +492,7 @@ class _GroupInviteMembersSheetState
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: palette.primaryForeground,
                         ),
                       ),
                     ],
