@@ -12,7 +12,7 @@ String _$groupsNotifierHash() => r'816a656fec839bd4fc5cd6da21403ca8b3a5ae20';
 ///
 /// Every mutation returns the [AppFailure] or null on success (create and
 /// join return a record with the new group); the UI maps
-/// failures with `GroupStrings.failure`. Overall sync status is in
+/// failures with `groupFailureMessage`. Overall sync status is in
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
 ///
 /// Copied from [GroupsNotifier].

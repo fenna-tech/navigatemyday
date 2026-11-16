@@ -42,8 +42,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
-| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | PR OPEN |
-| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -319,18 +319,18 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### M15: Leftover l10n/token debt
 - **Goal:** finish what the migrations left: no hard-coded user strings or spacing in these files.
 - **Subtasks:**
-  - [ ] **M15-1** `lib/app/app_shell.dart` tab labels → l10n, literals → tokens · agent: feature-builder · files: `lib/app/app_shell.dart`, `lib/l10n/app_en.arb` · depends on: —
-        Done:
-  - [ ] **M15-2** Move `events_strings.dart`, `home_strings.dart`, `group_strings.dart` (`TODO(M5)`) into the arb and delete them · agent: quick-edit · files: those three files, their importers, `lib/l10n/app_en.arb` · depends on: M15-1 (arb)
-        Done:
-  - [ ] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
-        Done:
-  - [ ] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
-        Done:
-  - [ ] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
-        Done:
-  - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
-        Done:
+  - [x] **M15-1** `lib/app/app_shell.dart` tab labels → l10n, literals → tokens · agent: feature-builder · files: `lib/app/app_shell.dart`, `lib/l10n/app_en.arb` · depends on: —
+        Done: tab labels localized (`navTabNextUp`, `navTabEvents`, reused `placesTitle`/`settingsTitle`), border width → `AppStroke.hairline`; nav-bar metrics tokenized in a follow-up
+  - [x] **M15-2** Move `events_strings.dart`, `home_strings.dart`, `group_strings.dart` (`TODO(M5)`) into the arb and delete them · agent: quick-edit · files: those three files, their importers, `lib/l10n/app_en.arb` · depends on: M15-1 (arb)
+        Done: the three `*_strings.dart` files deleted; 31 arb keys (events/home/groups), `groupFailureMessage`, importers and tests use `AppLocalizations`
+  - [x] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —
+        Done: removed unused `GOOGLE_MAPS_API_KEY` (`AppEnv.googleMapsApiKey`) and its example entries; all other keys have readers
+  - [x] **M15-4** Pre-existing a11y: Events header overflow at 2.0 text scale; 44 dp buttons in event editor/detail sheets; Maps-failed SnackBar hidden behind the detail sheet · agent: feature-builder · files: `lib/features/events/**` · depends on: M15-2 (shares `lib/features/events/**`)
+        Done: Events header title now flexes (2 lines, ellipsis) so it fits at 2.0 text scale, editor and detail sheet controls have 48 dp targets via `AppSizes.minTapTarget`, and the detail sheet has its own messenger so the Maps-failed SnackBar shows above it.
+  - [x] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
+        Done: header overflow test unskipped (320 dp, 2.0 scale); detail sheet tap target guidelines and 48 dp sizes, Maps-failed SnackBar hit-test above the sheet, sheet dismissal and semantics, tab labels and `groupFailureMessage` (16 variants) covered; 2 bugs found (editor title field 46 dp, nav bar 1 px overflow at 2.0 scale), fixed in `82ef9ee` and their tests unskipped
+  - [x] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
+        Done: tester 3481 passed / 9 skipped, integration-verifier READY (env key removal), code-reviewer APPROVE + re-review after fixes
 
 ## Log
 
@@ -380,3 +380,6 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M13 | Merged (PR #25); set DONE | https://github.com/mfan88/nmd/pull/25 |
 | 2026-11-16 | M14 | Started; lead times 5/10/15/20/30, toggle is master switch, prompt on toggle-on, 4 deps approved | |
 | 2026-11-16 | M14 | Ready for review (code-reviewer APPROVE x2 after fixes, integration-verifier READY; 3451 tests, 10 skips; not tested on device) | |
+| 2026-11-16 | M14 | Merged (PR #26); set DONE | https://github.com/mfan88/nmd/pull/26 |
+| 2026-11-16 | M15 | Started; no open decisions | |
+| 2026-11-16 | M15 | Ready for review (code-reviewer APPROVE + re-review, integration-verifier READY; 3481 tests, 9 skips) | |

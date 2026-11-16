@@ -13,7 +13,6 @@ import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
@@ -25,6 +24,8 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   group('EventsPage & Calendar Events Widget Tests', () {
@@ -193,16 +194,16 @@ void main() {
 
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(
-          find.text(EventsStrings.permissionNotDeterminedTitle),
+          find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsOneWidget,
         );
         expect(
-          find.text(EventsStrings.permissionNotDeterminedBody),
+          find.text(_l10nEn.eventsPermissionNotDeterminedBody),
           findsOneWidget,
         );
-        expect(find.text(EventsStrings.permissionDeniedMessage), findsNothing);
-        expect(find.text(EventsStrings.permissionFixAction), findsNothing);
-        final allow = find.text(EventsStrings.permissionAllowAction);
+        expect(find.text(_l10nEn.eventsPermissionDenied), findsNothing);
+        expect(find.text(_l10nEn.eventsPermissionFix), findsNothing);
+        final allow = find.text(_l10nEn.eventsPermissionAllow);
         expect(allow, findsOneWidget);
 
         await tester.tap(allow);
@@ -221,15 +222,15 @@ void main() {
 
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(
-          find.text(EventsStrings.permissionWriteOnlyMessage),
+          find.text(_l10nEn.eventsPermissionWriteOnly),
           findsOneWidget,
         );
         expect(
-          find.text(EventsStrings.permissionNotDeterminedTitle),
+          find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsNothing,
         );
-        expect(find.text(EventsStrings.permissionAllowAction), findsNothing);
-        final fix = find.text(EventsStrings.permissionFixAction);
+        expect(find.text(_l10nEn.eventsPermissionAllow), findsNothing);
+        final fix = find.text(_l10nEn.eventsPermissionFix);
         expect(fix, findsOneWidget);
 
         await tester.tap(fix);

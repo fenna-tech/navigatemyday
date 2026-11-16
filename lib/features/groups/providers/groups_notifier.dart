@@ -15,7 +15,7 @@ part 'groups_notifier.g.dart';
 ///
 /// Every mutation returns the [AppFailure] or null on success (create and
 /// join return a record with the new group); the UI maps
-/// failures with `GroupStrings.failure`. Overall sync status is in
+/// failures with `groupFailureMessage`. Overall sync status is in
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
 @Riverpod(keepAlive: true)
 class GroupsNotifier extends _$GroupsNotifier {

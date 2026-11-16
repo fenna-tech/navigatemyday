@@ -20,7 +20,6 @@ import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/sample_events.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -41,6 +40,8 @@ import '../../fixtures/events_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 /// Clock whose time a test can move (app resume, midnight).
 class _MutableClock implements Clock {
@@ -1050,7 +1051,7 @@ void main() {
         expect(h.maps.calls, hasLength(1));
         expect(h.maps.calls.single.address, '123 Main St, Suite 400');
         expect(h.maps.calls.single.mode, TravelMode.driving);
-        expect(find.text(HomeStrings.mapsOpenFailed), findsNothing);
+        expect(find.text(_l10nEn.mapsOpenFailed), findsNothing);
         expect(find.byType(EventDetailSheet), findsOneWidget);
         expect(h.events.events, before);
       },
@@ -1069,7 +1070,7 @@ void main() {
         await tester.tap(find.text('Start directions'));
         await tester.pump();
 
-        expect(find.text(HomeStrings.mapsOpenFailed), findsOneWidget);
+        expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
         expect(find.byType(EventDetailSheet), findsOneWidget);
       },
     );

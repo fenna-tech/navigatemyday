@@ -4,14 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
@@ -31,6 +30,8 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
 
   /// A delete (confirm dialog or request) is in flight; guards double taps.
   bool _deleting = false;
+
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
@@ -68,20 +69,21 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       barrierDismissible: true,
       builder: (dialogContext) {
         final palette = dialogContext.palette;
+        final l10n = AppLocalizations.of(dialogContext);
         return CupertinoAlertDialog(
-          title: const Text(EventsStrings.deleteConfirmTitle),
-          content: Text(EventsStrings.deleteConfirmBody(event.title)),
+          title: Text(l10n.eventsDeleteConfirmTitle),
+          content: Text(l10n.eventsDeleteConfirmBody(event.title)),
           actions: [
             CupertinoDialogAction(
               isDefaultAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(EventsStrings.deleteConfirmCancel),
+              child: Text(l10n.commonCancel),
             ),
             CupertinoDialogAction(
               isDestructiveAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(true),
               textStyle: TextStyle(color: palette.error),
-              child: const Text(EventsStrings.deleteConfirmDelete),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -134,9 +136,10 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       result = AnnouncedOpenResult.failed;
     }
     if (result != AnnouncedOpenResult.failed || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(HomeStrings.mapsOpenFailed),
+    // The sheet's own messenger, so the SnackBar shows above the sheet.
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).mapsOpenFailed),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -157,7 +160,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
     final effectiveMode = controller.effectiveTravelMode(event);
     final etaMinutes = controller.etaMinutes(event);
 
-    return Container(
+    final sheet = Container(
       decoration: BoxDecoration(
         color: palette.background,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -184,7 +187,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   CupertinoButton(
-                    minimumSize: const Size(44, 44),
+                    minimumSize: const Size.square(AppSizes.minTapTarget),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
@@ -194,7 +197,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                   ),
                   if (event.isWritable)
                     CupertinoButton(
-                      minimumSize: const Size(44, 44),
+                      minimumSize: const Size.square(AppSizes.minTapTarget),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       onPressed: () => _openEditor(context, event),
                       child: Text(
@@ -394,7 +397,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                                     borderRadius: BorderRadius.circular(10),
                                     child: Container(
                                       constraints: const BoxConstraints(
-                                        minHeight: 44,
+                                        minHeight: AppSizes.minTapTarget,
                                       ),
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 8,
@@ -445,7 +448,9 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                             const SizedBox(height: 10),
                             Center(
                               child: CupertinoButton(
-                                minimumSize: const Size(44, 44),
+                                minimumSize: const Size.square(
+                                  AppSizes.minTapTarget,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                 ),
@@ -520,10 +525,10 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
-                        height: 44,
+                        height: AppSizes.minTapTarget,
                         child: CupertinoButton(
                           padding: EdgeInsets.zero,
-                          minimumSize: const Size(44, 44),
+                          minimumSize: const Size.square(AppSizes.minTapTarget),
                           onPressed: _deleting
                               ? null
                               : () => _confirmAndDelete(
@@ -547,6 +552,29 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+
+    // Own messenger and a transparent Scaffold so SnackBars (maps failed) sit
+    // above the sheet instead of behind it. Taps outside the sheet still
+    // dismiss it.
+    return ScaffoldMessenger(
+      key: _messengerKey,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: GestureDetector(
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).pop(),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: () {},
+              child: sheet,
+            ),
+          ),
         ),
       ),
     );

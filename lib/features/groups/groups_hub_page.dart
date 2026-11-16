@@ -7,7 +7,8 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
-import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/group_failure_message.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/widgets/qr_scan_sheet.dart';
 
@@ -86,7 +87,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     for (final name in names) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(GroupStrings.removedNotice(name)),
+          content: Text(AppLocalizations.of(context).groupsRemovedNotice(name)),
           duration: const Duration(seconds: 4),
         ),
       );
@@ -105,7 +106,9 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   void _showFailure(AppFailure failure) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(GroupStrings.failure(failure)),
+        content: Text(
+          groupFailureMessage(AppLocalizations.of(context), failure),
+        ),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
@@ -248,7 +251,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
         children: <Widget>[
           Expanded(
             child: Text(
-              GroupStrings.failure(failure),
+              groupFailureMessage(AppLocalizations.of(context), failure),
               style: TextStyle(fontSize: 14, color: palette.foreground),
             ),
           ),

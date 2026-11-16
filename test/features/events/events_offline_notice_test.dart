@@ -74,9 +74,13 @@ class _Case {
 
   Events get events => container.read(eventsProvider.notifier);
 
-  Future<void> pump(WidgetTester tester, {double textScale = 1.0}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double textScale = 1.0,
+    double width = 390,
+  }) async {
     addTearDown(container.dispose);
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = Size(width * 3, 2532);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -288,20 +292,14 @@ void main() {
       expect(box.right, lessThanOrEqualTo(390));
     });
 
-    group(
-      'the page renders without overflow at a 2.0 text scale',
-      () {
-        testWidgets('with the notice', (tester) async {
-          final c = _Case();
-          c.repository.refreshFailure = const AppFailure.offline();
-          await c.pump(tester, textScale: 2.0);
-          expect(tester.takeException(), isNull);
-        });
-      },
-      skip:
-          'BUG: the Events header Row overflows by 187 px at a 2.0 text scale '
-          '(events_page.dart:143, Events title + source badge + add button)',
-    );
+    group('the page renders without overflow at a 2.0 text scale', () {
+      testWidgets('with the notice', (tester) async {
+        final c = _Case();
+        c.repository.refreshFailure = const AppFailure.offline();
+        await c.pump(tester, textScale: 2.0, width: 320);
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 
   group('Events pull to refresh', () {

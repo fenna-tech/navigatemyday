@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 
 /// Card item representing a subsequent destination scheduled for later in the day.
@@ -24,6 +24,7 @@ class LaterTodayStopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return Material(
       color: palette.surface,
@@ -88,7 +89,7 @@ class LaterTodayStopCard extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    HomeStrings.go,
+                    l10n.homeGo,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

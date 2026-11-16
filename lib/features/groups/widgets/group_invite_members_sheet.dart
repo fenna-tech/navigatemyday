@@ -9,7 +9,7 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
-import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/group_failure_message.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 
 /// Modal bottom sheet for group invites, code rotation, and member roster management.
@@ -84,7 +84,9 @@ class _GroupInviteMembersSheetState
   void _showFailure(AppFailure failure) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(GroupStrings.failure(failure)),
+        content: Text(
+          groupFailureMessage(AppLocalizations.of(context), failure),
+        ),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
@@ -608,7 +610,10 @@ class _GroupInviteMembersSheetState
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    GroupStrings.failure(_membersFailure!),
+                    groupFailureMessage(
+                      AppLocalizations.of(context),
+                      _membersFailure!,
+                    ),
                     style: TextStyle(fontSize: 13, color: palette.error),
                   ),
                 ),

@@ -104,6 +104,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t open Maps. Try again or check that a maps app is installed.';
 
   @override
+  String get navTabNextUp => 'Next Up';
+
+  @override
+  String get navTabEvents => 'Events';
+
+  @override
   String get placesTitle => 'Places';
 
   @override
@@ -880,4 +886,125 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permissionRecoveryAndroidNotificationsStep3Body =>
       'Allow notifications for NavigateMyDay.';
+
+  @override
+  String get eventsPermissionNotDeterminedTitle => 'Allow calendar access';
+
+  @override
+  String get eventsPermissionNotDeterminedBody =>
+      'NavigateMyDay needs your calendar to show upcoming events.';
+
+  @override
+  String get eventsPermissionAllow => 'Allow';
+
+  @override
+  String get eventsPermissionWriteOnly =>
+      'Write-only calendar access. Cannot read upcoming events.';
+
+  @override
+  String get eventsPermissionDenied =>
+      'Calendar access denied. Tap Fix to enable access.';
+
+  @override
+  String get eventsPermissionFix => 'Fix';
+
+  @override
+  String get eventsDeleteConfirmTitle => 'Delete event?';
+
+  @override
+  String eventsDeleteConfirmBody(String title) {
+    return 'This removes \"$title\" from your calendar.';
+  }
+
+  @override
+  String homeHeroOverline(String mode) {
+    return 'Next stop · $mode';
+  }
+
+  @override
+  String homeStartsAt(String time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String homeStartedAt(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String homeEtaPill(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String homeLaterSubtitleEta(String time, int minutes) {
+    return '$time · ${minutes}m';
+  }
+
+  @override
+  String get homeStartDirections => 'Start directions';
+
+  @override
+  String get homeGo => 'Go';
+
+  @override
+  String homeDetailModeEta(String mode, int minutes) {
+    return '$mode · $minutes min ETA';
+  }
+
+  @override
+  String get homeEmptyTitle => 'You\'re all clear for today';
+
+  @override
+  String get homeEmptyBody =>
+      'No remaining stops with addresses on today\'s schedule.';
+
+  @override
+  String get homeViewEvents => 'View Events';
+
+  @override
+  String get homeSavedPlaces => 'Saved Places';
+
+  @override
+  String groupsRemovedNotice(String name) {
+    return 'You\'re no longer in \"$name\".';
+  }
+
+  @override
+  String get groupsFailureOffline =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get groupsFailureTimeout =>
+      'The server took too long to respond. Try again.';
+
+  @override
+  String get groupsFailureUnauthorized =>
+      'You no longer have access to this group.';
+
+  @override
+  String get groupsFailureForbidden => 'You don\'t have permission to do that.';
+
+  @override
+  String get groupsFailureNotFound => 'This group or item no longer exists.';
+
+  @override
+  String get groupsFailureConflict =>
+      'This was changed somewhere else. Refresh and try again.';
+
+  @override
+  String get groupsFailureGone =>
+      'Your groups are out of date. Pull down to refresh.';
+
+  @override
+  String get groupsFailureBadRequest =>
+      'Something about that didn\'t look right. Check it and try again.';
+
+  @override
+  String get groupsFailureGeneric =>
+      'Something went wrong on our end. Try again in a moment.';
+
+  @override
+  String get groupsFailureStorage =>
+      'Couldn\'t read secure storage on this device.';
 }

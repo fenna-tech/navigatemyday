@@ -8,13 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 const _adminConsent = AppFailure.forbidden(
   serverCode: 'admin_consent_required',
@@ -26,9 +27,9 @@ class _Case {
     required CalendarSource source,
     required CalendarConnection connection,
     AppFailure? lastFailure,
-    this.title = EventsStrings.permissionNotDeterminedTitle,
-    this.message = EventsStrings.permissionNotDeterminedBody,
-    this.actionLabel = EventsStrings.permissionAllowAction,
+    this.title = 'Allow calendar access',
+    this.message = 'NavigateMyDay needs your calendar to show upcoming events.',
+    this.actionLabel = 'Allow',
     ThemeData? theme,
     this.textScale = 1.0,
   }) : theme = theme ?? AppTheme.light {
@@ -100,11 +101,11 @@ void main() {
       await c.pump();
 
       expect(
-        find.text(EventsStrings.permissionNotDeterminedTitle),
+        find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
         findsOneWidget,
       );
       expect(
-        find.text(EventsStrings.permissionNotDeterminedBody),
+        find.text(_l10nEn.eventsPermissionNotDeterminedBody),
         findsOneWidget,
       );
       expect(find.text('Allow'), findsOneWidget);
@@ -124,11 +125,11 @@ void main() {
         source: CalendarSource.apple,
         connection: CalendarConnection.denied,
         title: null,
-        message: EventsStrings.permissionDeniedMessage,
-        actionLabel: EventsStrings.permissionFixAction,
+        message: _l10nEn.eventsPermissionDenied,
+        actionLabel: _l10nEn.eventsPermissionFix,
       );
       await c.pump();
-      expect(find.text(EventsStrings.permissionDeniedMessage), findsOneWidget);
+      expect(find.text(_l10nEn.eventsPermissionDenied), findsOneWidget);
       await tester.tap(find.text('Fix'));
       expect(c.actionCalls, 1);
     });
@@ -164,11 +165,11 @@ void main() {
 
         // The title and message are the caller's; the action is Connect.
         expect(
-          find.text(EventsStrings.permissionNotDeterminedTitle),
+          find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsOneWidget,
         );
         expect(
-          find.text(EventsStrings.permissionNotDeterminedBody),
+          find.text(_l10nEn.eventsPermissionNotDeterminedBody),
           findsOneWidget,
         );
         expect(find.text('Connect $provider'), findsOneWidget);
@@ -192,11 +193,11 @@ void main() {
 
         expect(find.text('Your $provider sign-in expired.'), findsOneWidget);
         expect(
-          find.text(EventsStrings.permissionNotDeterminedTitle),
+          find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsNothing,
         );
         expect(
-          find.text(EventsStrings.permissionNotDeterminedBody),
+          find.text(_l10nEn.eventsPermissionNotDeterminedBody),
           findsNothing,
         );
         expect(find.text('Sign in again'), findsOneWidget);
@@ -238,7 +239,7 @@ void main() {
       await c.pump();
       expect(find.textContaining('Ask your IT admin'), findsOneWidget);
       expect(
-        find.text(EventsStrings.permissionNotDeterminedBody),
+        find.text(_l10nEn.eventsPermissionNotDeterminedBody),
         findsNothing,
       );
       expect(find.text('Connect Microsoft'), findsOneWidget);
@@ -261,7 +262,7 @@ void main() {
         expect(find.text('Connect Google'), findsNothing);
         expect(find.text('Allow'), findsNothing);
         expect(
-          find.text(EventsStrings.permissionNotDeterminedTitle),
+          find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsNothing,
         );
       });

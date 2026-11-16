@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -128,47 +130,52 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Widget _buildBottomBar(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(top: BorderSide(color: palette.border, width: 1)),
+        border: Border(
+          top: BorderSide(color: palette.border, width: AppStroke.hairline),
+        ),
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 52,
-          child: Row(
-            children: <Widget>[
-              _NavBarItem(
-                label: 'Next Up',
-                icon: CupertinoIcons.compass,
-                activeIcon: CupertinoIcons.compass_fill,
-                isSelected: _currentIndex == 0,
-                onTap: () => _onSwitchTab(0),
-              ),
-              _NavBarItem(
-                label: 'Events',
-                icon: CupertinoIcons.calendar,
-                activeIcon: CupertinoIcons.calendar_today,
-                isSelected: _currentIndex == 1,
-                onTap: () => _onSwitchTab(1),
-              ),
-              _NavBarItem(
-                label: 'Places',
-                icon: CupertinoIcons.map_pin,
-                activeIcon: CupertinoIcons.map_pin_ellipse,
-                isSelected: _currentIndex == 2,
-                onTap: () => _onSwitchTab(2),
-              ),
-              _NavBarItem(
-                label: 'Settings',
-                icon: CupertinoIcons.gear,
-                activeIcon: CupertinoIcons.gear_solid,
-                isSelected: _currentIndex == 3,
-                onTap: () => _onSwitchTab(3),
-              ),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
+          child: IntrinsicHeight(
+            child: Row(
+              children: <Widget>[
+                _NavBarItem(
+                  label: l10n.navTabNextUp,
+                  icon: CupertinoIcons.compass,
+                  activeIcon: CupertinoIcons.compass_fill,
+                  isSelected: _currentIndex == 0,
+                  onTap: () => _onSwitchTab(0),
+                ),
+                _NavBarItem(
+                  label: l10n.navTabEvents,
+                  icon: CupertinoIcons.calendar,
+                  activeIcon: CupertinoIcons.calendar_today,
+                  isSelected: _currentIndex == 1,
+                  onTap: () => _onSwitchTab(1),
+                ),
+                _NavBarItem(
+                  label: l10n.placesTitle,
+                  icon: CupertinoIcons.map_pin,
+                  activeIcon: CupertinoIcons.map_pin_ellipse,
+                  isSelected: _currentIndex == 2,
+                  onTap: () => _onSwitchTab(2),
+                ),
+                _NavBarItem(
+                  label: l10n.settingsTitle,
+                  icon: CupertinoIcons.gear,
+                  activeIcon: CupertinoIcons.gear_solid,
+                  isSelected: _currentIndex == 3,
+                  onTap: () => _onSwitchTab(3),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -205,12 +212,16 @@ class _NavBarItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(isSelected ? activeIcon : icon, size: 22, color: color),
-            const SizedBox(height: 3),
+            Icon(
+              isSelected ? activeIcon : icon,
+              size: AppSizes.navBarIconSize,
+              color: color,
+            ),
+            const SizedBox(height: AppSizes.navBarLabelGap),
             Text(
               label,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppSizes.navBarLabelFontSize,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: color,
               ),

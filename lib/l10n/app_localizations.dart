@@ -274,6 +274,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open Maps. Try again or check that a maps app is installed.'**
   String get mapsOpenFailed;
 
+  /// Bottom navigation tab label: the Next Up home tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Up'**
+  String get navTabNextUp;
+
+  /// Bottom navigation tab label: the Events tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get navTabEvents;
+
   /// Title of the Places page.
   ///
   /// In en, this message translates to:
@@ -1599,6 +1611,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow notifications for NavigateMyDay.'**
   String get permissionRecoveryAndroidNotificationsStep3Body;
+
+  /// Permission empty state title when calendar access was never asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow calendar access'**
+  String get eventsPermissionNotDeterminedTitle;
+
+  /// Permission empty state body when calendar access was never asked.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay needs your calendar to show upcoming events.'**
+  String get eventsPermissionNotDeterminedBody;
+
+  /// Permission empty state action when calendar access was never asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get eventsPermissionAllow;
+
+  /// Permission empty state text for write-only calendar access.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-only calendar access. Cannot read upcoming events.'**
+  String get eventsPermissionWriteOnly;
+
+  /// Permission empty state text when calendar access was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access denied. Tap Fix to enable access.'**
+  String get eventsPermissionDenied;
+
+  /// Permission empty state action for write-only or denied access.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get eventsPermissionFix;
+
+  /// Title of the delete event confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete event?'**
+  String get eventsDeleteConfirmTitle;
+
+  /// Body of the delete event confirmation for the event titled {title}.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes \"{title}\" from your calendar.'**
+  String eventsDeleteConfirmBody(String title);
+
+  /// Hero overline of the Next Up card, with the travel mode label; the whole text is shown uppercased.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop · {mode}'**
+  String homeHeroOverline(String mode);
+
+  /// Hero headline for a stop that has not started yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String homeStartsAt(String time);
+
+  /// Hero headline for a stop already in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String homeStartedAt(String time);
+
+  /// Hero ETA pill, minutes to the stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String homeEtaPill(int minutes);
+
+  /// Later row subtitle: start time and ETA in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {minutes}m'**
+  String homeLaterSubtitleEta(String time, int minutes);
+
+  /// Directions button on the hero card and the detail sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Start directions'**
+  String get homeStartDirections;
+
+  /// Later row directions button.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get homeGo;
+
+  /// Detail sheet compass row: travel mode label and ETA in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {minutes} min ETA'**
+  String homeDetailModeEta(String mode, int minutes);
+
+  /// Next Up empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all clear for today'**
+  String get homeEmptyTitle;
+
+  /// Next Up empty state body.
+  ///
+  /// In en, this message translates to:
+  /// **'No remaining stops with addresses on today\'s schedule.'**
+  String get homeEmptyBody;
+
+  /// Next Up empty state button that opens the Events tab.
+  ///
+  /// In en, this message translates to:
+  /// **'View Events'**
+  String get homeViewEvents;
+
+  /// Next Up empty state button that opens the Places tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Places'**
+  String get homeSavedPlaces;
+
+  /// One-time notice when a group disappears.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer in \"{name}\".'**
+  String groupsRemovedNotice(String name);
+
+  /// Friendly copy for an offline failure.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get groupsFailureOffline;
+
+  /// Friendly copy for a timeout failure.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to respond. Try again.'**
+  String get groupsFailureTimeout;
+
+  /// Friendly copy for an unauthorized failure.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to this group.'**
+  String get groupsFailureUnauthorized;
+
+  /// Friendly copy for a forbidden failure.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do that.'**
+  String get groupsFailureForbidden;
+
+  /// Friendly copy for a not-found failure.
+  ///
+  /// In en, this message translates to:
+  /// **'This group or item no longer exists.'**
+  String get groupsFailureNotFound;
+
+  /// Friendly copy for a conflict failure.
+  ///
+  /// In en, this message translates to:
+  /// **'This was changed somewhere else. Refresh and try again.'**
+  String get groupsFailureConflict;
+
+  /// Friendly copy for a gone failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Your groups are out of date. Pull down to refresh.'**
+  String get groupsFailureGone;
+
+  /// Friendly copy for a bad request failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Something about that didn\'t look right. Check it and try again.'**
+  String get groupsFailureBadRequest;
+
+  /// Friendly copy for server, invalid response, unknown, signed-out, reauth, not-configured and cancelled failures.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our end. Try again in a moment.'**
+  String get groupsFailureGeneric;
+
+  /// Friendly copy for a secure storage failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read secure storage on this device.'**
+  String get groupsFailureStorage;
 }
 
 class _AppLocalizationsDelegate

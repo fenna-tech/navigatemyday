@@ -21,14 +21,17 @@ import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
-import 'package:navigatemyday/features/groups/group_strings.dart';
+import 'package:navigatemyday/features/groups/group_failure_message.dart';
 import 'package:navigatemyday/features/groups/group_time_format.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
 
 import '../../fixtures/groups_fixtures.dart';
 import 'support/fake_nmd_server.dart';
 import 'support/groups_test_support.dart';
+
+final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 /// Lets async repository calls finish and shows the first frames of any
 /// snackbar or route that follows.
@@ -191,7 +194,7 @@ void main() {
           find.descendant(
             of: banner,
             matching: find.text(
-              GroupStrings.failure(const AppFailure.offline()),
+              groupFailureMessage(_l10nEn, const AppFailure.offline()),
             ),
           ),
           findsOneWidget,
@@ -218,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('SECRET'), findsNothing);
       expect(
-        find.text(GroupStrings.failure(const AppFailure.server())),
+        find.text(groupFailureMessage(_l10nEn, const AppFailure.server())),
         findsOneWidget,
       );
     });
@@ -253,7 +256,7 @@ void main() {
         await container.groups.syncAll();
         await pumpFrames(tester);
         expect(
-          find.text(GroupStrings.removedNotice('Care Team')),
+          find.text(_l10nEn.groupsRemovedNotice('Care Team')),
           findsOneWidget,
         );
         expect(container.groupsState.removedGroupNotices, isEmpty);
@@ -354,7 +357,7 @@ void main() {
         await tester.tap(find.text('Create'));
         await pumpFrames(tester);
         expect(
-          find.text(GroupStrings.failure(const AppFailure.server())),
+          find.text(groupFailureMessage(_l10nEn, const AppFailure.server())),
           findsOneWidget,
         );
         expect(find.textContaining('Exception'), findsNothing);
@@ -439,7 +442,7 @@ void main() {
         await tester.tap(find.text('Join group'));
         await pumpFrames(tester);
         expect(
-          find.text(GroupStrings.failure(const AppFailure.notFound())),
+          find.text(groupFailureMessage(_l10nEn, const AppFailure.notFound())),
           findsOneWidget,
         );
         expect(
@@ -645,13 +648,13 @@ void main() {
           expect(repo.leaveCalls, [id]);
           expect(find.byType(GroupDetailPage), findsNothing);
           expect(
-            find.text(GroupStrings.removedNotice('Shared Group (ABCD)')),
+            find.text(_l10nEn.groupsRemovedNotice('Shared Group (ABCD)')),
             findsOneWidget,
           );
           await tester.pump(const Duration(seconds: 5));
           await tester.pumpAndSettle(const Duration(milliseconds: 100));
           expect(
-            find.text(GroupStrings.removedNotice('Shared Group (ABCD)')),
+            find.text(_l10nEn.groupsRemovedNotice('Shared Group (ABCD)')),
             findsNothing,
             reason: 'the notice is shown once, not queued again',
           );
@@ -706,7 +709,7 @@ void main() {
         await pumpFrames(tester);
         expect(find.byType(GroupDetailPage), findsOneWidget);
         expect(
-          find.text(GroupStrings.failure(const AppFailure.server())),
+          find.text(groupFailureMessage(_l10nEn, const AppFailure.server())),
           findsOneWidget,
         );
         expect(repo.groups, hasLength(1));
@@ -742,7 +745,7 @@ void main() {
         expect(find.byType(GroupDetailPage), findsNothing);
         expect(find.text('open'), findsOneWidget);
         expect(
-          find.text(GroupStrings.removedNotice('Family Care')),
+          find.text(_l10nEn.groupsRemovedNotice('Family Care')),
           findsOneWidget,
         );
       },
@@ -768,7 +771,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         expect(find.byType(GroupDetailPage), findsNothing);
         expect(
-          find.text(GroupStrings.removedNotice('Care Team')),
+          find.text(_l10nEn.groupsRemovedNotice('Care Team')),
           findsOneWidget,
         );
       },
@@ -828,7 +831,7 @@ void main() {
         void collect() {
           for (final name in ['Alpha', 'Beta']) {
             if (find
-                .text(GroupStrings.removedNotice(name))
+                .text(_l10nEn.groupsRemovedNotice(name))
                 .evaluate()
                 .isNotEmpty) {
               seen.add(name);
@@ -1102,7 +1105,7 @@ void main() {
       await tester.tap(find.text('Rotate join code'));
       await pumpFrames(tester);
       expect(
-        find.text(GroupStrings.failure(const AppFailure.conflict())),
+        find.text(groupFailureMessage(_l10nEn, const AppFailure.conflict())),
         findsOneWidget,
       );
       expect(find.text('Join code rotated'), findsNothing);
@@ -1199,7 +1202,7 @@ void main() {
           find.descendant(
             of: error,
             matching: find.text(
-              GroupStrings.failure(const AppFailure.offline()),
+              groupFailureMessage(_l10nEn, const AppFailure.offline()),
             ),
           ),
           findsOneWidget,
@@ -1261,7 +1264,7 @@ void main() {
         await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Revoke'));
         await pumpFrames(tester);
         expect(
-          find.text(GroupStrings.failure(const AppFailure.forbidden())),
+          find.text(groupFailureMessage(_l10nEn, const AppFailure.forbidden())),
           findsOneWidget,
         );
         expect(find.text('3 members'), findsOneWidget);
@@ -1314,7 +1317,7 @@ void main() {
         await pumpFrames(tester);
         expect(repo.groups, hasLength(1));
         expect(
-          find.text(GroupStrings.failure(const AppFailure.forbidden())),
+          find.text(groupFailureMessage(_l10nEn, const AppFailure.forbidden())),
           findsOneWidget,
         );
         await tester.pumpAndSettle(const Duration(seconds: 5));

@@ -5,10 +5,8 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
-import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
-import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/widgets/later_today_stop_card.dart';
@@ -70,11 +68,12 @@ class _HomePageState extends ConsumerState<HomePage> {
       result = AnnouncedOpenResult.failed;
     }
     if (result != AnnouncedOpenResult.failed || !mounted) return;
-    _showSnackBar(HomeStrings.mapsOpenFailed);
+    _showSnackBar(AppLocalizations.of(context).mapsOpenFailed);
   }
 
   void _showStopDetailSheet(HomeStop stop, EventTimeFormat timeFormat) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -125,10 +124,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: 12),
                 _DetailRow(
                   icon: CupertinoIcons.compass,
-                  text: HomeStrings.detailMode(
-                    stop.travelMode,
-                    stop.etaMinutes,
-                  ),
+                  text: stop.etaMinutes == null
+                      ? stop.travelMode.label
+                      : l10n.homeDetailModeEta(
+                          stop.travelMode.label,
+                          stop.etaMinutes!,
+                        ),
                   isTabular: true,
                 ),
                 if (stop.calendarName.isNotEmpty) ...<Widget>[
@@ -148,7 +149,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       _startDirections(stop);
                     },
                     icon: const Icon(CupertinoIcons.location_fill, size: 16),
-                    label: const Text(HomeStrings.startDirections),
+                    label: Text(l10n.homeStartDirections),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.primaryFill,
                       foregroundColor: palette.primaryForeground,
@@ -173,25 +174,26 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// The permission empty state for [state] (not full access), the same copy
   /// and action as Events (H-R31).
   Widget _buildPermissionEmptyState(CalendarPermissionState state) {
+    final l10n = AppLocalizations.of(context);
     void openRecovery() {
       PermissionRecoverySheet.show(context);
     }
 
     return switch (state) {
       CalendarPermissionState.notDetermined => PermissionEmptyState(
-        title: EventsStrings.permissionNotDeterminedTitle,
-        message: EventsStrings.permissionNotDeterminedBody,
-        actionLabel: EventsStrings.permissionAllowAction,
+        title: l10n.eventsPermissionNotDeterminedTitle,
+        message: l10n.eventsPermissionNotDeterminedBody,
+        actionLabel: l10n.eventsPermissionAllow,
         onAction: openRecovery,
       ),
       CalendarPermissionState.writeOnly => PermissionEmptyState(
-        message: EventsStrings.permissionWriteOnlyMessage,
-        actionLabel: EventsStrings.permissionFixAction,
+        message: l10n.eventsPermissionWriteOnly,
+        actionLabel: l10n.eventsPermissionFix,
         onAction: openRecovery,
       ),
       _ => PermissionEmptyState(
-        message: EventsStrings.permissionDeniedMessage,
-        actionLabel: EventsStrings.permissionFixAction,
+        message: l10n.eventsPermissionDenied,
+        actionLabel: l10n.eventsPermissionFix,
         onAction: openRecovery,
       ),
     };
@@ -200,6 +202,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsNotifierProvider);
     // Null until the OS status is read: no body yet, so the "Allow" empty
     // state never flashes before the real one. For Google and Microsoft it
@@ -222,7 +225,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: <Widget>[
               Text(
-                HomeStrings.title,
+                l10n.navTabNextUp,
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -241,10 +244,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 NextStopHeroCard(
                   stop: stops.first,
                   headline: stops.first.startsAt.isAfter(now)
-                      ? HomeStrings.startsAt(
+                      ? l10n.homeStartsAt(
                           timeFormat.time(stops.first.startsAt),
                         )
-                      : HomeStrings.startedAt(
+                      : l10n.homeStartedAt(
                           timeFormat.time(stops.first.startsAt),
                         ),
                   timeRange: timeFormat.timeRange(
@@ -257,7 +260,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 if (stops.length > 1) ...<Widget>[
                   const SizedBox(height: 24),
                   Text(
-                    HomeStrings.laterToday,
+                    l10n.assistedCareLaterToday.toUpperCase(),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -270,10 +273,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                     if (i > 1) const SizedBox(height: 10),
                     LaterTodayStopCard(
                       stop: stops[i],
-                      subtitle: HomeStrings.laterSubtitle(
-                        timeFormat.time(stops[i].startsAt),
-                        stops[i].etaMinutes,
-                      ),
+                      subtitle: stops[i].etaMinutes == null
+                          ? timeFormat.time(stops[i].startsAt)
+                          : l10n.homeLaterSubtitleEta(
+                              timeFormat.time(stops[i].startsAt),
+                              stops[i].etaMinutes!,
+                            ),
                       onGo: () => _startDirections(stops[i]),
                       onTap: () => _showStopDetailSheet(stops[i], timeFormat),
                     ),
@@ -296,6 +301,7 @@ class _EmptyScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       width: double.infinity,
@@ -323,7 +329,7 @@ class _EmptyScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            HomeStrings.emptyTitle,
+            l10n.homeEmptyTitle,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -333,7 +339,7 @@ class _EmptyScheduleCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            HomeStrings.emptyBody,
+            l10n.homeEmptyBody,
             style: TextStyle(
               fontSize: 14,
               color: palette.mutedForeground,
@@ -350,7 +356,7 @@ class _EmptyScheduleCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(1),
                 icon: const Icon(CupertinoIcons.calendar, size: 16),
-                label: const Text(HomeStrings.viewEvents),
+                label: Text(l10n.homeViewEvents),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(130, 48),
                   foregroundColor: palette.primary,
@@ -363,7 +369,7 @@ class _EmptyScheduleCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(2),
                 icon: const Icon(CupertinoIcons.map_pin, size: 16),
-                label: const Text(HomeStrings.savedPlaces),
+                label: Text(l10n.homeSavedPlaces),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(130, 48),
                   foregroundColor: palette.primary,

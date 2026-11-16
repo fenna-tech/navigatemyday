@@ -120,6 +120,14 @@
   "@mapsOpenFailed": {
     "description": "SnackBar shown when no maps app could be opened."
   },
+  "navTabNextUp": "Next Up",
+  "@navTabNextUp": {
+    "description": "Bottom navigation tab label: the Next Up home tab."
+  },
+  "navTabEvents": "Events",
+  "@navTabEvents": {
+    "description": "Bottom navigation tab label: the Events tab."
+  },
   "placesTitle": "Places",
   "@placesTitle": {
     "description": "Title of the Places page."
@@ -1148,5 +1156,175 @@
   "permissionRecoveryAndroidNotificationsStep3Body": "Allow notifications for NavigateMyDay.",
   "@permissionRecoveryAndroidNotificationsStep3Body": {
     "description": "Notifications recovery step 3 detail on Android."
+  },
+  "eventsPermissionNotDeterminedTitle": "Allow calendar access",
+  "@eventsPermissionNotDeterminedTitle": {
+    "description": "Permission empty state title when calendar access was never asked."
+  },
+  "eventsPermissionNotDeterminedBody": "NavigateMyDay needs your calendar to show upcoming events.",
+  "@eventsPermissionNotDeterminedBody": {
+    "description": "Permission empty state body when calendar access was never asked."
+  },
+  "eventsPermissionAllow": "Allow",
+  "@eventsPermissionAllow": {
+    "description": "Permission empty state action when calendar access was never asked."
+  },
+  "eventsPermissionWriteOnly": "Write-only calendar access. Cannot read upcoming events.",
+  "@eventsPermissionWriteOnly": {
+    "description": "Permission empty state text for write-only calendar access."
+  },
+  "eventsPermissionDenied": "Calendar access denied. Tap Fix to enable access.",
+  "@eventsPermissionDenied": {
+    "description": "Permission empty state text when calendar access was denied."
+  },
+  "eventsPermissionFix": "Fix",
+  "@eventsPermissionFix": {
+    "description": "Permission empty state action for write-only or denied access."
+  },
+  "eventsDeleteConfirmTitle": "Delete event?",
+  "@eventsDeleteConfirmTitle": {
+    "description": "Title of the delete event confirmation."
+  },
+  "eventsDeleteConfirmBody": "This removes \"{title}\" from your calendar.",
+  "@eventsDeleteConfirmBody": {
+    "description": "Body of the delete event confirmation for the event titled {title}.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeroOverline": "Next stop · {mode}",
+  "@homeHeroOverline": {
+    "description": "Hero overline of the Next Up card, with the travel mode label; the whole text is shown uppercased.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStartsAt": "Starts at {time}",
+  "@homeStartsAt": {
+    "description": "Hero headline for a stop that has not started yet.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStartedAt": "Started {time}",
+  "@homeStartedAt": {
+    "description": "Hero headline for a stop already in progress.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEtaPill": "{minutes} min",
+  "@homeEtaPill": {
+    "description": "Hero ETA pill, minutes to the stop.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLaterSubtitleEta": "{time} · {minutes}m",
+  "@homeLaterSubtitleEta": {
+    "description": "Later row subtitle: start time and ETA in minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeStartDirections": "Start directions",
+  "@homeStartDirections": {
+    "description": "Directions button on the hero card and the detail sheet."
+  },
+  "homeGo": "Go",
+  "@homeGo": {
+    "description": "Later row directions button."
+  },
+  "homeDetailModeEta": "{mode} · {minutes} min ETA",
+  "@homeDetailModeEta": {
+    "description": "Detail sheet compass row: travel mode label and ETA in minutes.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEmptyTitle": "You're all clear for today",
+  "@homeEmptyTitle": {
+    "description": "Next Up empty state title."
+  },
+  "homeEmptyBody": "No remaining stops with addresses on today's schedule.",
+  "@homeEmptyBody": {
+    "description": "Next Up empty state body."
+  },
+  "homeViewEvents": "View Events",
+  "@homeViewEvents": {
+    "description": "Next Up empty state button that opens the Events tab."
+  },
+  "homeSavedPlaces": "Saved Places",
+  "@homeSavedPlaces": {
+    "description": "Next Up empty state button that opens the Places tab."
+  },
+  "groupsRemovedNotice": "You're no longer in \"{name}\".",
+  "@groupsRemovedNotice": {
+    "description": "One-time notice when a group disappears.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsFailureOffline": "You're offline. Check your connection and try again.",
+  "@groupsFailureOffline": {
+    "description": "Friendly copy for an offline failure."
+  },
+  "groupsFailureTimeout": "The server took too long to respond. Try again.",
+  "@groupsFailureTimeout": {
+    "description": "Friendly copy for a timeout failure."
+  },
+  "groupsFailureUnauthorized": "You no longer have access to this group.",
+  "@groupsFailureUnauthorized": {
+    "description": "Friendly copy for an unauthorized failure."
+  },
+  "groupsFailureForbidden": "You don't have permission to do that.",
+  "@groupsFailureForbidden": {
+    "description": "Friendly copy for a forbidden failure."
+  },
+  "groupsFailureNotFound": "This group or item no longer exists.",
+  "@groupsFailureNotFound": {
+    "description": "Friendly copy for a not-found failure."
+  },
+  "groupsFailureConflict": "This was changed somewhere else. Refresh and try again.",
+  "@groupsFailureConflict": {
+    "description": "Friendly copy for a conflict failure."
+  },
+  "groupsFailureGone": "Your groups are out of date. Pull down to refresh.",
+  "@groupsFailureGone": {
+    "description": "Friendly copy for a gone failure."
+  },
+  "groupsFailureBadRequest": "Something about that didn't look right. Check it and try again.",
+  "@groupsFailureBadRequest": {
+    "description": "Friendly copy for a bad request failure."
+  },
+  "groupsFailureGeneric": "Something went wrong on our end. Try again in a moment.",
+  "@groupsFailureGeneric": {
+    "description": "Friendly copy for server, invalid response, unknown, signed-out, reauth, not-configured and cancelled failures."
+  },
+  "groupsFailureStorage": "Couldn't read secure storage on this device.",
+  "@groupsFailureStorage": {
+    "description": "Friendly copy for a secure storage failure."
   }
 }
