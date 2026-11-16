@@ -8,12 +8,15 @@ import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
+import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
+import 'package:navigatemyday/data/notifications/scheduled_reminder.dart';
 import 'package:navigatemyday/data/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/reminders/reminder_copy.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:navigatemyday/data/permissions/permission_service.dart';
 
 /// The English reminder copy, as the background isolate builds it.
 final ReminderCopy reminderCopy = AppLocalizationsReminderCopy(
@@ -124,5 +127,62 @@ class RecordingEtaEstimator implements EtaEstimator {
     if (g != null) await g.future;
     if (throwing.contains(destination)) throw StateError('no route');
     return answers.containsKey(destination) ? answers[destination] : fallback;
+  }
+}
+
+/// A [FakeNotificationScheduler] that records every call in [ops] (in order)
+/// as `status`, `pendingPayloads`, `schedule:<id>`, `cancel:<id>` and
+/// `cancelAll`, and runs [onOp] after each one.
+class RecordingNotificationScheduler extends FakeNotificationScheduler {
+  RecordingNotificationScheduler({super.permission, super.requestResult});
+
+  final List<String> ops = [];
+
+  /// Called after every recorded call with its entry.
+  void Function(String op)? onOp;
+
+  /// Throw from [schedule] for these ids.
+  Set<int> failScheduleIds = {};
+
+  /// The recorded calls that change the schedule.
+  List<String> get writes => [
+    for (final op in ops)
+      if (op.startsWith('schedule:') || op.startsWith('cancel')) op,
+  ];
+
+  void _record(String op) {
+    ops.add(op);
+    onOp?.call(op);
+  }
+
+  @override
+  Future<AppPermissionStatus> status() {
+    _record('status');
+    return super.status();
+  }
+
+  @override
+  Future<Map<int, String?>> pendingPayloads() {
+    _record('pendingPayloads');
+    return super.pendingPayloads();
+  }
+
+  @override
+  Future<void> schedule(ScheduledReminder reminder) async {
+    if (failScheduleIds.contains(reminder.id)) throw StateError('os refused');
+    await super.schedule(reminder);
+    _record('schedule:${reminder.id}');
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    await super.cancel(id);
+    _record('cancel:$id');
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await super.cancelAll();
+    _record('cancelAll');
   }
 }
