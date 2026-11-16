@@ -99,7 +99,7 @@ Repositories return `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/g
 | Settings, calendar picker, appearance | Settings, account status per source, calendars per source, OS permission state | drift, accounts, catalog, `PermissionService` | Picker shows `needsReauth`, `notConfigured`, `denied` states; `admin_consent_required` comes from `SyncOutcome.failures` |
 | Groups hub, detail, invite sheet | Groups, members (owner only gets counts), places, events, day sheets | NMD backend | Failures mapped with `GroupStrings.failure`; sync banner from `GroupsState.syncFailure` |
 
-Not available anywhere: live travel times (no ETA outside demo), notifications or leave-by alerts, Siri, CarPlay, background refresh, location, camera or QR scanning, group events in calendar providers (D1), recurring-series edits, calendar event notes.
+Not available anywhere: live travel times (no ETA outside demo), notifications or leave-by alerts, background refresh, location, camera or QR scanning, group events in calendar providers (D1), recurring-series edits, calendar event notes.
 
 ## Auth and permission states
 
@@ -124,6 +124,7 @@ Not available anywhere: live travel times (no ETA outside demo), notifications o
 | Apple Calendar (EventKit) | Method channel `nmd/eventkit` (`eventkit_channel.dart:6`): `authorizationStatus`, `requestFullAccess`, `calendars`, `events`, `save`, `delete`, `defaultCalendarId`. Registered in `AppDelegate.swift:15-16`; native side `ios/Runner/EventKitChannel.swift`. iOS only | `lib/data/calendars/apple/`, `docs/integrations/apple-calendar.md` |
 | Google Places (New) | Address suggestions and Place Details; per-platform restricted keys; empty key disables suggestions (manual entry stays) | `lib/data/places/`, `docs/integrations/google-places.md` |
 | Maps hand-off | `UrlMapsLauncher.openDirections`: no origin, no auto-start. Apple Maps unified URL on iOS 18.4+, legacy `daddr` URL below (cycling has no flag); Google Maps `https://www.google.com/maps/dir/`; Android falls back to `geo:`. Blank address returns false. Preference stored in settings; unsupported choice falls back to platform default (`url_maps_launcher.dart:20-126`). Android `<queries>` for `https`, `geo`, `text/plain` (`AndroidManifest.xml:61-73`) | `docs/integrations/maps.md` |
+| Siri / App Shortcuts / CarPlay | `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) builds the snapshot (`siri_snapshot_builder.dart`) and publishes it via `SiriSnapshotPublisher` (`lib/data/siri/`, channel `nmd/siri`, `publishSnapshot`, iOS only; no-op elsewhere). App Shortcuts (iOS 18+, `ios/Runner/AppIntents/`) and the CarPlay scene (`ios/Runner/CarPlay/`) read it from `UserDefaults` key `nmd.siri.snapshot`. Directions URLs, including CarPlay `carUrl`/`carFallbackUrl` (`lib/data/maps/car_maps_urls.dart`), are built in Dart. Stops and CarPlay places follow Assisted Care mode when it is on | `docs/integrations/siri.md` |
 | NMD backend | `fenna.tech/api/nmd` (also in `Info.plist:101-102` as `NavigateAPIBaseURL`) | `docs/integrations/nmd-backend.md`, `fenna-api-structure.md` |
 
 ## Profiles (what each flavor wires)
@@ -161,10 +162,10 @@ Rule (`AGENTS.md`): sample data lives only in `test/fixtures/` and `lib/data/fak
 ## Platform differences
 
 - **Maps and calendar defaults**: fresh installs get Apple Maps and Apple Calendar on iOS, Google Maps and Google Calendar elsewhere (`app_settings.dart:66-73`, `calendar_source.dart:16`).
-- **iOS**: calendar usage strings only (`Info.plist:97-100`); no location, notification, camera, Siri or CarPlay entries. Swift sources: `AppDelegate.swift`, `SceneDelegate.swift`, `EventKitChannel.swift`; entitlements hold only the MSAL keychain group.
+- **iOS**: calendar usage strings only (`Info.plist:97-100`); no location, notification or camera entries. Swift sources: `AppDelegate.swift`, `SceneDelegate.swift`, `EventKitChannel.swift`, `SiriSnapshotChannel.swift` (channel `nmd/siri`), `AppIntents/` (App Shortcuts, iOS 18+), `CarPlay/CarPlaySceneDelegate.swift` (CarPlay scene in `UIApplicationSceneManifest`, `UIApplicationSupportsMultipleScenes` true). Entitlements: MSAL keychain group and `com.apple.developer.carplay-driving-task`. iPhone only (`TARGETED_DEVICE_FAMILY = 1`), automatic signing.
 - **Android**: permissions `INTERNET` and `ACCESS_NETWORK_STATE` only (`AndroidManifest.xml:2,4`); Apple Calendar is unavailable; the `navigatemyday/app_identity` channel returns the signing SHA-1 for Places (`AGENTS.md` Dependencies).
 - **iOS-first UI on both platforms**: Cupertino widgets and page transitions; permission recovery copy still says iOS settings.
-- **Size classes**: no `LayoutBuilder`, `OrientationBuilder` or adaptive layout; iPhone allows portrait and landscape, iPad all four orientations (`Info.plist:56-67`), so landscape and iPad layouts are unspecified and untested.
+- **Size classes**: no `LayoutBuilder`, `OrientationBuilder` or adaptive layout; iPhone only, portrait and landscape left/right (`Info.plist`), so landscape layouts are unspecified and untested.
 - **Background**: none. No background fetch, push, or scheduled work; calendar refresh runs on launch, resume and user actions only.
 - **Tests**: widget, rule and unit tests under `test/` with fakes from `lib/data/fakes/`; no goldens, no `integration_test/`.
 
@@ -175,7 +176,7 @@ Plans and ordering are in `docs/tasks.md`; this list only states what the code l
 - The QR scanner in the Groups hub is a mock dialog with a placeholder viewfinder and hard-coded English (`groups_hub_page.dart:154-190,579-625`); no camera access. Join flow: M11.
 - No live ETA: `NoEtaEstimator` outside demo, so Next Up and Events show no travel time in dev and prod. M13.
 - `leaveByReminders` is stored (`app_settings.dart:37`) but nothing schedules a notification; location and notification permissions are not requested. M14.
-- No Siri, Shortcuts, CarPlay, destination announcement. M9, M10, M12.
+- No destination announcement (M12). Siri/App Shortcuts (M9, iOS 18+) and the CarPlay Driving Task scene (M10, one `CPListTemplate` from the Siri snapshot) exist.
 - Group events are in memory only and never go to a calendar provider.
 - `AppShell` tab labels and the Groups hub QR dialog still use hard-coded strings. M15.
-- Shell and sheets are not adaptive for landscape or iPad.
+- Shell and sheets are not adaptive for landscape.
