@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -128,11 +129,14 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Widget _buildBottomBar(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(top: BorderSide(color: palette.border, width: 1)),
+        border: Border(
+          top: BorderSide(color: palette.border, width: AppStroke.hairline),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -141,28 +145,28 @@ class _AppShellState extends ConsumerState<AppShell> {
           child: Row(
             children: <Widget>[
               _NavBarItem(
-                label: 'Next Up',
+                label: l10n.navTabNextUp,
                 icon: CupertinoIcons.compass,
                 activeIcon: CupertinoIcons.compass_fill,
                 isSelected: _currentIndex == 0,
                 onTap: () => _onSwitchTab(0),
               ),
               _NavBarItem(
-                label: 'Events',
+                label: l10n.navTabEvents,
                 icon: CupertinoIcons.calendar,
                 activeIcon: CupertinoIcons.calendar_today,
                 isSelected: _currentIndex == 1,
                 onTap: () => _onSwitchTab(1),
               ),
               _NavBarItem(
-                label: 'Places',
+                label: l10n.placesTitle,
                 icon: CupertinoIcons.map_pin,
                 activeIcon: CupertinoIcons.map_pin_ellipse,
                 isSelected: _currentIndex == 2,
                 onTap: () => _onSwitchTab(2),
               ),
               _NavBarItem(
-                label: 'Settings',
+                label: l10n.settingsTitle,
                 icon: CupertinoIcons.gear,
                 activeIcon: CupertinoIcons.gear_solid,
                 isSelected: _currentIndex == 3,

@@ -274,6 +274,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open Maps. Try again or check that a maps app is installed.'**
   String get mapsOpenFailed;
 
+  /// Bottom navigation tab label: the Next Up home tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Up'**
+  String get navTabNextUp;
+
+  /// Bottom navigation tab label: the Events tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get navTabEvents;
+
   /// Title of the Places page.
   ///
   /// In en, this message translates to:

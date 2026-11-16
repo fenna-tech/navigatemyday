@@ -120,6 +120,14 @@
   "@mapsOpenFailed": {
     "description": "SnackBar shown when no maps app could be opened."
   },
+  "navTabNextUp": "Next Up",
+  "@navTabNextUp": {
+    "description": "Bottom navigation tab label: the Next Up home tab."
+  },
+  "navTabEvents": "Events",
+  "@navTabEvents": {
+    "description": "Bottom navigation tab label: the Events tab."
+  },
   "placesTitle": "Places",
   "@placesTitle": {
     "description": "Title of the Places page."

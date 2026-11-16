@@ -319,8 +319,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### M15: Leftover l10n/token debt
 - **Goal:** finish what the migrations left: no hard-coded user strings or spacing in these files.
 - **Subtasks:**
-  - [ ] **M15-1** `lib/app/app_shell.dart` tab labels → l10n, literals → tokens · agent: feature-builder · files: `lib/app/app_shell.dart`, `lib/l10n/app_en.arb` · depends on: —
-        Done:
+  - [x] **M15-1** `lib/app/app_shell.dart` tab labels → l10n, literals → tokens · agent: feature-builder · files: `lib/app/app_shell.dart`, `lib/l10n/app_en.arb` · depends on: —
+        Done: tab labels localized (`navTabNextUp`, `navTabEvents`, reused `placesTitle`/`settingsTitle`), border width → `AppStroke.hairline`; nav-bar metrics tokenized in a follow-up
   - [ ] **M15-2** Move `events_strings.dart`, `home_strings.dart`, `group_strings.dart` (`TODO(M5)`) into the arb and delete them · agent: quick-edit · files: those three files, their importers, `lib/l10n/app_en.arb` · depends on: M15-1 (arb)
         Done:
   - [ ] **M15-3** Remove dead `AppEnv` keys and their `env/*.example.json` entries (verify no readers) · agent: api-integrator · files: `lib/core/config/app_env.dart`, `env/*.example.json` · depends on: —

@@ -104,6 +104,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t open Maps. Try again or check that a maps app is installed.';
 
   @override
+  String get navTabNextUp => 'Next Up';
+
+  @override
+  String get navTabEvents => 'Events';
+
+  @override
   String get placesTitle => 'Places';
 
   @override
