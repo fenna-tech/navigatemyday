@@ -311,8 +311,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `workmanager` periodic refresh (30 min, `tech.fenna.navigatemyday.refresh`) re-syncs calendars (cache fallback; Apple via cache) and reschedules; shared `liveOverrides()`; AGP 9.1.1 + compileSdk 37
   - [x] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3
         Done: "Remind me" lead-time picker, permission request on toggle-on (recovery sheet when refused, inline Allow hint), `ReminderCoordinator` foreground sync, reminder tap opens the event (cold start included)
-  - [ ] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
-        Done:
+  - [x] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
+        Done: 190 tests for the planner (RM-2..6, DST/time zones), `ReminderSync` (RM-1, 7..10, serialization), background runner and registration, notification fakes and permission decorator, lead-time persistence, Settings leave-by UI and reminder tap to event; no bugs found
   - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
         Done:
 
