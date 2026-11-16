@@ -398,7 +398,7 @@ Non-color cues: the selected chip is also bold (not color alone); the error row 
 | `Go` | `placesGo` | |
 | (none) | `placesGoSemantics` = `Directions to {name}` | semantic label for the Go pill |
 | `"{phrase}"` | `placesPhraseBadge` = `"{phrase}"` | placeholder `phrase`; the straight quotes are part of the translatable text |
-| `Couldn't open Maps. Try again or check that a maps app is installed.` | `mapsOpenFailed` | shared with Home/Events later (`HomeStrings.mapsOpenFailed`, `home_strings.dart:41`) |
+| `Couldn't open Maps. Try again or check that a maps app is installed.` | `mapsOpenFailed` | shared with Home/Events later (arb key `mapsOpenFailed`, `lib/l10n/app_en.arb:119`) |
 | `Add place` / `Edit place` | `placeEditorTitleAdd`, `placeEditorTitleEdit` | |
 | `Cancel` / `Save` | `commonCancel`, `commonSave` | shared |
 | `Place name` / `Required` | `placeEditorNameLabel`, `placeEditorNameHint` | |

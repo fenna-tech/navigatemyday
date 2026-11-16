@@ -97,7 +97,7 @@ Repositories return `Result<T, AppFailure>` (`lib/data/result.dart`, `lib/data/g
 | Event detail and editor | Event, writable calendars, saved-place chips, address suggestions | Calendar choice, saved places, Places API | Writes need network; read-only events cannot be edited; no queue |
 | Places | Private plus shared places, search (name, address, Siri phrase, group), filter chips | drift, Groups state | Read errors are stream errors that recover on the next emission (`places_providers.dart:17-22`). Groups chip hidden without groups (`places_page.dart:146-152`) |
 | Settings, calendar picker, appearance | Settings, account status per source, calendars per source, OS permission state | drift, accounts, catalog, `PermissionService` | Picker shows `needsReauth`, `notConfigured`, `denied` states; `admin_consent_required` comes from `SyncOutcome.failures` |
-| Groups hub, detail, invite sheet | Groups, members (owner only gets counts), places, events, day sheets | NMD backend | Failures mapped with `GroupStrings.failure`; sync banner from `GroupsState.syncFailure` |
+| Groups hub, detail, invite sheet | Groups, members (owner only gets counts), places, events, day sheets | NMD backend | Failures mapped with `groupFailureMessage` (`lib/features/groups/group_failure_message.dart`); sync banner from `GroupsState.syncFailure` |
 
 Not available anywhere: notifications or leave-by alerts, background refresh, camera or QR scanning, group events in calendar providers (D1), recurring-series edits, calendar event notes.
 
@@ -151,7 +151,7 @@ Rule (`AGENTS.md`): sample data lives only in `test/fixtures/` and `lib/data/fak
 | `AppPalette` `ThemeExtension` (semantic roles, light and dark; `primaryFill` for filled accents), read with `context.palette` | `lib/theme/app_palette.dart` | All color |
 | `AppTheme.light/dark`, `AppTextStyles` (incl. tabular figures) | `lib/theme/app_theme.dart` | Themes (`main.dart:154-156`) |
 | `AppSpacing`, `AppRadius`, `AppSizes`, `AppStroke`, `AppMotion` | `lib/theme/` | Spacing, radius, sizes, strokes, motion. Specs: `docs/design/theme/` |
-| Strings | `lib/l10n/app_en.arb` (+ `lib/features/*/*_strings.dart` helpers) | All user-facing text; English only |
+| Strings | `lib/l10n/app_en.arb`  | All user-facing text; English only |
 | `NextStopHeroCard`, `LaterTodayStopCard` | `lib/features/home/widgets/` | Next Up and Assisted Care cards (take `HomeStop`) |
 | `EventRowCard`, `PermissionEmptyState` | `lib/features/events/widgets/` | Event rows; permission empty states |
 | `PlaceRowCard` | `lib/features/places/widgets/place_row_card.dart` | Place rows |
