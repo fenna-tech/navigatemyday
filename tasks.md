@@ -139,6 +139,7 @@ M2 and M3 touch different files and can run in parallel sessions once M1 is merg
   - Later Today = Home's Next Up rules (today's remaining timed events with an address, primary + extra calendars) plus the assisted group's events when `assistedGroupId` is set.
   - Quick Places = the assisted group's shared places when set; otherwise pinned/saved places; max 4.
   - Add an assisted-group selector in Settings → Assisted Care over the user's real groups (Groups repository), with "None"; hidden when the user has no groups.
+  - Spec questions Q1–Q17 (`docs/design/assisted-care/spec.md`) all decided as recommended (Q6 sync once per launch + pull to refresh; Q3 no other groups' places in the fallback).
 - **Flow:** same five legacy steps as M2.
 
 ## Log
