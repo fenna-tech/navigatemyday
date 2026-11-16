@@ -339,8 +339,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Subtasks:**
   - [x] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
         Done: `context.md` with NC-1..NC-16 must-haves (deep links, Assisted Care precedent, back/a11y gaps, routing constraints); app-map.md found stale
-  - [ ] **D1-2** Mobbin research: iOS floating tab bars and navigation without a tab bar (planner, calendar, maps, travel apps) · agent: ui-researcher brief via a research agent (connected Mobbin) · files: `docs/design/redesign/research.md` · depends on: —
-        Done:
+  - [x] **D1-2** Mobbin research: iOS floating tab bars and navigation without a tab bar (planner, calendar, maps, travel apps) · agent: ui-researcher brief via a research agent (connected Mobbin) · files: `docs/design/redesign/research.md` · depends on: —
+        Done: `research.md`: 18 Mobbin searches, ~55 cited screens, 7 pattern families; recommends floating 3-tab pill, "today" feed, home hub
   - [x] **D1-3** Palettes: Earth (default) + 3 alternates, light and dark, semantic roles mapped to `AppPalette`, measured contrast · agent: color-designer · files: `docs/design/redesign/tokens.md` · depends on: —
         Done: `tokens.md`: Earth (default), Forest, Coast, Dusk × light/dark, 35 roles + `navSurface`/`navShadow`, contrast all passing, CVD notes, Figma variable plan; 3 PRODUCT DECISIONs deferred to D1-6
   - [ ] **D1-4** Branding page: logo refinements + new directions, app icon / wordmark / small sizes, in the Earth palette · agent: canvas-designer · files: Figma page "Branding", `docs/design/redesign/branding.md` · depends on: D1-3
