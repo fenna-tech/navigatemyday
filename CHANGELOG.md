@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- iOS: requires iOS 16 or later (Microsoft sign-in).
+- iOS bundle identifier is now `tech.fenna.navigatemyday` (new App Store app).
 - Places: address search with Google suggestions when adding or editing a place, and in the event editor's Search tab.
 - Places: "Go" opens Apple Maps (iOS) or Google Maps (Android) for the place.
 - Places: saved places are kept on the device between launches.
