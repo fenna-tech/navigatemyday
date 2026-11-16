@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Announce destination (Settings → Navigation, off by default): before Maps opens, the app says where you're going, for example "Heading to Home." for a saved place or "Heading to Dentist, at 12 34 North Main Street, Springfield." for an event (street and city only; "In the area of …" for events located by coordinates). With it on, CarPlay speaks the same sentence and Siri's reply includes it.
 - CarPlay: a list of your next 3 stops and your places; tap one to start driving directions in Apple Maps or Google Maps. Follows Assisted Care when it is on.
 - iOS: the app is iPhone only.
 - iOS 18+: Siri and Shortcuts. "Next stop in My Day" and "Go to <place> with My Day" open your maps app with directions, without opening the app. In Assisted Care mode the next stop is the one Assisted Care shows.
