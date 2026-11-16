@@ -39,7 +39,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
 | M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | DONE |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
-| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | IN PROGRESS |
+| M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | PR OPEN |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | TODO |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
@@ -234,8 +234,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: invite sheet shows a real dark-on-light QR (qr_flutter) of https://fenna.tech/join/<CODE>; Share uses share_plus via InviteShareService; legacy scheme removed; l10n keys added (362b43f)
   - [x] **M11-6** Tests: link parsing, join prefill, scanner result handling (fake scanner), share invocation · agent: test-writer · files: `test/data/links/**`, `test/features/groups/**` · depends on: M11-4, M11-5
         Done: tests for join-link parsing, deep-link routing and hub prefill, QR scan result handling (fake scanner) and share/copy/QR in the invite sheet; stale M11 expectations in groups_rules_test (G-R29/G-R30 https link, G-R37 rewritten for the camera sheet via a hub test seam) fixed (af5cde6, 3355022, d11f394)
-  - [ ] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
-        Done:
+  - [x] **M11-7** `tester` → `integration-verifier` (entitlements, intent filter, AASA/assetlinks contents) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M11-1, M11-6
+        Done: tester PASS (analyze clean, 2507 pass / 10 pre-existing skips, `flutter build apk --debug` OK, minSdk 24 unchanged, merged manifest has the App Links + legacy filters and CAMERA); integration-verifier READY; code-reviewer APPROVE x2 + re-review APPROVE of the fixes (da23885, 6b9630c); iOS build and pod install unverified (no Mac); PR opened
 - **Parallel:** M11-1 ∥ M11-2; then M11-3, M11-4, M11-5 in sequence (they share `groups_hub_page.dart`, the arb and the manifest).
 
 ### M12: Announce destination
@@ -358,3 +358,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M10 | Ready for review (code-reviewer APPROVE, integration-verifier READY) | |
 | 2026-11-16 | M10 | Merged (PR #21); set DONE | https://github.com/mfan88/nmd/pull/21 |
 | 2026-11-16 | M11 | Started; dependencies, debug SHA-256 decided | |
+| 2026-11-16 | M11 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; iOS build unverified) | |
