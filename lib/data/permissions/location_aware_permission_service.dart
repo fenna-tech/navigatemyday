@@ -75,6 +75,7 @@ class LocationAwarePermissionService implements PermissionService {
     final status = await location.status();
     final previous = _lastLocation;
     _lastLocation = status;
+    // Emits nothing until locationStatus() was read once (consumers read first).
     if (previous != null && previous != status) _emit();
   }
 

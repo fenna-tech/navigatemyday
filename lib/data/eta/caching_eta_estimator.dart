@@ -33,6 +33,7 @@ class CachingEtaEstimator implements EtaEstimator {
     required this._geocoder,
     DateTime Function()? now,
     this.maxConcurrent = 3,
+    this.sourceTimeout = const Duration(seconds: 15),
   }) : _now = now ?? DateTime.now;
 
   static const Duration resultTtl = Duration(minutes: 10);
@@ -52,6 +53,9 @@ class CachingEtaEstimator implements EtaEstimator {
 
   /// Most `source.minutes` calls in flight at once.
   final int maxConcurrent;
+
+  /// Longest one `source.minutes` call may take; a timeout is a null estimate.
+  final Duration sourceTimeout;
 
   final LinkedHashMap<_Key, _Timed<int?>> _results = LinkedHashMap();
   final Map<_Key, Future<int?>> _resultsInFlight = {};
@@ -120,9 +124,13 @@ class CachingEtaEstimator implements EtaEstimator {
       final to = await _resolve(destination);
       if (to == null) return null;
       await _acquire();
-      final int? minutes;
+      int? minutes;
       try {
-        minutes = await _source.minutes(from: from, to: to, mode: mode);
+        minutes = await _source
+            .minutes(from: from, to: to, mode: mode)
+            .timeout(sourceTimeout);
+      } on TimeoutException {
+        minutes = null;
       } finally {
         _release();
       }

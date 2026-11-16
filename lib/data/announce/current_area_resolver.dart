@@ -21,15 +21,18 @@ class CurrentAreaResolver {
     this._geocoder, {
     DateTime Function()? now,
     this._ttl = currentAreaTtl,
+    this._missTtl = const Duration(minutes: 1),
   }) : _now = now ?? DateTime.now;
 
   final LocationService _location;
   final AddressGeocoder _geocoder;
   final DateTime Function() _now;
   final Duration _ttl;
+  final Duration _missTtl;
 
   GeocodedAddress? _cached;
   DateTime? _cachedAt;
+  DateTime? _missAt;
   Future<GeocodedAddress?>? _inFlight;
 
   /// The user's area, or null when unknown.
@@ -37,6 +40,10 @@ class CurrentAreaResolver {
     final at = _cachedAt;
     if (_cached != null && at != null && _now().difference(at) < _ttl) {
       return Future.value(_cached);
+    }
+    final missAt = _missAt;
+    if (missAt != null && _now().difference(missAt) < _missTtl) {
+      return Future.value();
     }
     return _inFlight ??= _resolve().whenComplete(() => _inFlight = null);
   }
@@ -56,7 +63,10 @@ class CurrentAreaResolver {
   Future<GeocodedAddress?> _resolve() async {
     try {
       final position = await _location.currentPosition();
-      if (position == null) return null;
+      if (position == null) {
+        _missAt = _now();
+        return null;
+      }
       final found = await _geocoder.reverse(
         position.latitude,
         position.longitude,
@@ -64,6 +74,9 @@ class CurrentAreaResolver {
       if (found != null) {
         _cached = found;
         _cachedAt = _now();
+        _missAt = null;
+      } else {
+        _missAt = _now();
       }
       return found;
     } on Object {

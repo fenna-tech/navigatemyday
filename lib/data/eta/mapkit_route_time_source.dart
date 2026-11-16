@@ -34,10 +34,6 @@ class MapKitRouteTimeSource implements RouteTimeSource {
         'mode': mode.name,
       });
       return result is int ? result : null;
-    } on PlatformException {
-      return null;
-    } on MissingPluginException {
-      return null;
     } catch (_) {
       return null;
     }
