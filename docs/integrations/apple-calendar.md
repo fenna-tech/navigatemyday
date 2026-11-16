@@ -44,7 +44,7 @@ Event map (both directions): `eventIdentifier`, `calendarId`, `title`, `location
 | Event id | `apple:<eventIdentifier>` for a single event; `apple:<eventIdentifier>@<occurrenceStartUtc ISO 8601>` for an occurrence of a recurring or detached event (every occurrence shares one `eventIdentifier`). The start is only added for recurring events so a single event keeps its id when its time changes. `eventIdentifier` may contain `:`; the id is split at the last `@` only when what follows is a UTC timestamp. Parse with `AppleEventId.tryParse` |
 | Occurrence lookup | `store.event(withIdentifier:)` only returns the first occurrence, so an occurrence is found by a predicate of +-60 s around its start, matched on identifier and start (< 1 s) |
 | Location | `structuredLocation.title`, else `location`. On save the location is only rewritten when its text changed; then the structured location (coordinates) is dropped for the plain text |
-| Title | empty becomes `Untitled` (literal, as in the Swift reference) |
+| Title | an empty title stays `''` (the UI shows its own localized placeholder) |
 | Calendars | `store.calendars(for: .event)`, sorted by name; `allowsContentModifications` = writable (subscribed and birthday calendars are read-only) |
 | Calendar move | never. `save` with a `calendarId` different from the stored event's fails with `badRequest` |
 | Sync | none. Every `events` call is a full snapshot (`fullResync: true`, `nextSyncToken: null`, no `removedIds`) |
