@@ -16,6 +16,8 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
+import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
@@ -156,7 +158,10 @@ class HomeHarness {
     AddressSearch? search,
     FakeDestinationAnnouncer? announcer,
     FakeAddressGeocoder? geocoder,
+    FakeNotificationScheduler? scheduler,
+    List<Override> overrides = const [],
   }) : clock = clock ?? MutableClock(now ?? eventsFixtureNow),
+       scheduler = scheduler ?? FakeNotificationScheduler(),
        maps = maps ?? FakeMapsLauncher(),
        announcer = announcer ?? FakeDestinationAnnouncer(),
        geocoder = geocoder ?? FakeAddressGeocoder() {
@@ -195,6 +200,9 @@ class HomeHarness {
           eta ?? const FixedEtaEstimator(),
         ),
         mapsLauncherProvider.overrideWithValue(launcher ?? this.maps),
+        // AppShell starts the leave-by reminders; never a real plugin.
+        notificationSchedulerProvider.overrideWithValue(this.scheduler),
+        ...overrides,
       ],
     );
     configure?.call(settings);
@@ -205,6 +213,9 @@ class HomeHarness {
 
   final MutableClock clock;
   final FakeMapsLauncher maps;
+
+  /// The notification scheduler `AppShell` and the reminders use.
+  final FakeNotificationScheduler scheduler;
 
   /// Records what Announce destination speaks (never real speech).
   final FakeDestinationAnnouncer announcer;

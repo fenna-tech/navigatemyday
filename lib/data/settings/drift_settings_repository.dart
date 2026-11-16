@@ -104,6 +104,7 @@ class DriftSettingsRepository implements SettingsRepository {
         MapsAppPreference.tryParse(row.mapsApp),
       ),
       leaveByReminders: row.leaveByReminders,
+      leaveByLeadMinutes: normalizeLeaveByLead(row.leaveByLeadMinutes),
       announceDestination: row.announceDestination,
       // Apple Calendar is iOS only: a stored apple on another platform reads
       // as the platform default (Q7).
@@ -130,6 +131,7 @@ class DriftSettingsRepository implements SettingsRepository {
         defaultTravelMode: Value(s.defaultTravelMode.name),
         mapsApp: s.mapsApp.name,
         leaveByReminders: Value(s.leaveByReminders),
+        leaveByLeadMinutes: Value(s.leaveByLeadMinutes),
         announceDestination: Value(s.announceDestination),
         activeSource: s.activeSource.name,
         calendarChoices: Value(encodeCalendarChoices(s.choicesBySource)),

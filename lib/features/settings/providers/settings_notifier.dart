@@ -101,6 +101,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setLeaveByReminders(bool enabled) =>
       _update(state.copyWith(leaveByReminders: enabled));
 
+  void setLeaveByLeadMinutes(int minutes) => _update(
+    state.copyWith(leaveByLeadMinutes: normalizeLeaveByLead(minutes)),
+  );
+
   void setAnnounceDestination(bool enabled) =>
       _update(state.copyWith(announceDestination: enabled));
 

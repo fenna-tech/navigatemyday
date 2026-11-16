@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 mixin _$AppSettings {
 
 // Navigation
- TravelMode get defaultTravelMode; MapsAppPreference get mapsApp; bool get leaveByReminders; bool get announceDestination;// Calendars
+ TravelMode get defaultTravelMode; MapsAppPreference get mapsApp; bool get leaveByReminders;/// Minutes before the leave-by time that the reminder fires; one of
+/// [kLeaveByLeadChoices].
+ int get leaveByLeadMinutes; bool get announceDestination;// Calendars
  CalendarSource get activeSource;/// One choice per source; a source with no entry has no choice yet.
  Map<CalendarSource, CalendarChoice> get choicesBySource;// Assisted care
  bool get assistedCareEnabled; bool get simpleDisplay; bool get showLaterToday; String? get assistedGroupId;// Appearance
@@ -31,16 +33,16 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.defaultTravelMode, defaultTravelMode) || other.defaultTravelMode == defaultTravelMode)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.leaveByReminders, leaveByReminders) || other.leaveByReminders == leaveByReminders)&&(identical(other.announceDestination, announceDestination) || other.announceDestination == announceDestination)&&(identical(other.activeSource, activeSource) || other.activeSource == activeSource)&&const DeepCollectionEquality().equals(other.choicesBySource, choicesBySource)&&(identical(other.assistedCareEnabled, assistedCareEnabled) || other.assistedCareEnabled == assistedCareEnabled)&&(identical(other.simpleDisplay, simpleDisplay) || other.simpleDisplay == simpleDisplay)&&(identical(other.showLaterToday, showLaterToday) || other.showLaterToday == showLaterToday)&&(identical(other.assistedGroupId, assistedGroupId) || other.assistedGroupId == assistedGroupId)&&(identical(other.themePreference, themePreference) || other.themePreference == themePreference)&&(identical(other.use24HourTime, use24HourTime) || other.use24HourTime == use24HourTime)&&(identical(other.showPageBar, showPageBar) || other.showPageBar == showPageBar)&&(identical(other.hasOnboarded, hasOnboarded) || other.hasOnboarded == hasOnboarded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.defaultTravelMode, defaultTravelMode) || other.defaultTravelMode == defaultTravelMode)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.leaveByReminders, leaveByReminders) || other.leaveByReminders == leaveByReminders)&&(identical(other.leaveByLeadMinutes, leaveByLeadMinutes) || other.leaveByLeadMinutes == leaveByLeadMinutes)&&(identical(other.announceDestination, announceDestination) || other.announceDestination == announceDestination)&&(identical(other.activeSource, activeSource) || other.activeSource == activeSource)&&const DeepCollectionEquality().equals(other.choicesBySource, choicesBySource)&&(identical(other.assistedCareEnabled, assistedCareEnabled) || other.assistedCareEnabled == assistedCareEnabled)&&(identical(other.simpleDisplay, simpleDisplay) || other.simpleDisplay == simpleDisplay)&&(identical(other.showLaterToday, showLaterToday) || other.showLaterToday == showLaterToday)&&(identical(other.assistedGroupId, assistedGroupId) || other.assistedGroupId == assistedGroupId)&&(identical(other.themePreference, themePreference) || other.themePreference == themePreference)&&(identical(other.use24HourTime, use24HourTime) || other.use24HourTime == use24HourTime)&&(identical(other.showPageBar, showPageBar) || other.showPageBar == showPageBar)&&(identical(other.hasOnboarded, hasOnboarded) || other.hasOnboarded == hasOnboarded));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,defaultTravelMode,mapsApp,leaveByReminders,announceDestination,activeSource,const DeepCollectionEquality().hash(choicesBySource),assistedCareEnabled,simpleDisplay,showLaterToday,assistedGroupId,themePreference,use24HourTime,showPageBar,hasOnboarded);
+int get hashCode => Object.hash(runtimeType,defaultTravelMode,mapsApp,leaveByReminders,leaveByLeadMinutes,announceDestination,activeSource,const DeepCollectionEquality().hash(choicesBySource),assistedCareEnabled,simpleDisplay,showLaterToday,assistedGroupId,themePreference,use24HourTime,showPageBar,hasOnboarded);
 
 @override
 String toString() {
-  return 'AppSettings(defaultTravelMode: $defaultTravelMode, mapsApp: $mapsApp, leaveByReminders: $leaveByReminders, announceDestination: $announceDestination, activeSource: $activeSource, choicesBySource: $choicesBySource, assistedCareEnabled: $assistedCareEnabled, simpleDisplay: $simpleDisplay, showLaterToday: $showLaterToday, assistedGroupId: $assistedGroupId, themePreference: $themePreference, use24HourTime: $use24HourTime, showPageBar: $showPageBar, hasOnboarded: $hasOnboarded)';
+  return 'AppSettings(defaultTravelMode: $defaultTravelMode, mapsApp: $mapsApp, leaveByReminders: $leaveByReminders, leaveByLeadMinutes: $leaveByLeadMinutes, announceDestination: $announceDestination, activeSource: $activeSource, choicesBySource: $choicesBySource, assistedCareEnabled: $assistedCareEnabled, simpleDisplay: $simpleDisplay, showLaterToday: $showLaterToday, assistedGroupId: $assistedGroupId, themePreference: $themePreference, use24HourTime: $use24HourTime, showPageBar: $showPageBar, hasOnboarded: $hasOnboarded)';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $AppSettingsCopyWith<$Res>  {
   factory $AppSettingsCopyWith(AppSettings value, $Res Function(AppSettings) _then) = _$AppSettingsCopyWithImpl;
 @useResult
 $Res call({
- TravelMode defaultTravelMode, MapsAppPreference mapsApp, bool leaveByReminders, bool announceDestination, CalendarSource activeSource, Map<CalendarSource, CalendarChoice> choicesBySource, bool assistedCareEnabled, bool simpleDisplay, bool showLaterToday, String? assistedGroupId, AppThemePreference themePreference, bool use24HourTime, bool showPageBar, bool hasOnboarded
+ TravelMode defaultTravelMode, MapsAppPreference mapsApp, bool leaveByReminders, int leaveByLeadMinutes, bool announceDestination, CalendarSource activeSource, Map<CalendarSource, CalendarChoice> choicesBySource, bool assistedCareEnabled, bool simpleDisplay, bool showLaterToday, String? assistedGroupId, AppThemePreference themePreference, bool use24HourTime, bool showPageBar, bool hasOnboarded
 });
 
 
@@ -68,12 +70,13 @@ class _$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? defaultTravelMode = null,Object? mapsApp = null,Object? leaveByReminders = null,Object? announceDestination = null,Object? activeSource = null,Object? choicesBySource = null,Object? assistedCareEnabled = null,Object? simpleDisplay = null,Object? showLaterToday = null,Object? assistedGroupId = freezed,Object? themePreference = null,Object? use24HourTime = null,Object? showPageBar = null,Object? hasOnboarded = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? defaultTravelMode = null,Object? mapsApp = null,Object? leaveByReminders = null,Object? leaveByLeadMinutes = null,Object? announceDestination = null,Object? activeSource = null,Object? choicesBySource = null,Object? assistedCareEnabled = null,Object? simpleDisplay = null,Object? showLaterToday = null,Object? assistedGroupId = freezed,Object? themePreference = null,Object? use24HourTime = null,Object? showPageBar = null,Object? hasOnboarded = null,}) {
   return _then(_self.copyWith(
 defaultTravelMode: null == defaultTravelMode ? _self.defaultTravelMode : defaultTravelMode // ignore: cast_nullable_to_non_nullable
 as TravelMode,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
 as MapsAppPreference,leaveByReminders: null == leaveByReminders ? _self.leaveByReminders : leaveByReminders // ignore: cast_nullable_to_non_nullable
-as bool,announceDestination: null == announceDestination ? _self.announceDestination : announceDestination // ignore: cast_nullable_to_non_nullable
+as bool,leaveByLeadMinutes: null == leaveByLeadMinutes ? _self.leaveByLeadMinutes : leaveByLeadMinutes // ignore: cast_nullable_to_non_nullable
+as int,announceDestination: null == announceDestination ? _self.announceDestination : announceDestination // ignore: cast_nullable_to_non_nullable
 as bool,activeSource: null == activeSource ? _self.activeSource : activeSource // ignore: cast_nullable_to_non_nullable
 as CalendarSource,choicesBySource: null == choicesBySource ? _self.choicesBySource : choicesBySource // ignore: cast_nullable_to_non_nullable
 as Map<CalendarSource, CalendarChoice>,assistedCareEnabled: null == assistedCareEnabled ? _self.assistedCareEnabled : assistedCareEnabled // ignore: cast_nullable_to_non_nullable
@@ -169,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  int leaveByLeadMinutes,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
+return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.leaveByLeadMinutes,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
   return orElse();
 
 }
@@ -190,10 +193,10 @@ return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  int leaveByLeadMinutes,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings():
-return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
+return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.leaveByLeadMinutes,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -210,10 +213,10 @@ return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TravelMode defaultTravelMode,  MapsAppPreference mapsApp,  bool leaveByReminders,  int leaveByLeadMinutes,  bool announceDestination,  CalendarSource activeSource,  Map<CalendarSource, CalendarChoice> choicesBySource,  bool assistedCareEnabled,  bool simpleDisplay,  bool showLaterToday,  String? assistedGroupId,  AppThemePreference themePreference,  bool use24HourTime,  bool showPageBar,  bool hasOnboarded)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
+return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_that.leaveByLeadMinutes,_that.announceDestination,_that.activeSource,_that.choicesBySource,_that.assistedCareEnabled,_that.simpleDisplay,_that.showLaterToday,_that.assistedGroupId,_that.themePreference,_that.use24HourTime,_that.showPageBar,_that.hasOnboarded);case _:
   return null;
 
 }
@@ -225,13 +228,16 @@ return $default(_that.defaultTravelMode,_that.mapsApp,_that.leaveByReminders,_th
 
 
 class _AppSettings extends AppSettings {
-  const _AppSettings({this.defaultTravelMode = TravelMode.driving, required this.mapsApp, this.leaveByReminders = true, this.announceDestination = false, required this.activeSource, this.choicesBySource = const <CalendarSource, CalendarChoice>{}, this.assistedCareEnabled = false, this.simpleDisplay = true, this.showLaterToday = true, this.assistedGroupId, this.themePreference = AppThemePreference.system, required this.use24HourTime, this.showPageBar = false, this.hasOnboarded = false}): super._();
+  const _AppSettings({this.defaultTravelMode = TravelMode.driving, required this.mapsApp, this.leaveByReminders = true, this.leaveByLeadMinutes = kDefaultLeaveByLeadMinutes, this.announceDestination = false, required this.activeSource, this.choicesBySource = const <CalendarSource, CalendarChoice>{}, this.assistedCareEnabled = false, this.simpleDisplay = true, this.showLaterToday = true, this.assistedGroupId, this.themePreference = AppThemePreference.system, required this.use24HourTime, this.showPageBar = false, this.hasOnboarded = false}): super._();
   
 
 // Navigation
 @override@JsonKey() final  TravelMode defaultTravelMode;
 @override final  MapsAppPreference mapsApp;
 @override@JsonKey() final  bool leaveByReminders;
+/// Minutes before the leave-by time that the reminder fires; one of
+/// [kLeaveByLeadChoices].
+@override@JsonKey() final  int leaveByLeadMinutes;
 @override@JsonKey() final  bool announceDestination;
 // Calendars
 @override final  CalendarSource activeSource;
@@ -259,16 +265,16 @@ _$AppSettingsCopyWith<_AppSettings> get copyWith => __$AppSettingsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.defaultTravelMode, defaultTravelMode) || other.defaultTravelMode == defaultTravelMode)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.leaveByReminders, leaveByReminders) || other.leaveByReminders == leaveByReminders)&&(identical(other.announceDestination, announceDestination) || other.announceDestination == announceDestination)&&(identical(other.activeSource, activeSource) || other.activeSource == activeSource)&&const DeepCollectionEquality().equals(other.choicesBySource, choicesBySource)&&(identical(other.assistedCareEnabled, assistedCareEnabled) || other.assistedCareEnabled == assistedCareEnabled)&&(identical(other.simpleDisplay, simpleDisplay) || other.simpleDisplay == simpleDisplay)&&(identical(other.showLaterToday, showLaterToday) || other.showLaterToday == showLaterToday)&&(identical(other.assistedGroupId, assistedGroupId) || other.assistedGroupId == assistedGroupId)&&(identical(other.themePreference, themePreference) || other.themePreference == themePreference)&&(identical(other.use24HourTime, use24HourTime) || other.use24HourTime == use24HourTime)&&(identical(other.showPageBar, showPageBar) || other.showPageBar == showPageBar)&&(identical(other.hasOnboarded, hasOnboarded) || other.hasOnboarded == hasOnboarded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.defaultTravelMode, defaultTravelMode) || other.defaultTravelMode == defaultTravelMode)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.leaveByReminders, leaveByReminders) || other.leaveByReminders == leaveByReminders)&&(identical(other.leaveByLeadMinutes, leaveByLeadMinutes) || other.leaveByLeadMinutes == leaveByLeadMinutes)&&(identical(other.announceDestination, announceDestination) || other.announceDestination == announceDestination)&&(identical(other.activeSource, activeSource) || other.activeSource == activeSource)&&const DeepCollectionEquality().equals(other.choicesBySource, choicesBySource)&&(identical(other.assistedCareEnabled, assistedCareEnabled) || other.assistedCareEnabled == assistedCareEnabled)&&(identical(other.simpleDisplay, simpleDisplay) || other.simpleDisplay == simpleDisplay)&&(identical(other.showLaterToday, showLaterToday) || other.showLaterToday == showLaterToday)&&(identical(other.assistedGroupId, assistedGroupId) || other.assistedGroupId == assistedGroupId)&&(identical(other.themePreference, themePreference) || other.themePreference == themePreference)&&(identical(other.use24HourTime, use24HourTime) || other.use24HourTime == use24HourTime)&&(identical(other.showPageBar, showPageBar) || other.showPageBar == showPageBar)&&(identical(other.hasOnboarded, hasOnboarded) || other.hasOnboarded == hasOnboarded));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,defaultTravelMode,mapsApp,leaveByReminders,announceDestination,activeSource,const DeepCollectionEquality().hash(choicesBySource),assistedCareEnabled,simpleDisplay,showLaterToday,assistedGroupId,themePreference,use24HourTime,showPageBar,hasOnboarded);
+int get hashCode => Object.hash(runtimeType,defaultTravelMode,mapsApp,leaveByReminders,leaveByLeadMinutes,announceDestination,activeSource,const DeepCollectionEquality().hash(choicesBySource),assistedCareEnabled,simpleDisplay,showLaterToday,assistedGroupId,themePreference,use24HourTime,showPageBar,hasOnboarded);
 
 @override
 String toString() {
-  return 'AppSettings(defaultTravelMode: $defaultTravelMode, mapsApp: $mapsApp, leaveByReminders: $leaveByReminders, announceDestination: $announceDestination, activeSource: $activeSource, choicesBySource: $choicesBySource, assistedCareEnabled: $assistedCareEnabled, simpleDisplay: $simpleDisplay, showLaterToday: $showLaterToday, assistedGroupId: $assistedGroupId, themePreference: $themePreference, use24HourTime: $use24HourTime, showPageBar: $showPageBar, hasOnboarded: $hasOnboarded)';
+  return 'AppSettings(defaultTravelMode: $defaultTravelMode, mapsApp: $mapsApp, leaveByReminders: $leaveByReminders, leaveByLeadMinutes: $leaveByLeadMinutes, announceDestination: $announceDestination, activeSource: $activeSource, choicesBySource: $choicesBySource, assistedCareEnabled: $assistedCareEnabled, simpleDisplay: $simpleDisplay, showLaterToday: $showLaterToday, assistedGroupId: $assistedGroupId, themePreference: $themePreference, use24HourTime: $use24HourTime, showPageBar: $showPageBar, hasOnboarded: $hasOnboarded)';
 }
 
 
@@ -279,7 +285,7 @@ abstract mixin class _$AppSettingsCopyWith<$Res> implements $AppSettingsCopyWith
   factory _$AppSettingsCopyWith(_AppSettings value, $Res Function(_AppSettings) _then) = __$AppSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- TravelMode defaultTravelMode, MapsAppPreference mapsApp, bool leaveByReminders, bool announceDestination, CalendarSource activeSource, Map<CalendarSource, CalendarChoice> choicesBySource, bool assistedCareEnabled, bool simpleDisplay, bool showLaterToday, String? assistedGroupId, AppThemePreference themePreference, bool use24HourTime, bool showPageBar, bool hasOnboarded
+ TravelMode defaultTravelMode, MapsAppPreference mapsApp, bool leaveByReminders, int leaveByLeadMinutes, bool announceDestination, CalendarSource activeSource, Map<CalendarSource, CalendarChoice> choicesBySource, bool assistedCareEnabled, bool simpleDisplay, bool showLaterToday, String? assistedGroupId, AppThemePreference themePreference, bool use24HourTime, bool showPageBar, bool hasOnboarded
 });
 
 
@@ -296,12 +302,13 @@ class __$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? defaultTravelMode = null,Object? mapsApp = null,Object? leaveByReminders = null,Object? announceDestination = null,Object? activeSource = null,Object? choicesBySource = null,Object? assistedCareEnabled = null,Object? simpleDisplay = null,Object? showLaterToday = null,Object? assistedGroupId = freezed,Object? themePreference = null,Object? use24HourTime = null,Object? showPageBar = null,Object? hasOnboarded = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? defaultTravelMode = null,Object? mapsApp = null,Object? leaveByReminders = null,Object? leaveByLeadMinutes = null,Object? announceDestination = null,Object? activeSource = null,Object? choicesBySource = null,Object? assistedCareEnabled = null,Object? simpleDisplay = null,Object? showLaterToday = null,Object? assistedGroupId = freezed,Object? themePreference = null,Object? use24HourTime = null,Object? showPageBar = null,Object? hasOnboarded = null,}) {
   return _then(_AppSettings(
 defaultTravelMode: null == defaultTravelMode ? _self.defaultTravelMode : defaultTravelMode // ignore: cast_nullable_to_non_nullable
 as TravelMode,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
 as MapsAppPreference,leaveByReminders: null == leaveByReminders ? _self.leaveByReminders : leaveByReminders // ignore: cast_nullable_to_non_nullable
-as bool,announceDestination: null == announceDestination ? _self.announceDestination : announceDestination // ignore: cast_nullable_to_non_nullable
+as bool,leaveByLeadMinutes: null == leaveByLeadMinutes ? _self.leaveByLeadMinutes : leaveByLeadMinutes // ignore: cast_nullable_to_non_nullable
+as int,announceDestination: null == announceDestination ? _self.announceDestination : announceDestination // ignore: cast_nullable_to_non_nullable
 as bool,activeSource: null == activeSource ? _self.activeSource : activeSource // ignore: cast_nullable_to_non_nullable
 as CalendarSource,choicesBySource: null == choicesBySource ? _self.choicesBySource : choicesBySource // ignore: cast_nullable_to_non_nullable
 as Map<CalendarSource, CalendarChoice>,assistedCareEnabled: null == assistedCareEnabled ? _self.assistedCareEnabled : assistedCareEnabled // ignore: cast_nullable_to_non_nullable

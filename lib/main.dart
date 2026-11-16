@@ -10,16 +10,13 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
-import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
-import 'package:navigatemyday/data/eta/eta_live_overrides.dart';
+import 'package:navigatemyday/data/background/background_refresh.dart';
+import 'package:navigatemyday/data/background/live_overrides.dart';
 import 'package:navigatemyday/data/links/app_links_deep_link_source.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/join_link.dart';
-import 'package:navigatemyday/data/location/location_live_overrides.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
-import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
-import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
@@ -29,6 +26,9 @@ import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Periodic leave-by refresh (WorkManager / BGAppRefresh). Never throws; not
+  // awaited so the first frame does not wait for the platform call.
+  unawaited(registerBackgroundRefresh());
   await initializeDateFormatting();
 
   // The settings are read before the first frame, so the first route
@@ -38,16 +38,12 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [
       initialSettingsProvider.overrideWith((ref) => startupSettings),
-      // Keychain / Keystore for the device id and group tokens. Wired here
-      // because the plugin cannot be imported from provider files (build.yaml).
-      secureStoreProvider.overrideWithValue(const FlutterSecureStore()),
-      // Universal / App Links and the legacy scheme (plugin: same reason).
+      // Universal / App Links and the legacy scheme (plugin: it cannot be
+      // imported from provider files, see build.yaml).
       deepLinkSourceProvider.overrideWithValue(AppLinksDeepLinkSource()),
-      // The real calendar providers and, on iOS, the EventKit permission
-      // service: their plugins cannot be imported from provider files either.
-      ...calendarLiveOverrides(),
-      ...locationLiveOverrides(),
-      ...etaLiveOverrides(),
+      // Secure store, calendar providers, location, ETA and notifications:
+      // shared with the background refresh container so they cannot drift.
+      ...liveOverrides(),
     ],
   );
   startupSettings = await container

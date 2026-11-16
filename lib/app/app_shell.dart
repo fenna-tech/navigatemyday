@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/app/reminder_coordinator.dart';
+import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/providers/pending_event_provider.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
@@ -26,6 +30,10 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   int _currentIndex = 0;
 
+  /// The coordinator this shell started; stopped in [dispose] so no debounce
+  /// timer or listener outlives the shell.
+  ReminderCoordinator? _reminders;
+
   @override
   void initState() {
     super.initState();
@@ -33,12 +41,50 @@ class _AppShellState extends ConsumerState<AppShell> {
     // lifetime, even while the Events tab is not built (assisted care
     // without the page bar), as the shell-owned controller was before.
     ref.listenManual(eventsProvider, (_, _) {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startReminders());
+  }
+
+  /// Starts the foreground reminder sync and the reminder tap handling.
+  Future<void> _startReminders() async {
+    if (!mounted) return;
+    final reminders = ref.read(reminderCoordinatorProvider);
+    _reminders = reminders;
+    reminders.start(AppLocalizations.of(context));
+    final scheduler = ref.read(notificationSchedulerProvider);
+    await scheduler.initialize(onTap: _openEventFromReminder);
+    final launchPayload = await scheduler.takeLaunchPayload();
+    if (launchPayload != null) _openEventFromReminder(launchPayload);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A locale change refreshes the reminder text (start only swaps the copy
+    // once the coordinator runs).
+    _reminders?.start(AppLocalizations.of(context));
+  }
+
+  @override
+  void dispose() {
+    _reminders?.stop();
+    super.dispose();
   }
 
   void _onSwitchTab(int index) {
     if (index >= 0 && index < 4 && index != _currentIndex) {
       setState(() => _currentIndex = index);
     }
+  }
+
+  /// Shows the Events tab and asks it to open [eventId]'s detail sheet; the
+  /// Events page waits for the event to appear in the list.
+  void _openEventFromReminder(String eventId) {
+    if (!mounted) return;
+    final settings = ref.read(settingsNotifierProvider);
+    // No-op in assisted care without the page bar: there is no Events tab.
+    if (settings.assistedCareEnabled && !settings.showPageBar) return;
+    _onSwitchTab(1);
+    ref.read(pendingEventIdProvider.notifier).state = eventId;
   }
 
   @override

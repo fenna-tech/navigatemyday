@@ -9,9 +9,9 @@ void main() {
   tearDown(() => db.close());
 
   test('schema version is 4 and the tables are created', () async {
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 4);
+    expect(version.read<int>('user_version'), 5);
 
     final columns = await db
         .customSelect('PRAGMA table_info(saved_places)')

@@ -803,6 +803,17 @@ class $StoredSettingsTable extends StoredSettings
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _leaveByLeadMinutesMeta =
+      const VerificationMeta('leaveByLeadMinutes');
+  @override
+  late final GeneratedColumn<int> leaveByLeadMinutes = GeneratedColumn<int>(
+    'leave_by_lead_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
   static const VerificationMeta _activeSourceMeta = const VerificationMeta(
     'activeSource',
   );
@@ -944,6 +955,7 @@ class $StoredSettingsTable extends StoredSettings
     mapsApp,
     announceDestination,
     leaveByReminders,
+    leaveByLeadMinutes,
     activeSource,
     calendarChoices,
     assistedCareEnabled,
@@ -1002,6 +1014,15 @@ class $StoredSettingsTable extends StoredSettings
         leaveByReminders.isAcceptableOrUnknown(
           data['leave_by_reminders']!,
           _leaveByRemindersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('leave_by_lead_minutes')) {
+      context.handle(
+        _leaveByLeadMinutesMeta,
+        leaveByLeadMinutes.isAcceptableOrUnknown(
+          data['leave_by_lead_minutes']!,
+          _leaveByLeadMinutesMeta,
         ),
       );
     }
@@ -1128,6 +1149,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.bool,
         data['${effectivePrefix}leave_by_reminders'],
       )!,
+      leaveByLeadMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}leave_by_lead_minutes'],
+      )!,
       activeSource: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}active_source'],
@@ -1193,6 +1218,10 @@ class StoredSettingsRow extends DataClass
   final bool announceDestination;
   final bool leaveByReminders;
 
+  /// Minutes before the leave-by time that the reminder fires. Default 10, also
+  /// for existing databases (added in schema v5).
+  final int leaveByLeadMinutes;
+
   /// Platform dependent, so the repository always writes it.
   final String activeSource;
 
@@ -1215,6 +1244,7 @@ class StoredSettingsRow extends DataClass
     required this.mapsApp,
     required this.announceDestination,
     required this.leaveByReminders,
+    required this.leaveByLeadMinutes,
     required this.activeSource,
     required this.calendarChoices,
     required this.assistedCareEnabled,
@@ -1234,6 +1264,7 @@ class StoredSettingsRow extends DataClass
     map['maps_app'] = Variable<String>(mapsApp);
     map['announce_destination'] = Variable<bool>(announceDestination);
     map['leave_by_reminders'] = Variable<bool>(leaveByReminders);
+    map['leave_by_lead_minutes'] = Variable<int>(leaveByLeadMinutes);
     map['active_source'] = Variable<String>(activeSource);
     map['calendar_choices'] = Variable<String>(calendarChoices);
     map['assisted_care_enabled'] = Variable<bool>(assistedCareEnabled);
@@ -1256,6 +1287,7 @@ class StoredSettingsRow extends DataClass
       mapsApp: Value(mapsApp),
       announceDestination: Value(announceDestination),
       leaveByReminders: Value(leaveByReminders),
+      leaveByLeadMinutes: Value(leaveByLeadMinutes),
       activeSource: Value(activeSource),
       calendarChoices: Value(calendarChoices),
       assistedCareEnabled: Value(assistedCareEnabled),
@@ -1284,6 +1316,7 @@ class StoredSettingsRow extends DataClass
         json['announceDestination'],
       ),
       leaveByReminders: serializer.fromJson<bool>(json['leaveByReminders']),
+      leaveByLeadMinutes: serializer.fromJson<int>(json['leaveByLeadMinutes']),
       activeSource: serializer.fromJson<String>(json['activeSource']),
       calendarChoices: serializer.fromJson<String>(json['calendarChoices']),
       assistedCareEnabled: serializer.fromJson<bool>(
@@ -1307,6 +1340,7 @@ class StoredSettingsRow extends DataClass
       'mapsApp': serializer.toJson<String>(mapsApp),
       'announceDestination': serializer.toJson<bool>(announceDestination),
       'leaveByReminders': serializer.toJson<bool>(leaveByReminders),
+      'leaveByLeadMinutes': serializer.toJson<int>(leaveByLeadMinutes),
       'activeSource': serializer.toJson<String>(activeSource),
       'calendarChoices': serializer.toJson<String>(calendarChoices),
       'assistedCareEnabled': serializer.toJson<bool>(assistedCareEnabled),
@@ -1326,6 +1360,7 @@ class StoredSettingsRow extends DataClass
     String? mapsApp,
     bool? announceDestination,
     bool? leaveByReminders,
+    int? leaveByLeadMinutes,
     String? activeSource,
     String? calendarChoices,
     bool? assistedCareEnabled,
@@ -1342,6 +1377,7 @@ class StoredSettingsRow extends DataClass
     mapsApp: mapsApp ?? this.mapsApp,
     announceDestination: announceDestination ?? this.announceDestination,
     leaveByReminders: leaveByReminders ?? this.leaveByReminders,
+    leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
     activeSource: activeSource ?? this.activeSource,
     calendarChoices: calendarChoices ?? this.calendarChoices,
     assistedCareEnabled: assistedCareEnabled ?? this.assistedCareEnabled,
@@ -1368,6 +1404,9 @@ class StoredSettingsRow extends DataClass
       leaveByReminders: data.leaveByReminders.present
           ? data.leaveByReminders.value
           : this.leaveByReminders,
+      leaveByLeadMinutes: data.leaveByLeadMinutes.present
+          ? data.leaveByLeadMinutes.value
+          : this.leaveByLeadMinutes,
       activeSource: data.activeSource.present
           ? data.activeSource.value
           : this.activeSource,
@@ -1409,6 +1448,7 @@ class StoredSettingsRow extends DataClass
           ..write('mapsApp: $mapsApp, ')
           ..write('announceDestination: $announceDestination, ')
           ..write('leaveByReminders: $leaveByReminders, ')
+          ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
           ..write('calendarChoices: $calendarChoices, ')
           ..write('assistedCareEnabled: $assistedCareEnabled, ')
@@ -1430,6 +1470,7 @@ class StoredSettingsRow extends DataClass
     mapsApp,
     announceDestination,
     leaveByReminders,
+    leaveByLeadMinutes,
     activeSource,
     calendarChoices,
     assistedCareEnabled,
@@ -1450,6 +1491,7 @@ class StoredSettingsRow extends DataClass
           other.mapsApp == this.mapsApp &&
           other.announceDestination == this.announceDestination &&
           other.leaveByReminders == this.leaveByReminders &&
+          other.leaveByLeadMinutes == this.leaveByLeadMinutes &&
           other.activeSource == this.activeSource &&
           other.calendarChoices == this.calendarChoices &&
           other.assistedCareEnabled == this.assistedCareEnabled &&
@@ -1468,6 +1510,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<String> mapsApp;
   final Value<bool> announceDestination;
   final Value<bool> leaveByReminders;
+  final Value<int> leaveByLeadMinutes;
   final Value<String> activeSource;
   final Value<String> calendarChoices;
   final Value<bool> assistedCareEnabled;
@@ -1484,6 +1527,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.mapsApp = const Value.absent(),
     this.announceDestination = const Value.absent(),
     this.leaveByReminders = const Value.absent(),
+    this.leaveByLeadMinutes = const Value.absent(),
     this.activeSource = const Value.absent(),
     this.calendarChoices = const Value.absent(),
     this.assistedCareEnabled = const Value.absent(),
@@ -1501,6 +1545,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     required String mapsApp,
     this.announceDestination = const Value.absent(),
     this.leaveByReminders = const Value.absent(),
+    this.leaveByLeadMinutes = const Value.absent(),
     required String activeSource,
     this.calendarChoices = const Value.absent(),
     this.assistedCareEnabled = const Value.absent(),
@@ -1520,6 +1565,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<String>? mapsApp,
     Expression<bool>? announceDestination,
     Expression<bool>? leaveByReminders,
+    Expression<int>? leaveByLeadMinutes,
     Expression<String>? activeSource,
     Expression<String>? calendarChoices,
     Expression<bool>? assistedCareEnabled,
@@ -1538,6 +1584,8 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       if (announceDestination != null)
         'announce_destination': announceDestination,
       if (leaveByReminders != null) 'leave_by_reminders': leaveByReminders,
+      if (leaveByLeadMinutes != null)
+        'leave_by_lead_minutes': leaveByLeadMinutes,
       if (activeSource != null) 'active_source': activeSource,
       if (calendarChoices != null) 'calendar_choices': calendarChoices,
       if (assistedCareEnabled != null)
@@ -1558,6 +1606,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<String>? mapsApp,
     Value<bool>? announceDestination,
     Value<bool>? leaveByReminders,
+    Value<int>? leaveByLeadMinutes,
     Value<String>? activeSource,
     Value<String>? calendarChoices,
     Value<bool>? assistedCareEnabled,
@@ -1575,6 +1624,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       mapsApp: mapsApp ?? this.mapsApp,
       announceDestination: announceDestination ?? this.announceDestination,
       leaveByReminders: leaveByReminders ?? this.leaveByReminders,
+      leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
       activeSource: activeSource ?? this.activeSource,
       calendarChoices: calendarChoices ?? this.calendarChoices,
       assistedCareEnabled: assistedCareEnabled ?? this.assistedCareEnabled,
@@ -1605,6 +1655,9 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     }
     if (leaveByReminders.present) {
       map['leave_by_reminders'] = Variable<bool>(leaveByReminders.value);
+    }
+    if (leaveByLeadMinutes.present) {
+      map['leave_by_lead_minutes'] = Variable<int>(leaveByLeadMinutes.value);
     }
     if (activeSource.present) {
       map['active_source'] = Variable<String>(activeSource.value);
@@ -1647,6 +1700,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('mapsApp: $mapsApp, ')
           ..write('announceDestination: $announceDestination, ')
           ..write('leaveByReminders: $leaveByReminders, ')
+          ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
           ..write('calendarChoices: $calendarChoices, ')
           ..write('assistedCareEnabled: $assistedCareEnabled, ')
@@ -3595,6 +3649,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       required String mapsApp,
       Value<bool> announceDestination,
       Value<bool> leaveByReminders,
+      Value<int> leaveByLeadMinutes,
       required String activeSource,
       Value<String> calendarChoices,
       Value<bool> assistedCareEnabled,
@@ -3613,6 +3668,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<String> mapsApp,
       Value<bool> announceDestination,
       Value<bool> leaveByReminders,
+      Value<int> leaveByLeadMinutes,
       Value<String> activeSource,
       Value<String> calendarChoices,
       Value<bool> assistedCareEnabled,
@@ -3656,6 +3712,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<bool> get leaveByReminders => $composableBuilder(
     column: $table.leaveByReminders,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get leaveByLeadMinutes => $composableBuilder(
+    column: $table.leaveByLeadMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3744,6 +3805,11 @@ class $$StoredSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get leaveByLeadMinutes => $composableBuilder(
+    column: $table.leaveByLeadMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get activeSource => $composableBuilder(
     column: $table.activeSource,
     builder: (column) => ColumnOrderings(column),
@@ -3822,6 +3888,11 @@ class $$StoredSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get leaveByReminders => $composableBuilder(
     column: $table.leaveByReminders,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get leaveByLeadMinutes => $composableBuilder(
+    column: $table.leaveByLeadMinutes,
     builder: (column) => column,
   );
 
@@ -3918,6 +3989,7 @@ class $$StoredSettingsTableTableManager
                 Value<String> mapsApp = const Value.absent(),
                 Value<bool> announceDestination = const Value.absent(),
                 Value<bool> leaveByReminders = const Value.absent(),
+                Value<int> leaveByLeadMinutes = const Value.absent(),
                 Value<String> activeSource = const Value.absent(),
                 Value<String> calendarChoices = const Value.absent(),
                 Value<bool> assistedCareEnabled = const Value.absent(),
@@ -3934,6 +4006,7 @@ class $$StoredSettingsTableTableManager
                 mapsApp: mapsApp,
                 announceDestination: announceDestination,
                 leaveByReminders: leaveByReminders,
+                leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,
                 calendarChoices: calendarChoices,
                 assistedCareEnabled: assistedCareEnabled,
@@ -3952,6 +4025,7 @@ class $$StoredSettingsTableTableManager
                 required String mapsApp,
                 Value<bool> announceDestination = const Value.absent(),
                 Value<bool> leaveByReminders = const Value.absent(),
+                Value<int> leaveByLeadMinutes = const Value.absent(),
                 required String activeSource,
                 Value<String> calendarChoices = const Value.absent(),
                 Value<bool> assistedCareEnabled = const Value.absent(),
@@ -3968,6 +4042,7 @@ class $$StoredSettingsTableTableManager
                 mapsApp: mapsApp,
                 announceDestination: announceDestination,
                 leaveByReminders: leaveByReminders,
+                leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,
                 calendarChoices: calendarChoices,
                 assistedCareEnabled: assistedCareEnabled,

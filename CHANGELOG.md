@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Leave-by reminders: a notification before it's time to leave for each upcoming event with a location (10 minutes before leave-by by default; choose 5, 10, 15, 20 or 30 in Settings → Navigation → Remind me). The Leave-by reminders switch asks for notification permission when you turn it on; tapping a reminder opens the event. Reminders are refreshed in the background about every 30 minutes.
 - Live travel times: Next Up and Events show how long it takes to get to each event from where you are (Apple Maps with traffic on iPhone; on Android, without traffic). Needs location access, which onboarding and Settings now really ask for.
 - Announce destination: when the destination is in another state, province or country, the announcement says so, for example "…, Seattle, Washington."
 - Announce destination (Settings → Navigation, off by default): before Maps opens, the app says where you're going, for example "Heading to Home." for a saved place or "Heading to Dentist, at 12 34 North Main Street, Springfield." for an event (street and city only; "In the area of …" for events located by coordinates). With it on, CarPlay speaks the same sentence and Siri's reply includes it.

@@ -41,8 +41,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | DONE |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
-| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | PR OPEN |
-| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | TODO |
+| M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | PR OPEN |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -299,22 +299,22 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Goal:** one local notification before leave-by for each upcoming event with a location.
 - **Decided (Marcus, 2026-11-15):** default 10 minutes before leave-by, user-adjustable; no separate "leave now" alert; **local notifications + background refresh** first (server push only later, if testers report late/missed reminders). Calendar data stays on device.
 - **Reference:** Swift `AppModel.swift` (reminder scheduling), `NavigateMyDayTests/BackgroundRefreshTests.swift` (15–60 min cadence).
-- **Open (PRODUCT DECISION):** lead-time choices offered (e.g. 5/10/15/20/30 min); whether the existing "Leave-by reminders" toggle gates all reminders.
+- **Decided (Marcus, 2026-11-16):** lead-time choices 5/10/15/20/30 min (default 10); the existing "Leave-by reminders" toggle is the master switch (off cancels all pending, on schedules); notification permission is requested the first time the toggle is turned on (denied → toggle shows a link to OS settings); dependencies approved: `flutter_local_notifications`, `timezone`, `flutter_timezone`, `workmanager`. Android: AGP 9.1.0 → 9.1.1+ and compileSdk 36 → 37, which `flutter_local_notifications` 23 requires (Marcus, 2026-11-16).
 - **Subtasks:**
-  - [ ] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
-  - [ ] **M14-2** Lead-time setting (persisted, default 10) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
-        Done:
-  - [ ] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
-        Done:
-  - [ ] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
-        Done:
-  - [ ] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3
-        Done:
-  - [ ] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
-        Done:
-  - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
-        Done:
+  - [x] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: `NotificationScheduler` (flutter_local_notifications + timezone, inexact scheduling), fake/no-op variants, live override, `NotificationAwarePermissionService`; iOS delegate, Android receivers + desugaring
+  - [x] **M14-2** Lead-time setting (persisted, default 10) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
+        Done: `AppSettings.leaveByLeadMinutes` (choices 5/10/15/20/30, default 10), drift column + schema v5 migration, repo normalizes on read
+  - [x] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
+        Done: `planReminders` (pure, RM-2..RM-6) plus `ReminderSync` (RM-1, RM-7..RM-9, serialized, last call wins) and `reminderSyncProvider` in `lib/data/reminders/`; copy via `ReminderCopy` and arb keys `reminderTitle`/`reminderBody`
+  - [x] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
+        Done: `workmanager` periodic refresh (30 min, `tech.fenna.navigatemyday.refresh`) re-syncs calendars (cache fallback; Apple via cache) and reschedules; shared `liveOverrides()`; AGP 9.1.1 + compileSdk 37
+  - [x] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3
+        Done: "Remind me" lead-time picker, permission request on toggle-on (recovery sheet when refused, inline Allow hint), `ReminderCoordinator` foreground sync, reminder tap opens the event (cold start included)
+  - [x] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
+        Done: 189 tests for the planner (RM-2..6, DST/time zones), `ReminderSync` (RM-1, 7..10, serialization), background runner and registration, notification fakes and permission decorator, lead-time persistence, Settings leave-by UI and reminder tap to event; no bugs found
+  - [x] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
+        Done: tester 3451 passed / 10 skipped, integration-verifier READY, code-reviewer APPROVE (2 scoped reviews + re-reviews after fixes)
 
 ### M15: Leftover l10n/token debt
 - **Goal:** finish what the migrations left: no hard-coded user strings or spacing in these files.
@@ -377,3 +377,6 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M12 | Merged (PR #24); set DONE | https://github.com/mfan88/nmd/pull/24 |
 | 2026-11-16 | M13 | Started; geolocator, proxy at /api/nmd/eta + X-Device-Id, location prompt in onboarding decided | |
 | 2026-11-16 | M13 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; 3187 tests, 10 skips); ETA engine MIGRATED; proxy not yet deployed | |
+| 2026-11-16 | M13 | Merged (PR #25); set DONE | https://github.com/mfan88/nmd/pull/25 |
+| 2026-11-16 | M14 | Started; lead times 5/10/15/20/30, toggle is master switch, prompt on toggle-on, 4 deps approved | |
+| 2026-11-16 | M14 | Ready for review (code-reviewer APPROVE x2 after fixes, integration-verifier READY; 3451 tests, 10 skips; not tested on device) | |

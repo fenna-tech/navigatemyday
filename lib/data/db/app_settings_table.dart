@@ -41,6 +41,11 @@ class StoredSettings extends Table {
   BoolColumn get leaveByReminders =>
       boolean().withDefault(const Constant(true))();
 
+  /// Minutes before the leave-by time that the reminder fires. Default 10, also
+  /// for existing databases (added in schema v5).
+  IntColumn get leaveByLeadMinutes =>
+      integer().withDefault(const Constant(10))();
+
   /// Platform dependent, so the repository always writes it.
   TextColumn get activeSource => text()();
 

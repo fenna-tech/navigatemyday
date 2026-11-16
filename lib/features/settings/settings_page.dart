@@ -10,6 +10,7 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -58,8 +59,21 @@ Widget _sheetOption(
 }
 
 /// Main settings hub organized into clean iOS grouped sections (S12).
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  /// True while a notification permission request (and the recovery sheet it
+  /// may open) is pending: further requests are ignored.
+  bool _requestingNotifications = false;
+
+  /// The user's latest wish for the Leave-by switch, so a request that
+  /// finishes after the switch was turned off does not turn it back on.
+  bool _wantsLeaveBy = false;
 
   void _showTravelModeSheet(BuildContext context, WidgetRef ref) {
     final settings = ref.read(settingsNotifierProvider);
@@ -163,10 +177,91 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
+  void _showLeadTimeSheet(BuildContext context, WidgetRef ref) {
+    final settings = ref.read(settingsNotifierProvider);
+    final l10n = AppLocalizations.of(context);
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: Text(l10n.settingsLeaveByLeadPickerTitle),
+        actions: kLeaveByLeadChoices.map((minutes) {
+          return _sheetOption(
+            ctx,
+            label: l10n.settingsLeaveByLeadValue(minutes),
+            isSelected: settings.leaveByLeadMinutes == minutes,
+            onPressed: () {
+              ref
+                  .read(settingsNotifierProvider.notifier)
+                  .setLeaveByLeadMinutes(minutes);
+              Navigator.of(ctx).pop();
+            },
+          );
+        }).toList(),
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+      ),
+    );
+  }
+
+  /// Asks for notification permission; true when granted. When it is not, the
+  /// recovery sheet explains how to allow it in the OS settings.
+  Future<bool> _requestNotifications(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    if (_requestingNotifications) return false;
+    _requestingNotifications = true;
+    try {
+      final status = await ref
+          .read(permissionStatusNotifierProvider.notifier)
+          .requestNotifications();
+      if (status.isGranted) return true;
+      if (mounted) {
+        await PermissionRecoverySheet.show(
+          this.context,
+          kind: PermissionRecoveryKind.notifications,
+        );
+      }
+      return false;
+    } finally {
+      _requestingNotifications = false;
+    }
+  }
+
+  Future<void> _onLeaveByChanged(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    final notifier = ref.read(settingsNotifierProvider.notifier);
+    _wantsLeaveBy = enabled;
+    if (!enabled) {
+      notifier.setLeaveByReminders(false);
+      return;
+    }
+    if (_requestingNotifications) return;
+    final granted = await _requestNotifications(context, ref);
+    if (granted && _wantsLeaveBy && mounted) {
+      notifier.setLeaveByReminders(true);
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = context.palette;
     final settings = ref.watch(settingsNotifierProvider);
+    final notificationsStatus = ref.watch(
+      permissionStatusNotifierProvider.select(
+        (s) => s.valueOrNull?.notifications,
+      ),
+    );
+    final showPermissionHint =
+        settings.leaveByReminders &&
+        notificationsStatus != null &&
+        !notificationsStatus.isGranted;
     final notifier = ref.read(settingsNotifierProvider.notifier);
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
@@ -236,8 +331,36 @@ class SettingsPage extends ConsumerWidget {
                   icon: CupertinoIcons.bell_fill,
                   title: l10n.settingsLeaveByTitle,
                   value: settings.leaveByReminders,
-                  onChanged: notifier.setLeaveByReminders,
+                  onChanged: (value) => _onLeaveByChanged(context, ref, value),
                 ),
+                if (showPermissionHint) ...[
+                  _buildDivider(context),
+                  _SettingsPermissionHintRow(
+                    text: l10n.settingsRemindersPermissionHint,
+                    actionLabel: l10n.settingsRemindersPermissionAllow,
+                    onAction: () => _requestNotifications(context, ref),
+                  ),
+                ],
+                if (settings.leaveByReminders) ...[
+                  _buildDivider(context),
+                  Semantics(
+                    button: true,
+                    label:
+                        '${l10n.settingsLeaveByLeadLabel}, '
+                        '${l10n.settingsLeaveByLeadValue(settings.leaveByLeadMinutes)}',
+                    excludeSemantics: true,
+                    onTap: () => _showLeadTimeSheet(context, ref),
+                    child: _SettingsNavRow(
+                      badgeColor: palette.badgeAmber,
+                      icon: CupertinoIcons.timer,
+                      title: l10n.settingsLeaveByLeadLabel,
+                      trailingText: l10n.settingsLeaveByLeadValue(
+                        settings.leaveByLeadMinutes,
+                      ),
+                      onTap: () => _showLeadTimeSheet(context, ref),
+                    ),
+                  ),
+                ],
                 _buildDivider(context),
                 _SettingsSwitchRow(
                   badgeColor: palette.badgeBlue,
@@ -530,6 +653,57 @@ class _SettingsNavRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsPermissionHintRow extends StatelessWidget {
+  const _SettingsPermissionHintRow({
+    required this.text,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String text;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: AppSpacing.lg + _badgeSize + AppSpacing.md,
+          end: AppSpacing.sm,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                text,
+                style: textTheme.bodySmall?.copyWith(
+                  color: palette.mutedForeground,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  AppSizes.minTapTarget,
+                  AppSizes.minTapTarget,
+                ),
+                foregroundColor: palette.primary,
+              ),
+              child: Text(actionLabel),
+            ),
+          ],
         ),
       ),
     );

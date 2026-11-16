@@ -1509,6 +1509,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'QR code to join {groupName}'**
   String inviteQrSemantics(String groupName);
+
+  /// Title of the leave-by local notification; leadMinutes is how long until the leave-by time, eventTitle is the event name.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave in {leadMinutes} min for {eventTitle}'**
+  String reminderTitle(int leadMinutes, String eventTitle);
+
+  /// Body of the leave-by local notification; travelMinutes is the estimated trip time, location is the event location.
+  ///
+  /// In en, this message translates to:
+  /// **'{travelMinutes} min trip to {location}'**
+  String reminderBody(int travelMinutes, String location);
+
+  /// Settings row label: how long before the leave-by time the reminder fires.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get settingsLeaveByLeadLabel;
+
+  /// Value of the lead time row; minutes is the chosen lead time.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min before leave-by'**
+  String settingsLeaveByLeadValue(int minutes);
+
+  /// Title of the lead time picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me before leave-by'**
+  String get settingsLeaveByLeadPickerTitle;
+
+  /// Hint under the leave-by switch when notifications are not allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications to get reminders'**
+  String get settingsRemindersPermissionHint;
+
+  /// Button in the hint that asks for notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get settingsRemindersPermissionAllow;
+
+  /// Headline of the permission recovery sheet for notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get permissionRecoveryNotificationsTitle;
+
+  /// Description in the warning card of the notifications recovery sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay needs notifications to remind you when it is time to leave.'**
+  String get permissionRecoveryNotificationsDescription;
+
+  /// Notifications recovery step 2 on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Tap NavigateMyDay > Notifications'**
+  String get permissionRecoveryIosNotificationsStep2Title;
+
+  /// Notifications recovery step 2 detail on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Find NavigateMyDay in the app list and open Notifications.'**
+  String get permissionRecoveryIosNotificationsStep2Body;
+
+  /// Notifications recovery step 3 on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Turn on Allow Notifications'**
+  String get permissionRecoveryIosNotificationsStep3Title;
+
+  /// Notifications recovery step 3 detail on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on Allow Notifications to get leave-by reminders.'**
+  String get permissionRecoveryIosNotificationsStep3Body;
+
+  /// Notifications recovery step 3 on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Tap Permissions > Notifications'**
+  String get permissionRecoveryAndroidNotificationsStep3Title;
+
+  /// Notifications recovery step 3 detail on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for NavigateMyDay.'**
+  String get permissionRecoveryAndroidNotificationsStep3Body;
 }
 
 class _AppLocalizationsDelegate
