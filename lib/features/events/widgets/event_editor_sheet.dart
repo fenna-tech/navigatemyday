@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -367,7 +368,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     CupertinoButton(
-                      minimumSize: const Size(44, 44),
+                      minimumSize: const Size.square(AppSizes.minTapTarget),
                       child: const Text('Cancel'),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
@@ -379,7 +380,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                       ),
                     ),
                     CupertinoButton(
-                      minimumSize: const Size(44, 44),
+                      minimumSize: const Size.square(AppSizes.minTapTarget),
                       child: const Text('Done'),
                       onPressed: () {
                         setState(() => _applyPick(picked, isStart: isStart));
@@ -541,7 +542,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   CupertinoButton(
-                    minimumSize: const Size(44, 44),
+                    minimumSize: const Size.square(AppSizes.minTapTarget),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
@@ -557,7 +558,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                     ),
                   ),
                   CupertinoButton(
-                    minimumSize: const Size(44, 44),
+                    minimumSize: const Size.square(AppSizes.minTapTarget),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     onPressed: _saving ? null : _onSave,
                     child: Text(
@@ -666,11 +667,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                             borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(12),
                             ),
-                            child: Padding(
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minHeight: AppSizes.minTapTarget,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 12,
                               ),
+                              alignment: AlignmentDirectional.centerStart,
                               child: Row(
                                 children: [
                                   Text(
@@ -705,11 +710,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                             borderRadius: const BorderRadius.vertical(
                               bottom: Radius.circular(12),
                             ),
-                            child: Padding(
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minHeight: AppSizes.minTapTarget,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 12,
                               ),
+                              alignment: AlignmentDirectional.centerStart,
                               child: Row(
                                 children: [
                                   Text(
@@ -841,11 +850,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   ),
                                   if (_locationController.text.isNotEmpty)
                                     GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
                                       onTap: _clearLocation,
-                                      child: Icon(
-                                        CupertinoIcons.clear_circled_solid,
-                                        size: 16,
-                                        color: palette.mutedForeground,
+                                      child: SizedBox.square(
+                                        dimension: AppSizes.minTapTarget,
+                                        child: Icon(
+                                          CupertinoIcons.clear_circled_solid,
+                                          size: 16,
+                                          color: palette.mutedForeground,
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -868,7 +881,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                       onTap: () => _pickAddress(s),
                                       child: Container(
                                         constraints: const BoxConstraints(
-                                          minHeight: 44,
+                                          minHeight: AppSizes.minTapTarget,
                                         ),
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
@@ -935,7 +948,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                   borderRadius: BorderRadius.circular(10),
                                   child: Container(
                                     constraints: const BoxConstraints(
-                                      minHeight: 44,
+                                      minHeight: AppSizes.minTapTarget,
                                     ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
@@ -1010,11 +1023,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                       child: InkWell(
                         onTap: _pickDestination,
                         borderRadius: BorderRadius.circular(12),
-                        child: Padding(
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: AppSizes.minTapTarget,
+                          ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
                           ),
+                          alignment: AlignmentDirectional.centerStart,
                           child: Row(
                             children: [
                               Text(
@@ -1185,7 +1202,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? palette.primaryFill : palette.surface,

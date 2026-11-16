@@ -168,13 +168,17 @@ class EventsPage extends ConsumerWidget {
                       // Header row
                       Row(
                         children: [
-                          Text(
-                            'Events',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                              color: palette.foreground,
+                          Flexible(
+                            child: Text(
+                              'Events',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: -0.5,
+                                color: palette.foreground,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -199,9 +203,8 @@ class EventsPage extends ConsumerWidget {
                             ),
                           ),
                           const Spacer(),
-                          SizedBox(
-                            width: 44,
-                            height: 44,
+                          SizedBox.square(
+                            dimension: AppSizes.minTapTarget,
                             child: Material(
                               color: palette.primaryFill,
                               shape: const CircleBorder(),
