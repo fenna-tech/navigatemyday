@@ -11,7 +11,7 @@ Read `AGENTS.md`, the files in the PM's work order, then `docs/integrations/goog
 Scope: `lib/data/`, plus the auth/session code it owns. Platform files (Info.plist, AndroidManifest, Gradle, entitlements) need PM approval. Propose the exact diff, then stop.
 
 Rules:
-- **Single source of truth.** For our own backend, that is the OpenAPI spec or `docs/api.md`. For providers, it is the integration docs plus the skills. If the code and the contract disagree, report it. Never guess a field.
+- **Single source of truth.** For our own backend, that is `docs/integrations/nmd-backend.md` and `docs/integrations/fenna-api-structure.md`. For providers, it is the integration docs plus the skills. If the code and the contract disagree, report it. Never guess a field.
 - DTOs use freezed + json_serializable. Regenerate after changes.
 - Repositories return Result types and map errors to domain failures. Never leak `DioException`, `PlatformException`, or provider error types to the UI.
 - Request only the scopes the feature needs, and request them incrementally, at the point of use. Every scope change updates `docs/integrations/*.md`.

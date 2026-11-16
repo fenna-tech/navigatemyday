@@ -9,7 +9,7 @@ skills: better-ui, better-layout
 You write the layout and behavior contract that `feature-builder` and `test-writer` build from. Write only `docs/design/<feature>/spec.md` and `questions.md`.
 
 ## Inputs
-Read `AGENTS.md`, then only what the PM's work order names: usually `docs/design/<feature>/context.md`, `research.md`, `flow.md` (Figma frame links), and the existing theme in `lib/core/theme/app_theme.dart` for reference. Apply the preloaded `better-layout` and `better-ui` skills.
+Read `AGENTS.md`, then only what the PM's work order names: usually `docs/design/<feature>/context.md`, `research.md`, `flow.md` (Figma frame links), and the existing theme in `lib/theme/app_theme.dart` for reference. Apply the preloaded `better-layout` and `better-ui` skills.
 
 ## spec.md sections
 1. **Screens**: one subsection per Figma frame (link it; don't re-describe visuals). Give the hierarchy, grouping, reading order, and which existing widgets to reuse (paths from `context.md`).
