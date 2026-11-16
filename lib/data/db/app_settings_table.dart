@@ -33,6 +33,11 @@ class StoredSettings extends Table {
   /// Platform dependent, so the repository always writes it.
   TextColumn get mapsApp => text()();
 
+  /// Speak the destination when navigation starts. Off by default, also for
+  /// existing databases (added in schema v4).
+  BoolColumn get announceDestination =>
+      boolean().withDefault(const Constant(false))();
+
   BoolColumn get leaveByReminders =>
       boolean().withDefault(const Constant(true))();
 

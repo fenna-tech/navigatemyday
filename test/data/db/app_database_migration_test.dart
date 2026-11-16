@@ -129,7 +129,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 3);
+    expect(version.read<int>('user_version'), 4);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -180,7 +180,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all five tables at version 3', () async {
+  test('a new database has all five tables at version 4', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -190,7 +190,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 3);
+      expect(version.read<int>('user_version'), 4);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -270,6 +270,13 @@ void main() {
     );
   });
 
+  test('v3 -> v4: announce_destination is added and reads false', () async {
+    db = _openV2();
+    final settings = await db.select(db.storedSettings).getSingle();
+    expect(settings.announceDestination, isFalse);
+    expect(settings.themePreference, 'dark');
+  });
+
   group('app_settings table', () {
     setUp(() => db = AppDatabase.inMemory());
 
@@ -291,6 +298,7 @@ void main() {
       expect(row.assistedGroupId, isNull);
       expect(row.themePreference, 'system');
       expect(row.showPageBar, isFalse);
+      expect(row.announceDestination, isFalse);
       // S-R2: onboarding has not been completed.
       expect(row.hasOnboarded, isFalse);
     });
