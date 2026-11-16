@@ -37,7 +37,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M7 | Settings and onboarding migration | `feature/settings-onboarding-migration` | M1, M5 | DONE |
 | M8 | Assisted Care migration | `feature/assisted-care-migration` | M4, M6, M3 | DONE |
 | C1 | Calendar integration (Google, Microsoft, Apple) | `feature/calendar-integration` | M2, M7 | DONE |
-| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | TODO |
+| M9 | Siri and Shortcuts ("My Day") | `feature/siri-shortcuts` | C1 | IN PROGRESS |
 | M10 | CarPlay (Driving Task) | `feature/carplay` | C1, M9 | TODO |
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | TODO |
 | M12 | Announce destination | `feature/announce-destination` | M9 | TODO |
@@ -172,6 +172,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### M9: Siri and Shortcuts ("My Day")
 - **Goal:** two App Shortcuts that work hands-free: start navigation to the next stop, and navigate to a saved place. No ETA or "leave in" speech.
 - **Decided (Marcus, 2026-11-15):** alias "My Day" (`INAlternativeAppNames`); default phrases "Next stop in My Day" and "Go to <place> with My Day"; `<place>` is an App Intents entity from saved places (one parameter per phrase, Apple limit). iOS only.
+- **Decided (Marcus, 2026-11-15, /next gate):** shortcuts on iOS 18+ only (`@available(iOS 18.0, *)`, maps opened with `OpenURLIntent`, app never launched); deployment target stays 16.0, so iOS 16–17 get no shortcuts.
+- **Decided (PM, 2026-11-15):** intents live in the Runner target (no extension, no App Group, no entitlement or signing change); snapshot is a JSON string in `UserDefaults.standard` under `nmd.siri.snapshot`; Dart precomputes each directions URL with the existing `lib/data/maps/` URL builder so Swift only opens it.
 - **Reference:** Swift `NavigateMyDay/Intents/NextStopIntent.swift`, `PlaceIntent.swift`, `Shared/WidgetSnapshot.swift` (middleware only).
 - **Open:** none.
 - **Subtasks:**
@@ -179,7 +181,7 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done:
   - [ ] **M9-2** "My Day" alias in `Info.plist` (`INAlternativeAppNames`) and Siri usage text if required · agent: api-integrator · files: `ios/Runner/Info.plist` · depends on: —
         Done:
-  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
+  - [ ] **M9-3** Snapshot store: Dart writes `{nextStop?, places[], mapsApp}` to shared `UserDefaults` via channel `nmd/siri`; Swift reads it (contract in `docs/integrations/siri.md`) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**` (expose a pure URL builder only), `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppDelegate.swift`, `docs/integrations/siri.md` · depends on: M9-1
         Done:
   - [ ] **M9-4** Publish the snapshot whenever Home's next stop, saved places or the maps-app setting change; also call `updateAppShortcutParameters` · agent: feature-builder · files: `lib/features/siri/**`, `lib/main.dart` · depends on: M9-3
         Done:
@@ -342,3 +344,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-15 | M8 | Merged (PR #17); set DONE | https://github.com/mfan88/nmd/pull/17 |
 | 2026-11-15 | C1 | Calendar integration merged (PR #18); set DONE | https://github.com/mfan88/nmd/pull/18 |
 | 2026-11-15 | M9–M15 | Added with subtasks; tasks.md moved to docs/ | |
+| 2026-11-15 | M9 | Started; iOS 18+ only decided | |
