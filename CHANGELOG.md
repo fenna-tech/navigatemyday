@@ -70,6 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Events: the header no longer overflows at large text sizes, every button in the event editor and detail sheets has a 48 dp tap target, and the "couldn't open Maps" message now shows above the event sheet instead of behind it.
+- The bottom navigation bar grows with large text instead of clipping its labels.
 - Android release builds can reach the network (missing INTERNET permission).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.

@@ -151,7 +151,7 @@ Rule (`AGENTS.md`): sample data lives only in `test/fixtures/` and `lib/data/fak
 | `AppPalette` `ThemeExtension` (semantic roles, light and dark; `primaryFill` for filled accents), read with `context.palette` | `lib/theme/app_palette.dart` | All color |
 | `AppTheme.light/dark`, `AppTextStyles` (incl. tabular figures) | `lib/theme/app_theme.dart` | Themes (`main.dart:154-156`) |
 | `AppSpacing`, `AppRadius`, `AppSizes`, `AppStroke`, `AppMotion` | `lib/theme/` | Spacing, radius, sizes, strokes, motion. Specs: `docs/design/theme/` |
-| Strings | `lib/l10n/app_en.arb`  | All user-facing text; English only |
+| Strings | `lib/l10n/app_en.arb` | All user-facing text; English only |
 | `NextStopHeroCard`, `LaterTodayStopCard` | `lib/features/home/widgets/` | Next Up and Assisted Care cards (take `HomeStop`) |
 | `EventRowCard`, `PermissionEmptyState` | `lib/features/events/widgets/` | Event rows; permission empty states |
 | `PlaceRowCard` | `lib/features/places/widgets/place_row_card.dart` | Place rows |

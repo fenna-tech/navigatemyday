@@ -1,6 +1,6 @@
 # Legacy migration summary (former Gemini code)
 
-Status: the migration of the Gemini-era code is complete (M1-M8, PRs #4-#17; queue in `docs/tasks.md`). Three small leftovers remain, tracked in M15. The per-file inventory this file used to hold is in git history. Code wins over docs; specs in `docs/design/<feature>/spec.md` are the contract.
+Status: the migration of the Gemini-era code is complete (M1-M8, PRs #4-#17; queue in `docs/tasks.md`). The leftovers were finished in M15. The per-file inventory this file used to hold is in git history. Code wins over docs; specs in `docs/design/<feature>/spec.md` are the contract.
 
 ## Migrated features
 
@@ -20,11 +20,9 @@ Status: the migration of the Gemini-era code is complete (M1-M8, PRs #4-#17; que
 
 Each spec's behavior rules are pinned by one test per rule in `test/features/<feature>/<feature>_rules_test.dart`, named `R<n>: <rule>`. Verification per task: rule tests, `flutter analyze`, and one PR per M-task (#4-#17).
 
-## Remaining (tracked in M15)
+## Remaining
 
-- `lib/app/app_shell.dart`: tab labels (`Next Up`, `Events`, `Places`, `Settings`) and the bottom bar height are literals, not l10n or tokens.
-- `lib/features/events/events_strings.dart`, `lib/features/home/home_strings.dart`, `lib/features/groups/group_strings.dart`: each still has `TODO(M5)` to move the strings into `lib/l10n/app_en.arb`.
-- `lib/core/config/app_env.dart`: `hasGoogleCredentials` and `hasMicrosoftCredentials` have no reader (the credentials banner is gone; `docs/design/settings/spec.md` S-R26). The other keys with no reader in `lib/` (`googleMapsApiKey`, `googleIosClientId`, `googleWebClientId`, `msalClientId`, `msalTenantId`) are also dead.
+None. M15 finished the leftovers: app shell tab labels and bar metrics use l10n and tokens; the three `*_strings.dart` files moved into `lib/l10n/app_en.arb` (`groupFailureMessage` for group errors); unused `AppEnv.googleMapsApiKey` removed (the credential getters were already gone; every other key has a reader).
 
 ## Planned, not built
 

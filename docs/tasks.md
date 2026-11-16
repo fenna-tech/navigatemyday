@@ -43,7 +43,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
-| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | IN PROGRESS |
+| M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -329,8 +329,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: Events header title now flexes (2 lines, ellipsis) so it fits at 2.0 text scale, editor and detail sheet controls have 48 dp targets via `AppSizes.minTapTarget`, and the detail sheet has its own messenger so the Maps-failed SnackBar shows above it.
   - [x] **M15-5** Tests updated (unskip the header-overflow test) · agent: test-writer · files: `test/**` · depends on: M15-1..4
         Done: header overflow test unskipped (320 dp, 2.0 scale); detail sheet tap target guidelines and 48 dp sizes, Maps-failed SnackBar hit-test above the sheet, sheet dismissal and semantics, tab labels and `groupFailureMessage` (16 variants) covered; 2 bugs found (editor title field 46 dp, nav bar 1 px overflow at 2.0 scale), fixed in `82ef9ee` and their tests unskipped
-  - [ ] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
-        Done:
+  - [x] **M15-6** `tester` → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M15-5
+        Done: tester 3481 passed / 9 skipped, integration-verifier READY (env key removal), code-reviewer APPROVE + re-review after fixes
 
 ## Log
 
@@ -382,3 +382,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M14 | Ready for review (code-reviewer APPROVE x2 after fixes, integration-verifier READY; 3451 tests, 10 skips; not tested on device) | |
 | 2026-11-16 | M14 | Merged (PR #26); set DONE | https://github.com/mfan88/nmd/pull/26 |
 | 2026-11-16 | M15 | Started; no open decisions | |
+| 2026-11-16 | M15 | Ready for review (code-reviewer APPROVE + re-review, integration-verifier READY; 3481 tests, 9 skips) | |
