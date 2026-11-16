@@ -480,13 +480,13 @@ class _GroupInviteMembersSheetState
                   onPressed: _copyInviteLink,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const <Widget>[
+                    children: <Widget>[
                       Icon(
                         CupertinoIcons.doc_on_doc,
                         size: 18,
                         color: palette.primaryForeground,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Copy link',
                         style: TextStyle(

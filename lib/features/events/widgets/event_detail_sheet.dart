@@ -487,7 +487,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                             event,
                             effectiveMode,
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(

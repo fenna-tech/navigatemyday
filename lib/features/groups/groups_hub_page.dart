@@ -782,10 +782,10 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                               ? _handleJoinGroup
                               : null,
                           child: _isJoining
-                              ? const CupertinoActivityIndicator(
+                              ? CupertinoActivityIndicator(
                                   color: palette.primaryForeground,
                                 )
-                              : const Text(
+                              : Text(
                                   'Join group',
                                   style: TextStyle(
                                     fontSize: 16,
