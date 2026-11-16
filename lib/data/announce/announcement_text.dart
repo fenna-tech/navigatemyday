@@ -60,6 +60,8 @@ Future<String> buildAnnouncement(
   GeocodedAddress? userArea,
   Future<GeocodedAddress?>? userAreaFuture,
 }) async {
+  // Marks an error handled even when an early return never awaits the future.
+  userAreaFuture?.ignore();
   // [userArea] wins when both are given. The future is awaited only when the
   // suffix is computed, so it runs concurrently with the destination geocode.
   Future<GeocodedAddress?> area() async {
