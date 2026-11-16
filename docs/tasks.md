@@ -42,7 +42,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M11 | Join flow (QR, share sheet, universal links) | `feature/join-flow` | M3 | DONE |
 | M12 | Announce destination | `feature/announce-destination` | M9 | DONE |
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
-| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | IN PROGRESS |
+| M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | PR OPEN |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -313,8 +313,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: "Remind me" lead-time picker, permission request on toggle-on (recovery sheet when refused, inline Allow hint), `ReminderCoordinator` foreground sync, reminder tap opens the event (cold start included)
   - [x] **M14-6** Tests (planner rules incl. DST/time-zone, all-day skipped, reschedule) · agent: test-writer · files: `test/data/reminders/**`, `test/data/notifications/**`, `test/features/settings/**` · depends on: M14-4, M14-5
         Done: 189 tests for the planner (RM-2..6, DST/time zones), `ReminderSync` (RM-1, 7..10, serialization), background runner and registration, notification fakes and permission decorator, lead-time persistence, Settings leave-by UI and reminder tap to event; no bugs found
-  - [ ] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
-        Done:
+  - [x] **M14-7** `tester` → `integration-verifier` (permissions, background modes) → `code-reviewer` → PR · agent: PM · files: `docs/tasks.md` · depends on: M14-6
+        Done: tester 3451 passed / 10 skipped, integration-verifier READY, code-reviewer APPROVE (2 scoped reviews + re-reviews after fixes)
 
 ### M15: Leftover l10n/token debt
 - **Goal:** finish what the migrations left: no hard-coded user strings or spacing in these files.
@@ -379,3 +379,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M13 | Ready for review (code-reviewer APPROVE x2 + re-review, integration-verifier READY; 3187 tests, 10 skips); ETA engine MIGRATED; proxy not yet deployed | |
 | 2026-11-16 | M13 | Merged (PR #25); set DONE | https://github.com/mfan88/nmd/pull/25 |
 | 2026-11-16 | M14 | Started; lead times 5/10/15/20/30, toggle is master switch, prompt on toggle-on, 4 deps approved | |
+| 2026-11-16 | M14 | Ready for review (code-reviewer APPROVE x2 after fixes, integration-verifier READY; 3451 tests, 10 skips; not tested on device) | |
