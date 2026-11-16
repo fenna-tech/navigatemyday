@@ -2,12 +2,13 @@
 
 No secrets in this file. Client IDs are public identifiers and are fine to record here.
 
-**Status: sign-in and Calendar not implemented.** As of the baseline import there is no Google sign-in and no Google API call anywhere in `lib/`; the only call since is Places address autocomplete with an API key (M6, `docs/integrations/google-places.md`). The only Google-related code is a compile-time "is a client ID configured" check and sample data that is labeled Google (`lib/core/config/app_env.dart:16-38,55-56`; `lib/data/fakes/sample_calendars.dart` (M7 data layer: demo profile and tests; the legacy `SettingsController` still seeds its own copy until the feature is rewired)). Everything below is what the code confirms; the "Planned" notes come from `docs/technical-architecture.md` and are not implemented.
+**Status: foundation in place (calendar-integration slice A, 2026-11-15); sign-in and Calendar calls not implemented yet.** The packages, platform config, `CalendarProvider` contract, third-party Dio factory and drift cache exist; `GoogleCalendarProvider` (sign-in, calendar list, events, write-back) is slice B. As of this slice no Google sign-in or Calendar call runs anywhere in `lib/`; the only call is Places address autocomplete with an API key (M6, `docs/integrations/google-places.md`). The compile-time "is a client ID configured" check and sample data labeled Google remain (`lib/core/config/app_env.dart`; `lib/data/fakes/sample_calendars.dart`).
 
 ## Package choices
-- Sign-in: Not implemented yet. `pubspec.yaml:30-47` has no `google_sign_in` (or any third-party package).
-- API access: Not implemented yet. No `googleapis`, no REST client for Google. The only HTTP client in the app is `dart:io` `HttpClient` inside `lib/features/groups/data/nmd_api_client.dart:10`, and it talks only to the NMD backend.
-- Planned per legacy doc (not implemented): Google Calendar v3 (`docs/technical-architecture.md` §3).
+- Sign-in and authorization: `google_sign_in` ^7.2.0 (`pubspec.yaml`; v7 API: `GoogleSignIn.instance.initialize(clientId:, serverClientId:)`, `authenticate()`, `attemptLightweightAuthentication()`, `authorizationClient`). Chosen 2026-11-15 (Marcus). iOS resolves `google_sign_in_ios` 6.4.0, Android `google_sign_in_android` 7.2.19 (Credential Manager; its minSdk is 24, equal to Flutter's default, so no bump).
+- API access: REST over dio through `createProviderDio` (`lib/data/http/provider_dio.dart`), a client separate from the NMD one (bearer token only, no NMD headers, one refresh on 401, retries for idempotent methods on 429/5xx and on 403 `rateLimitExceeded` / `userRateLimitExceeded`). No `googleapis` package. Errors map through `mapProviderError` (`lib/data/http/provider_error_mapper.dart`).
+- Tokens: never stored by the app. The plugin keeps the session (Keychain on iOS, Credential Manager / Play services on Android). Nothing token-related is logged.
+- Google Calendar v3 (slice B, not implemented): event id format `google:<calendarId>:<eventId>`; one account; read and write.
 
 ## Clients
 All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one OAuth client / SHA-1 per signing key (debug, upload, Play app signing). The client IDs below are recorded here and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `.env.example:1-3` lists the keys with no values, and nothing loads that file).
@@ -16,22 +17,28 @@ Cloud project number: `218065211822`. Project ID: not recorded.
 
 | Build | Bundle ID / package | iOS client ID | Android client (SHA-1s registered: debug / upload / Play) | Web (server) client ID |
 |---|---|---|---|---|
-| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj:387,569,592`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts:19,29`) | `218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com` (`--dart-define=GOOGLE_IOS_CLIENT_ID`, `app_env.dart:25-28`) | Not recorded yet: add one row per signing key (debug / upload / Play app signing) with SHA-1 and client ID when created. No `GOOGLE_ANDROID_CLIENT_ID` key exists in `app_env.dart`. PRODUCT DECISION whether one is needed (Android client IDs are normally matched by package + SHA-1) | `218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com` (`--dart-define=GOOGLE_WEB_CLIENT_ID`, `app_env.dart:30-33`) |
+| All builds (one identity) | iOS `tech.fenna.NavigateMyDay` (`ios/Runner.xcodeproj/project.pbxproj`); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts`) | `218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com`; confirmed bound to `tech.fenna.NavigateMyDay` by Marcus (2026-11-15). In `Info.plist` as `GIDClientID`, and via `--dart-define=GOOGLE_IOS_CLIENT_ID` (`app_env.dart`) | Android-type client for package `tech.fenna.navigatemyday`: debug SHA-1 `1A:B9:D7:8C:DD:C2:11:B2:58:1D:B7:F3:F7:6C:A1:F5:42:44:B4:E7` registered (the keystore at `~/.android/debug.keystore` matches). Release builds are signed with this same debug key until `android/key.properties` exists. Upload and Play app signing SHA-1s: not created yet. The Android client ID is not needed in code (matched by package + SHA-1) | `218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com`. Used as `serverClientId` on Android (`google_sign_in_android` requires it) and set as `GIDServerClientID` on iOS (`--dart-define=GOOGLE_WEB_CLIENT_ID`) |
 
-Android release builds are signed with the debug key (`android/app/build.gradle.kts:56-59`). Any Android SHA-1 registered for Google today would be the debug key's; upload/Play keys do not exist in the repo. Signing is out of scope for agents (CLAUDE.md hard rules).
+SHA-1 rows still to add when the keys exist: upload key and Play App Signing key (Play Console -> App integrity). A missing Play signing SHA-1 is the classic "works locally, fails from Play" bug, so add it before the first Play internal-testing build signed by Play. Signing is out of scope for agents (CLAUDE.md hard rules).
+
+Platform config done in slice A:
+- iOS `ios/Runner/Info.plist`: `GIDClientID`, `GIDServerClientID`, and a `CFBundleURLTypes` entry with the reversed client ID `com.googleusercontent.apps.218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh`. `google_sign_in_ios` registers its own URL handler (app and scene delegate); `AppDelegate.swift` / `SceneDelegate.swift` need no change.
+- Android: no manifest entry needed. `serverClientId` is passed in Dart.
+- The three Google values are public identifiers, committed on purpose; the `env/*.json` files keep supplying the same values at build time for the Dart side.
 
 ## Consent screen
-- Status: Unknown — PRODUCT DECISION. Nothing in the repo records the OAuth consent screen state.
-- Verification: Unknown — PRODUCT DECISION. Not needed until a sensitive or restricted scope is requested; none is requested today.
+- Status: verified and published (Marcus, 2026-11-15). Refresh tokens therefore do not expire after 7 days (that limit applies only to Testing status).
+- Verification: done for the two sensitive Calendar scopes below. The logo and the privacy / terms links on the consent screen are to be refreshed at production launch (to do, Marcus). Any new scope needs re-verification: record it here and flag it to the PM first.
 
 ## Scopes in use
-None requested in code (Places API (New) uses an API key, not a scope). No OAuth flow exists, so no scope string appears in `lib/`.
+Requested by `GoogleCalendarProvider` (slice B) when the user connects Google Calendar, which is the point of use. Both are requested together because the calendar list and the event read/write are one feature; `openid`, `email` and `profile` are added by the SDK (the e-mail is the account label). After sign-in the provider checks the granted scopes and calls `authorizationClient.authorizeScopes` for any the user unticked; if one is still missing the account is treated as not connected.
 
 | Scope | Classification | Requested where (feature / file) | Why |
 |---|---|---|---|
-| (none) | | | |
+| `https://www.googleapis.com/auth/calendar.events` | Sensitive (verified) | Calendar integration, Google provider (slice B, `lib/data/calendars/`) | Read events, create / edit / delete events (write-back, decided 2026-11-15) |
+| `https://www.googleapis.com/auth/calendar.calendarlist.readonly` | Sensitive (verified) | same | Read the list of calendars (names, colors, access role) |
 
-Planned per legacy doc (not implemented), `docs/technical-architecture.md` §3: `calendar.calendarlist.readonly`, `calendar.events` plus an ID token used for group identity. Classification (sensitive / restricted) and the read/write split are not decided: the planned `calendar.events` is read/write, while the current Events screen only displays events and edits them in memory. PRODUCT DECISION before any build.
+Least privilege: no `calendar` or `calendar.readonly` (broader); event notes (`description`) are never read into the model nor sent on update.
 
 ## APIs called
 Places API (New) for address autocomplete (M6), no OAuth and no scope. Details, field masks, key restriction steps and privacy: `docs/integrations/google-places.md`. No other request to a Google host is made by the app.
@@ -42,7 +49,15 @@ Places API (New) for address autocomplete (M6), no OAuth and no scope. Details, 
 
 Related config that exists but is unused: `GOOGLE_MAPS_API_KEY` (`app_env.dart:35-38`) has no reader anywhere in `lib/` (address autocomplete is a static list, `lib/features/places/models/place.dart:152-165,322-347`). A key is set in the local env files (value intentionally not recorded here); nothing in `lib/` reads it yet. Restrict it in Cloud Console to the APIs it will use and to bundle `tech.fenna.NavigateMyDay` / package `tech.fenna.navigatemyday` + SHA-1s. Any key put in it would be shipped in the app binary, so it must be restricted by platform (bundle ID / package + SHA-1) and API; the specific restrictions are Unknown — PRODUCT DECISION.
 
-Planned per legacy doc (not implemented): Google Calendar v3 with a `nextSyncToken` reset daily and a full resync on HTTP 410; event id format `google:<calendarId>:<eventId>`; Google Maps deep links for navigation (URL builder only, no API key). Sync window today 00:00 through +30 days is implemented for sample data only (`lib/features/events/models/calendar_event.dart:259-275`).
+Google Calendar v3 (slice B, not implemented yet; base `https://www.googleapis.com/calendar/v3`):
+
+| API | Endpoints | Notes |
+|---|---|---|
+| Calendar list | `GET /users/me/calendarList?fields=items(id,summary,summaryOverride,backgroundColor,accessRole,primary),nextPageToken` | Follow `nextPageToken`. Writable = `accessRole` owner or writer |
+| Events | `GET /calendars/{calendarId}/events` with `singleEvents=true`, `maxResults=250`, `fields=nextPageToken,nextSyncToken,items(id,status,summary,location,start,end)` | `timeMin`/`timeMax` (UTC) only on a full sync; `syncToken` only on an incremental one. 410 -> one full resync. `status: cancelled` removes. `description` is not requested |
+| Write | `POST /calendars/{calendarId}/events`, `PATCH /calendars/{calendarId}/events/{eventId}`, `DELETE ...` | Never sends `description`. DELETE 404/410 = success. POST/PATCH are never auto-retried |
+
+Ids are percent-encoded per path segment (calendar ids can contain `#` and `@`). Fetch window: local today 00:00 to local today + 31 days 00:00, sent as UTC. All-day events: Google's end date is exclusive; the data layer builds local dates (`CalendarEvent` invariants). Synced events are cached on device (`CachedEvents`, `CalendarSyncStates`, `lib/data/calendars/calendar_cache.dart`); tokens are reset daily and on 410.
 
 ## Known quirks
 - Google is the default active calendar source (`app_settings.dart:179`), but its calendars, events and the account `alex@fenna.tech` are sample data (`app_settings.dart:463-485`, `calendar_event.dart:201-257`), not read from Google. Sample events have ids `sample-dentist`, `sample-care-team`, `sample-us-holidays`, `sample-pt` (`calendar_event.dart:205,218,232,244`); `google_primary` and `google_holidays` are their fake `calendarId`s (`calendar_event.dart:211,238,250`), alongside `group_family_care` (`:224`).
@@ -51,4 +66,4 @@ Planned per legacy doc (not implemented): Google Calendar v3 with a `nextSyncTok
 - All-day semantics are not mapped. Google's all-day end date is exclusive; the code has an `isAllDay` flag and a sample all-day event ending at 23:59:59 on its day (`calendar_event.dart:18,236`). CLAUDE.md requires explicit mapping when the Google read is built.
 - Read-only calendars (holidays) are modeled via `isWritable` (`app_settings.dart:478-484`, `calendar_event.dart:37`): editing and deleting are hidden for them (`event_detail_sheet.dart:122-135,446`).
 - Per-source primary/extra calendar choice exists in memory (`app_settings.dart:130-161,511-524`) but the Events screen ignores it (`calendar_event.dart:259-275`).
-- Open decisions that block a real Google build: Android client/SHA-1 strategy; read-only vs read/write scope; where Google tokens are stored (no secure-storage package; `docs/technical-architecture.md` plans Keychain); whether the Google ID token is sent to the NMD backend as `provider` + `idToken` (the client already accepts these fields, `nmd_api_client.dart:126-155`, but no caller passes them).
+- Decided 2026-11-15 (were open): Android client = package + debug SHA-1; scopes are read/write (`calendar.events`) plus `calendar.calendarlist.readonly`; the plugin owns the session, so the app stores no Google token; the Google ID token is NOT sent to the NMD backend. Still open: the upload and Play app signing SHA-1s (above).
