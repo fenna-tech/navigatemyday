@@ -1407,6 +1407,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Heading to {address}.'**
   String announceDestinationAddressOnly(String address);
+
+  /// Sentence spoken before the maps app opens for a saved place: its name only, never the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {name}.'**
+  String announcePlaceName(String name);
+
+  /// Sentence spoken before the maps app opens for an event whose location is raw coordinates; area is the reverse-geocoded short address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {title}. In the area of: {area}.'**
+  String announceEventArea(String title, String area);
+
+  /// Sentence spoken before the maps app opens for an event whose coordinate location could not be turned into an address.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to {title}.'**
+  String announceTitleOnly(String title);
 }
 
 class _AppLocalizationsDelegate

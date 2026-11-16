@@ -84,7 +84,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
       result = await ref
           .read(announcedDirectionsProvider)
           .open(
-            name: stop.title,
+            target: EventAnnounceTarget(stop.title, stop.address),
             address: stop.address,
             mode: stop.travelMode,
             settings: ref.read(settingsNotifierProvider),

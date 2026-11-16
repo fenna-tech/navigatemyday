@@ -34,7 +34,8 @@
 ///   the state `FL` survives); `Unit`/`Suite`/`Floor` unchanged. In a unit
 ///   designator, 1-2 letters after a number are spelled apart ("4B" -> "4 B").
 ///   Ordinals ("3rd") are never split.
-/// * House number (leading number of the first segment, only when more tokens
+/// * House number (leading number of the first segment, or of the second when
+///   the first is only a unit such as "Apt 4"; only when more tokens
 ///   follow, no leading zero, optional single letter suffix): 1-2 digits
 ///   unchanged; 3 digits -> "9 05"; 4 digits -> "12 34"; 5+ digits digit by
 ///   digit. Round numbers ending in 00 ("100", "1200") are left alone because
@@ -50,11 +51,16 @@ String speakableAddress(String address) {
   if (segments.isEmpty) return '';
 
   final zip = _findZip(segments);
+  // A leading unit-only segment ("Apt 4, 905 Main St") does not count as the
+  // street line, so the house number is the second segment's first token.
+  final streetLine = _isUnitSegment(segments.first) && segments.length > 1
+      ? 1
+      : 0;
   final spoken = <String>[];
   for (var s = 0; s < segments.length; s++) {
     final words = _speakSegment(
       segments[s],
-      isFirstSegment: s == 0,
+      isFirstSegment: s == streetLine,
       zipIndex: zip != null && zip.segment == s ? zip.token : -1,
     );
     if (words.isNotEmpty) spoken.add(words.join(' '));
@@ -107,6 +113,12 @@ final _houseNumberRe = RegExp(r'^([1-9]\d*)([A-Za-z]?)$');
 final _digitsRe = RegExp(r'^\d+$');
 final _ordinalRe = RegExp(r'^\d+(st|nd|rd|th)$', caseSensitive: false);
 final _upperStartRe = RegExp(r'^[A-Z]');
+
+/// A short segment that is only a unit designator ("Apt 4B", "#12", "Unit 3").
+bool _isUnitSegment(List<String> tokens) =>
+    tokens.length <= 3 &&
+    _isUnitWord(tokens.first) &&
+    !_isStreetType(tokens.first);
 
 String _core(String t) => t.endsWith('.') ? t.substring(0, t.length - 1) : t;
 

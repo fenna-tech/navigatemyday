@@ -754,4 +754,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String announceDestinationAddressOnly(String address) {
     return 'Heading to $address.';
   }
+
+  @override
+  String announcePlaceName(String name) {
+    return 'Heading to $name.';
+  }
+
+  @override
+  String announceEventArea(String title, String area) {
+    return 'Heading to $title. In the area of: $area.';
+  }
+
+  @override
+  String announceTitleOnly(String title) {
+    return 'Heading to $title.';
+  }
 }

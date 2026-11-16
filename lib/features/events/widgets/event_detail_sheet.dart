@@ -121,7 +121,10 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       result = await ref
           .read(announcedDirectionsProvider)
           .open(
-            name: event.title,
+            target: EventAnnounceTarget(
+              event.title,
+              event.location?.trim() ?? '',
+            ),
             address: event.location?.trim() ?? '',
             mode: mode,
             settings: ref.read(settingsNotifierProvider),

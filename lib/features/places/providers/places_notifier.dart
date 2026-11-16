@@ -228,7 +228,7 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     final settings = ref.read(settingsNotifierProvider);
     try {
       final result = await directions.open(
-        name: entry.name,
+        target: PlaceAnnounceTarget(entry.name),
         address: address,
         mode: settings.defaultTravelMode,
         settings: settings,

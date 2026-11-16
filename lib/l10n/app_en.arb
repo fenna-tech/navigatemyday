@@ -992,5 +992,35 @@
         "type": "String"
       }
     }
+  },
+  "announcePlaceName": "Heading to {name}.",
+  "@announcePlaceName": {
+    "description": "Sentence spoken before the maps app opens for a saved place: its name only, never the address.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "announceEventArea": "Heading to {title}. In the area of: {area}.",
+  "@announceEventArea": {
+    "description": "Sentence spoken before the maps app opens for an event whose location is raw coordinates; area is the reverse-geocoded short address.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "announceTitleOnly": "Heading to {title}.",
+  "@announceTitleOnly": {
+    "description": "Sentence spoken before the maps app opens for an event whose coordinate location could not be turned into an address.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }
