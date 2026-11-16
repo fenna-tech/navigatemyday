@@ -301,8 +301,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Reference:** Swift `AppModel.swift` (reminder scheduling), `NavigateMyDayTests/BackgroundRefreshTests.swift` (15–60 min cadence).
 - **Decided (Marcus, 2026-11-16):** lead-time choices 5/10/15/20/30 min (default 10); the existing "Leave-by reminders" toggle is the master switch (off cancels all pending, on schedules); notification permission is requested the first time the toggle is turned on (denied → toggle shows a link to OS settings); dependencies approved: `flutter_local_notifications`, `timezone`, `flutter_timezone`, `workmanager`.
 - **Subtasks:**
-  - [ ] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
-        Done:
+  - [x] **M14-1** Notification permission + scheduling service (`flutter_local_notifications` recommended), real notification part of `PermissionService` · agent: api-integrator · files: `pubspec.yaml`, `lib/data/notifications/**`, `lib/data/permissions/**`, `ios/Runner/AppDelegate.swift`, `android/app/src/main/AndroidManifest.xml` · depends on: —
+        Done: `NotificationScheduler` (flutter_local_notifications + timezone, inexact scheduling), fake/no-op variants, live override, `NotificationAwarePermissionService`; iOS delegate, Android receivers + desugaring
   - [x] **M14-2** Lead-time setting (persisted, default 10) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
         Done: `AppSettings.leaveByLeadMinutes` (choices 5/10/15/20/30, default 10), drift column + schema v5 migration, repo normalizes on read
   - [ ] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2

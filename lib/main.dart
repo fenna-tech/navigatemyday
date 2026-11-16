@@ -16,6 +16,7 @@ import 'package:navigatemyday/data/links/app_links_deep_link_source.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/join_link.dart';
 import 'package:navigatemyday/data/location/location_live_overrides.dart';
+import 'package:navigatemyday/data/notifications/notifications_live_overrides.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/storage/flutter_secure_store.dart';
@@ -48,6 +49,7 @@ Future<void> main() async {
       ...calendarLiveOverrides(),
       ...locationLiveOverrides(),
       ...etaLiveOverrides(),
+      ...notificationsLiveOverrides(),
     ],
   );
   startupSettings = await container
