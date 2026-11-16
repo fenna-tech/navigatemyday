@@ -1443,6 +1443,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera isn\'t available right now. Enter the code by hand instead.'**
   String get qrScanCameraUnavailable;
+
+  /// Subject line of the system share sheet when sharing a group invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {groupName} on NavigateMyDay'**
+  String inviteShareSubject(String groupName);
+
+  /// Message shared from the group invite sheet; url is the https invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Join my group \"{groupName}\" on NavigateMyDay: {url}'**
+  String inviteShareText(String groupName, String url);
+
+  /// Screen reader label of the invite QR code in the group invite sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code to join {groupName}'**
+  String inviteQrSemantics(String groupName);
 }
 
 class _AppLocalizationsDelegate

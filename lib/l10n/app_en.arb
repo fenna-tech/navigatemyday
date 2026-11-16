@@ -1003,5 +1003,20 @@
   "qrScanCameraUnavailable": "The camera isn't available right now. Enter the code by hand instead.",
   "@qrScanCameraUnavailable": {
     "description": "Message in the QR scanner when the camera cannot start for a reason other than permission."
+  },
+  "inviteShareSubject": "Join {groupName} on NavigateMyDay",
+  "@inviteShareSubject": {
+    "description": "Subject line of the system share sheet when sharing a group invite.",
+    "placeholders": {"groupName": {"type": "String"}}
+  },
+  "inviteShareText": "Join my group \"{groupName}\" on NavigateMyDay: {url}",
+  "@inviteShareText": {
+    "description": "Message shared from the group invite sheet; url is the https invite link.",
+    "placeholders": {"groupName": {"type": "String"}, "url": {"type": "String"}}
+  },
+  "inviteQrSemantics": "QR code to join {groupName}",
+  "@inviteQrSemantics": {
+    "description": "Screen reader label of the invite QR code in the group invite sheet.",
+    "placeholders": {"groupName": {"type": "String"}}
   }
 }

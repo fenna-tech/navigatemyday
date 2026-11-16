@@ -770,4 +770,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qrScanCameraUnavailable =>
       'The camera isn\'t available right now. Enter the code by hand instead.';
+
+  @override
+  String inviteShareSubject(String groupName) {
+    return 'Join $groupName on NavigateMyDay';
+  }
+
+  @override
+  String inviteShareText(String groupName, String url) {
+    return 'Join my group \"$groupName\" on NavigateMyDay: $url';
+  }
+
+  @override
+  String inviteQrSemantics(String groupName) {
+    return 'QR code to join $groupName';
+  }
 }
