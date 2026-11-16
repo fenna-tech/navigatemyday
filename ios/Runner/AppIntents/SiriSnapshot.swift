@@ -17,6 +17,23 @@ struct SiriSnapshot: Decodable {
     let url: String
   }
 
+  /// CarPlay rows (M10). `carUrl` is the ready-made handoff URL; Swift never builds URLs.
+  struct CarStop: Decodable {
+    let title: String
+    let address: String?
+    let timeLabel: String
+    let carUrl: String
+    let carFallbackUrl: String?
+  }
+
+  struct CarPlace: Decodable {
+    let id: String
+    let name: String
+    let address: String?
+    let carUrl: String
+    let carFallbackUrl: String?
+  }
+
   static let supportedVersion = 1
 
   let version: Int
@@ -24,6 +41,29 @@ struct SiriSnapshot: Decodable {
   let mapsApp: String?
   let nextStop: NextStop?
   let places: [Place]
+  /// Optional, absent in older snapshots. A malformed array decodes to nil so Siri keeps working.
+  let upcomingStops: [CarStop]?
+  let carPlaces: [CarPlace]?
+
+  private enum CodingKeys: String, CodingKey {
+    case version, updatedAt, mapsApp, nextStop, places, upcomingStops, carPlaces
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    version = try c.decode(Int.self, forKey: .version)
+    updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
+    mapsApp = try c.decodeIfPresent(String.self, forKey: .mapsApp)
+    nextStop = try c.decodeIfPresent(NextStop.self, forKey: .nextStop)
+    places = try c.decode([Place].self, forKey: .places)
+    upcomingStops = try? c.decodeIfPresent([CarStop].self, forKey: .upcomingStops)
+    carPlaces = try? c.decodeIfPresent([CarPlace].self, forKey: .carPlaces)
+  }
+}
+
+extension Notification.Name {
+  /// Posted on the main thread after a new snapshot is stored.
+  static let nmdSiriSnapshotDidChange = Notification.Name("nmd.siri.snapshotDidChange")
 }
 
 enum SiriSnapshotReader {

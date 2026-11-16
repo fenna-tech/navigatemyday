@@ -201,8 +201,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 - **Subtasks:**
   - [x] **M10-1** CarPlay entitlement + scene manifest (`UIApplicationSceneManifest` CarPlay role) + `LSApplicationQueriesSchemes` `comgooglemaps` · agent: api-integrator · files: `ios/Runner/Runner.entitlements`, `ios/Runner/Info.plist` · depends on: —
         Done: `com.apple.developer.carplay-driving-task` entitlement, CarPlay scene config (`CarPlaySceneDelegate`), `comgooglemaps` query scheme; `UIApplicationSupportsMultipleScenes` set to true for the CarPlay scene (verify on device); plists lint OK
-  - [ ] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppIntents/SiriSnapshot.swift` (decode new fields), `ios/Runner/SiriSnapshotChannel.swift` (post notification) · depends on: —
-        Done:
+  - [x] **M10-2** `CarPlaySceneDelegate.swift`: list template from the M9 snapshot (next stop + places), tap → maps hand-off, refresh on snapshot change · agent: api-integrator · files: `ios/Runner/CarPlay/**`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/AppIntents/SiriSnapshot.swift` (decode new fields), `ios/Runner/SiriSnapshotChannel.swift` (post notification) · depends on: —
+        Done: `CarPlaySceneDelegate` list (Upcoming, Places) from the snapshot, tap → `carUrl` then `carFallbackUrl`, alert on failure, refresh on `nmd.siri.snapshotDidChange`; lenient decoding of the new arrays in `SiriSnapshot.swift`; Swift typechecks (full iOS build after M10-3)
   - [ ] **M10-3** Snapshot additions CarPlay needs (`upcomingStops`, `carPlaces`, car URLs, Assisted Care source) · agent: api-integrator · files: `lib/data/siri/**`, `lib/data/maps/**`, `lib/features/siri/**`, `docs/integrations/siri.md`, `docs/integrations/maps.md` · depends on: —
         Done:
   - [ ] **M10-4** Tests for the snapshot additions · agent: test-writer · files: `test/data/siri/**`, `test/features/siri/**` · depends on: M10-3
