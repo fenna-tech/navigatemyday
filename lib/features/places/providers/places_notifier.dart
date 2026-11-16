@@ -1,13 +1,16 @@
+import 'dart:ui' show Locale;
+
 import 'package:riverpod/riverpod.dart';
 
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/place_validation.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 
 /// How often the private copy's delete is tried after a successful upload
@@ -221,19 +224,23 @@ class PlacesActions extends AutoDisposeNotifier<void> {
         AppFailure.badRequest(debugMessage: 'blank address'),
       );
     }
-    final launcher = ref.read(mapsLauncherProvider);
+    final directions = ref.read(announcedDirectionsProvider);
     final settings = ref.read(settingsNotifierProvider);
     try {
-      final opened = await launcher.openDirections(
+      final result = await directions.open(
+        name: entry.name,
         address: address,
         mode: settings.defaultTravelMode,
-        app: settings.mapsApp,
+        settings: settings,
+        // English only (l10n decision); the notifier has no BuildContext.
+        l10n: lookupAppLocalizations(const Locale('en')),
       );
-      return opened
-          ? const Ok<void, AppFailure>(null)
-          : const Err<void, AppFailure>(
+      // `busy` (double tap) is Ok so the UI stays silent.
+      return result == AnnouncedOpenResult.failed
+          ? const Err<void, AppFailure>(
               AppFailure.unknown(debugMessage: 'no maps app opened'),
-            );
+            )
+          : const Ok<void, AppFailure>(null);
     } catch (e) {
       return Err<void, AppFailure>(AppFailure.unknown(debugMessage: '$e'));
     }

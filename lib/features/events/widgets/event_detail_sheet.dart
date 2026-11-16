@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/maps/maps_launcher_provider.dart';
+import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/features/home/home_strings.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -116,19 +116,21 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
     CalendarEvent event,
     TravelMode mode,
   ) async {
-    var opened = false;
+    var result = AnnouncedOpenResult.failed;
     try {
-      opened = await ref
-          .read(mapsLauncherProvider)
-          .openDirections(
+      result = await ref
+          .read(announcedDirectionsProvider)
+          .open(
+            name: event.title,
             address: event.location?.trim() ?? '',
             mode: mode,
-            app: ref.read(settingsNotifierProvider).mapsApp,
+            settings: ref.read(settingsNotifierProvider),
+            l10n: AppLocalizations.of(context),
           );
     } on Object {
-      opened = false;
+      result = AnnouncedOpenResult.failed;
     }
-    if (opened || !context.mounted) return;
+    if (result != AnnouncedOpenResult.failed || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(HomeStrings.mapsOpenFailed),

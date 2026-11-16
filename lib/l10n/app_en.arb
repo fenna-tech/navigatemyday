@@ -395,6 +395,14 @@
   "@settingsLeaveByTitle": {
     "description": "Settings switch row: leave-by reminders."
   },
+  "settingsAnnounceDestination": "Announce destination",
+  "@settingsAnnounceDestination": {
+    "description": "Settings switch row: speak the destination before Maps opens."
+  },
+  "settingsAnnounceDestinationSubtitle": "Say where you're going before Maps opens",
+  "@settingsAnnounceDestinationSubtitle": {
+    "description": "Subtitle of the announce destination switch row."
+  },
   "settingsCalendarSourceTitle": "Calendar source",
   "@settingsCalendarSourceTitle": {
     "description": "Settings row: which calendar provider is active."

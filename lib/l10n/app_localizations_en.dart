@@ -303,6 +303,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLeaveByTitle => 'Leave-by alerts';
 
   @override
+  String get settingsAnnounceDestination => 'Announce destination';
+
+  @override
+  String get settingsAnnounceDestinationSubtitle =>
+      'Say where you\'re going before Maps opens';
+
+  @override
   String get settingsCalendarSourceTitle => 'Calendar source';
 
   @override

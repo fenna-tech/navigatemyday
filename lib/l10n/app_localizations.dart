@@ -634,6 +634,18 @@ abstract class AppLocalizations {
   /// **'Leave-by alerts'**
   String get settingsLeaveByTitle;
 
+  /// Settings switch row: speak the destination before Maps opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Announce destination'**
+  String get settingsAnnounceDestination;
+
+  /// Subtitle of the announce destination switch row.
+  ///
+  /// In en, this message translates to:
+  /// **'Say where you\'re going before Maps opens'**
+  String get settingsAnnounceDestinationSubtitle;
+
   /// Settings row: which calendar provider is active.
   ///
   /// In en, this message translates to:

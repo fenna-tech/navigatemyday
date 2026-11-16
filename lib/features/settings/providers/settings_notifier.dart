@@ -101,6 +101,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setLeaveByReminders(bool enabled) =>
       _update(state.copyWith(leaveByReminders: enabled));
 
+  void setAnnounceDestination(bool enabled) =>
+      _update(state.copyWith(announceDestination: enabled));
+
   // Calendars
 
   void setActiveSource(CalendarSource source) =>
