@@ -1509,6 +1509,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'QR code to join {groupName}'**
   String inviteQrSemantics(String groupName);
+
+  /// Title of the leave-by local notification; leadMinutes is how long until the leave-by time, eventTitle is the event name.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave in {leadMinutes} min for {eventTitle}'**
+  String reminderTitle(int leadMinutes, String eventTitle);
+
+  /// Body of the leave-by local notification; travelMinutes is the estimated trip time, location is the event location.
+  ///
+  /// In en, this message translates to:
+  /// **'{travelMinutes} min trip to {location}'**
+  String reminderBody(int travelMinutes, String location);
 }
 
 class _AppLocalizationsDelegate

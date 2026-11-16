@@ -1081,5 +1081,15 @@
   "@inviteQrSemantics": {
     "description": "Screen reader label of the invite QR code in the group invite sheet.",
     "placeholders": {"groupName": {"type": "String"}}
+  },
+  "reminderTitle": "Leave in {leadMinutes} min for {eventTitle}",
+  "@reminderTitle": {
+    "description": "Title of the leave-by local notification; leadMinutes is how long until the leave-by time, eventTitle is the event name.",
+    "placeholders": {"leadMinutes": {"type": "int"}, "eventTitle": {"type": "String"}}
+  },
+  "reminderBody": "{travelMinutes} min trip to {location}",
+  "@reminderBody": {
+    "description": "Body of the leave-by local notification; travelMinutes is the estimated trip time, location is the event location.",
+    "placeholders": {"travelMinutes": {"type": "int"}, "location": {"type": "String"}}
   }
 }

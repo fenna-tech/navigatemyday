@@ -305,8 +305,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: `NotificationScheduler` (flutter_local_notifications + timezone, inexact scheduling), fake/no-op variants, live override, `NotificationAwarePermissionService`; iOS delegate, Android receivers + desugaring
   - [x] **M14-2** Lead-time setting (persisted, default 10) · agent: api-integrator · files: `lib/data/settings/**` · depends on: —
         Done: `AppSettings.leaveByLeadMinutes` (choices 5/10/15/20/30, default 10), drift column + schema v5 migration, repo normalizes on read
-  - [ ] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
-        Done:
+  - [x] **M14-3** Reminder planner: from events + ETAs + lead time → the set of scheduled notifications; reschedule on change; cancel removed/past · agent: api-integrator · files: `lib/data/reminders/**` · depends on: M14-1, M14-2
+        Done: `planReminders` (pure, RM-2..RM-6) plus `ReminderSync` (RM-1, RM-7..RM-9, serialized, last call wins) and `reminderSyncProvider` in `lib/data/reminders/`; copy via `ReminderCopy` and arb keys `reminderTitle`/`reminderBody`
   - [ ] **M14-4** Background refresh (iOS BGAppRefresh, Android WorkManager) that re-syncs and reschedules · agent: api-integrator · files: `pubspec.yaml`, `lib/data/background/**`, `ios/Runner/Info.plist`, `AppDelegate.swift`, `android/**` · depends on: M14-3
         Done:
   - [ ] **M14-5** Settings: lead-time picker; notification permission prompt flow; tapping a reminder opens the event · agent: feature-builder · files: `lib/features/settings/**`, `lib/features/events/**`, `lib/l10n/app_en.arb` · depends on: M14-3

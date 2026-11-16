@@ -821,4 +821,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String inviteQrSemantics(String groupName) {
     return 'QR code to join $groupName';
   }
+
+  @override
+  String reminderTitle(int leadMinutes, String eventTitle) {
+    return 'Leave in $leadMinutes min for $eventTitle';
+  }
+
+  @override
+  String reminderBody(int travelMinutes, String location) {
+    return '$travelMinutes min trip to $location';
+  }
 }
