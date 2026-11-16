@@ -55,6 +55,10 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
 
   bool _saving = false;
 
+  /// Why the last save failed, shown in the sheet (a SnackBar would sit
+  /// behind the modal sheet).
+  String? _saveError;
+
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
 
@@ -315,25 +319,23 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       saving = events.updateEvent(updated);
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
     final result = await saving;
     if (!mounted) return;
     switch (result) {
       case Ok():
         Navigator.of(context).pop();
       case Err(:final error):
-        setState(() => _saving = false);
         final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is ForbiddenFailure
-                  ? l10n.eventReadOnly
-                  : l10n.eventSaveFailed,
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        setState(() {
+          _saving = false;
+          _saveError = error is ForbiddenFailure
+              ? l10n.eventReadOnly
+              : l10n.eventSaveFailed;
+        });
     }
   }
 
@@ -570,6 +572,21 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
               ),
             ),
             const Divider(height: 1),
+            if (_saveError case final saveError?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    saveError,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: palette.error,
+                    ),
+                  ),
+                ),
+              ),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),

@@ -13,10 +13,19 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
-class EventDetailSheet extends ConsumerWidget {
+class EventDetailSheet extends ConsumerStatefulWidget {
   const EventDetailSheet({super.key, required this.eventId});
 
   final String eventId;
+
+  @override
+  ConsumerState<EventDetailSheet> createState() => _EventDetailSheetState();
+}
+
+class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
+  /// Why the last delete failed, shown in the sheet (a SnackBar would sit
+  /// behind the modal sheet).
+  String? _deleteError;
 
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
@@ -72,14 +81,12 @@ class EventDetailSheet extends ConsumerWidget {
       },
     );
     if (confirmed != true || !context.mounted) return;
+    setState(() => _deleteError = null);
     final result = await controller.deleteEvent(event.id);
     if (!context.mounted) return;
     if (result.isErr) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).eventDeleteFailed),
-          behavior: SnackBarBehavior.floating,
-        ),
+      setState(
+        () => _deleteError = AppLocalizations.of(context).eventDeleteFailed,
       );
       return;
     }
@@ -116,13 +123,13 @@ class EventDetailSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = context.palette;
 
     ref.watch(eventsProvider);
     final controller = ref.read(eventsProvider.notifier);
 
-    final matches = controller.events.where((e) => e.id == eventId);
+    final matches = controller.events.where((e) => e.id == widget.eventId);
     if (matches.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -478,6 +485,21 @@ class EventDetailSheet extends ConsumerWidget {
                       ),
 
                     if (event.isWritable) ...[
+                      if (_deleteError case final deleteError?) ...[
+                        const SizedBox(height: 10),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            deleteError,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: palette.error,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,

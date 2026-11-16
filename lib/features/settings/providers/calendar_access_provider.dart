@@ -19,7 +19,8 @@ export 'package:navigatemyday/data/permissions/calendar_permission_state.dart';
 ///   "Allow" state never flashes before the real one.
 /// - Google and Microsoft: from the account of the source
 ///   ([calendarAccountsProvider]): `connected` is `fullAccess`; `signedOut`
-///   and `connecting` are `notDetermined`; `needsReauth` and `denied` are
+///   is `notDetermined`; `connecting` is null (not loaded yet, like Apple's
+///   unread status); `needsReauth` and `denied` are
 ///   `denied`; `notConfigured` and `unavailable` are also `denied`, because
 ///   [CalendarPermissionState] has no "restricted" value.
 ///
@@ -37,8 +38,9 @@ final activeCalendarAccessProvider = Provider<CalendarPermissionState?>((ref) {
   );
   return switch (connection) {
     CalendarConnection.connected => CalendarPermissionState.fullAccess,
-    CalendarConnection.signedOut ||
-    CalendarConnection.connecting => CalendarPermissionState.notDetermined,
+    CalendarConnection.signedOut => CalendarPermissionState.notDetermined,
+    // Restore or sign-in in progress: not loaded yet, so no "Connect" flash.
+    CalendarConnection.connecting => null,
     CalendarConnection.needsReauth ||
     CalendarConnection.denied ||
     CalendarConnection.notConfigured ||

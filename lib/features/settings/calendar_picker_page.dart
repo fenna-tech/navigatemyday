@@ -2,6 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
@@ -51,6 +54,7 @@ class CalendarPickerPage extends ConsumerWidget {
         isApple &&
         (calendarPermission == CalendarPermissionState.writeOnly ||
             calendarPermission == CalendarPermissionState.denied);
+    // Asking for Apple access is the account section's "Allow calendar access".
     final needsAllow =
         isApple && calendarPermission == CalendarPermissionState.notDetermined;
 
@@ -114,6 +118,9 @@ class CalendarPickerPage extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
 
+          // Connect / disconnect the account of the active source.
+          _AccountSection(source: activeSource, needsAppleAllow: needsAllow),
+
           // Neutral, non-blocking banner when the source has no calendars.
           if (notSetUp) ...[
             Container(
@@ -148,21 +155,13 @@ class CalendarPickerPage extends ConsumerWidget {
           ],
 
           // Inline warning banner when calendar permission is restricted.
-          if (isRestricted || needsAllow) ...[
+          if (isRestricted) ...[
             _PermissionBanner(
-              message: isRestricted
-                  ? l10n.calendarPickerRestricted(
-                      l10n.calendarPermissionLabel(calendarPermission!),
-                    )
-                  : l10n.calendarPickerNotAllowed,
-              actionLabel: isRestricted
-                  ? l10n.calendarPickerFixAccess
-                  : l10n.calendarPickerAllow,
-              onAction: isRestricted
-                  ? () => PermissionRecoverySheet.show(context)
-                  : () => ref
-                        .read(permissionStatusNotifierProvider.notifier)
-                        .requestCalendar(),
+              message: l10n.calendarPickerRestricted(
+                l10n.calendarPermissionLabel(calendarPermission!),
+              ),
+              actionLabel: l10n.calendarPickerFixAccess,
+              onAction: () => PermissionRecoverySheet.show(context),
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
@@ -264,6 +263,288 @@ class CalendarPickerPage extends ConsumerWidget {
         style: AppTextStyles.tabular(
           Theme.of(context).textTheme.labelSmall!
               .copyWith(color: context.palette.mutedForeground),
+        ),
+      ),
+    );
+  }
+}
+
+/// Account controls of the active source (temporary UI): connect, disconnect,
+/// sign in again; for Apple, the iOS access controls.
+class _AccountSection extends ConsumerWidget {
+  const _AccountSection({required this.source, required this.needsAppleAllow});
+
+  final CalendarSource source;
+
+  /// The OS has not been asked for Apple Calendar access yet.
+  final bool needsAppleAllow;
+
+  static bool _isAdminConsent(AppFailure? failure) =>
+      failure is ForbiddenFailure &&
+      failure.serverCode == 'admin_consent_required';
+
+  Future<void> _connect(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ref
+        .read(calendarAccountsProvider.notifier)
+        .connect(source);
+    if (source == CalendarSource.apple) {
+      // Re-read the OS status so the access state follows the prompt.
+      await ref.read(permissionStatusNotifierProvider.notifier).onAppResumed();
+    }
+    if (!context.mounted) return;
+    if (result case Err(:final error)) {
+      if (error is CancelledFailure || _isAdminConsent(error)) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.calendarConnectFailed),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = l10n.calendarSourceShortLabel(source);
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: Text(l10n.calendarDisconnectConfirmTitle(provider)),
+        content: Text(l10n.calendarDisconnectConfirmBody),
+        actions: <Widget>[
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            textStyle: TextStyle(color: dialogContext.palette.error),
+            child: Text(l10n.calendarDisconnect),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await ref
+        .read(calendarAccountsProvider.notifier)
+        .disconnect(source);
+    if (result.isErr) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.calendarDisconnectFailed),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(
+      calendarAccountsProvider.select((accounts) => accounts[source]),
+    );
+    if (status == null || status.connection == CalendarConnection.unavailable) {
+      return const SizedBox.shrink();
+    }
+    final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final provider = l10n.calendarSourceShortLabel(source);
+    final isApple = source == CalendarSource.apple;
+    final connection = status.connection;
+
+    Widget message(String text, {Color? color}) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Text(
+        text,
+        style: textTheme.bodyMedium?.copyWith(
+          color: color ?? palette.foreground,
+        ),
+      ),
+    );
+
+    final children = <Widget>[];
+    switch (connection) {
+      case CalendarConnection.notConfigured:
+        children.add(
+          message(l10n.calendarPickerNotSetUp, color: palette.mutedForeground),
+        );
+      case CalendarConnection.connecting:
+        children.add(
+          _AccountButton(label: l10n.calendarConnecting, busy: true),
+        );
+      case CalendarConnection.connected:
+        children.add(
+          Semantics(
+            container: true,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    status.account?.label ?? provider,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: palette.foreground,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (!isApple)
+                  _AccountButton(
+                    label: l10n.calendarDisconnect,
+                    secondary: true,
+                    onPressed: () => _confirmDisconnect(context, ref),
+                  ),
+              ],
+            ),
+          ),
+        );
+      case CalendarConnection.needsReauth:
+        children
+          ..add(message(l10n.calendarNeedsReauth(provider)))
+          ..add(
+            _AccountButton(
+              label: l10n.calendarSignInAgain,
+              onPressed: () => _connect(context, ref),
+            ),
+          );
+      case CalendarConnection.signedOut || CalendarConnection.denied:
+        // Apple: only "Allow" while access can still be asked for.
+        if (!isApple) {
+          children.add(
+            _AccountButton(
+              label: l10n.calendarConnect(provider),
+              onPressed: () => _connect(context, ref),
+            ),
+          );
+        } else if (connection == CalendarConnection.signedOut ||
+            needsAppleAllow) {
+          children.add(
+            _AccountButton(
+              label: l10n.calendarAllowAccess,
+              onPressed: () => _connect(context, ref),
+            ),
+          );
+        }
+      case CalendarConnection.unavailable:
+        break;
+    }
+
+    if (_isAdminConsent(status.lastFailure) && !isApple) {
+      children.insert(
+        0,
+        message(l10n.calendarAdminConsent, color: palette.error),
+      );
+    }
+
+    if (isApple) {
+      if (children.isNotEmpty) {
+        children.add(const SizedBox(height: AppSpacing.sm));
+      }
+      children.add(
+        _AccountButton(
+          label: l10n.calendarManageInSettings,
+          secondary: true,
+          onPressed: () => ref
+              .read(permissionStatusNotifierProvider.notifier)
+              .openAppSettings(),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.xs,
+              bottom: AppSpacing.sm,
+            ),
+            child: Text(
+              l10n.calendarAccountSection.toUpperCase(),
+              style: AppTextStyles.tabular(
+                textTheme.labelSmall!.copyWith(color: palette.mutedForeground),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: palette.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A button of the account section: filled, or [secondary] (text only);
+/// [busy] shows a progress indicator and disables it.
+class _AccountButton extends StatelessWidget {
+  const _AccountButton({
+    required this.label,
+    this.onPressed,
+    this.secondary = false,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool secondary;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final disabled = busy || onPressed == null;
+    final Color textColor = secondary
+        ? palette.primary
+        : disabled
+        ? palette.mutedForeground
+        : palette.primaryForeground;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      child: CupertinoButton(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        color: secondary ? null : palette.primaryFill,
+        disabledColor: palette.border,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        minimumSize: const Size(AppSizes.minTapTarget, AppSizes.minTapTarget),
+        onPressed: busy ? null : onPressed,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            if (busy) ...[
+              const CupertinoActivityIndicator(),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                style: textTheme.labelMedium?.copyWith(color: textColor),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
     );

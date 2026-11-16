@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_strings.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -87,6 +90,38 @@ class EventsPage extends ConsumerWidget {
     // follows the account of the active source.
     final permissionState = ref.watch(activeCalendarAccessProvider);
 
+    // Stale notice: the last refresh failed offline or by timeout, and the
+    // cached events are shown.
+    final outcome = controller.lastOutcome;
+    final isStale =
+        outcome != null &&
+        outcome.failures.values.any(
+          (f) => f is OfflineFailure || f is TimeoutFailure,
+        );
+    final l10n = AppLocalizations.of(context);
+    final lastSuccessAt = controller.lastSuccessAt;
+    String? staleText;
+    if (isStale &&
+        permissionState == CalendarPermissionState.fullAccess &&
+        dayGroups.isNotEmpty) {
+      if (lastSuccessAt == null) {
+        staleText = l10n.eventsOffline;
+      } else {
+        final last = lastSuccessAt.toLocal();
+        final today = controller.now.toLocal();
+        final sameDay =
+            last.year == today.year &&
+            last.month == today.month &&
+            last.day == today.day;
+        final format = controller.timeFormat;
+        staleText = l10n.eventsLastUpdated(
+          sameDay
+              ? format.time(lastSuccessAt)
+              : format.editorDateTime(lastSuccessAt),
+        );
+      }
+    }
+
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
@@ -161,6 +196,14 @@ class EventsPage extends ConsumerWidget {
                   ),
                 ),
               ),
+
+              if (staleText != null)
+                SliverToBoxAdapter(
+                  child: _OfflineNotice(
+                    text: staleText,
+                    onTap: () => controller.refresh(),
+                  ),
+                ),
 
               // Not full access: the permission empty state replaces the list
               // (and there is no banner) (R26, D5).
@@ -256,6 +299,47 @@ class EventsPage extends ConsumerWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One-line notice above the list when the shown events may be out of date;
+/// tapping it refreshes (temporary UI).
+class _OfflineNotice extends StatelessWidget {
+  const _OfflineNotice({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      button: true,
+      liveRegion: true,
+      label: text,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.mutedForeground),
+              ),
+            ),
           ),
         ),
       ),
