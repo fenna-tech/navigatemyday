@@ -336,6 +336,15 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 ### D1: Redesign storyboard (navigation, color, branding)
 - **Goal:** design-only (Figma + `docs/design/redesign/`, nothing under `lib/`): explore navigation without a bottom bar, an earth-tone default theme plus alternates, and logo concepts, so Marcus can choose before any build task.
 - **Decided (Marcus, 2026-11-16):** navigation is either a **floating** bar (detached pill, not edge-docked) or **no bar at all**: 3 contrasting clickable options (1 floating-bar, 2 no-bar) after Mobbin research; earth tones are the default theme, plus 3 user-selectable alternates (Settings → Appearance), each light and dark; Branding page refines the legacy route-and-stops mark (2–3 refinements) plus 3–4 fresh directions; research runs through the connected claude.ai Mobbin connector (the project Mobbin MCP is not authorized). Baseline: Figma page "Current State" (`docs/design/current-state/flow.md`).
+- **Decided after review (Marcus, 2026-11-16):**
+  - **Navigation:** floating pill (Option A family) that **auto-hides** after a few seconds of inactivity and returns on any tap (the tap still acts on content). It never hides with VoiceOver/TalkBack on, follows Reduce Motion, and never hides while a sheet or keyboard is open. Order: **Places | Home | Events**, Home in the middle and the default.
+  - **Settings:** a header gear icon on Home opens Settings; Groups is reached from Settings.
+  - **Home:** pinned places shown as pills.
+  - **Create place:** the user picks a name, an address and an icon.
+  - **Themes:** Earth (default) plus Forest, Coast and Dusk, all selectable in Appearance, each in light and dark.
+  - **Colour calls (tokens.md):** accepted all three. Dark `primaryFill` is a light accent with a dark label; badges are retuned to the earth family; Earth/Forest status colours rely on icon + label under CVD.
+  - **Logo:** **F1 Sunrise with a stop** (Branding `95:2`).
+  - **Mocks:** the exploration pages stay unchanged. The finalized redesign gets a new Figma page (next task).
 - **Subtasks:**
   - [x] **D1-1** Navigation context: what every route, deep link (reminder tap, join links), Assisted Care no-bar mode, Siri and CarPlay need from navigation · agent: app-bridge · files: `docs/design/redesign/context.md` · depends on: —
         Done: `context.md` with NC-1..NC-16 must-haves (deep links, Assisted Care precedent, back/a11y gaps, routing constraints); app-map.md found stale
@@ -347,8 +356,8 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
         Done: Figma page "Branding" (`93:16`): current mark + R1–R3 refinements + F1–F4 new directions, theme variants; designer picks R2, F4 (`7fc239d`)
   - [x] **D1-5** Navigation decision storyboard: 3 no-bar options as clickable prototypes on the core screens, in the Earth palette, plus a theme swatch frame · agent: canvas-designer · files: Figma page "Redesign – Navigation", `docs/design/redesign/flow.md` · depends on: D1-1, D1-2, D1-3
         Done: Figma page "Redesign – Navigation" (`94:519`): options A floating pill, B today feed, C hub (11 frames each, 148 links), `Theme` variables (4 schemes × light/dark), swatches, decision frame (`0f5cdaa`)
-  - [ ] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
-        Done:
+  - [x] **D1-6** Marcus picks navigation option, palettes and logo; record decisions; open the design PR · agent: PM · files: `docs/tasks.md`, `docs/design/redesign/*` · depends on: D1-4, D1-5
+        Done: decisions recorded above; design PR pending the finalized page
 
 ## Log
 
@@ -403,3 +412,4 @@ Done outside the M-queue in PR #18 (merged): Google Calendar, Microsoft Graph an
 | 2026-11-16 | M15 | Ready for review (code-reviewer APPROVE + re-review, integration-verifier READY; 3481 tests, 9 skips) | |
 | 2026-11-16 | M15 | Merged (PR #27); set DONE | https://github.com/mfan88/nmd/pull/27 |
 | 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
+| 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
