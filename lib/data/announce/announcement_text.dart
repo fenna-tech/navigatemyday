@@ -1,4 +1,5 @@
 import 'package:navigatemyday/data/announce/address_speech.dart';
+import 'package:navigatemyday/data/announce/out_of_area_suffix.dart';
 import 'package:navigatemyday/data/announce/short_address.dart';
 import 'package:navigatemyday/data/geocoding/address_geocoder.dart';
 import 'package:navigatemyday/data/geocoding/coordinates.dart';
@@ -41,6 +42,12 @@ const announceGeocodeBudget = Duration(seconds: 3);
 ///   when it agrees with the text, else the text with postal code,
 ///   state/province and country stripped by rules.
 ///
+/// When [userArea] (the user's current province/state and country) is given
+/// and the geocoded destination is in another province/state or country, the
+/// address gets `outOfAreaSuffix` (", Seattle, Washington" / ", Vancouver,
+/// British Columbia, Canada"). Unknown areas and text-only addresses the
+/// geocoder could not confirm get no suffix.
+///
 /// The address always goes through `speakableAddress` exactly once. Returns an
 /// empty string when there is nothing to say (blank name/title and location);
 /// callers then skip speaking. Never throws: geocoder failures and calls
@@ -50,6 +57,7 @@ Future<String> buildAnnouncement(
   AppLocalizations l10n,
   AddressGeocoder geocoder, {
   Duration geocodeBudget = announceGeocodeBudget,
+  GeocodedAddress? userArea,
 }) async {
   switch (target) {
     case PlaceAnnounceTarget(:final name):
@@ -62,6 +70,7 @@ Future<String> buildAnnouncement(
         geocodeBudget,
         title.trim(),
         location.trim(),
+        userArea,
       );
   }
 }
@@ -72,6 +81,7 @@ Future<String> _eventAnnouncement(
   Duration budget,
   String title,
   String location,
+  GeocodedAddress? userArea,
 ) async {
   if (location.isEmpty) {
     return title.isEmpty ? '' : l10n.announceTitleOnly(title);
@@ -89,14 +99,26 @@ Future<String> _eventAnnouncement(
     if (area.isEmpty) {
       return title.isEmpty ? '' : l10n.announceTitleOnly(title);
     }
-    final spoken = speakableAddress(area);
+    final spoken = speakableAddress(
+      area + outOfAreaSuffix(found, userArea, area),
+    );
     return title.isEmpty
         ? l10n.announceDestinationAddressOnly(spoken)
         : l10n.announceEventArea(title, spoken);
   }
 
-  final short = await _shortEventAddress(geocoder, budget, location);
-  return _sentence(l10n, title: title, rawAddress: location, short: short);
+  final (short, destination) = await _shortEventAddress(
+    geocoder,
+    budget,
+    location,
+  );
+  return _sentence(
+    l10n,
+    title: title,
+    rawAddress: location,
+    short: short,
+    suffix: outOfAreaSuffix(destination, userArea, short),
+  );
 }
 
 /// Shared "Heading to {title}, at {address}." / "Heading to {address}." rule.
@@ -105,8 +127,9 @@ String _sentence(
   required String title,
   required String rawAddress,
   required String short,
+  String suffix = '',
 }) {
-  final spoken = speakableAddress(short);
+  final spoken = speakableAddress(short + suffix);
   if (title.isEmpty ||
       title.toLowerCase() == rawAddress.toLowerCase() ||
       title.toLowerCase() == short.toLowerCase()) {
@@ -116,7 +139,10 @@ String _sentence(
 }
 
 /// The unspoken short address for free-form [location].
-Future<String> _shortEventAddress(
+///
+/// Also returns the geocoded destination when it agreed with the text (for the
+/// out-of-area suffix), else null.
+Future<(String, GeocodedAddress?)> _shortEventAddress(
   AddressGeocoder geocoder,
   Duration budget,
   String location,
@@ -124,10 +150,12 @@ Future<String> _shortEventAddress(
   final byRules = stripRegionSuffix(location);
   // Venue names and the like ("Zoom", "Conference room") have no digits and
   // would be geocoded to an unrelated place: use the text.
-  if (!RegExp(r'\d').hasMatch(location)) return byRules;
+  if (!RegExp(r'\d').hasMatch(location)) return (byRules, null);
 
   final found = await _guard(() => geocoder.forward(location), budget);
-  if (found == null || !_agreesWithText(found, location)) return byRules;
+  if (found == null || !_agreesWithText(found, location)) {
+    return (byRules, null);
+  }
 
   final cityKnown =
       found.city != null &&
@@ -137,7 +165,7 @@ Future<String> _shortEventAddress(
     city: cityKnown ? found.city : null,
   );
   final short = shortAddressFromGeocoded(merged);
-  return short.isEmpty ? byRules : short;
+  return (short.isEmpty ? byRules : short, found);
 }
 
 /// The geocoder's street (and number) must appear in the text; otherwise it

@@ -1,6 +1,7 @@
 import 'dart:ui' show Locale;
 
 import 'package:navigatemyday/data/announce/announcement_text.dart';
+import 'package:navigatemyday/data/announce/current_area_resolver.dart';
 import 'package:navigatemyday/data/geocoding/address_geocoder.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
@@ -25,6 +26,7 @@ Future<Map<String, String>> computeSiriAnnouncements({
   required AddressGeocoder geocoder,
   AppLocalizations? l10n,
   Duration geocodeBudget = announceGeocodeBudget,
+  CurrentAreaResolver? areaResolver,
 }) async {
   final strings = l10n ?? lookupAppLocalizations(const Locale('en'));
   final targets = <String, AnnounceTarget>{
@@ -39,9 +41,11 @@ Future<Map<String, String>> computeSiriAnnouncements({
       SiriAnnouncementKeys.carPlace(entry.id): PlaceAnnounceTarget(entry.name),
   };
   final keys = targets.keys.toList();
+  // Waits at most 1.5 s; null (no suffix) when unknown.
+  final userArea = await areaResolver?.currentAreaWithin();
   final sentences = await Future.wait([
     for (final key in keys)
-      _safeBuild(targets[key]!, strings, geocoder, geocodeBudget),
+      _safeBuild(targets[key]!, strings, geocoder, geocodeBudget, userArea),
   ]);
   return {
     for (var i = 0; i < keys.length; i++)
@@ -54,6 +58,7 @@ Future<String> _safeBuild(
   AppLocalizations l10n,
   AddressGeocoder geocoder,
   Duration budget,
+  GeocodedAddress? userArea,
 ) async {
   try {
     return await buildAnnouncement(
@@ -61,6 +66,7 @@ Future<String> _safeBuild(
       l10n,
       geocoder,
       geocodeBudget: budget,
+      userArea: userArea,
     );
   } on Object {
     return '';
