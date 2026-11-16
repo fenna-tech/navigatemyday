@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show TargetPlatform;
@@ -34,6 +35,11 @@ class DriftSettingsRepository implements SettingsRepository {
   final TargetPlatform _platform;
   final bool Function() _systemUses24HourTime;
 
+  /// True after a [load] failed and until a later [load] succeeds. Writes are
+  /// refused meanwhile: the app runs on defaults then, and a save would
+  /// overwrite the real stored row.
+  bool _loadFailed = false;
+
   @override
   AppSettings get defaults => AppSettings.initial(
     platform: _platform,
@@ -44,19 +50,33 @@ class DriftSettingsRepository implements SettingsRepository {
   Future<Result<AppSettings, AppFailure>> load() async {
     try {
       final row = await _db.select(_db.storedSettings).getSingleOrNull();
-      if (row != null) return Ok(_fromRow(row));
+      if (row != null) {
+        final settings = _fromRow(row);
+        _loadFailed = false;
+        return Ok(settings);
+      }
+      _loadFailed = false;
       final initial = defaults;
       // Keep the OS-derived defaults from now on (Q15). A failed write must
       // not fail the load: the defaults are still right for this session.
-      await save(initial);
+      final saved = await save(initial);
+      if (saved.isErr) {
+        _log('first-run save failed: ${saved.errorOrNull.runtimeType}');
+      }
       return Ok(initial);
     } on Object catch (e) {
+      _loadFailed = true;
+      _log('load failed: ${e.runtimeType}');
       return Err(mapSettingsStorageError(e));
     }
   }
 
   @override
   Future<Result<void, AppFailure>> save(AppSettings settings) async {
+    if (_loadFailed) {
+      _log('save refused: the last load failed');
+      return const Err(AppFailure.storage(debugMessage: 'LoadFailed'));
+    }
     try {
       await _db
           .into(_db.storedSettings)
@@ -66,6 +86,9 @@ class DriftSettingsRepository implements SettingsRepository {
       return Err(mapSettingsStorageError(e));
     }
   }
+
+  void _log(String message) =>
+      developer.log(message, name: 'DriftSettingsRepository');
 
   AppSettings _fromRow(StoredSettingsRow row) {
     final fallback = defaults;

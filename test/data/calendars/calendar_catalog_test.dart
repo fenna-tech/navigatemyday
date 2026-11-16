@@ -77,6 +77,11 @@ void main() {
       expect(pruneCalendarChoice(choice, google), same(choice));
     });
 
+    test('an empty primary stays empty (no fallback)', () {
+      const choice = CalendarChoice(primaryId: '');
+      expect(pruneCalendarChoice(choice, google), same(choice));
+    });
+
     test('drops extras that no longer exist', () {
       const choice = CalendarChoice(
         primaryId: 'google_primary',

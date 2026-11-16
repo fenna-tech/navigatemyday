@@ -34,7 +34,7 @@ CalendarChoice pruneCalendarChoice(
   if (calendars.isEmpty) return choice;
   final ids = {for (final calendar in calendars) calendar.id};
   var primaryId = choice.primaryId;
-  if (!ids.contains(primaryId)) {
+  if (primaryId.isNotEmpty && !ids.contains(primaryId)) {
     primaryId = '';
     for (final calendar in calendars) {
       if (calendar.isWritable) {

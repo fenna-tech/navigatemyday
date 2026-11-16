@@ -284,5 +284,21 @@ void main() {
       expect(result.valueOrNull, fxFreshSettings());
       expect(await db.select(db.storedSettings).get(), isEmpty);
     });
+
+    test('a failed load blocks saves until a later load succeeds', () async {
+      await repo().save(fxCustomSettings());
+      final r = repo();
+      await exec('ALTER TABLE app_settings RENAME TO app_settings_x');
+      expect((await r.load()).errorOrNull, isA<StorageFailure>());
+      final refused = await r.save(fxFreshSettings());
+      expect(refused.errorOrNull, isA<StorageFailure>());
+      await exec('ALTER TABLE app_settings_x RENAME TO app_settings');
+      expect(
+        (await db.select(db.storedSettings).get()).single.hasOnboarded,
+        fxCustomSettings().hasOnboarded,
+      );
+      expect((await r.load()).valueOrNull, fxCustomSettings());
+      expect((await r.save(fxFreshSettings())).isOk, isTrue);
+    });
   });
 }
