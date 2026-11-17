@@ -44,9 +44,9 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
-| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
-| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | TODO |
-| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | PR OPEN |
+| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | DONE |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
@@ -378,21 +378,49 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - Save is **disabled until there is a title** (replaces R29's error).
   - A last group owner sees **"Delete the group instead"** (with confirmation) rather than an owner-transfer screen.
   - Group roles (Owner/Editor/Viewer) **are shown** to users.
-- **Still to ask Marcus (gate for R3):** the routing model (CLAUDE.md "Current vs target" Routing row). Options: a custom shell with `IndexedStack` and the pill (no router), or `go_router` with `StatefulShellRoute`. Deep links (reminder tap, join links) must work either way.
+- **Decided (Marcus, 2026-11-16, R0 feasibility, `docs/design/v2/feasibility.md` PD-1..PD-13):**
+  - **Routing:** `go_router` with `StatefulShellRoute` (dependency approved; adopted in R3).
+  - **Places:** shared places can be pinned (local pin table). Places keeps search and the shared section; the Siri phrase and "Move to group" stay in the editor. "+ Pin" opens a pick-a-place sheet; the default icon is a map pin.
+  - **Groups:** non-owners see their role only (no member list or count). Join keeps prefill + tap Join and the viewer choice.
+  - **Events:** end-before-start keeps the silent fix (R31/R32). Delete uses a delayed delete with Undo. The Notes field is dropped.
+  - **Leave-by:** Home and event detail show "Leave by", hidden when there is no ETA (reverses H-R16).
+  - **Assisted Care:** the no-bar mode stays one screen. "Show page bar" becomes "Show navigation pill". A reminder tap opens the event sheet there. The unused simple-display toggle is dropped.
+  - **Onboarding:** keeps "Join a shared group" and asks for notification permission as a step. The coach mark shows on fresh installs only.
+  - **Starting directions:** the sheet always shows. The mock map is dropped and real Maps opens.
+  - **About and logos:** `package_info_plus` is approved for the version number. Use official Apple/Google/Microsoft logos as assets. The privacy row stays hidden until Marcus gives a URL.
+- **Decided (Marcus, 2026-11-16, spec open items):**
+  - **Hero ETA (OI-1):** "Live ETA n min" on iOS when driving; "ETA n min" otherwise. No "updated" age.
+  - **Default calendar (OI-4):** a "Default for new events" row in Settings → Calendars, chosen among the checked, writable calendars.
+  - **Places Save (OI-5):** disabled until name and address are valid.
+  - **Places filter chips (OI-2):** dropped.
+  - **"+ Pin" with nothing to pin (OI-3):** shows an empty message and an "Add a place" button.
+  - **Notifications "Not now" in onboarding (OI-6):** reminders stay on, and Settings shows the "Allow notifications" banner.
+  - **Pill guard:** auto-detect assistive tech, plus an "Always show navigation" toggle (Settings → Appearance) that turns auto-hide off.
+  - **Undo window:** a pending delete hides the event everywhere (Home, reminders, Siri). Undo restores it and re-plans its reminder.
+- **Decided (2026-11-16, R0-3 accessibility audit `docs/design/v2/a11y.md`):**
+  - The PM accepts the audit's three vetoes:
+    - A hidden pill stays in the semantics tree, keeps its actions and is restored by focus. It uses no `IgnorePointer`.
+    - Events use native date/time pickers.
+    - The hero ETA chip fill becomes `scrim` at 0.20.
+  - **Marcus PD-A1:** "Always show navigation" also keeps Undo/Retry toasts open until they are dismissed.
+  - **Marcus PD-A2:** "Announce destination" goes through the screen reader (`sendAnnouncement`) while one is running.
+- **Privacy URL (Marcus):** https://www.fenna.tech/apps/navigate/privacy. The About & support Privacy row links here.
+- **App icon assets:** R0-4 exports the F1 SVG masters from Figma into `assets/branding/`. R9-3 adds `scripts/build_assets.sh` (rsvg-convert + ImageMagick) to generate every iOS/Android icon and launch asset. There is no manual export and no `flutter_launcher_icons`.
+- **Schema versions:** each task that adds drift columns bumps the schema in merge order (R1 → v6, then R5-1, then the coach-mark flag). Rebase onto the latest schema before bumping.
 
 ### R0: v2 specs
 - **Goal:** turn the v2 Figma flows into checkable specs before any build.
 - **Subtasks:**
-  - [ ] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
-        Done:
-  - [ ] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
-        Done:
-  - [ ] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
-        Done:
-  - [ ] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
-        Done:
-  - [ ] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
-        Done:
+  - [x] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
+        Done: `feasibility.md`: 94 rows (55 OK, 17 NEEDS MODEL, 3 NEEDS API, 15 CONFLICT, 2 new component, 2 PD), 13 PDs, 13 FIGMA CHANGE items
+  - [x] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
+        Done: `docs/design/v2/spec.md`: 195 behavior rules (V-GLB 12, V-NAV 27, V-HOME 19, V-PL 23, V-EV 25, V-SET 20, V-GR 21, V-ONB 16, V-DIR 10, V-SYS 12, V-AC 10) with the go_router route table, per-area old-rule mapping, component mapping, 20 FIGMA CHANGE items and 6 open items; questions for app-bridge in `questions.md`
+  - [x] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
+        Done: `docs/design/v2/a11y.md`: verdict BLOCK with 3 vetoes (hidden-pill semantics in V-NAV-10/11, custom date/time wheels in V-EV-14, hero ETA chip contrast 3.7 to 4.0), 122 rules, 25 SPEC CHANGE, 13 FIGMA CHANGE, 2 PRODUCT DECISION
+  - [x] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
+        Done: 31 FIGMA CHANGE items, a11y vetoes and component asks applied on page v2 (3 parallel canvas-designers + component pass); F1 SVG masters in `assets/branding/`
+  - [x] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
+        Done: decisions recorded; `docs/app-map.md` rewritten against the code; `AGENTS.md` dependencies and data domains corrected; PR opened
 
 ### R1: Theme foundation
 - **Goal:** the four schemes in code, selectable and persisted; no screen redesign yet.
@@ -512,5 +540,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
 | 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
-| 2026-11-16 | R1 | Started, stacked on `feature/redesign-storyboard` (approved by Marcus); runs in parallel with R0; added R1-6 (white-on-`primaryFill` call sites) | |
-| 2026-11-16 | R1 | Ready for review (code-reviewer APPROVE; analyze clean; 3829 tests, 9 skips); PR against `feature/redesign-storyboard` | |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |

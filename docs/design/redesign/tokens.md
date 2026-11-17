@@ -489,6 +489,7 @@ Derive from roles; no new literals. Same rules as `theme/tokens.md`, restated fo
 | Focus ring | 2 dp `primary`, 2 dp offset gap of `surface` so it does not merge with a `primaryFill` control; >= 3 vs `surface`/`background` | same |
 | Disabled | same role at alpha 0.4; exempt from contrast; add non-colour cue | same |
 | Error field | outline `error` + message in `error` + icon | same |
+| Hero ETA chip (on the hero card) | fill `scrim` at alpha 0.20, text `primaryForeground` (the v2 Figma variable `color/alpha/scrim-20`). Replaces `color/alpha/on-fill-20` (`#FFF8F033`, cream overlay), which measured 3.70 Earth, 3.99 Forest, 3.87 Coast and 4.01 Dusk in light against the 4.5 minimum. Measured with `scrim` 0.20: light 7.52 Earth, 8.27 Forest, 7.99 Coast, 8.37 Dusk; dark 5.15 to 5.57 (a11y audit, `docs/design/v2/a11y.md` VETO-3). No new `AppPalette` role | same |
 
 ## 6. Figma and code mapping
 
