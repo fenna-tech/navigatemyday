@@ -10,6 +10,7 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
@@ -814,36 +815,39 @@ void main() {
             expect(h.maps.apps, [app]);
           });
 
-          testWidgetsOn(
-            'S-R30: Events detail Start directions passes ${app.name}',
-            (tester) async {
-              final h = harness(app, [
-                todayStop('a', 10, 0, title: 'Ev A', location: '7 Events Way'),
-              ]);
-              await tester.binding.setSurfaceSize(const Size(1000, 1600));
-              addTearDown(() => tester.binding.setSurfaceSize(null));
-              await tester.pumpWidget(
-                UncontrolledProviderScope(
-                  container: h.container,
-                  child: MaterialApp(
-                    theme: AppTheme.light,
-                    localizationsDelegates:
-                        AppLocalizations.localizationsDelegates,
-                    supportedLocales: AppLocalizations.supportedLocales,
-                    home: const EventsPage(),
-                  ),
+          testWidgetsOn('S-R30: Events detail Directions passes ${app.name}', (
+            tester,
+          ) async {
+            final h = harness(app, [
+              todayStop('a', 10, 0, title: 'Ev A', location: '7 Events Way'),
+            ]);
+            await tester.binding.setSurfaceSize(const Size(1000, 1600));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              UncontrolledProviderScope(
+                container: h.container,
+                child: MaterialApp(
+                  theme: AppTheme.light,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  home: const EventsPage(),
                 ),
-              );
-              await tester.pumpAndSettle();
-              await tester.tap(find.text('Ev A'));
-              await tester.pumpAndSettle();
-              await tester.tap(find.text('Start directions'));
-              await tester.pumpAndSettle();
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Ev A'));
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.byWidgetPredicate(
+                (w) => w is AppButton && w.label == 'Directions',
+              ),
+            );
+            await tester.pumpAndSettle();
 
-              expect(h.maps.calls.single.address, '7 Events Way');
-              expect(h.maps.apps, [app]);
-            },
-          );
+            expect(h.maps.calls.single.address, '7 Events Way');
+            expect(h.maps.apps, [app]);
+          });
 
           test('S-R30: Places Go passes ${app.name}', () async {
             final h = harness(app, const []);

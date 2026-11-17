@@ -14,6 +14,7 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_banner.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
@@ -1025,7 +1026,7 @@ void main() {
       expect(find.textContaining('Route all'), findsNothing);
     });
 
-    testWidgets('H-R28: the Events detail sheet "Start directions" uses the '
+    testWidgets('H-R28: the Events detail sheet "Directions" uses the '
         'same launcher, address and effective mode', (tester) async {
       final h = HomeHarness(
         events: [
@@ -1050,15 +1051,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(EventDetailSheet), findsOneWidget);
 
-      await tester.tap(find.text('Start directions'));
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppButton && w.label == 'Directions',
+        ),
+      );
       await tester.pumpAndSettle();
       expect(h.maps.calls.single.address, '7 Events Way');
       expect(h.maps.calls.single.mode, TravelMode.driving);
       expect(find.text(_l10nEn.mapsOpenFailed), findsNothing);
     });
 
-    testWidgets('H-R28: the Events sheet hides Start directions for an event '
-        'with no or blank location', (tester) async {
+    testWidgets('H-R28/V-EV-9: the Events sheet shows Directions disabled '
+        'for an event with no or blank location', (tester) async {
       final h = HomeHarness(
         events: [
           fixtureEvent(
@@ -1094,8 +1099,18 @@ void main() {
         await tester.tap(find.text(title));
         await tester.pumpAndSettle();
         expect(find.byType(EventDetailSheet), findsOneWidget, reason: title);
-        expect(find.text('Start directions'), findsNothing, reason: title);
-        await tester.tap(find.text('Close'));
+        final directions = find.byWidgetPredicate(
+          (w) => w is AppButton && w.label == 'Directions',
+        );
+        expect(directions, findsOneWidget, reason: title);
+        expect(
+          tester.widget<AppButton>(directions).onPressed,
+          isNull,
+          reason: title,
+        );
+        await tester.tap(directions, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
       expect(h.maps.calls, isEmpty);
@@ -1123,7 +1138,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ev A'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start directions'));
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppButton && w.label == 'Directions',
+        ),
+      );
       await tester.pump();
       await tester.pump();
       expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);

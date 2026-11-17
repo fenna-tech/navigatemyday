@@ -15,6 +15,7 @@ import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
@@ -31,6 +32,16 @@ Future<void> _rowStartDirections(WidgetTester tester, String title) async {
   await tester.tap(find.text(title), warnIfMissed: false);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(FilledButton, 'Start directions'));
+}
+
+/// Taps the event detail's Directions button; the sheet scrolls when it is
+/// taller than 90 % of the screen, so scroll it into view first.
+Future<void> _tapDirections(WidgetTester tester) async {
+  final button = find.byWidgetPredicate(
+    (w) => w is AppButton && w.label == 'Directions',
+  );
+  await tester.ensureVisible(button);
+  await tester.tap(button);
 }
 
 void _announceOn(dynamic settings) => settings.setAnnounceDestination(true);
@@ -178,7 +189,7 @@ void main() {
   });
 
   group('Event detail passes an EventAnnounceTarget', () {
-    testWidgets('Start directions speaks title and short address with the '
+    testWidgets('Directions speaks title and short address with the '
         'chosen mode', (tester) async {
       final h = HomeHarness(
         events: [
@@ -197,7 +208,7 @@ void main() {
 
       await tester.tap(find.text('Dentist Appointment').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start directions'));
+      await _tapDirections(tester);
       await tester.pumpAndSettle();
 
       expect(h.announcer.spoken, [
@@ -222,11 +233,11 @@ void main() {
 
       await tester.tap(find.text('Dentist Appointment').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start directions'));
+      await _tapDirections(tester);
       await tester.pump();
       await tester.pump();
       // Busy: a second tap while the first announcement is still speaking.
-      await tester.tap(find.text('Start directions'));
+      await _tapDirections(tester);
       await tester.pump();
       await tester.pump();
       expect(find.text(_mapsFailed), findsNothing);
@@ -245,7 +256,7 @@ void main() {
 
       await tester.tap(find.text('Dentist Appointment').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start directions'));
+      await _tapDirections(tester);
       await tester.pumpAndSettle();
 
       expect(h.announcer.spoken, isEmpty);

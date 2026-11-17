@@ -45,6 +45,7 @@ import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
+import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -118,13 +119,21 @@ Future<void> _pumpEvents(
   await tester.pumpAndSettle();
 }
 
-/// Opens the Events editor's location picker on [tab] ("Search" or
-/// "Saved places").
-Future<void> _openEventLocation(WidgetTester tester, String tab) async {
+/// Opens the Events editor (the "+" button) and types [query] into its
+/// Location field, which shows the saved-place suggestions (V-EV-16).
+Future<void> _openEventLocation(WidgetTester tester, String query) async {
   await tester.tap(find.byIcon(AppIcons.add.regular));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(tab));
-  await tester.pumpAndSettle();
+  // The editor only reads the places; the app keeps them loaded elsewhere
+  // (Home pins, the Siri snapshot), so a test must too.
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(EventEditorSheet)),
+  );
+  final keepAlive = container.listen(placeEntriesProvider, (_, _) {});
+  addTearDown(keepAlive.close);
+  await tester.pump(const Duration(milliseconds: 10));
+  await tester.enterText(find.byType(TextField).at(1), query);
+  await tester.pump();
 }
 
 /// Unmounts the tree so the auto-dispose providers' timers fire.
@@ -1444,7 +1453,7 @@ void main() {
   // -------------------------------------------------------------------- 2.8
   group('2.8 Events coupling', () {
     placesWidgets(
-      'P-R50: the Saved places tab lists private and shared places, pinned first then A-Z, hides blank addresses, and a chip fills the location',
+      'P-R50/V-EV-16: saved places, private and shared, are the first location suggestions, pinned first then A-Z, blank addresses hidden, and a pick fills the location',
       (tester) async {
         final repo = FakePlacesRepository(
           seed: [
@@ -1458,43 +1467,49 @@ void main() {
         await fxAddGroup(
           groups,
           'Family',
-          places: [(id: 's1', name: 'Clinic', address: '450 Oak Ave')],
+          places: [(id: 's1', name: 'Clinic', address: '450 Oak St')],
         );
         final h = HomeHarness(events: const [], places: repo, groups: groups);
         await _pumpEvents(tester, h);
         await h.container.read(groupsNotifierProvider.notifier).syncAll();
-        await _openEventLocation(tester, 'Saved places');
+        await _openEventLocation(tester, 'St');
 
         expect(find.text('Mystery'), findsNothing);
         expect(
-          _readingOrder(tester, ['Zed', 'Alpha', 'Beta', 'Clinic', 'Mystery']),
-          ['Beta', 'Zed', 'Alpha', 'Clinic'],
+          _readingOrder(tester, ['1 Z St', '2 A St', '3 B St', '450 Oak St']),
+          ['3 B St', '1 Z St', '2 A St', '450 Oak St'],
         );
 
-        await tester.tap(find.text('Clinic'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Search'));
-        await tester.pumpAndSettle();
+        await tester.tap(find.text('450 Oak St'));
+        await tester.pump();
         expect(
           tester
               .widget<TextField>(find.byType(TextField).at(1))
               .controller!
               .text,
-          '450 Oak Ave',
+          '450 Oak St',
         );
+        await _unmount(tester);
       },
     );
 
     placesWidgets(
-      'P-R50: the legacy samples keep their chips and addresses (Home 742 Evergreen Ter)',
+      'P-R50: the legacy samples keep their addresses (Home 742 Evergreen Ter)',
       (tester) async {
         final h = HomeHarness(events: const []);
         await _pumpEvents(tester, h);
-        await _openEventLocation(tester, 'Saved places');
-        expect(find.text('Home'), findsOneWidget);
-        await tester.tap(find.text('Home'));
-        await tester.pumpAndSettle();
-        expect(find.text('Address: 742 Evergreen Ter'), findsOneWidget);
+        await _openEventLocation(tester, '742');
+        expect(find.text('742 Evergreen Ter'), findsOneWidget);
+        await tester.tap(find.byType(SuggestionRow));
+        await tester.pump();
+        expect(
+          tester
+              .widget<TextField>(find.byType(TextField).at(1))
+              .controller!
+              .text,
+          '742 Evergreen Ter',
+        );
+        await _unmount(tester);
       },
     );
 
@@ -1511,21 +1526,14 @@ void main() {
           places: ControlledPlacesRepository(seed: [fxGym]),
         );
         await _pumpEvents(tester, loading);
-        await _openEventLocation(tester, 'Saved places');
-        expect(find.text('Gym'), findsNothing);
+        await _openEventLocation(tester, 'Fitness');
+        expect(find.byType(SuggestionRow), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(tester.takeException(), isNull);
         await _unmount(tester);
       },
     );
 
-    // KNOWN BUG: `ref.watch(placeEntriesProvider).value` rethrows the
-    // StorageFailure when the places read fails, so the Events editor and the
-    // Assisted Care page build a red error instead of an empty list (spec
-    // P-R51 / P-R54: "[] while loading or on error").
-    // lib/features/events/widgets/event_editor_sheet.dart:467
-    // lib/features/assisted_care/assisted_care_home_page.dart:82
-    // Fix: read `.valueOrNull`.
     placesWidgets(
       'P-R51: a failed places read is an empty list in the Events editor',
       (tester) async {
@@ -1537,8 +1545,8 @@ void main() {
           ),
         );
         await _pumpEvents(tester, failing);
-        await _openEventLocation(tester, 'Saved places');
-        expect(find.text('Gym'), findsNothing);
+        await _openEventLocation(tester, 'Fitness');
+        expect(find.byType(SuggestionRow), findsNothing);
         expect(tester.takeException(), isNull);
         await _unmount(tester);
       },
