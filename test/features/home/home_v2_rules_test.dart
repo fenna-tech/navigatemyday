@@ -132,6 +132,16 @@ class _FailingPermissionStatus extends PermissionStatusNotifier {
       Future<PermissionStatuses>.error(StateError('read failed'));
 }
 
+/// A permission status notifier whose read waits on [read].
+class _PendingPermissionStatus extends PermissionStatusNotifier {
+  _PendingPermissionStatus(this.read);
+
+  final Completer<PermissionStatuses> read;
+
+  @override
+  Future<PermissionStatuses> build() => read.future;
+}
+
 /// The `AppPressable` around [text] (hero block, button, row): tapping the
 /// text itself would hit the ink layer stacked over it and warn.
 Finder _pressable(String text) =>
@@ -839,7 +849,7 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('V-HOME-12: reload and permission-read failure (R4-6)', () {
-    testWidgets('V-HOME-12: while re-loading Home keeps the last body (no '
+    testWidgets('V-HOME-12: while re-loading the same source Home keeps the last body (no '
         'blank hero), then the skeleton after 150 ms held for 300 ms, then '
         'the new body', (tester) async {
       final repo = _HoldableRepository(events: threeStopsToday());
@@ -851,7 +861,7 @@ void main() {
       expect(find.text('Dentist Appointment'), findsOneWidget);
 
       repo.hold();
-      h.settings.setActiveSource(CalendarSource.microsoft);
+      h.settings.toggleExtraCalendar('google_holidays');
       await tester.pump();
       expect(h.state.isLoading, isTrue, reason: 'reloading');
       expect(find.byType(HomeSkeleton), findsNothing, reason: 'under 150 ms');
@@ -881,6 +891,37 @@ void main() {
       expect(find.byType(HeroNextStop), findsOneWidget, reason: 'new body');
     });
 
+    testWidgets('V-HOME-12: switching the calendar source clears the kept '
+        'body: Google to Apple while Apple loads never shows Google stops', (
+      tester,
+    ) async {
+      final read = Completer<PermissionStatuses>();
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        overrides: [
+          permissionStatusNotifierProvider.overrideWith(
+            () => _PendingPermissionStatus(read),
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+      expect(find.text('LATER TODAY'), findsOneWidget);
+
+      h.settings.setActiveSource(CalendarSource.apple);
+      await tester.pump();
+      expect(h.state.isLoading, isTrue);
+      expect(find.text('Dentist Appointment'), findsNothing);
+      expect(find.text('LATER TODAY'), findsNothing);
+      expect(find.byType(HeroNextStop), findsNothing);
+
+      await tester.pump(
+        AppMotion.skeletonDelay + const Duration(milliseconds: 10),
+      );
+      expect(find.byType(HomeSkeleton), findsOneWidget);
+      expect(find.text('Dentist Appointment'), findsNothing);
+    });
+
     testWidgets('V-HOME-12: a reload shorter than 150 ms never blanks or '
         'skeletons Home', (tester) async {
       final repo = _HoldableRepository(events: threeStopsToday());
@@ -891,7 +932,7 @@ void main() {
       await pumpHome(tester, h);
 
       repo.hold();
-      h.settings.setActiveSource(CalendarSource.microsoft);
+      h.settings.toggleExtraCalendar('google_holidays');
       await tester.pump(const Duration(milliseconds: 60));
       expect(find.byType(HeroNextStop), findsOneWidget);
       repo.release();

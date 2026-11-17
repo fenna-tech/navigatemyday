@@ -6,6 +6,8 @@
 // the same source `placePinsRepositoryForFlavor` hands the app in tests.
 // Toasts and routing need the whole app, so the flow tests use `pumpAppAt`;
 // the layout tests pump Home alone.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/widgets/home_pinned_row_slot.dart';
@@ -30,6 +33,15 @@ import '../../support/app_harness.dart';
 import '../../ui/support/semantics_probe.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
+
+/// A places repository whose first emission never arrives (still loading).
+class _NeverLoadedPlaces extends FakePlacesRepository {
+  _NeverLoadedPlaces() : super(clock: FixedClock(fxPlacesNow));
+
+  @override
+  Stream<Result<List<SavedPlace>, AppFailure>> watchAll() =>
+      StreamController<Result<List<SavedPlace>, AppFailure>>().stream;
+}
 
 SavedPlace _place(
   String id,
@@ -563,6 +575,77 @@ void main() {
 
       expect(find.text(_l10n.homePinEmptyTitle), findsOneWidget);
       expect(_sheetButton(_l10n.placesAddAPlace), findsOneWidget);
+    });
+  });
+
+  group('V-HOME-5: pick sheet loading, error and ties', () {
+    Future<void> openWithoutSettling(WidgetTester tester) async {
+      await tester.tap(_addPin());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('V-HOME-5: while places load the sheet shows a labelled '
+        'spinner, no rows and no empty message', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = _harness(const [], repo: _NeverLoadedPlaces());
+      await pumpHome(tester, h, settle: false);
+      await openWithoutSettling(tester);
+
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        semanticsNodesWhere(tester, (_, d) => d.label == _l10n.uiLoading),
+        isNotEmpty,
+      );
+      expect(_sheetRows(), findsNothing);
+      expect(find.text(_l10n.homePinEmptyTitle), findsNothing);
+      expect(find.text(_l10n.homePinSheetTitle), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('V-HOME-5: when places fail to load the sheet shows the one '
+        'line failure message, not the empty state', (tester) async {
+      final repo = _repo([_place('a', 'Alpha')]);
+      repo.readFailure = const AppFailure.unknown();
+      final h = _harness(const [], repo: repo);
+      await pumpHome(tester, h);
+      await _openPickSheet(tester);
+
+      expect(find.text(_l10n.placesLoadFailed), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(_sheetRows(), findsNothing);
+      expect(find.text(_l10n.homePinEmptyTitle), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.widgetWithText(AppButton, _l10n.commonCancel),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('V-HOME-5: places with the same name list by id', (
+      tester,
+    ) async {
+      final h = _harness([
+        _place('b', 'Cafe', address: '2 Second St'),
+        _place('a', 'Cafe', address: '1 First St'),
+        _place('c', 'Bar'),
+      ]);
+      await pumpHome(tester, h);
+      await _openPickSheet(tester);
+
+      expect(
+        [for (final r in tester.widgetList<PlaceRow>(_sheetRows())) r.address],
+        ['1 Bar St', '1 First St', '2 Second St'],
+      );
     });
   });
 
