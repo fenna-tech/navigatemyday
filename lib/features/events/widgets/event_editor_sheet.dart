@@ -196,13 +196,19 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     _sessionToken = _search.newSessionToken();
 
     // Default start is the next whole hour (V-EV-3, R27).
+    // Absolute arithmetic (not `DateTime(..., hour + 1)`), so a DST night
+    // neither skips the repeated hour nor lands on a missing one.
     final baseTime = _events.now.toLocal();
-    final defaultStart = DateTime(
-      baseTime.year,
-      baseTime.month,
-      baseTime.day,
-      baseTime.hour + 1,
-    );
+    final defaultStart = baseTime
+        .subtract(
+          Duration(
+            minutes: baseTime.minute,
+            seconds: baseTime.second,
+            milliseconds: baseTime.millisecond,
+            microseconds: baseTime.microsecond,
+          ),
+        )
+        .add(const Duration(hours: 1));
     final defaultEnd = defaultStart.add(_defaultLength);
 
     // Edited in local time (the picker works in local time); timed events

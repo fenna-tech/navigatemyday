@@ -87,7 +87,16 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
         context,
         AppLocalizations.of(context).eventDetailRemovedAnnouncement,
       );
-      Navigator.of(context).maybePop();
+      // Close this sheet's own route, not the topmost one: an editor, the
+      // "Delete event?" sheet or a picker may be open above it (V-EV-6).
+      final route = ModalRoute.of(context);
+      if (route == null) return;
+      final navigator = Navigator.of(context);
+      if (route.isCurrent) {
+        navigator.pop();
+      } else if (route.isActive) {
+        navigator.removeRoute(route);
+      }
     });
   }
 

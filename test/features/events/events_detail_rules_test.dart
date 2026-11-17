@@ -1087,6 +1087,61 @@ void main() {
       expect(removed.single.assertive, isFalse);
     });
 
+    _a11y('A11Y-EV-13/V-EV-6: an event removed while the editor is open '
+        'above the detail closes only the detail; the editor keeps its text '
+        'and the announcement is made once', (tester) async {
+      final log = AnnouncementLog(tester);
+      final h = _harness();
+      await _pump(tester, h);
+      await _openDetail(tester, 'Dentist Appointment');
+      await _tapButton(tester, 'Edit');
+      expect(find.byType(EventEditorSheet), findsOneWidget);
+      final titleField = find.descendant(
+        of: find.byType(EventEditorSheet),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(titleField.first, 'Dentist moved');
+      await tester.pump();
+      log.clear();
+
+      await h.calendar.repository.deleteEvent(_dentist);
+      await tester.pumpAndSettle();
+
+      // The editor stays open with the user's edits.
+      expect(find.byType(EventEditorSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(EventEditorSheet),
+          matching: find.text('Dentist moved'),
+        ),
+        findsOneWidget,
+      );
+      // The detail's route is gone: no leftover sheet and only the editor's
+      // scrim remains.
+      expect(find.byType(EventDetailSheet, skipOffstage: false), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ModalBarrier && w.dismissible,
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      final removed = log.entries
+          .where((e) => e.message == 'This event was removed')
+          .toList();
+      expect(removed, hasLength(1));
+      expect(removed.single.assertive, isFalse);
+
+      // Closing the editor returns to the list with no route left behind.
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(EventEditorSheet), findsNothing);
+      expect(navigator.canPop(), isFalse);
+    });
+
     _a11y('A11Y-EV-13: our own delete does not announce "This event was '
         'removed"; only the toast announcement is made', (tester) async {
       final log = AnnouncementLog(tester);

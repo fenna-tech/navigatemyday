@@ -14,6 +14,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
@@ -1754,4 +1755,132 @@ void main() {
       await _checkGuidelines(tester);
     });
   });
+
+  // ---------------------------------------------------------------------
+  // DST transition days (R27, R32, R42). The process timezone is fixed by the
+  // TZ environment variable at launch and cannot be changed in-process (see
+  // event_utc_storage_test.dart). The expectations below hold in every zone;
+  // under a US zone (e.g. `TZ=America/New_York flutter test`) the instants
+  // fall on the 2026 spring-forward (Mar 8) and fall-back (Nov 1) nights, and
+  // the exact UTC instants are checked as well.
+  group('R27/R42: DST transition days', () {
+    /// Whether the local zone follows the US Eastern 2026 DST transitions.
+    bool easternDst() =>
+        DateTime.utc(2026, 3, 8, 6, 30).toLocal().timeZoneOffset ==
+            const Duration(hours: -5) &&
+        DateTime.utc(2026, 3, 8, 7, 30).toLocal().timeZoneOffset ==
+            const Duration(hours: -4) &&
+        DateTime.utc(2026, 11, 1, 5, 30).toLocal().timeZoneOffset ==
+            const Duration(hours: -4) &&
+        DateTime.utc(2026, 11, 1, 6, 30).toLocal().timeZoneOffset ==
+            const Duration(hours: -5);
+
+    /// Creates an event at [now] with the default times and returns it.
+    Future<CalendarEvent> createAt(WidgetTester tester, DateTime now) async {
+      final h = HomeHarness(events: const [], now: now);
+      _live.add(h);
+      await _pump(tester, h);
+      await _createViaUi(tester, h, title: 'DST Default');
+      return _byTitle(h, 'DST Default');
+    }
+
+    void expectNextWholeHour(CalendarEvent saved, DateTime now) {
+      expect(saved.startsAt.isUtc, isTrue);
+      expect(saved.endsAt.isUtc, isTrue);
+      expect(saved.startsAt.isAfter(now), isTrue);
+      expect(
+        saved.startsAt.difference(now),
+        lessThanOrEqualTo(const Duration(hours: 1)),
+      );
+      expect(saved.startsAt.toLocal().minute, 0);
+      expect(
+        saved.endsAt.difference(saved.startsAt),
+        const Duration(minutes: 45),
+      );
+    }
+
+    _widgets('R27: on the spring-forward night the default start is the '
+        'next whole hour that exists (01:30 EST -> 03:00 EDT)', (tester) async {
+      final now = DateTime.utc(2026, 3, 8, 6, 30);
+      final saved = await createAt(tester, now);
+
+      expectNextWholeHour(saved, now);
+      if (easternDst()) {
+        expect(saved.startsAt, DateTime.utc(2026, 3, 8, 7));
+        expect(saved.endsAt, DateTime.utc(2026, 3, 8, 7, 45));
+      }
+    });
+
+    _widgets('R27: on the fall-back night the default start is the next '
+        'whole hour, the repeated 01:00 (01:30 EDT -> 01:00 EST)', (
+      tester,
+    ) async {
+      final now = DateTime.utc(2026, 11, 1, 5, 30);
+      final saved = await createAt(tester, now);
+
+      expectNextWholeHour(saved, now);
+      if (easternDst()) {
+        expect(saved.startsAt, DateTime.utc(2026, 11, 1, 6));
+        expect(saved.endsAt, DateTime.utc(2026, 11, 1, 6, 45));
+      }
+    });
+
+    for (final (name, from, to, expectedUtc) in [
+      (
+        'spring-forward',
+        DateTime(2026, 3, 7, 10),
+        DateTime(2026, 3, 8),
+        DateTime.utc(2026, 3, 8, 14),
+      ),
+      (
+        'fall-back',
+        DateTime(2026, 10, 31, 10),
+        DateTime(2026, 11, 1),
+        DateTime.utc(2026, 11, 1, 15),
+      ),
+    ]) {
+      _widgets('R32/R42: moving a timed event onto the $name day keeps its '
+          'wall-clock time and its one-hour length, stored as UTC', (
+        tester,
+      ) async {
+        final event = fixtureEvent(
+          id: 'dst',
+          title: 'DST Edit',
+          startsAt: from,
+          endsAt: from.add(const Duration(hours: 1)),
+        );
+        final h = HomeHarness(
+          events: [event],
+          now: from.subtract(const Duration(hours: 1)),
+        );
+        _live.add(h);
+        await _pump(tester, h, platform: TargetPlatform.iOS);
+        await _openEdit(tester, h, 'DST Edit');
+
+        await _tapChip(tester, 'Start date, ${_dateLabel(from)}');
+        await _cupertinoDone(tester, to);
+        await _tapButton(tester, 'Save');
+
+        final saved = _byId(h, 'dst');
+        expect(saved.startsAt.isUtc, isTrue);
+        expect(saved.endsAt.isUtc, isTrue);
+        final local = saved.startsAt.toLocal();
+        expect(
+          [local.year, local.month, local.day, local.hour, local.minute],
+          [to.year, to.month, to.day, 10, 0],
+        );
+        expect(
+          saved.endsAt.difference(saved.startsAt),
+          const Duration(hours: 1),
+        );
+        if (easternDst()) {
+          expect(saved.startsAt, expectedUtc);
+          expect(saved.endsAt, expectedUtc.add(const Duration(hours: 1)));
+        }
+      });
+    }
+  });
 }
+
+/// "Sat, Mar 7" as the date chips read it (en).
+String _dateLabel(DateTime d) => DateFormat('EEE, MMM d', 'en').format(d);
