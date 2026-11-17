@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/features/directions/directions_destination.dart';
+import 'package:navigatemyday/features/directions/start_directions_flow.dart';
 import 'package:navigatemyday/features/home/widgets/pick_place_sheet.dart';
-import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
-import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/place_pill.dart';
 
 /// The pinned places row between the header (and banner) and the hero
@@ -37,15 +37,6 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
     super.dispose();
   }
 
-  Future<void> _go(PlaceEntry entry) async {
-    final toast = ref.read(toastControllerProvider);
-    final failureText = AppLocalizations.of(context).mapsOpenFailed;
-    final result = await ref.read(placesActionsProvider.notifier).go(entry);
-    if (result.errorOrNull != null) {
-      toast.show(kind: AppStatusKind.error, text: failureText);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -66,7 +57,18 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
             icon: AppIcons.placeIcon(entry.icon),
             label: entry.name,
             semanticLabel: l10n.homePinnedPillSemantics(entry.name),
-            onTap: () => unawaited(_go(entry)),
+            onTap: () => unawaited(
+              showStartDirections(
+                context,
+                ref,
+                DirectionsDestination.fromPlace(
+                  entry,
+                  defaultMode: ref
+                      .read(settingsNotifierProvider)
+                      .defaultTravelMode,
+                ),
+              ),
+            ),
           ),
         ),
       limited(

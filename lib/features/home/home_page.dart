@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/features/announce/announced_directions.dart';
+import 'package:navigatemyday/features/directions/directions_destination.dart';
+import 'package:navigatemyday/features/directions/start_directions_flow.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
@@ -58,47 +59,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// account's stops never show while the new source loads.
   ({HomeStopsState state, CalendarPermissionState permission})? _lastLoaded;
   CalendarSource? _lastSource;
-
-  void _showSnackBar(String message) {
-    final palette = context.palette;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: TextStyle(color: palette.primaryForeground),
-          ),
-          backgroundColor: palette.foreground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-  }
-
-  /// Opens directions to [stop]'s address with its travel mode (H-R23); shows
-  /// a SnackBar when the maps app cannot be opened (H-R26).
-  Future<void> _startDirections(HomeStop stop) async {
-    var result = AnnouncedOpenResult.failed;
-    try {
-      result = await ref
-          .read(announcedDirectionsProvider)
-          .open(
-            target: EventAnnounceTarget(stop.title, stop.address),
-            address: stop.address,
-            mode: stop.travelMode,
-            settings: ref.read(settingsNotifierProvider),
-            l10n: AppLocalizations.of(context),
-          );
-    } on Object {
-      result = AnnouncedOpenResult.failed;
-    }
-    if (result != AnnouncedOpenResult.failed || !mounted) return;
-    _showSnackBar(AppLocalizations.of(context).mapsOpenFailed);
-  }
 
   void _showStopDetailSheet(HomeStop stop, EventTimeFormat timeFormat) {
     final palette = context.palette;
@@ -173,7 +133,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: FilledButton.icon(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
-                      _startDirections(stop);
+                      showStartDirections(
+                        context,
+                        ref,
+                        DirectionsDestination.fromHomeStop(
+                          stop,
+                          now: DateTime.now(),
+                        ),
+                      );
                     },
                     icon: Icon(AppIcons.navigation.regular, size: 16),
                     label: Text(l10n.homeStartDirections),
@@ -307,7 +274,14 @@ class _HomePageState extends ConsumerState<HomePage> {
             stop: stops.first,
             now: now,
             timeFormat: timeFormat,
-            onDirections: () => _startDirections(stops.first),
+            onDirections: () => showStartDirections(
+              context,
+              ref,
+              DirectionsDestination.fromHomeStop(
+                stops.first,
+                now: DateTime.now(),
+              ),
+            ),
             onTap: () => _showStopDetailSheet(stops.first, timeFormat),
           ),
         ),

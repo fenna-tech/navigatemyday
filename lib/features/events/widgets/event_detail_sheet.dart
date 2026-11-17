@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/announce/announced_directions.dart';
+import 'package:navigatemyday/features/directions/directions_destination.dart';
+import 'package:navigatemyday/features/directions/start_directions_flow.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
 import 'package:navigatemyday/features/events/event_leave_by.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -52,8 +53,6 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
 
   /// The removed-while-open handling already ran (announce once, pop once).
   bool _removalHandled = false;
-
-  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   static AppIcon _modeIcon(TravelMode mode) => switch (mode) {
     TravelMode.driving => AppIcons.car,
@@ -110,36 +109,6 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
     setState(() => _deleting = true);
     navigator.pop();
     startEventDelete(container, l10n, event);
-  }
-
-  /// Hands off to the maps app as today (H-R28); the Starting directions
-  /// sheet is R10-1. Shows a SnackBar when the maps app cannot be opened.
-  Future<void> _startDirections(CalendarEvent event, TravelMode mode) async {
-    var result = AnnouncedOpenResult.failed;
-    final l10n = AppLocalizations.of(context);
-    try {
-      result = await ref
-          .read(announcedDirectionsProvider)
-          .open(
-            target: EventAnnounceTarget(
-              event.title,
-              event.location?.trim() ?? '',
-            ),
-            address: event.location?.trim() ?? '',
-            mode: mode,
-            settings: ref.read(settingsNotifierProvider),
-            l10n: l10n,
-          );
-    } on Object {
-      result = AnnouncedOpenResult.failed;
-    }
-    if (result != AnnouncedOpenResult.failed || !mounted) return;
-    _messengerKey.currentState?.showSnackBar(
-      SnackBar(
-        content: Text(l10n.mapsOpenFailed),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   @override
@@ -383,7 +352,18 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
             expand: true,
             disabledHint: hasLocation ? null : l10n.eventDetailNoLocationHint,
             onPressed: hasLocation
-                ? () => _startDirections(event, effectiveMode)
+                ? () => showStartDirections(
+                    context,
+                    ref,
+                    DirectionsDestination.fromEvent(
+                      title: event.title,
+                      address: event.location?.trim() ?? '',
+                      startsAt: event.startsAt,
+                      mode: effectiveMode,
+                      etaMinutes: event.isAllDay ? null : etaMinutes,
+                      now: DateTime.now(),
+                    ),
+                  )
                 : null,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -431,24 +411,17 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       ),
     );
 
-    // Own messenger and a transparent Scaffold so the maps-failed SnackBar
-    // sits above the sheet. Taps outside the sheet still dismiss it.
-    return ScaffoldMessenger(
-      key: _messengerKey,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: GestureDetector(
+    // Taps outside the sheet dismiss it.
+    return GestureDetector(
+      excludeFromSemantics: true,
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).maybePop(),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: GestureDetector(
           excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).maybePop(),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: GestureDetector(
-              excludeFromSemantics: true,
-              onTap: () {},
-              child: sheet,
-            ),
-          ),
+          onTap: () {},
+          child: sheet,
         ),
       ),
     );
