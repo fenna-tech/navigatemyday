@@ -28,21 +28,19 @@ abstract final class SiriAnnouncementKeys {
   static String carPlace(String placeId) => 'carPlace:$placeId';
 }
 
-/// All [entries] (private and shared) in Places order: pinned, mine, then each
-/// group's section (`buildPlacesSections` with no query and the All filter).
-/// Entries with a blank address are dropped. This is the CarPlay place list
+/// All [entries] (private and shared) in CarPlay order: pinned (private and
+/// shared, by `pinOrder`), then the unpinned private places, then each group's
+/// unpinned places (`buildPlacesSections` with no query). Entries with a blank
+/// address are dropped. This is the CarPlay place list
 /// when Assisted Care is off.
 List<PlaceEntry> selectCarPlaces(List<PlaceEntry> entries) {
-  final sections = buildPlacesSections(
-    entries,
-    query: '',
-    filter: PlacesFilter.all,
-  );
+  final sections = buildPlacesSections(entries, query: '');
   return [
     for (final e in [
       ...sections.pinned,
-      ...sections.mine,
-      for (final section in sections.shared) ...section.places,
+      ...sections.mine.where((e) => !e.isPinned),
+      for (final section in sections.shared)
+        ...section.places.where((e) => !e.isPinned),
     ])
       if (e.address.trim().isNotEmpty) e,
   ];

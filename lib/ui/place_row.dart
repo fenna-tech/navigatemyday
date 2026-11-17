@@ -19,6 +19,8 @@ class PlaceRow extends StatelessWidget {
     required this.pinned,
     this.onPinChanged,
     this.onTap,
+    this.semanticLabel,
+    this.limitLines = false,
   });
 
   final AppIcon icon;
@@ -28,9 +30,20 @@ class PlaceRow extends StatelessWidget {
   final ValueChanged<bool>? onPinChanged;
   final VoidCallback? onTap;
 
+  /// Spoken label of the body node; replaces the merged name and address.
+  final String? semanticLabel;
+
+  /// Limits name and address to 1 line (ellipsis), or 2 lines at text scale
+  /// >= 1.3 (A11Y-PL-14). Off: unbounded, as before.
+  final bool limitLines;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final int? maxLines = limitLines
+        ? (MediaQuery.textScalerOf(context).scale(1) >= 1.3 ? 2 : 1)
+        : null;
+    final overflow = limitLines ? TextOverflow.ellipsis : null;
     final body = Row(
       children: [
         ExcludeSemantics(
@@ -58,10 +71,17 @@ class PlaceRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(name, style: AppTextStyles.rowTitle(palette)),
+              Text(
+                name,
+                maxLines: maxLines,
+                overflow: overflow,
+                style: AppTextStyles.rowTitle(palette),
+              ),
               if (address != null)
                 Text(
                   address!,
+                  maxLines: maxLines,
+                  overflow: overflow,
                   style: TextStyle(
                     fontSize: AppFontSize.callout,
                     color: palette.mutedForeground,
@@ -83,27 +103,37 @@ class PlaceRow extends StatelessWidget {
       ],
     );
 
-    final bodyNode = MergeSemantics(
-      child: Semantics(
-        button: onTap != null,
-        onTap: onTap,
-        child: AppPressable(
-          onPressed: onTap,
-          scaleOnPress: false,
-          ringInside: true,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.rowPlace),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              child: body,
-            ),
+    final pressable = AppPressable(
+      onPressed: onTap,
+      scaleOnPress: false,
+      ringInside: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.rowPlace),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
+          child: body,
         ),
       ),
     );
+
+    final bodyNode = semanticLabel == null
+        ? MergeSemantics(
+            child: Semantics(
+              button: onTap != null,
+              onTap: onTap,
+              child: pressable,
+            ),
+          )
+        : Semantics(
+            button: onTap != null,
+            onTap: onTap,
+            label: semanticLabel,
+            excludeSemantics: true,
+            child: pressable,
+          );
 
     if (onPinChanged == null) return bodyNode;
     return Row(
