@@ -125,6 +125,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navTabEvents => 'Events';
 
   @override
+  String get navPillPlaces => 'Places';
+
+  @override
+  String get navPillHome => 'Home';
+
+  @override
+  String get navPillEvents => 'Events';
+
+  @override
+  String navPillItemSemantics(String name, int index, int count) {
+    return '$name, tab $index of $count';
+  }
+
+  @override
   String get placesTitle => 'Places';
 
   @override

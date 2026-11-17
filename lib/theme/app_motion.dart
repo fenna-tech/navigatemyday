@@ -26,6 +26,9 @@ abstract final class AppMotion {
   /// Error toast display duration (V-SYS-6).
   static const Duration toastError = Duration(seconds: 5);
 
+  /// Idle time before the nav pill auto-hides (V-NAV-10).
+  static const Duration pillIdle = Duration(seconds: 5);
+
   /// Window in which an action can be undone (V-SYS-2).
   static const Duration undoWindow = Duration(seconds: 5);
 

@@ -316,6 +316,30 @@ abstract class AppLocalizations {
   /// **'Events'**
   String get navTabEvents;
 
+  /// Nav pill item label: the Places branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get navPillPlaces;
+
+  /// Nav pill item label: the Home branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navPillHome;
+
+  /// Nav pill item label: the Events branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get navPillEvents;
+
+  /// Screen reader label of a nav pill item. The selected state is announced separately.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, tab {index} of {count}'**
+  String navPillItemSemantics(String name, int index, int count);
+
   /// Title of the Places page.
   ///
   /// In en, this message translates to:

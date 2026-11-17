@@ -148,6 +148,27 @@
   "@navTabEvents": {
     "description": "Bottom navigation tab label: the Events tab."
   },
+  "navPillPlaces": "Places",
+  "@navPillPlaces": {
+    "description": "Nav pill item label: the Places branch."
+  },
+  "navPillHome": "Home",
+  "@navPillHome": {
+    "description": "Nav pill item label: the Home branch."
+  },
+  "navPillEvents": "Events",
+  "@navPillEvents": {
+    "description": "Nav pill item label: the Events branch."
+  },
+  "navPillItemSemantics": "{name}, tab {index} of {count}",
+  "@navPillItemSemantics": {
+    "description": "Screen reader label of a nav pill item. The selected state is announced separately.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Home"},
+      "index": {"type": "int", "example": "2"},
+      "count": {"type": "int", "example": "3"}
+    }
+  },
   "placesTitle": "Places",
   "@placesTitle": {
     "description": "Title of the Places page."
