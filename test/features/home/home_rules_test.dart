@@ -6,7 +6,9 @@
 // local); widget rules pump `HomePage` inside the refreshers `AppShell`
 // mounts.
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -32,6 +35,7 @@ import 'package:navigatemyday/ui/hero_next_stop.dart';
 import 'package:navigatemyday/features/home/home_time_format.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
@@ -56,6 +60,48 @@ class _ThrowingLauncher implements MapsLauncher {
 
 Finder _inSheet(Finder f) =>
     find.descendant(of: find.byType(BottomSheet), matching: f);
+
+/// Inside the Home detail sheet (a `SheetContainer` on `showAppSheet`, not a
+/// `BottomSheet`).
+Finder _inDetailSheet(Finder f) =>
+    find.descendant(of: find.byType(SheetContainer), matching: f);
+
+/// The Home detail sheet's "Start directions" AppButton.
+Finder _detailStartButton() => find.descendant(
+  of: find.byType(SheetContainer),
+  matching: find.byWidgetPredicate(
+    (w) => w is AppButton && w.label == 'Start directions',
+  ),
+);
+
+/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// platform resolves to.
+Finder _openButton() => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label ==
+          _l10nEn.directionsOpenIn(
+            _l10nEn.mapsAppLabel(
+              MapsAppPreference.platformDefault(defaultTargetPlatform),
+            ),
+          ),
+);
+
+/// Taps "Open in <app>" and settles.
+Future<void> _tapOpen(WidgetTester tester) async {
+  await tester.tap(_openButton());
+  await tester.pumpAndSettle();
+}
+
+/// The text of the current error toast (V-SYS-6), or null.
+String? _toastText(HomeHarness h) =>
+    h.container.read(toastControllerProvider).current?.text;
+
+/// Clears the toast and drains its timer.
+Future<void> _clearToast(WidgetTester tester, HomeHarness h) async {
+  h.container.read(toastControllerProvider).clear();
+  await tester.pump(const Duration(seconds: 2));
+}
 
 /// The `AppPressable` (hero block, button or row) around [text]: tapping the
 /// text itself would hit the ink layer stacked over it and warn.
@@ -597,10 +643,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await advanceTo(tester, h, fixtureDay(0, 10, 30));
-      expect(_inSheet(find.text('Dentist Appointment')), findsOneWidget);
+      expect(_inDetailSheet(find.text('Dentist Appointment')), findsOneWidget);
 
-      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.tap(_detailStartButton());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(h.maps.calls.single.address, '123 Main St, Suite 400');
     });
   });
@@ -847,6 +894,7 @@ void main() {
       await pumpHome(tester, h);
       await tester.tap(_heroButton());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(h.maps.calls, hasLength(1));
       expect(h.maps.calls.single.address, '5 Hero Rd');
       expect(h.maps.calls.single.mode, TravelMode.walking);
@@ -870,15 +918,17 @@ void main() {
       expect(find.text('Go'), findsNothing);
       await tester.tap(_pressable('Dinner with Alex'));
       await tester.pumpAndSettle();
-      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.tap(_detailStartButton());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(h.maps.calls.single.address, '78 Market St');
       expect(h.maps.calls.single.mode, TravelMode.transit);
 
       await tester.tap(_pressable('Pharmacy Pickup'));
       await tester.pumpAndSettle();
-      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.tap(_detailStartButton());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(h.maps.calls, hasLength(2));
       expect(h.maps.calls.last.address, '450 Oak Ave');
       expect(h.maps.calls.last.mode, TravelMode.driving);
@@ -890,12 +940,13 @@ void main() {
       await pumpHome(tester, h);
       await tester.tap(_pressable('Pharmacy Pickup'));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(SheetContainer), findsOneWidget);
 
-      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.tap(_detailStartButton());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
 
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(SheetContainer), findsNothing);
       expect(h.maps.calls, hasLength(1));
       expect(h.maps.calls.single.address, '450 Oak Ave');
       expect(h.maps.calls.single.mode, TravelMode.driving);
@@ -958,9 +1009,9 @@ void main() {
       }
     });
 
-    // The SnackBar stays until the error toast (V-DIR-8 / V-SYS-6, R10).
-    testWidgets('H-R26: when Maps cannot be opened a friendly SnackBar shows '
-        'and nothing else happens (hero, sheet)', (tester) async {
+    // The failure is an error toast (V-DIR-8 / V-SYS-6), not a SnackBar.
+    testWidgets('H-R26: when Maps cannot be opened the error toast shows and '
+        'nothing else happens (hero, detail sheet)', (tester) async {
       final h = HomeHarness(
         events: threeStopsToday(),
         maps: FakeMapsLauncher(result: false),
@@ -968,50 +1019,44 @@ void main() {
       await pumpHome(tester, h);
 
       await tester.tap(_heroButton());
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
-      expect(
-        find.text(
-          "Couldn't open Maps. Try again or check that a maps app is "
-          'installed.',
-        ),
-        findsOneWidget,
-      );
-      final bar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(bar.behavior, SnackBarBehavior.floating);
-      expect(bar.duration, const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      await _tapOpen(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(_toastText(h), _l10nEn.mapsOpenFailed);
       expect(h.maps.calls, hasLength(1)); // no retry
+      await _clearToast(tester, h);
 
-      await tester.pumpAndSettle(const Duration(seconds: 3));
       await tester.tap(_heroButton());
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
+      await tester.pumpAndSettle();
+      await _tapOpen(tester);
+      expect(_toastText(h), _l10nEn.mapsOpenFailed);
       expect(h.maps.calls, hasLength(2));
+      await _clearToast(tester, h);
 
-      await tester.pumpAndSettle(const Duration(seconds: 3));
       await tester.tap(_pressable('Dentist Appointment'));
       await tester.pumpAndSettle();
-      await tester.tap(_inSheet(find.text('Start directions')));
+      await tester.tap(_detailStartButton());
       await tester.pumpAndSettle();
-      // The sheet closed, and the SnackBar uses the page's context.
-      expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
+      await _tapOpen(tester);
+      // The detail sheet closed, and the toast is the same one.
+      expect(find.byType(SheetContainer), findsNothing);
+      expect(_toastText(h), _l10nEn.mapsOpenFailed);
       expect(h.maps.calls, hasLength(3));
+      await _clearToast(tester, h);
     });
 
-    testWidgets('H-R26: a launcher that throws gives the same SnackBar and no '
+    testWidgets('H-R26: a launcher that throws gives the same error toast and no '
         'crash', (tester) async {
       final launcher = _ThrowingLauncher();
       final h = HomeHarness(events: threeStopsToday(), launcher: launcher);
       await pumpHome(tester, h);
       await tester.tap(_heroButton());
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(tester.takeException(), isNull);
-      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
+      expect(_toastText(h), _l10nEn.mapsOpenFailed);
       expect(launcher.calls, 1);
+      await _clearToast(tester, h);
     });
 
     testWidgets('H-R27: there is no "Route all" pill, with any number of '
@@ -1057,6 +1102,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
       expect(h.maps.calls.single.address, '7 Events Way');
       expect(h.maps.calls.single.mode, TravelMode.driving);
       expect(find.text(_l10nEn.mapsOpenFailed), findsNothing);
@@ -1116,7 +1162,7 @@ void main() {
       expect(h.maps.calls, isEmpty);
     });
 
-    testWidgets('H-R28: the Events sheet shows the same failure SnackBar when '
+    testWidgets('H-R28: the Events sheet shows the same error toast when '
         'Maps cannot open', (tester) async {
       final h = HomeHarness(
         events: [todayStop('a', 10, 0, title: 'Ev A')],
@@ -1143,9 +1189,11 @@ void main() {
           (w) => w is AppButton && w.label == 'Directions',
         ),
       );
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(_l10nEn.mapsOpenFailed), findsOneWidget);
+      await tester.pumpAndSettle();
+      await _tapOpen(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(_toastText(h), _l10nEn.mapsOpenFailed);
+      await _clearToast(tester, h);
     });
   });
 
@@ -1160,15 +1208,17 @@ void main() {
       await tester.tap(_pressable('Dentist Appointment'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(_inSheet(find.text('Dentist Appointment')), findsOneWidget);
-      expect(_inSheet(find.text('9:45 – 10:30 AM')), findsOneWidget);
-      expect(_inSheet(find.text('123 Main St, Suite 400')), findsOneWidget);
-      expect(_inSheet(find.text('Driving · 18 min ETA')), findsOneWidget);
-      expect(_inSheet(find.text('Personal')), findsOneWidget);
-      final button = tester.getSize(
-        _inSheet(find.widgetWithText(FilledButton, 'Start directions')),
+      expect(find.byType(SheetContainer), findsOneWidget);
+      expect(_inDetailSheet(find.text('Dentist Appointment')), findsOneWidget);
+      expect(_inDetailSheet(find.text('9:45 – 10:30 AM')), findsOneWidget);
+      expect(_inDetailSheet(find.text('123 Main St, Suite 400')), findsOneWidget);
+      expect(_inDetailSheet(find.text('Driving · 18 min ETA')), findsOneWidget);
+      expect(_inDetailSheet(find.text('Personal')), findsOneWidget);
+      final startButton = find.byWidgetPredicate(
+        (w) => w is AppButton && w.label == 'Start directions',
       );
+      expect(startButton, findsOneWidget);
+      final button = tester.getSize(startButton);
       expect(button.height, greaterThanOrEqualTo(48));
       expect(button.width, greaterThan(300)); // full width
     });

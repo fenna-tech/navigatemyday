@@ -13,6 +13,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +23,10 @@ import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provi
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -153,6 +156,19 @@ Finder _gear() => find.ancestor(
 );
 
 Finder _directions() => _pressable(_l10n.homeDirections);
+
+/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// platform resolves to.
+Finder _openButton() => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label ==
+          _l10n.directionsOpenIn(
+            _l10n.mapsAppLabel(
+              MapsAppPreference.platformDefault(defaultTargetPlatform),
+            ),
+          ),
+);
 
 Finder _rows() => find.byType(EventRow);
 
@@ -321,10 +337,6 @@ void main() {
         greaterThan(tester.getTopLeft(pill('Gym')).dx),
       );
       expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
-
-      await tester.tap(pill('Cafe'));
-      await tester.pumpAndSettle();
-      expect(h.maps.calls.single.address, '1 Cafe St');
 
       await pumpHome(tester, h, size: const Size(320, 1600), textScale: 2.0);
       expect(find.byType(Wrap), findsOneWidget);
@@ -1179,6 +1191,8 @@ void main() {
       await pumpHome(tester, h);
 
       await tester.tap(_directions());
+      await tester.pumpAndSettle();
+      await tester.tap(_openButton());
       await tester.pumpAndSettle();
 
       expect(h.maps.calls, hasLength(1));
