@@ -152,6 +152,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placesTitle => 'Places';
 
   @override
+  String get placesAddAPlace => 'Add a place';
+
+  @override
   String get placesAddTooltip => 'Add place';
 
   @override
@@ -159,21 +162,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesSearchClear => 'Clear search';
-
-  @override
-  String get placesFilterAll => 'All';
-
-  @override
-  String get placesFilterPinned => 'Pinned';
-
-  @override
-  String get placesFilterPrivate => 'Private';
-
-  @override
-  String get placesFilterGroups => 'Groups';
-
-  @override
-  String get placesSectionPinned => 'Pinned';
 
   @override
   String get placesSectionMine => 'My places';
@@ -184,55 +172,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get placesEmptyTitle => 'No places found';
-
-  @override
-  String get placesEmptyBody => 'Try a different filter or add a new place.';
-
-  @override
   String get placesNoneTitle => 'No saved places yet';
 
   @override
   String get placesNoneBody =>
-      'Add the places you go to often, then tap Go for directions.';
+      'Save the places you go to often and pin them to Home.';
 
   @override
   String get placesLoadFailed => 'Couldn\'t load your places.';
 
   @override
   String get placesRetry => 'Retry';
-
-  @override
-  String get placesGo => 'Go';
-
-  @override
-  String placesGoSemantics(String name) {
-    return 'Directions to $name';
-  }
-
-  @override
-  String placesPhraseBadge(String phrase) {
-    return '\"$phrase\"';
-  }
-
-  @override
-  String get placesPinnedSemantics => 'Pinned';
-
-  @override
-  String placesSharedSemantics(String group) {
-    return 'Shared in $group';
-  }
-
-  @override
-  String placesMoreActions(String name) {
-    return 'More actions for $name';
-  }
-
-  @override
-  String get placesPinAction => 'Pin to top';
-
-  @override
-  String get placesUnpinAction => 'Unpin';
 
   @override
   String get placesForbidden =>
@@ -317,16 +267,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeEditorNameHint => 'Required';
 
   @override
-  String get placeEditorNameRequired => 'Place name is required';
-
-  @override
   String get placeEditorAddressLabel => 'Address';
 
   @override
   String get placeEditorAddressHint => 'Address or landmark';
-
-  @override
-  String get placeEditorAddressRequired => 'Address is required';
 
   @override
   String get placeEditorSuggestionsFailed =>
@@ -389,6 +333,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get placeEditorPhraseLabel => 'Siri phrase';
 
   @override
   String get placeEditorPhraseHint => 'Take me to ...';

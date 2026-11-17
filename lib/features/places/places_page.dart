@@ -21,7 +21,6 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_field.dart';
-import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_skeleton.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/app_toast.dart';
@@ -139,11 +138,6 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     _searchTimer = Timer(_searchAnnounceDelay, _announceSearchResults);
   }
 
-  void _clearSearch() {
-    _search.clear();
-    _onSearchChanged('');
-  }
-
   void _announceSearchResults() {
     if (!mounted) return;
     final list = ref.read(placeEntriesProvider).valueOrNull;
@@ -200,7 +194,6 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
                 child: _SearchField(
                   controller: _search,
                   onChanged: _onSearchChanged,
-                  onClear: _clearSearch,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -233,7 +226,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
         icon: AppIcons.place.regular,
         title: l10n.placesNoneTitle,
         body: l10n.placesNoneBody,
-        actionLabel: l10n.placesAddTooltip,
+        actionLabel: l10n.placesAddAPlace,
         actionKind: AppButtonKind.primary,
         onAction: () => _openEditor(null),
       );
@@ -312,57 +305,26 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// [AppField] with a "Clear search" button shown only while there is text
+/// [AppField] with a "Clear search" button shown whenever there is text
 /// (A11Y-PL-2).
 class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.onChanged,
-    required this.onClear,
-  });
+  const _SearchField({required this.controller, required this.onChanged});
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final palette = context.palette;
-    return Stack(
-      alignment: AlignmentDirectional.centerEnd,
-      children: <Widget>[
-        AppField(
-          controller: controller,
-          semanticLabel: l10n.placesSearchHint,
-          hint: l10n.placesSearchHint,
-          showClear: false,
-          onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-        ),
-        if (controller.text.isNotEmpty)
-          Semantics(
-            button: true,
-            label: l10n.placesSearchClear,
-            onTap: onClear,
-            excludeSemantics: true,
-            child: SizedBox(
-              width: AppSizes.minTapTarget,
-              height: AppSizes.minTapTarget,
-              child: AppPressable(
-                onPressed: onClear,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                child: Center(
-                  child: Icon(
-                    AppIcons.clear.regular,
-                    size: AppSizes.iconMd,
-                    color: palette.mutedForeground,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+    return AppField(
+      controller: controller,
+      semanticLabel: l10n.placesSearchHint,
+      hint: l10n.placesSearchHint,
+      showClear: true,
+      clearLabel: l10n.placesSearchClear,
+      clearWhenUnfocused: true,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
     );
   }
 }

@@ -364,6 +364,12 @@ abstract class AppLocalizations {
   /// **'Places'**
   String get placesTitle;
 
+  /// Empty-state button that opens the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a place'**
+  String get placesAddAPlace;
+
   /// Semantic label of the add-place button on the Places page.
   ///
   /// In en, this message translates to:
@@ -382,36 +388,6 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get placesSearchClear;
 
-  /// Places filter chip: every place.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get placesFilterAll;
-
-  /// Places filter chip: pinned places only.
-  ///
-  /// In en, this message translates to:
-  /// **'Pinned'**
-  String get placesFilterPinned;
-
-  /// Places filter chip: private (not shared) places.
-  ///
-  /// In en, this message translates to:
-  /// **'Private'**
-  String get placesFilterPrivate;
-
-  /// Places filter chip: places shared with groups.
-  ///
-  /// In en, this message translates to:
-  /// **'Groups'**
-  String get placesFilterGroups;
-
-  /// Places section header; shown uppercased.
-  ///
-  /// In en, this message translates to:
-  /// **'Pinned'**
-  String get placesSectionPinned;
-
   /// Places section header; shown uppercased.
   ///
   /// In en, this message translates to:
@@ -424,18 +400,6 @@ abstract class AppLocalizations {
   /// **'Shared · {group}'**
   String placesSectionShared(String group);
 
-  /// Title of the empty state when search or filter hides every place.
-  ///
-  /// In en, this message translates to:
-  /// **'No places found'**
-  String get placesEmptyTitle;
-
-  /// Body of the empty state when search or filter hides every place.
-  ///
-  /// In en, this message translates to:
-  /// **'Try a different filter or add a new place.'**
-  String get placesEmptyBody;
-
   /// Title of the empty state when the user has no places at all.
   ///
   /// In en, this message translates to:
@@ -445,7 +409,7 @@ abstract class AppLocalizations {
   /// Body of the empty state when the user has no places at all.
   ///
   /// In en, this message translates to:
-  /// **'Add the places you go to often, then tap Go for directions.'**
+  /// **'Save the places you go to often and pin them to Home.'**
   String get placesNoneBody;
 
   /// Message of the inline error card when the places could not be read.
@@ -459,54 +423,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get placesRetry;
-
-  /// Label of the pill that opens directions to a place.
-  ///
-  /// In en, this message translates to:
-  /// **'Go'**
-  String get placesGo;
-
-  /// Semantic label of the Go pill.
-  ///
-  /// In en, this message translates to:
-  /// **'Directions to {name}'**
-  String placesGoSemantics(String name);
-
-  /// Voice phrase badge on a place row; the quotes are part of the text.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{phrase}\"'**
-  String placesPhraseBadge(String phrase);
-
-  /// Semantic label for a pinned place row.
-  ///
-  /// In en, this message translates to:
-  /// **'Pinned'**
-  String get placesPinnedSemantics;
-
-  /// Semantic label for a shared place row.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared in {group}'**
-  String placesSharedSemantics(String group);
-
-  /// Semantic label of the overflow menu on a place row.
-  ///
-  /// In en, this message translates to:
-  /// **'More actions for {name}'**
-  String placesMoreActions(String name);
-
-  /// Row menu item: pin a place.
-  ///
-  /// In en, this message translates to:
-  /// **'Pin to top'**
-  String get placesPinAction;
-
-  /// Row menu item: unpin a place.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpin'**
-  String get placesUnpinAction;
 
   /// Error shown when the user may not change a shared place.
   ///
@@ -646,12 +562,6 @@ abstract class AppLocalizations {
   /// **'Required'**
   String get placeEditorNameHint;
 
-  /// Error under the name field when it is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'Place name is required'**
-  String get placeEditorNameRequired;
-
   /// Label of the address field in the place editor.
   ///
   /// In en, this message translates to:
@@ -663,12 +573,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Address or landmark'**
   String get placeEditorAddressHint;
-
-  /// Error under the address field when it is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'Address is required'**
-  String get placeEditorAddressRequired;
 
   /// Inline line under the address field when autocomplete failed.
   ///
@@ -771,6 +675,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get placeEditorKeepEditing;
+
+  /// Label of the Siri phrase field in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Siri phrase'**
+  String get placeEditorPhraseLabel;
 
   /// Hint of the voice phrase field in the place editor.
   ///

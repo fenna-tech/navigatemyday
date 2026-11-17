@@ -799,7 +799,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
               Semantics(
                 hint: l10n.placeEditorPhraseSemanticsHint,
                 child: AppField(
-                  semanticLabel: l10n.placeEditorPhraseHint,
+                  label: l10n.placeEditorPhraseLabel,
                   hint: l10n.placeEditorPhraseHint,
                   controller: _phrase,
                   readOnly: fieldsLocked,

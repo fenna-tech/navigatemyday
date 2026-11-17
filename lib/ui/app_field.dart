@@ -38,6 +38,8 @@ class AppField extends StatefulWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.inputFormatters,
+    this.clearLabel,
+    this.clearWhenUnfocused = false,
   }) : assert(
          label != null || semanticLabel != null,
          'AppField needs a label or a semanticLabel (never placeholder-only).',
@@ -72,6 +74,14 @@ class AppField extends StatefulWidget {
   final bool autocorrect;
   final bool enableSuggestions;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Semantics label and tooltip of the built-in clear button. Defaults to
+  /// the generic "Clear text" string when null.
+  final String? clearLabel;
+
+  /// When true the clear button shows whenever the field has text, not only
+  /// while it is focused.
+  final bool clearWhenUnfocused;
 
   @override
   State<AppField> createState() => _AppFieldState();
@@ -181,24 +191,29 @@ class _AppFieldState extends State<AppField> {
     if (widget.showClear &&
         widget.enabled &&
         _controller.text.isNotEmpty &&
-        _focus.hasFocus) {
+        (widget.clearWhenUnfocused || _focus.hasFocus)) {
       final l10n = AppLocalizations.of(context);
-      return Semantics(
-        button: true,
-        label: l10n.uiClearText,
-        onTap: _clear,
-        excludeSemantics: true,
-        child: SizedBox(
-          width: AppSizes.minTapTarget,
-          height: AppSizes.minTapTarget,
-          child: AppPressable(
-            onPressed: _clear,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: Center(
-              child: Icon(
-                AppIcons.clear.regular,
-                size: AppSizes.iconMd,
-                color: palette.mutedForeground,
+      final clearLabel = widget.clearLabel ?? l10n.uiClearText;
+      return Tooltip(
+        message: clearLabel,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: clearLabel,
+          onTap: _clear,
+          excludeSemantics: true,
+          child: SizedBox(
+            width: AppSizes.minTapTarget,
+            height: AppSizes.minTapTarget,
+            child: AppPressable(
+              onPressed: _clear,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: Center(
+                child: Icon(
+                  AppIcons.clear.regular,
+                  size: AppSizes.iconMd,
+                  color: palette.mutedForeground,
+                ),
               ),
             ),
           ),
