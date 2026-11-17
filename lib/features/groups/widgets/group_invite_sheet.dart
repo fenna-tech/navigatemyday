@@ -90,7 +90,9 @@ class _GroupInviteSheetState extends ConsumerState<_GroupInviteSheet> {
       if (!_closing) {
         _closing = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) Navigator.of(context).maybePop();
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.of(context).pop();
+          }
         });
       }
       return const SizedBox.shrink();
@@ -253,12 +255,17 @@ class _GroupInviteContentState extends ConsumerState<GroupInviteContent> {
         const SizedBox(height: AppSpacing.sm),
         Semantics(
           label: l10n.groupsInviteLinkLabel,
-          child: SelectableText(
-            url,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: AppFontSize.subhead,
-              color: palette.mutedForeground,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+            child: Center(
+              child: SelectableText(
+                url,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: AppFontSize.subhead,
+                  color: palette.mutedForeground,
+                ),
+              ),
             ),
           ),
         ),
