@@ -54,7 +54,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
-| R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | IN PROGRESS |
+| R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | PR OPEN |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
 
@@ -641,7 +641,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `CoachMark` + `CoachMarkHost` mounted before the pill: fresh installs only, suppressed and marked seen under assistive navigation or Always show navigation, pill hold, polite announcement, dismissed by Got it, Escape or any pointer (global route) (5d91872)
   - [x] **R9-3** `scripts/build_assets.sh` and the generated F1 app icons (iOS any/dark/tinted, Android adaptive + monochrome + legacy) · agent: feature-builder · files: `scripts/build_assets.sh`, `ios/Runner/Assets.xcassets/AppIcon.appiconset/**`, `android/app/src/main/res/mipmap-*/**` · depends on: —
         Done: `scripts/build_assets.sh`; iOS single-size 1024 any/dark/tinted (no alpha), Android legacy + adaptive (background, foreground, monochrome) (4c0f9c9)
-  - [ ] **R9-4** Tests (V-ONB, A11Y-ONB, coach mark, launch assets present) and existing tests moved to v2 → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/onboarding/**`, `test/app/**`, tests broken by the rewrite · depends on: R9-1, R9-2b, R9-2c, R9-3
+  - [x] **R9-4** Tests (V-ONB, A11Y-ONB, coach mark, launch assets present) and existing tests moved to v2 → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/onboarding/**`, `test/app/**`, tests broken by the rewrite · depends on: R9-1, R9-2b, R9-2c, R9-3
+        Done: shell/Home/AC/settings/router tests kept clear of the coach mark (aca53e6); v2 onboarding + coach-mark rule suites (2c2aee6); 52 dp secondary actions (1fdbf6c); review B fixes: calendar source only on Ok, 300 ms double-tap guard, Back blocked while busy, Escape gate, storyboard capability (2ba24cb), with tests (0a577a5, 03204cc); code-reviewer A APPROVE, B re-review APPROVE; integration-verifier not needed (no auth/scope/signing/env change); analyze clean, 5560 pass, 14 skips (pre-existing)
 
 ### R10: Start directions, system states and final pass
 - **Subtasks:** R10-1 the "Starting directions" sheet (announce line, maps app) before hand-off; R10-2 banner/toast/confirmation-sheet usage sweep across features; R10-3 a11y-designer audit of the built app against `a11y.md`; R10-4 full tester run + integration-verifier + code-reviewer → PR; then a beta release.
@@ -739,3 +740,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R7 | Merged (PR #37); set DONE | https://github.com/mfan88/nmd/pull/37 |
 | 2026-11-17 | R6 | Second review fixes (6ec064e, acfb1c8); merged main after R7 | |
 | 2026-11-17 | R9 | Started from main (parallel with R8); Marcus approved scripted icon/launch assets from the SVG masters; native launch splash; coach-mark flag on schema v10 | |
+| 2026-11-17 | R9 | Ready for review: onboarding v2 (6 steps), coach mark (schema v10), F1 icons + native launch screen from `scripts/build_assets.sh`; reviews APPROVE; 5560 tests pass | |
