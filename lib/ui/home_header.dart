@@ -33,6 +33,7 @@ class HomeHeader extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
+            container: true,
             label: dateSemanticLabel,
             excludeSemantics: true,
             child: Column(
@@ -52,6 +53,7 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         Semantics(
+          container: true,
           button: true,
           label: settingsLabel,
           onTap: onSettings,

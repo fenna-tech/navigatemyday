@@ -366,6 +366,7 @@ class _HeroButton extends StatelessWidget {
         : palette.heroButtonForeground;
     final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
+      container: true,
       button: true,
       label: semanticLabel,
       onTap: onPressed,

@@ -244,18 +244,18 @@ class _HomePageState extends ConsumerState<HomePage> {
           (f) => f is OfflineFailure || f is TimeoutFailure,
         );
     if (offline) {
-      // AppBanner has one text slot: title and body on two lines.
       return AppBanner(
         kind: AppStatusKind.warning,
-        text: '${l10n.homeOfflineBannerTitle}\n${l10n.homeOfflineBanner}',
+        title: l10n.homeOfflineBannerTitle,
+        text: l10n.homeOfflineBanner,
       );
     }
     final permissions = ref.watch(permissionStatusNotifierProvider).value;
     if (permissions?.location == AppPermissionStatus.denied) {
       return AppBanner(
         kind: AppStatusKind.warning,
-        text:
-            '${l10n.homeLocationOffBannerTitle}\n${l10n.homeLocationOffBanner}',
+        title: l10n.homeLocationOffBannerTitle,
+        text: l10n.homeLocationOffBanner,
         actionLabel: l10n.homeOpenSettings,
         // A `false` result (unknown permission service) is ignored: nothing
         // shows and nothing is announced.
