@@ -50,7 +50,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
-| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | IN PROGRESS |
+| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | PR OPEN |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
@@ -508,8 +508,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: v2 list (large title +, search with announcements, `PlaceRow` + pin/unpin sheet + toasts, sections only with shared, empty/no match/skeleton/error, Refresh action); `PlacesFilter` removed, `pinned` by `pinOrder` for CarPlay/AC; `PlaceRowCard` deleted
   - [x] **R5-3** Editor: field order, icon picker, Pin to Home row, Save disabled until valid, saving state, toast, dirty guard, delete via R5-4 sheet · agent: feature-builder (effort high) · files: `lib/features/places/widgets/place_editor_sheet.dart`, `lib/ui/icon_picker_cell.dart` (clear hint only) · depends on: R5-0, R5-1
         Done: v2 editor (field order, icon picker with clear hint, Pin to Home row, Save disabled until valid with hints, saving state, dirty guard via discard sheet, delete/move via sheets, read-only pin); swipe-down disabled, scrim/back/Esc go through the guard; `confirmPlaceDelete` removed
-  - [ ] **R5-5** Rule tests for V-PL/A11Y-PL and fixing existing places tests → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/places/**`, existing tests that break · depends on: R5-2, R5-3, R5-4
-        Done:
+  - [x] **R5-5** Rule tests for V-PL/A11Y-PL and fixing existing places tests → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/places/**`, existing tests that break · depends on: R5-2, R5-3, R5-4
+        Done: Places suite re-pointed (9ca2967), V-PL/A11Y-PL rule suite (c33cee6, adbf7b3), review-fix tests (b555747); 4 test-found bugs fixed (9b019ef, eb8ac94, 3c88038); review fixes (c082d09, 7947e67); code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 4875 pass, 10 skips (A11Y-PL-8 keyboard NOT BUILT + older known)
 
 ### R6: Events v2
 - **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
@@ -605,3 +605,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R3 | Ready for review: go_router shell, auto-hiding NavPill, alwaysShowNavigation (schema v7); verifier READY; reviews APPROVE; 4733 tests pass | |
 | 2026-11-17 | R3 | Merged (PR #34); set DONE | https://github.com/mfan88/nmd/pull/34 |
 | 2026-11-17 | R5 | Started from main; one pin table for private + shared pins (schema v8), strings first, R4 API (`pinnedPlacesProvider`, `PlacesActions.pin/unpin`) | |
+| 2026-11-17 | R5 | Ready for review: shared pin table (schema v8), v2 list + editor + sheets; reviews APPROVE; 4875 tests pass | |
