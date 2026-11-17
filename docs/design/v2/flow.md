@@ -14,7 +14,7 @@ Build facts: iPhone frames 393x852, Inter standing in for SF Pro, built in Earth
 
 | # | Name | Frame | Prototype link |
 |---|---|---|---|
-| 1 | 1 Onboarding | `124:618` splash | https://www.figma.com/proto/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=124-618&starting-point-node-id=124-618 |
+| 1 | 1 Onboarding | `124:618` splash (native launch screen; no in-app splash, R9) | https://www.figma.com/proto/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=124-618&starting-point-node-id=124-618 |
 | 2 | 2 Navigation | `123:71` Home | https://www.figma.com/proto/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=123-71&starting-point-node-id=123-71 |
 | 3 | 3 Settings | `131:807` Home copy | https://www.figma.com/proto/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=131-807&starting-point-node-id=131-807 |
 | 4 | 4 Places | `133:1779` Places list | https://www.figma.com/proto/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=133-1779&starting-point-node-id=133-1779 |
@@ -48,7 +48,7 @@ Other toast pairs and the banner frames are reachable from their own frame (use 
 
 | # | Frame | Node | Purpose and wiring |
 |---|---|---|---|
-| 1 | `onboarding/splash/default` | `124:618` | F1 Earth light icon and wordmark. After 1.5 s to Welcome |
+| 1 | `onboarding/splash/default` | `124:618` | F1 Earth light icon and wordmark. In the app: the native launch screen; no 1.5 s in-app splash (R9), goes straight to Welcome |
 | 2 | `onboarding/welcome/default` | `124:644` | Three feature cards, progress 1 of 5, Continue |
 | 3 | `onboarding/calendar/default` | `124:699` | Apple / Google / Microsoft rows, progress 2, Back, Continue, Skip. Apple opens the overlay, Google and Microsoft go straight to Location |
 | 3a | `onboarding/calendar/permission-prompt` | `124:764` | Calendar system prompt overlay. Allow Full Access to Location, Don't Allow closes |
