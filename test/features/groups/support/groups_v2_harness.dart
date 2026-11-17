@@ -16,8 +16,14 @@ import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/links/invite_share_service.dart';
 import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
+import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/groups/widgets/join_group_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
+import 'package:navigatemyday/ui/sheet_with_actions.dart';
 
 import '../../../app/support/shell_harness.dart';
 import '../../../support/back_button_finder.dart';
@@ -128,7 +134,7 @@ class V2GroupsRepository extends ScriptedGroupsRepository {
 
 /// Records what the share sheet would be given.
 class RecordingShare implements InviteShareService {
-  final List<({String text, String subject})> calls = [];
+  final List<({String text, String subject, Rect? origin})> calls = [];
 
   @override
   Future<void> shareInvite({
@@ -136,7 +142,7 @@ class RecordingShare implements InviteShareService {
     required String subject,
     Rect? origin,
   }) async {
-    calls.add((text: text, subject: subject));
+    calls.add((text: text, subject: subject, origin: origin));
   }
 }
 
@@ -176,6 +182,7 @@ Future<ShellHarness> pumpGroups(
   RecordingShare? share,
   bool settle = true,
   double bottomInset = 0,
+  bool dark = false,
 }) async {
   final h = ShellHarness(
     overrides: [
@@ -188,6 +195,7 @@ Future<ShellHarness> pumpGroups(
   }
   await h.pump(tester, size: size, bottomInset: bottomInset);
   if (use24Hour) h.settings.setUse24HourTime(true);
+  if (dark) h.settings.setThemePreference(AppThemePreference.dark);
   h.router.go(location);
   if (settle) {
     await tester.pumpAndSettle();
@@ -226,6 +234,7 @@ Future<ShellHarness> pumpDetail(
   bool use24Hour = false,
   bool settle = true,
   RecordingShare? share,
+  bool dark = false,
 }) async {
   final h = await pumpGroups(
     tester,
@@ -234,6 +243,7 @@ Future<ShellHarness> pumpDetail(
     textScale: textScale,
     use24Hour: use24Hour,
     share: share,
+    dark: dark,
   );
   h.router.push(AppRoutes.groupDetail(groupId));
   if (settle) {
@@ -354,10 +364,64 @@ void mockCamera(WidgetTester tester, CameraAnswer answer) {
     }
     return null;
   });
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+  // The preview subscribes to two event channels; answer their listen/cancel.
+  const events = [
+    MethodChannel('dev.steenbakker.mobile_scanner/scanner/event'),
+    MethodChannel('dev.steenbakker.mobile_scanner/scanner/deviceOrientation'),
+  ];
+  for (final event in events) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      event,
+      (call) async => null,
+    );
+  }
+  addTearDown(() {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       channel,
       null,
-    ),
-  );
+    );
+    for (final event in events) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        event,
+        null,
+      );
+    }
+  });
 }
+
+/// The AppButton labelled [label] (the button builds its label twice, so a
+/// text finder would match two widgets).
+Finder appButton(String label) =>
+    find.byWidgetPredicate((w) => w is AppButton && w.label == label);
+
+/// True when the button labelled [label] can be pressed.
+bool buttonEnabled(WidgetTester tester, String label) =>
+    tester.widget<AppButton>(appButton(label)).onPressed != null;
+
+/// The button labelled [label] in the open confirmation sheet.
+Finder confirmButton(String label) => find.descendant(
+  of: find.byType(SheetWithActions),
+  matching: appButton(label),
+);
+
+/// The text of the single text field of the open sheet.
+String sheetFieldText(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+/// The text `finder` inside the open bottom sheet.
+Finder inSheet(String text) =>
+    find.descendant(of: find.byType(SheetContainer), matching: find.text(text));
+
+/// Opens the Join sheet over the hub with a fake camera preview; [onScanner]
+/// receives the callback a scan is reported through. Returns when the sheet
+/// closes, so do not await it before interacting.
+Future<void> showJoinGroupSheetWithScanner(
+  WidgetTester tester,
+  void Function(ValueChanged<String> onRaw) onScanner,
+) => showJoinGroupSheet(
+  tester.element(find.byType(GroupsHubPage)),
+  qrScannerOverride: (onRaw) {
+    onScanner(onRaw);
+    return const SizedBox.expand();
+  },
+);

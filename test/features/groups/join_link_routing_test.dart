@@ -1,33 +1,21 @@
+// Invite links (https, legacy scheme, cold start, before onboarding) end on
+// one Groups hub with the Join sheet open and the code prefilled, and never
+// join by themselves (V-GR-18, V-NAV-19). The real app runs over fakes.
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
-import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
-import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
-import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
-import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/deep_link_source.dart';
-import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
-import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 
-import '../../fixtures/settings_fixtures.dart';
-import '../../support/app_harness.dart';
-
-class _FakeLinks implements DeepLinkSource {
-  final StreamController<Uri> controller = StreamController<Uri>.broadcast();
-
-  @override
-  Stream<Uri> get links => controller.stream;
-}
+import 'support/groups_v2_harness.dart';
 
 /// Emits [uri] as soon as it is listened to, like a cold-start link.
 class _ColdLinks implements DeepLinkSource {
@@ -40,102 +28,77 @@ class _ColdLinks implements DeepLinkSource {
   });
 }
 
-class _CountingGroups extends FakeGroupsRepository {
-  _CountingGroups() : super.empty();
+const _link = 'https://fenna.tech/join/ABC123';
 
-  int joinCalls = 0;
-
-  @override
-  Future<Result<SharedGroup, AppFailure>> joinGroup({
-    required String code,
-    bool asViewer = false,
-  }) {
-    joinCalls++;
-    return super.joinGroup(code: code, asViewer: asViewer);
-  }
-}
+String _codeField(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
-  late _FakeLinks links;
-  late _CountingGroups repo;
-  late ProviderContainer container;
+  late V2GroupsRepository repo;
 
-  Future<void> pumpApp(
+  /// Pumps the app on `/home` (or onboarding) over a repository that counts
+  /// joins.
+  Future<ShellHarness> pumpApp(
     WidgetTester tester, {
     bool hasOnboarded = true,
-    DeepLinkSource? source,
+    DeepLinkSource? links,
   }) async {
-    GroupsHubPage.resetColdStartForTest();
-    links = _FakeLinks();
-    repo = _CountingGroups();
-    addTearDown(links.controller.close);
-    container = await pumpAppWithOverrides(tester, [
-      ...fxSettingsOverrides(
-        settings: fxDemoSettings(hasOnboarded: hasOnboarded),
-        catalog: FakeCalendarCatalog.empty(),
-      ),
-      secureStoreProvider.overrideWithValue(FakeSecureStore()),
-      deepLinkSourceProvider.overrideWithValue(source ?? links),
-      groupsRepositoryProvider.overrideWithValue(repo),
-    ]);
+    repo = V2GroupsRepository();
+    final h = ShellHarness(
+      hasOnboarded: hasOnboarded,
+      links: links,
+      overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+    );
+    await h.pump(tester);
+    return h;
   }
 
-  Future<void> send(WidgetTester tester, String url) async {
-    links.controller.add(Uri.parse(url));
-    await tester.pumpAndSettle();
-  }
-
-  String codeField(WidgetTester tester) => tester
-      .widget<CupertinoTextField>(find.byType(CupertinoTextField))
-      .controller!
-      .text;
-
-  const link = 'https://fenna.tech/join/ABC123';
-
-  testWidgets('invite link when onboarded opens the hub with the code', (
+  shellTest('invite link when onboarded opens the hub with the code', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = await pumpApp(tester);
     expect(find.byType(GroupsHubPage), findsNothing);
-    await send(tester, link);
+    await h.sendLink(tester, _link);
     expect(find.byType(GroupsHubPage), findsOneWidget);
-    expect(currentLocation(container), '/home/settings/groups');
-    expect(codeField(tester), 'ABC123');
-    expect(container.read(pendingJoinCodeProvider), isNull);
+    expect(h.location, AppRoutes.groups);
+    expect(find.byType(SheetContainer), findsOneWidget);
+    expect(_codeField(tester), 'ABC123');
+    expect(h.container.read(pendingJoinCodeProvider), isNull);
   });
 
-  testWidgets('legacy scheme link opens the hub with the uppercased code', (
+  shellTest('legacy scheme link opens the hub with the uppercased code', (
     tester,
   ) async {
-    await pumpApp(tester);
-    await send(tester, 'navigatemyday://join/abc123');
+    final h = await pumpApp(tester);
+    await h.sendLink(tester, 'navigatemyday://join/abc123');
     expect(find.byType(GroupsHubPage), findsOneWidget);
-    expect(codeField(tester), 'ABC123');
+    expect(_codeField(tester), 'ABC123');
   });
 
-  testWidgets('invite link never joins automatically', (tester) async {
-    await pumpApp(tester);
-    await send(tester, link);
-    expect(repo.joinCalls, 0);
+  shellTest('invite link never joins automatically', (tester) async {
+    final h = await pumpApp(tester);
+    await h.sendLink(tester, _link);
+    expect(repo.joinCalls, isEmpty);
   });
 
-  testWidgets(
+  shellTest(
     'invite link while the hub is open keeps one hub and updates the field',
     (tester) async {
-      await pumpApp(tester);
-      await send(tester, link);
-      await send(tester, 'https://fenna.tech/join/ZZZZ99');
+      final h = await pumpApp(tester);
+      await h.sendLink(tester, _link);
+      await h.sendLink(tester, 'https://fenna.tech/join/ZZZZ99');
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'ZZZZ99');
-      expect(repo.joinCalls, 0);
+      expect(find.byType(SheetContainer), findsOneWidget);
+      expect(_codeField(tester), 'ZZZZ99');
+      expect(repo.joinCalls, isEmpty);
     },
   );
 
-  testWidgets(
+  shellTest(
     'invite link from a route above the hub pops back to the single hub',
     (tester) async {
-      await pumpApp(tester);
-      await send(tester, link);
+      final h = await pumpApp(tester);
+      await h.sendLink(tester, _link);
       final navigator = rootNavigatorKey.currentState!;
       unawaited(
         navigator.push(
@@ -147,78 +110,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Dummy above hub'), findsOneWidget);
 
-      await send(tester, 'https://fenna.tech/join/QQQQ77');
+      await h.sendLink(tester, 'https://fenna.tech/join/QQQQ77');
       expect(find.text('Dummy above hub'), findsNothing);
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'QQQQ77');
+      expect(_codeField(tester), 'QQQQ77');
     },
   );
 
-  testWidgets(
+  shellTest(
     'invite link before onboarding keeps the code, finishes onboarding, then '
     'shows the hub (V-NAV-19)',
     (tester) async {
-      await pumpApp(tester, hasOnboarded: false);
-      expect(container.read(settingsNotifierProvider).hasOnboarded, isFalse);
-      await send(tester, link);
+      final h = await pumpApp(tester, hasOnboarded: false);
+      expect(h.container.read(settingsNotifierProvider).hasOnboarded, isFalse);
+      await h.sendLink(tester, _link);
       // Onboarding stays up with the code kept; nothing joined.
-      expect(currentLocation(container), '/onboarding');
+      expect(h.location, AppRoutes.onboarding);
       expect(find.byType(OnboardingFlow), findsOneWidget);
-      expect(container.read(pendingJoinCodeProvider), 'ABC123');
+      expect(h.container.read(pendingJoinCodeProvider), 'ABC123');
       expect(find.byType(GroupsHubPage), findsNothing);
 
-      container.read(settingsNotifierProvider.notifier).completeOnboarding();
+      h.settings.completeOnboarding();
       await tester.pumpAndSettle();
-      expect(container.read(settingsNotifierProvider).hasOnboarded, isTrue);
-      expect(currentLocation(container), '/home/settings/groups');
+      expect(h.container.read(settingsNotifierProvider).hasOnboarded, isTrue);
+      expect(h.location, AppRoutes.groups);
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'ABC123');
-      expect(repo.joinCalls, 0);
+      expect(_codeField(tester), 'ABC123');
+      expect(repo.joinCalls, isEmpty);
     },
   );
 
-  testWidgets('a link that is not an invite changes nothing', (tester) async {
-    await pumpApp(tester);
-    await send(tester, 'https://fenna.tech/other/ABC123');
-    await send(tester, 'https://evil.com/join/ABC123');
+  shellTest('a link that is not an invite changes nothing', (tester) async {
+    final h = await pumpApp(tester);
+    await h.sendLink(tester, 'https://fenna.tech/other/ABC123');
+    await h.sendLink(tester, 'https://evil.com/join/ABC123');
     expect(find.byType(GroupsHubPage), findsNothing);
-    expect(container.read(pendingJoinCodeProvider), isNull);
+    expect(h.container.read(pendingJoinCodeProvider), isNull);
   });
 
-  testWidgets('cold-start link when onboarded opens the hub with the code', (
+  shellTest('cold-start link when onboarded opens the hub with the code', (
     tester,
   ) async {
-    await pumpApp(tester, source: _ColdLinks(Uri.parse(link)));
+    await pumpApp(tester, links: _ColdLinks(Uri.parse(_link)));
     expect(find.byType(GroupsHubPage), findsOneWidget);
-    expect(codeField(tester), 'ABC123');
-    expect(repo.joinCalls, 0);
+    expect(_codeField(tester), 'ABC123');
+    expect(repo.joinCalls, isEmpty);
   });
 
-  testWidgets(
+  shellTest(
     'cold-start link before onboarding keeps the code, then shows the hub '
     'once onboarding completes',
     (tester) async {
-      await pumpApp(
+      final h = await pumpApp(
         tester,
         hasOnboarded: false,
-        source: _ColdLinks(Uri.parse(link)),
+        links: _ColdLinks(Uri.parse(_link)),
       );
-      expect(currentLocation(container), '/onboarding');
-      expect(container.read(pendingJoinCodeProvider), 'ABC123');
+      expect(h.location, AppRoutes.onboarding);
+      expect(h.container.read(pendingJoinCodeProvider), 'ABC123');
 
-      container.read(settingsNotifierProvider.notifier).completeOnboarding();
+      h.settings.completeOnboarding();
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'ABC123');
-      expect(repo.joinCalls, 0);
+      expect(_codeField(tester), 'ABC123');
+      expect(repo.joinCalls, isEmpty);
     },
   );
 
-  testWidgets(
+  shellTest(
     'invite link with a modal sheet above the hub closes it and sets the code',
     (tester) async {
-      await pumpApp(tester);
-      await send(tester, link);
+      final h = await pumpApp(tester);
+      await h.sendLink(tester, _link);
+      // Close the Join sheet so the probe sheet is the only one.
+      await tester.tap(find.text(l10n.groupsCancel).last);
+      await tester.pumpAndSettle();
       final navigator = rootNavigatorKey.currentState!;
       Object? sheetResult = 'unset';
       unawaited(
@@ -231,18 +197,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('A sheet'), findsOneWidget);
 
-      await send(tester, 'https://fenna.tech/join/MODAL9');
+      await h.sendLink(tester, 'https://fenna.tech/join/MODAL9');
       expect(find.text('A sheet'), findsNothing);
       expect(sheetResult, isNull);
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'MODAL9');
+      expect(_codeField(tester), 'MODAL9');
     },
   );
 
-  testWidgets(
+  shellTest(
     'invite link with a non-hub route on top and no hub pushes exactly one hub',
     (tester) async {
-      await pumpApp(tester);
+      final h = await pumpApp(tester);
       final navigator = rootNavigatorKey.currentState!;
       unawaited(
         navigator.push(
@@ -254,9 +220,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsNothing);
 
-      await send(tester, link);
+      await h.sendLink(tester, _link);
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(codeField(tester), 'ABC123');
+      expect(_codeField(tester), 'ABC123');
     },
   );
 }

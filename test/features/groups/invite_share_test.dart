@@ -1,21 +1,18 @@
+// Sharing and copying the invite link from the v2 invite sheet (V-GR-5,
+// V-GR-16, G-R29): what is handed to the share sheet, the clipboard and the QR.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
-import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
-import 'package:navigatemyday/data/links/invite_share_service.dart';
-import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../fixtures/settings_fixtures.dart';
+import 'support/groups_v2_harness.dart';
 
-class _ThrowingShare implements InviteShareService {
+class _ThrowingShare extends RecordingShare {
   @override
   Future<void> shareInvite({
     required String text,
@@ -24,7 +21,7 @@ class _ThrowingShare implements InviteShareService {
   }) async => throw Exception('no share sheet');
 }
 
-class _PendingShare extends _RecordingShare {
+class _PendingShare extends RecordingShare {
   final Completer<void> completer = Completer<void>();
 
   @override
@@ -38,66 +35,35 @@ class _PendingShare extends _RecordingShare {
   }
 }
 
-class _RecordingShare implements InviteShareService {
-  final List<({String text, String subject, Rect? origin})> calls = [];
-
-  @override
-  Future<void> shareInvite({
-    required String text,
-    required String subject,
-    Rect? origin,
-  }) async {
-    calls.add((text: text, subject: subject, origin: origin));
-  }
-}
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is AppButton && w.label == label);
 
 void main() {
   final url = 'https://fenna.tech/join/$sampleGroupJoinCode';
+  const groupName = 'Family Care';
 
-  late _RecordingShare share;
-  late String groupName;
-
-  Future<void> openSheet(
+  /// Opens the owner detail of the sample group and its Invite sheet.
+  Future<ShellHarness> openSheet(
     WidgetTester tester, {
-    _RecordingShare? fake,
-    InviteShareService? service,
+    RecordingShare? share,
   }) async {
-    share = fake ?? _RecordingShare();
-    final repo = FakeGroupsRepository();
-    final group = repo.groups.firstWhere((g) => g.id == sampleGroupId);
-    groupName = group.name;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          groupsRepositoryProvider.overrideWithValue(repo),
-          inviteShareServiceProvider.overrideWithValue(service ?? share),
-          ...fxSettingsOverrides(settings: fxDemoSettings()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Builder(
-              builder: (ctx) => ElevatedButton(
-                onPressed: () =>
-                    GroupInviteMembersSheet.show(ctx, group: group),
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-        ),
-      ),
+    final h = await pumpDetail(
+      tester,
+      V2GroupsRepository(seeded: true),
+      sampleGroupId,
+      share: share,
     );
-    await tester.tap(find.text('Open'));
+    await tester.tap(_button(l10n.groupsInvite));
     await tester.pumpAndSettle();
+    return h;
   }
 
-  testWidgets('invite sheet Share sends the https link and group name once', (
+  shellTest('invite sheet Share sends the https link and group name once', (
     tester,
   ) async {
-    await openSheet(tester);
-    await tester.tap(find.text('Share'));
+    final share = RecordingShare();
+    await openSheet(tester, share: share);
+    await tester.tap(_button(l10n.groupsShare));
     await tester.pump();
     expect(share.calls, hasLength(1));
     expect(share.calls.single.text, contains(url));
@@ -108,63 +74,50 @@ void main() {
     expect(share.calls.single.origin!.isEmpty, isFalse);
   });
 
-  testWidgets(
-    'invite sheet Share shows the failure SnackBar when sharing throws',
-    (tester) async {
-      await openSheet(tester, service: _ThrowingShare());
-      await tester.tap(find.text('Share'));
-      await tester.pump();
-      await tester.pump();
-      expect(
-        find.text("Couldn't open the share sheet. Use Copy link instead."),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  shellTest('invite sheet Share shows the failure toast when sharing throws', (
+    tester,
+  ) async {
+    final h = await openSheet(tester, share: _ThrowingShare());
+    await tester.tap(_button(l10n.groupsShare));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(l10n.inviteShareFailed), findsOneWidget);
+    expect(
+      h.container.read(toastControllerProvider).current?.kind,
+      AppStatusKind.error,
+    );
+    expect(tester.takeException(), isNull);
+    await drainToasts(tester);
+  });
 
-  testWidgets('invite sheet Share ignores a second tap while one is pending', (
+  shellTest('invite sheet Share ignores a second tap while one is pending', (
     tester,
   ) async {
     final pending = _PendingShare();
-    await openSheet(tester, fake: pending);
-    await tester.tap(find.text('Share'));
+    await openSheet(tester, share: pending);
+    await tester.tap(_button(l10n.groupsShare));
     await tester.pump();
-    await tester.tap(find.text('Share'));
+    await tester.tap(_button(l10n.groupsShare));
     await tester.pump();
     expect(pending.calls, hasLength(1));
     pending.completer.complete();
     await tester.pump();
   });
 
-  testWidgets('invite sheet Copy link puts the https URL on the clipboard', (
+  shellTest('invite sheet Copy puts the https URL on the clipboard', (
     tester,
   ) async {
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await openSheet(tester);
-    await tester.tap(find.text('Copy link'));
+    final copied = mockClipboard(tester);
+    final share = RecordingShare();
+    await openSheet(tester, share: share);
+    await tester.tap(_button(l10n.groupsCopy));
     await tester.pump();
     expect(copied, [url]);
     expect(share.calls, isEmpty);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await drainToasts(tester);
   });
 
-  testWidgets('invite sheet shows a QR of the https URL and no legacy link', (
+  shellTest('invite sheet shows a QR of the https URL and no legacy link', (
     tester,
   ) async {
     await openSheet(tester);
