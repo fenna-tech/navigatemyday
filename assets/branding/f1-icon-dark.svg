@@ -1,0 +1,13 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<path d="M280.978 609.36H743.024" stroke="#E39A74" stroke-width="50.8251" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M404.739 609.36C404.739 580.913 416.04 553.631 436.155 533.515C456.27 513.4 483.553 502.099 512 502.099C540.447 502.099 567.73 513.4 587.845 533.515C607.96 553.631 619.261 580.913 619.261 609.36H404.739Z" fill="#E39A74" stroke="#E39A74" stroke-width="1.65017"/>
+<path d="M305.73 609.36C305.723 568.558 317.816 528.67 340.481 494.742C363.146 460.814 395.364 434.37 433.06 418.754C470.755 403.139 512.235 399.054 552.253 407.016C592.271 414.979 629.028 434.63 657.876 463.485" stroke="#E39A74" stroke-width="46.2046" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M657.875 509.69C683.393 509.69 704.079 489.003 704.079 463.485C704.079 437.967 683.393 417.281 657.875 417.281C632.356 417.281 611.67 437.967 611.67 463.485C611.67 489.003 632.356 509.69 657.875 509.69Z" fill="#E39A74"/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+<stop stop-color="#261E18"/>
+<stop offset="1" stop-color="#1B1511"/>
+</linearGradient>
+</defs>
+</svg>
