@@ -1507,6 +1507,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show later today, Show navigation pill and Assisted group are now available';
 
   @override
+  String get settingsAssistedCareRowsAvailableNoGroupAnnouncement =>
+      'Show later today and Show navigation pill are now available';
+
+  @override
   String get settingsColorThemeSection => 'Color theme';
 
   @override

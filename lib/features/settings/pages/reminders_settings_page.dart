@@ -51,7 +51,13 @@ class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
     }
     // Turning on applies at once; the permission state shows below.
     notifier.setLeaveByReminders(true);
-    final status = await ref.read(permissionStatusNotifierProvider.future);
+    final PermissionStatuses status;
+    try {
+      status = await ref.read(permissionStatusNotifierProvider.future);
+    } catch (_) {
+      // The status cannot be read: skip the request; the toggle stays on.
+      return;
+    }
     if (!mounted) return;
     if (status.notifications == AppPermissionStatus.notDetermined) {
       await _requestNotifications(announce: false);

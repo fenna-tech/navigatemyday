@@ -964,6 +964,36 @@ void main() {
         );
       },
     );
+
+    // Regression (R7-5 d): with no groups the announcement still named
+    // "Assisted group", a row that is not shown.
+    settingsTest(
+      'A11Y-SET-11: with no groups, switching Assisted Care on announces only '
+      'Show later today and Show navigation pill',
+      (tester) async {
+        final h = SettingsV2Harness();
+        await withHarness(
+          tester,
+          h,
+          location: '/home/settings/assisted-care',
+          size: kPhone,
+          (h) async {
+            final log = AnnouncementLog(tester);
+            log.clear();
+            await tester.tap(
+              find.text('Assisted Care').last,
+              warnIfMissed: false,
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('Assisted group'), findsNothing);
+            expect(log.entries.map((e) => e.message), [
+              'Show later today and Show navigation pill are now available',
+            ]);
+            expect(log.entries.single.assertive, isFalse);
+          },
+        );
+      },
+    );
   });
 
   // -- A11Y-SET-12: permission recovery sheet --------------------------------

@@ -1942,6 +1942,10 @@
   "@settingsAssistedCareRowsAvailableAnnouncement": {
     "description": "Polite screen reader announcement after the Assisted Care toggle is switched on."
   },
+  "settingsAssistedCareRowsAvailableNoGroupAnnouncement": "Show later today and Show navigation pill are now available",
+  "@settingsAssistedCareRowsAvailableNoGroupAnnouncement": {
+    "description": "Polite screen reader announcement after the Assisted Care toggle is switched on when there are no groups (no Assisted group row)."
+  },
   "settingsColorThemeSection": "Color theme",
   "@settingsColorThemeSection": {
     "description": "Section label above the color theme cards."

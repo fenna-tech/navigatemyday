@@ -114,7 +114,7 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
       candidates: candidates,
       selectedId: selectedId,
     );
-    if (id == null) return;
+    if (id == null || !mounted) return;
     ref
         .read(settingsNotifierProvider.notifier)
         .setDefaultCalendar(activeSource, id);
@@ -178,10 +178,15 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
         .length;
     final chooseValue = l10n.settingsChooseCalendarsValue(checkedCount);
 
-    final connected = [
+    // Google and Microsoft accounts that can be disconnected, including a
+    // broken one that needs sign-in, so it can be removed (V-SET-9).
+    final removable = [
       for (final source in sources)
         if (source != CalendarSource.apple &&
-            accounts[source]?.connection == CalendarConnection.connected)
+            const {
+              CalendarConnection.connected,
+              CalendarConnection.needsReauth,
+            }.contains(accounts[source]?.connection))
           source,
     ];
 
@@ -247,9 +252,9 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
             onTap: () => context.push(AppRoutes.settingsCalendarPicker),
           ),
         ),
-        if (connected.isNotEmpty || sources.contains(CalendarSource.apple)) ...[
+        if (removable.isNotEmpty || sources.contains(CalendarSource.apple)) ...[
           const SizedBox(height: AppSpacing.xxl),
-          for (final source in connected)
+          for (final source in removable)
             _DestructiveTextButton(
               label: l10n.settingsDisconnectSource(
                 l10n.calendarSourceShortLabel(source),

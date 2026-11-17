@@ -2584,6 +2584,12 @@ abstract class AppLocalizations {
   /// **'Show later today, Show navigation pill and Assisted group are now available'**
   String get settingsAssistedCareRowsAvailableAnnouncement;
 
+  /// Polite screen reader announcement after the Assisted Care toggle is switched on when there are no groups (no Assisted group row).
+  ///
+  /// In en, this message translates to:
+  /// **'Show later today and Show navigation pill are now available'**
+  String get settingsAssistedCareRowsAvailableNoGroupAnnouncement;
+
   /// Section label above the color theme cards.
   ///
   /// In en, this message translates to:

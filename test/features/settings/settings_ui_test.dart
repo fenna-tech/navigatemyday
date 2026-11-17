@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/home_header.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -19,6 +20,11 @@ import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 import 'support/settings_test_support.dart';
+
+/// A v2 `AppButton` by label (it lays out its label twice: normal and
+/// loading, so `find.text` and `find.widgetWithText` match twice).
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is AppButton && w.label == label);
 
 void main() {
   // Every test runs on iOS (`testWidgetsOn`): Apple Calendar and the Maps
@@ -46,8 +52,8 @@ void main() {
       expect(find.text('1. Open iOS Settings'), findsOneWidget);
       expect(find.text('2. Tap NavigateMyDay > Calendars'), findsOneWidget);
       expect(find.text('3. Select Full Access'), findsOneWidget);
-      expect(find.text('Open iOS Settings'), findsOneWidget);
-      expect(find.text('Grant Full Access (Preview)'), findsOneWidget);
+      expect(_button('Open iOS Settings'), findsOneWidget);
+      expect(_button('Grant Full Access (Preview)'), findsOneWidget);
     });
 
     testWidgetsOn('tapping Open iOS Settings calls the permission service '
@@ -59,7 +65,7 @@ void main() {
         controller.app(const Scaffold(body: PermissionRecoverySheet())),
       );
 
-      await tester.tap(find.text('Open iOS Settings'));
+      await tester.tap(_button('Open iOS Settings'));
       await tester.pump();
 
       expect(controller.permissions.openSettingsCalls, 1);
@@ -93,20 +99,22 @@ void main() {
       await tester.tap(find.text('Open Sheet'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Grant Full Access (Preview)'), findsOneWidget);
+      expect(_button('Grant Full Access (Preview)'), findsOneWidget);
       expect(
         controller.permissionState,
         equals(CalendarPermissionState.writeOnly),
       );
 
-      await tester.tap(find.text('Grant Full Access (Preview)'));
+      // The v2 sheet scrolls; the preview button can sit below the fold.
+      await tester.ensureVisible(_button('Grant Full Access (Preview)'));
+      await tester.tap(_button('Grant Full Access (Preview)'));
       await tester.pumpAndSettle();
 
       expect(
         controller.permissionState,
         equals(CalendarPermissionState.fullAccess),
       );
-      expect(find.text('Grant Full Access (Preview)'), findsNothing);
+      expect(_button('Grant Full Access (Preview)'), findsNothing);
     });
   });
 

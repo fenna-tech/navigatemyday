@@ -10,6 +10,7 @@
 // - A11Y-SET-*: settings_v2_a11y_test.dart
 // Text is the Ahem test font, so the 4-segment control only stays a track on a
 // wide surface; tests that read segments use kWide (the default).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,10 +22,17 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart'
+    show
+        PermissionStatusNotifier,
+        PermissionStatuses,
+        permissionStatusNotifierProvider;
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/theme/app_palette.dart' show AppPalette;
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart' show AppTextStyles;
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_chip.dart';
 import 'package:navigatemyday/ui/app_radio_row.dart';
@@ -101,6 +109,14 @@ Map<CalendarSource, AccountStatus> _accounts({
 };
 
 const String _calendars = '/home/settings/calendars';
+
+/// A permission status notifier whose first read fails, so
+/// `permissionStatusNotifierProvider.future` throws (R7-5 b).
+class _FailingPermissionStatusNotifier extends PermissionStatusNotifier {
+  @override
+  FutureOr<PermissionStatuses> build() =>
+      Future<PermissionStatuses>.error(StateError('status unavailable'));
+}
 
 /// Body of the "re-theme is immediate" test (V-SET-14, V-GLB-2).
 Future<void> _reThemesAtOnce(WidgetTester tester) async {
@@ -490,6 +506,28 @@ void main() {
         });
       },
     );
+    // Regression (R7-5 b): the permission read was unguarded, so an error
+    // escaped the toggle's handler.
+    settingsTest(
+      'V-SET-5: turning leave-by alerts on when the permission status cannot '
+      'be read keeps the toggle on, requests nothing and throws nothing',
+      (tester) async {
+        final h = SettingsV2Harness(
+          settings: _settings(reminders: false),
+          overrides: [
+            permissionStatusNotifierProvider.overrideWith(
+              _FailingPermissionStatusNotifier.new,
+            ),
+          ],
+        );
+        await withHarness(tester, h, location: reminders, (h) async {
+          await tapText(tester, 'Leave-by alerts');
+          expect(tester.takeException(), isNull);
+          expect(h.state.leaveByReminders, isTrue);
+          expect(h.permissions.requests, isEmpty);
+        });
+      },
+    );
   });
 
   // -- Calendars page ---------------------------------------------------------
@@ -649,6 +687,51 @@ void main() {
           await tapButton(tester, 'Remove');
           expect(h.toasts.current?.kind, AppStatusKind.error);
           expect(h.toasts.current?.text, "Couldn't disconnect. Try again.");
+        });
+      },
+    );
+
+    // Regression (R7-5 c): only connected accounts had a Disconnect action,
+    // so a broken account could not be removed.
+    settingsTest(
+      'V-SET-9: a Google or Microsoft account that needs sign-in still shows '
+      '"Disconnect <source>" and can be removed',
+      (tester) async {
+        final h = SettingsV2Harness(
+          accounts: _accounts(
+            google: CalendarConnection.needsReauth,
+            microsoft: CalendarConnection.needsReauth,
+          ),
+        );
+        await withHarness(tester, h, location: _calendars, (h) async {
+          expect(find.text('Disconnect Google'), findsOneWidget);
+          expect(find.text('Disconnect Microsoft'), findsOneWidget);
+          await tapText(tester, 'Disconnect Microsoft');
+          await tapButton(tester, 'Remove');
+          expect(h.accounts.disconnectCalls, [CalendarSource.microsoft]);
+          expect(find.text('Disconnect Microsoft'), findsNothing);
+          expect(find.text('Disconnect Google'), findsOneWidget);
+        });
+      },
+    );
+
+    // Guard rail (R7-5 a): `_chooseDefault` returns when the page is gone
+    // after the sheet. The sheet route is removed with the page, so this
+    // checks that leaving with the sheet open writes nothing and throws
+    // nothing.
+    settingsTest(
+      'V-SET-10: leaving Calendars while the default sheet is open writes '
+      'nothing and throws nothing',
+      (tester) async {
+        final h = SettingsV2Harness(settings: _settings());
+        await withHarness(tester, h, location: _calendars, (h) async {
+          await tapText(tester, 'Default for new events');
+          expect(find.byType(SheetContainer), findsOneWidget);
+          h.router.go('/home/settings');
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(SheetContainer), findsNothing);
+          expect(h.state.defaultCalendarIds, isEmpty);
         });
       },
     );
@@ -1067,6 +1150,29 @@ void main() {
           await tapText(tester, 'Assisted group');
           await tapText(tester, 'None');
           expect(h.state.assistedGroupId, isNull);
+        });
+      },
+    );
+    // Regression (R7-5 e): the options used hard-coded weights on a Material
+    // text theme style instead of a type token.
+    settingsTest(
+      'V-SET-13: the "Assisted group" sheet options use the button-label '
+      'type token; the selected one has the check',
+      (tester) async {
+        final h = SettingsV2Harness(settings: _settings(assistedCare: true));
+        await h.addGroup('Alpha');
+        await withHarness(tester, h, location: care, (h) async {
+          await tapText(tester, 'Assisted group');
+          for (final label in ['None', 'Alpha']) {
+            final text = tester.widget<Text>(find.text(label).last);
+            expect(text.style?.fontSize, AppTextStyles.buttonLabel.fontSize);
+            expect(
+              text.style?.fontWeight,
+              AppTextStyles.buttonLabel.fontWeight,
+              reason: label,
+            );
+          }
+          expect(find.byIcon(AppIcons.check.regular), findsOneWidget);
         });
       },
     );

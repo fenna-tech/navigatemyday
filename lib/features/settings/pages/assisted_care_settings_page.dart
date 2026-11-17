@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -88,9 +87,12 @@ class AssistedCareSettingsPage extends ConsumerWidget {
           onChanged: (value) {
             notifier.setAssistedCareEnabled(value);
             if (value) {
+              // Name "Assisted group" only when that row is shown.
               A11yAnnouncer.announce(
                 context,
-                l10n.settingsAssistedCareRowsAvailableAnnouncement,
+                groups.isEmpty
+                    ? l10n.settingsAssistedCareRowsAvailableNoGroupAnnouncement
+                    : l10n.settingsAssistedCareRowsAvailableAnnouncement,
               );
             }
           },
@@ -134,7 +136,6 @@ Widget _sheetOption(
   required bool isSelected,
   required VoidCallback onPressed,
 }) {
-  final textTheme = Theme.of(context).textTheme;
   return CupertinoActionSheetAction(
     onPressed: onPressed,
     child: Row(
@@ -143,9 +144,8 @@ Widget _sheetOption(
         Flexible(
           child: Text(
             label,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            ),
+            // The color comes from the action; the check marks the selection.
+            style: AppTextStyles.buttonLabel,
           ),
         ),
         if (isSelected) ...[

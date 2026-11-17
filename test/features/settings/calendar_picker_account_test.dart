@@ -262,8 +262,9 @@ void main() {
           CalendarConnection.needsReauth,
         );
         expect(find.text('Needs sign-in'), findsOneWidget);
-        // Only a connected account can be removed.
-        expect(find.text('Disconnect Google'), findsNothing);
+        // A Google/Microsoft account that needs sign-in can still be removed
+        // (V-SET-9).
+        expect(find.text('Disconnect Google'), findsOneWidget);
         expect(find.text('Connect Google'), findsNothing);
 
         await _tapLabel(tester, 'Google');
