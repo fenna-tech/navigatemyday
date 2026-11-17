@@ -225,9 +225,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the node is a live region (polite announcement)', (
-      tester,
-    ) async {
+    testWidgets('A11Y-SYS-1: the node is not a live region (nothing is '
+        'announced when it appears)', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpUi(
         tester,
@@ -236,7 +235,29 @@ void main() {
         ),
       );
       final node = semanticsNodesLabelled(tester, 'Loading').single;
-      expect(node.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      expect(node.getSemanticsData().flagsCollection.isLiveRegion, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('A11Y-SYS-1: a custom label names the group instead of '
+        '"Loading"', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        _in300(
+          const AppSkeletonGroup(
+            label: 'Loading places',
+            child: AppSkeleton(kind: AppSkeletonKind.row),
+          ),
+        ),
+      );
+      final nodes = semanticsNodesLabelled(tester, 'Loading');
+      expect(nodes, hasLength(1));
+      expect(nodes.single.getSemanticsData().label, 'Loading places');
+      expect(
+        nodes.single.getSemanticsData().flagsCollection.isLiveRegion,
+        isFalse,
+      );
       handle.dispose();
     });
 
@@ -330,6 +351,53 @@ void main() {
       await _show(tester, true);
       await _elapse(tester, AppMotion.skeletonDelay.inMilliseconds);
       expect(semanticsNodesLabelled(tester, 'Loading'), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('A11Y-SYS-1: semanticLabel passes through to the skeleton '
+        'group', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        uiApp(
+          const Scaffold(
+            body: Center(
+              child: AppLoadingSwitcher(
+                loading: true,
+                semanticLabel: 'Loading events',
+                skeleton: AppSkeleton(kind: AppSkeletonKind.line, width: 100),
+                child: Text('CONTENT'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _elapse(tester, AppMotion.skeletonDelay.inMilliseconds);
+      final nodes = semanticsNodesLabelled(tester, 'Loading');
+      expect(nodes, hasLength(1));
+      expect(nodes.single.getSemanticsData().label, 'Loading events');
+      handle.dispose();
+    });
+
+    testWidgets('A11Y-SYS-1: loading, skeleton and content announce nothing', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final log = AnnouncementLog(tester);
+      await _show(tester, true);
+      await _elapse(tester, AppMotion.skeletonDelay.inMilliseconds);
+      expect(_skeleton, findsOneWidget);
+      expect(
+        semanticsNodesWhere(
+          tester,
+          (_, data) => data.flagsCollection.isLiveRegion,
+        ),
+        isEmpty,
+        reason: 'no live region anywhere while the skeleton shows',
+      );
+      await _show(tester, false);
+      await _elapse(tester, AppMotion.skeletonMinShow.inMilliseconds);
+      expect(_content, findsOneWidget);
+      expect(log.entries, isEmpty);
       handle.dispose();
     });
 

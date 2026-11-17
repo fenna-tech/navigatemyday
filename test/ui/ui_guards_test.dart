@@ -59,6 +59,29 @@ void main() {
     }
   });
 
+  group('D-2: announcements go through A11yAnnouncer', () {
+    test('no SemanticsService or sendAnnouncement in lib outside '
+        'lib/ui/a11y_announcer.dart', () {
+      final offenders = <String>[];
+      for (final f in _dartFiles('lib')) {
+        if (f.path.endsWith('lib/ui/a11y_announcer.dart')) continue;
+        final src = _stripComments(f.readAsStringSync());
+        if (src.contains('SemanticsService') ||
+            src.contains('sendAnnouncement')) {
+          offenders.add(f.path);
+        }
+      }
+      expect(offenders, isEmpty);
+    });
+
+    test('the announcer file is the one place that sends announcements', () {
+      final src = _stripComments(
+        File('lib/ui/a11y_announcer.dart').readAsStringSync(),
+      );
+      expect(src, contains('SemanticsService.sendAnnouncement'));
+    });
+  });
+
   group('V-GLB-10: Phosphor only', () {
     test('no CupertinoIcons in lib or test', () {
       for (final f in [..._dartFiles('lib'), ..._dartFiles('test')]) {

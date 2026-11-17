@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_banner.dart';
 import 'package:navigatemyday/ui/app_skeleton.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
@@ -218,6 +219,8 @@ void _golden(String name, Size surface, Widget Function() gallery) {
       testWidgets('$name gallery ${brightness.name} $scale matches golden', (
         tester,
       ) async {
+        // Banners announce on mount; reset() below clears the announcer's
+        // static timers before the framework checks for pending timers.
         await pumpUi(
           tester,
           gallery(),
@@ -237,6 +240,7 @@ void _golden(String name, Size surface, Widget Function() gallery) {
         );
         expect(scrollable.position.maxScrollExtent, 0);
         expectNoOverflow(tester);
+        A11yAnnouncer.reset();
         await expectLater(
           find.byType(Scaffold),
           matchesGoldenFile(
