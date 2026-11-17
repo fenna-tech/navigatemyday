@@ -1,13 +1,18 @@
-// Leave-by alerts in Settings (M14-5): the toggle and its notification
-// permission flow, the "Allow" hint, and the lead-time row.
-import 'package:flutter/cupertino.dart';
+// Leave-by alerts in Settings > Reminders (M14-5, V-SET-5, V-SET-6, V-SET-7):
+// the master toggle (turning it off asks first), the lead-time chips and the
+// notification permission state (status row or banner).
+//
+// Changed with Settings v2: the "Allow" hint row and the lead-time action
+// sheet became the permission banner and five chips; a refused request no
+// longer keeps the toggle off or opens the recovery sheet (the toggle stays as
+// the user set it and the warning banner shows).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
-import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -16,9 +21,10 @@ import '../../fixtures/settings_fixtures.dart';
 import 'support/settings_test_support.dart';
 
 const _toggleTitle = 'Leave-by alerts';
-const _hint = 'Allow notifications to get reminders';
+const _notAskedBanner = 'Allow notifications to get leave-by alerts';
+const _deniedBanner =
+    'Notifications are off. Turn them on in Settings to get leave-by alerts.';
 const _leadLabel = 'Remind me';
-const _leadValue10 = '10 min before leave-by';
 
 void main() {
   late FakePermissionService permissions;
@@ -58,7 +64,7 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: const SettingsPage(),
+          home: const RemindersSettingsPage(),
         ),
       ),
     );
@@ -66,17 +72,22 @@ void main() {
   }
 
   Future<void> tapToggle(WidgetTester tester) async {
-    await tester.tap(switchInRow(_toggleTitle));
+    await tapToggleRow(tester, find.text(_toggleTitle));
     await tester.pumpAndSettle();
   }
 
-  bool toggleValue(WidgetTester tester) =>
-      tester.widget<CupertinoSwitch>(switchInRow(_toggleTitle)).value;
+  /// Taps the toggle while it is on and confirms "Turn off reminders?".
+  Future<void> turnOff(WidgetTester tester) async {
+    await tapToggle(tester);
+    expect(find.text('Turn off reminders?'), findsOneWidget);
+    await tapAppButton(tester, 'Turn off');
+  }
+
+  Finder chip(int minutes) => find.text('$minutes min');
 
   group('toggle on', () {
-    testWidgetsOn('with permission granted saves it on and asks once', (
-      tester,
-    ) async {
+    testWidgetsOn('applies at once, asks the OS once when it is undecided and '
+        'then shows "Allowed"', (tester) async {
       setUpSettings(
         enabled: false,
         notifications: AppPermissionStatus.notDetermined,
@@ -87,26 +98,28 @@ void main() {
       await tapToggle(tester);
 
       expect(settings.leaveByReminders, isTrue);
-      expect(toggleValue(tester), isTrue);
+      expect(toggleValue(tester, _toggleTitle), isTrue);
       expect(permissions.requests, [FakePermissionRequest.notifications]);
       expect(repository.stored!.leaveByReminders, isTrue);
+      expect(find.text('Allowed'), findsOneWidget);
+      expect(find.text(_notAskedBanner), findsNothing);
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgetsOn('with permission already granted saves it on', (
-      tester,
-    ) async {
+    testWidgetsOn('with permission already granted saves it on without '
+        'asking', (tester) async {
       setUpSettings(enabled: false);
       await pump(tester);
 
       await tapToggle(tester);
 
       expect(settings.leaveByReminders, isTrue);
+      expect(permissions.requests, isEmpty);
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgetsOn('with permission refused keeps it off and shows the '
-        'notifications recovery sheet', (tester) async {
+    testWidgetsOn('with permission refused the toggle stays on and the '
+        'warning banner shows (no recovery sheet)', (tester) async {
       setUpSettings(
         enabled: false,
         notifications: AppPermissionStatus.notDetermined,
@@ -116,34 +129,23 @@ void main() {
 
       await tapToggle(tester);
 
-      expect(settings.leaveByReminders, isFalse);
-      expect(toggleValue(tester), isFalse);
-      expect(find.byType(PermissionRecoverySheet), findsOneWidget);
-      expect(find.text('Allow notifications'), findsOneWidget);
-      expect(
-        find.text(
-          'NavigateMyDay needs notifications to remind you when it is time '
-          'to leave.',
-        ),
-        findsOneWidget,
-      );
-      // The calendar copy of the same sheet is not shown.
-      expect(find.text('Allow full calendar access'), findsNothing);
-      expect(repository.saved.where((s) => s.leaveByReminders), isEmpty);
+      expect(settings.leaveByReminders, isTrue);
+      expect(toggleValue(tester, _toggleTitle), isTrue);
+      expect(find.text(_deniedBanner), findsOneWidget);
+      expect(find.text('Open settings'), findsOneWidget);
+      expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgetsOn('refused: the sheet can open the OS settings', (
-      tester,
-    ) async {
+    testWidgetsOn('V-SET-6: the warning banner "Open settings" opens the OS '
+        'settings', (tester) async {
       setUpSettings(
         enabled: false,
         notifications: AppPermissionStatus.denied,
         requestResult: AppPermissionStatus.denied,
       );
       await pump(tester);
-      await tapToggle(tester);
 
-      await tester.tap(find.text('Open iOS Settings'));
+      await tester.tap(find.text('Open settings'));
       await tester.pump();
 
       expect(permissions.openSettingsCalls, 1);
@@ -151,11 +153,18 @@ void main() {
   });
 
   group('toggle off', () {
-    testWidgetsOn('saves it off and never prompts', (tester) async {
+    testWidgetsOn('V-SET-7: asks first; Cancel keeps it on, "Turn off" saves '
+        'it off and never prompts', (tester) async {
       setUpSettings(notifications: AppPermissionStatus.notDetermined);
       await pump(tester);
 
       await tapToggle(tester);
+      expect(find.text('Turn off reminders?'), findsOneWidget);
+      expect(settings.leaveByReminders, isTrue);
+      await tapAppButton(tester, 'Cancel');
+      expect(settings.leaveByReminders, isTrue);
+
+      await turnOff(tester);
 
       expect(settings.leaveByReminders, isFalse);
       expect(repository.stored!.leaveByReminders, isFalse);
@@ -169,67 +178,73 @@ void main() {
       setUpSettings(notifications: AppPermissionStatus.denied);
       await pump(tester);
 
-      await tapToggle(tester);
+      await turnOff(tester);
 
       expect(settings.leaveByReminders, isFalse);
       expect(permissions.requests, isEmpty);
     });
   });
 
-  group('permission hint row', () {
-    testWidgetsOn('is hidden while the toggle is on and permission granted', (
-      tester,
-    ) async {
+  group('notification permission row (V-SET-6)', () {
+    testWidgetsOn('granted shows the "Notifications, Allowed" row and no '
+        'banner', (tester) async {
       setUpSettings();
       await pump(tester);
 
-      expect(find.text(_hint), findsNothing);
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Allowed'), findsOneWidget);
+      expect(find.text(_notAskedBanner), findsNothing);
+      expect(find.text(_deniedBanner), findsNothing);
     });
 
-    testWidgetsOn('shows while the toggle is on and permission is denied', (
+    testWidgetsOn('denied shows the warning banner with "Open settings"', (
       tester,
     ) async {
       setUpSettings(notifications: AppPermissionStatus.denied);
       await pump(tester);
 
-      expect(find.text(_hint), findsOneWidget);
-      expect(find.text('Allow'), findsOneWidget);
+      expect(find.text(_deniedBanner), findsOneWidget);
+      expect(find.text('Open settings'), findsOneWidget);
+      expect(find.text('Allowed'), findsNothing);
     });
 
-    testWidgetsOn('shows while the toggle is on and permission undecided', (
+    testWidgetsOn('not asked yet shows the banner with "Allow"', (
       tester,
     ) async {
       setUpSettings(notifications: AppPermissionStatus.notDetermined);
       await pump(tester);
 
-      expect(find.text(_hint), findsOneWidget);
+      expect(find.text(_notAskedBanner), findsOneWidget);
+      expect(find.text('Allow'), findsOneWidget);
     });
 
-    testWidgetsOn('is hidden while the toggle is off, whatever the '
-        'permission', (tester) async {
+    testWidgetsOn('shows whatever the toggle says: the permission is not '
+        'tied to the toggle', (tester) async {
       setUpSettings(enabled: false, notifications: AppPermissionStatus.denied);
       await pump(tester);
 
-      expect(find.text(_hint), findsNothing);
-      expect(find.text('Allow'), findsNothing);
+      expect(find.text(_deniedBanner), findsOneWidget);
+      expect(toggleValue(tester, _toggleTitle), isFalse);
     });
 
-    testWidgetsOn('appears when permission is revoked and goes away when it '
-        'is granted again', (tester) async {
+    testWidgetsOn('follows the OS: banner when permission is revoked, the '
+        '"Allowed" row when it is granted again', (tester) async {
       setUpSettings();
       await pump(tester);
-      expect(find.text(_hint), findsNothing);
+      expect(find.text('Allowed'), findsOneWidget);
 
       permissions.notifications = AppPermissionStatus.denied;
       await tester.pumpAndSettle();
-      expect(find.text(_hint), findsOneWidget);
+      expect(find.text(_deniedBanner), findsOneWidget);
+      expect(find.text('Allowed'), findsNothing);
 
       permissions.notifications = AppPermissionStatus.granted;
       await tester.pumpAndSettle();
-      expect(find.text(_hint), findsNothing);
+      expect(find.text(_deniedBanner), findsNothing);
+      expect(find.text('Allowed'), findsOneWidget);
     });
 
-    testWidgetsOn('Allow asks for permission and hides the hint when it is '
+    testWidgetsOn('Allow asks for permission and shows "Allowed" when it is '
         'granted', (tester) async {
       setUpSettings(
         notifications: AppPermissionStatus.notDetermined,
@@ -241,12 +256,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(permissions.requests, [FakePermissionRequest.notifications]);
-      expect(find.text(_hint), findsNothing);
+      expect(find.text(_notAskedBanner), findsNothing);
+      expect(find.text('Allowed'), findsOneWidget);
       expect(settings.leaveByReminders, isTrue);
       expect(find.byType(PermissionRecoverySheet), findsNothing);
     });
 
-    testWidgetsOn('Allow refused shows the recovery sheet and keeps the '
+    testWidgetsOn('Allow refused shows the warning banner and keeps the '
         'toggle on', (tester) async {
       setUpSettings(
         notifications: AppPermissionStatus.notDetermined,
@@ -257,98 +273,97 @@ void main() {
       await tester.tap(find.text('Allow'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+      expect(find.text(_deniedBanner), findsOneWidget);
+      expect(find.byType(PermissionRecoverySheet), findsNothing);
       expect(settings.leaveByReminders, isTrue);
     });
   });
 
-  group('lead-time row', () {
-    testWidgetsOn('is hidden while the toggle is off', (tester) async {
+  group('lead-time chips (V-SET-5)', () {
+    testWidgetsOn('are shown but disabled while the toggle is off', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
       setUpSettings(enabled: false);
       await pump(tester);
 
-      expect(find.text(_leadLabel), findsNothing);
-      expect(find.text(_leadValue10), findsNothing);
+      expect(find.text(_leadLabel), findsOneWidget);
+      expect(chip(10), findsOneWidget);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('10 minutes before leave-by'),
+      );
+      expect(node.flagsCollection.isEnabled.name, isNot('isTrue'));
+
+      // A tap changes nothing while they are off.
+      await tester.tap(chip(20), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(settings.state.leaveByLeadMinutes, 10);
+      handle.dispose();
     });
 
-    testWidgetsOn('shows the label and the current lead time while on', (
-      tester,
-    ) async {
+    testWidgetsOn('show the label, five choices and the current lead time '
+        'while on', (tester) async {
       setUpSettings();
       await pump(tester);
 
       expect(find.text(_leadLabel), findsOneWidget);
-      expect(find.text(_leadValue10), findsOneWidget);
+      for (final minutes in [5, 10, 15, 20, 30]) {
+        expect(chip(minutes), findsOneWidget, reason: '$minutes');
+      }
     });
 
-    testWidgetsOn('appears and disappears with the toggle', (tester) async {
+    testWidgetsOn('are enabled and disabled with the toggle', (tester) async {
+      final handle = tester.ensureSemantics();
       setUpSettings();
       await pump(tester);
 
-      await tapToggle(tester); // off
-      expect(find.text(_leadLabel), findsNothing);
+      bool enabled() =>
+          tester
+              .getSemantics(find.bySemanticsLabel('10 minutes before leave-by'))
+              .flagsCollection
+              .isEnabled
+              .name ==
+          'isTrue';
+      expect(enabled(), isTrue);
+
+      await turnOff(tester);
+      expect(enabled(), isFalse);
 
       await tapToggle(tester); // on again (permission granted)
-      expect(find.text(_leadLabel), findsOneWidget);
+      expect(enabled(), isTrue);
+      handle.dispose();
     });
 
-    testWidgetsOn('tapping it lists the choices and marks the current one', (
+    testWidgetsOn('tapping 20 persists leaveByLeadMinutes = 20', (
       tester,
     ) async {
       setUpSettings();
       await pump(tester);
 
-      await tester.tap(find.text(_leadLabel));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Remind me before leave-by'), findsOneWidget);
-      for (final minutes in [5, 10, 15, 20, 30]) {
-        expect(find.text('$minutes min before leave-by'), findsWidgets);
-      }
-      expect(find.text('Cancel'), findsOneWidget);
-    });
-
-    testWidgetsOn('picking 20 persists leaveByLeadMinutes = 20', (
-      tester,
-    ) async {
-      setUpSettings();
-      await pump(tester);
-
-      await tester.tap(find.text(_leadLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('20 min before leave-by').last);
+      await tester.tap(chip(20), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       expect(settings.state.leaveByLeadMinutes, 20);
       expect(repository.stored!.leaveByLeadMinutes, 20);
-      expect(find.text('20 min before leave-by'), findsOneWidget);
-      expect(find.text('Remind me before leave-by'), findsNothing);
-    });
-
-    testWidgetsOn('Cancel leaves the lead time as it was', (tester) async {
-      setUpSettings();
-      await pump(tester);
-
-      await tester.tap(find.text(_leadLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-
-      expect(settings.state.leaveByLeadMinutes, 10);
-      expect(find.text(_leadValue10), findsOneWidget);
     });
 
     testWidgetsOn('the lead time survives turning the toggle off and on', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       setUpSettings();
       settings.notifier.setLeaveByLeadMinutes(30);
       await pump(tester);
 
-      await tapToggle(tester);
+      await turnOff(tester);
       await tapToggle(tester);
 
-      expect(find.text('30 min before leave-by'), findsOneWidget);
+      expect(settings.state.leaveByLeadMinutes, 30);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('30 minutes before leave-by'),
+      );
+      expect(node.flagsCollection.isSelected.name, 'isTrue');
+      handle.dispose();
     });
 
     testWidgetsOn('the notifier maps an invalid lead time to 10', (
@@ -363,22 +378,27 @@ void main() {
   });
 
   group('accessibility', () {
-    testWidgetsOn('the lead row has a button label with its current value', (
-      tester,
-    ) async {
+    testWidgetsOn('each chip is a button labelled "<n> minutes before '
+        'leave-by" and only the current one is selected', (tester) async {
       final handle = tester.ensureSemantics();
       setUpSettings();
       await pump(tester);
 
-      final label = find.bySemanticsLabel('$_leadLabel, $_leadValue10');
-      expect(label, findsOneWidget);
-      final data = tester.getSemantics(label);
-      expect(data.flagsCollection.isButton, isTrue);
-      expect(data.label, '$_leadLabel, $_leadValue10');
+      for (final minutes in [5, 10, 15, 20, 30]) {
+        final node = tester.getSemantics(
+          find.bySemanticsLabel('$minutes minutes before leave-by'),
+        );
+        expect(node.flagsCollection.isButton, isTrue, reason: '$minutes');
+        expect(
+          node.flagsCollection.isSelected.name == 'isTrue',
+          minutes == 10,
+          reason: '$minutes',
+        );
+      }
       handle.dispose();
     });
 
-    testWidgetsOn('the lead row label follows the chosen lead time', (
+    testWidgetsOn('the selected chip follows the chosen lead time', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -386,15 +406,15 @@ void main() {
       settings.notifier.setLeaveByLeadMinutes(20);
       await pump(tester);
 
-      expect(
-        find.bySemanticsLabel('$_leadLabel, 20 min before leave-by'),
-        findsOneWidget,
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('20 minutes before leave-by'),
       );
+      expect(node.flagsCollection.isSelected.name, 'isTrue');
       handle.dispose();
     });
 
-    testWidgetsOn('the leave-by section meets the tap target and contrast '
-        'guidelines with the hint and the lead row visible', (tester) async {
+    testWidgetsOn('the page meets the tap target and contrast guidelines '
+        'with the banner and the chips visible', (tester) async {
       final handle = tester.ensureSemantics();
       setUpSettings(notifications: AppPermissionStatus.denied);
       await pump(tester);
@@ -406,28 +426,27 @@ void main() {
       handle.dispose();
     });
 
-    testWidgetsOn('at 2.0 text scale the leave-by rows do not overflow', (
+    testWidgetsOn('at 2.0 text scale the page does not overflow', (
       tester,
     ) async {
       setUpSettings(notifications: AppPermissionStatus.denied);
       await pump(tester, textScale: 2.0);
 
       expect(tester.takeException(), isNull);
-      expect(find.text(_hint), findsOneWidget);
+      expect(find.text(_deniedBanner), findsOneWidget);
       expect(find.text(_leadLabel), findsOneWidget);
     });
 
-    testWidgetsOn('at 2.0 text scale the lead row still opens its picker', (
-      tester,
-    ) async {
+    testWidgetsOn('at 2.0 text scale the chips still select', (tester) async {
       setUpSettings();
       await pump(tester, textScale: 2.0);
 
-      await tester.tap(find.text(_leadLabel));
+      await tester.ensureVisible(chip(20));
+      await tester.tap(chip(20), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Remind me before leave-by'), findsOneWidget);
+      expect(settings.state.leaveByLeadMinutes, 20);
     });
   });
 }

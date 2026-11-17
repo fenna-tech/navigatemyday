@@ -16,6 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart' show rootNavigatorKey;
 import 'package:navigatemyday/app/app_routes.dart';
+
+import '../support/back_button_finder.dart';
+
 import 'package:navigatemyday/app/pill_visibility_controller.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -1019,7 +1022,7 @@ void main() {
         await tester.tap(gear);
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.settings);
-        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
+        await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(find.byType(AssistedCareHomePage), findsOneWidget);

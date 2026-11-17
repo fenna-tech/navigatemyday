@@ -24,6 +24,7 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 
@@ -32,6 +33,7 @@ import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../support/app_harness.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/back_button_finder.dart';
 import '../settings/support/settings_test_support.dart';
 
 const String _mapsFailed =
@@ -241,9 +243,9 @@ void main() {
       await tester.tap(find.byTooltip('Open settings'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(largeTitleBackButton(), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(largeTitleBackButton());
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsNothing);
       expect(find.text('Your next stop'), findsOneWidget);
@@ -1196,10 +1198,10 @@ void main() {
     ) async {
       final t = TestSettings();
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const SettingsPage()));
+      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
       await tester.pumpAndSettle();
-      expect(find.text('ASSISTED CARE'), findsOneWidget);
-      expect(find.text('Assisted Care'), findsOneWidget);
+      // V-SET-13: the toggle row sits under the page's own title.
+      expect(toggleRowTitled('Assisted Care'), findsOneWidget);
       expect(find.text('Simple display'), findsNothing);
       expect(find.text('Show later today'), findsNothing);
 
@@ -1207,6 +1209,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Simple display'), findsNothing);
       expect(find.text('Show later today'), findsOneWidget);
+      expect(find.text('Show navigation pill'), findsOneWidget);
     });
 
     testWidgets('the assisted-group selector row appears with them when the '
@@ -1216,7 +1219,7 @@ void main() {
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const SettingsPage()));
+      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
       t.notifier.setAssistedCareEnabled(true);
       await t.container.read(groupsNotifierProvider.notifier).syncAll();
       await tester.pumpAndSettle();
@@ -1231,10 +1234,10 @@ void main() {
       settings: fxDemoSettings().copyWith(assistedCareEnabled: true),
     );
     await useTallSurface(tester);
-    await tester.pumpWidget(t.app(const SettingsPage()));
+    await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
     await tester.pumpAndSettle();
     expect(t.state.showLaterToday, isTrue);
-    await tester.tap(switchInRow('Show later today'));
+    await tapToggleRow(tester, find.text('Show later today'));
     await tester.pumpAndSettle();
     expect(t.state.showLaterToday, isFalse);
   });
@@ -1255,7 +1258,7 @@ void main() {
         settings: fxDemoSettings().copyWith(assistedCareEnabled: true),
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const SettingsPage()));
+      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
       await tester.pumpAndSettle();
       expect(find.text('Show later today'), findsOneWidget);
       expect(find.text('Simple display'), findsNothing);
@@ -1280,7 +1283,7 @@ void main() {
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const SettingsPage()));
+      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
       await t.container.read(groupsNotifierProvider.notifier).syncAll();
       await tester.pumpAndSettle();
       return t;
@@ -1459,7 +1462,7 @@ void main() {
       await _pump(tester);
       await tester.tap(find.byTooltip('Open settings'));
       await tester.pumpAndSettle();
-      final back = tester.getSize(find.byTooltip('Back'));
+      final back = tester.getSize(largeTitleBackButton());
       expect(back.width, greaterThanOrEqualTo(48));
       expect(back.height, greaterThanOrEqualTo(48));
     });

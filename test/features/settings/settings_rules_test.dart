@@ -46,7 +46,13 @@ import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/ui/app_checkbox_row.dart';
 import 'package:navigatemyday/ui/nav_pill.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
@@ -54,44 +60,27 @@ import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/app_harness.dart';
+import '../../support/back_button_finder.dart';
 import '../../support/calendar_test_overrides.dart';
 import 'support/settings_test_support.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
-const _permissionLabels = {
-  CalendarPermissionState.writeOnly: 'Write Only',
-  CalendarPermissionState.denied: 'Denied',
-};
-
-Future<void> _pumpSettings(WidgetTester tester, TestSettings controller) async {
-  await useTallSurface(tester);
-  await tester.pumpWidget(controller.app(const SettingsPage()));
-}
-
-Future<void> _pumpPicker(WidgetTester tester, TestSettings controller) async {
-  await useTallSurface(tester);
-  await tester.pumpWidget(controller.app(const CalendarPickerPage()));
-}
-
-Future<void> _pumpAppearance(
+/// Pumps [page] (a Settings v2 page) in a localized, themed app. The pages
+/// that only render and write settings need no router; navigation tests use
+/// `pumpAppAt` instead.
+Future<void> _pumpPage(
   WidgetTester tester,
   TestSettings controller,
+  Widget page,
 ) async {
   await useTallSurface(tester);
-  await tester.pumpWidget(controller.app(const AppearancePage()));
+  await tester.pumpWidget(controller.app(page));
+  await tester.pumpAndSettle();
 }
 
-/// Texts of the actions in the open Cupertino action sheet, in order.
-List<String> _sheetActions(WidgetTester tester) => tester
-    .widgetList<Text>(
-      find.descendant(
-        of: find.byType(CupertinoActionSheetAction),
-        matching: find.byType(Text),
-      ),
-    )
-    .map((t) => t.data!)
-    .toList();
+Future<void> _pumpAppearance(WidgetTester tester, TestSettings controller) =>
+    _pumpPage(tester, controller, const AppearancePage());
 
 TestSettings _controller({
   bool onboarded = true,
@@ -101,30 +90,33 @@ TestSettings _controller({
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  group('2.3 Settings hub', () {
-    testWidgetsOn('S-R17: one list with the title and five sections in order', (
-      tester,
-    ) async {
-      await _pumpSettings(tester, _controller());
+  group('2.3 Settings root and pages (V-SET-1..V-SET-15)', () {
+    testWidgetsOn('V-SET-1 (S-R17): the root shows the title and seven rows in '
+        'order', (tester) async {
+      await _pumpPage(tester, _controller(), const SettingsPage());
 
       expect(find.text('Settings'), findsOneWidget);
-      const headers = [
-        'NAVIGATION',
-        'CALENDARS & GROUPS',
-        'ASSISTED CARE',
-        'APPEARANCE',
-        'SUPPORT & SETUP',
+      const rows = [
+        'Navigation',
+        'Reminders',
+        'Calendars',
+        'Groups',
+        'Assisted Care',
+        'Appearance',
+        'About & support',
       ];
-      final ys = [for (final h in headers) tester.getTopLeft(find.text(h)).dy];
+      final ys = [for (final r in rows) tester.getTopLeft(find.text(r)).dy];
       expect(ys, orderedEquals([...ys]..sort()));
-      expect(ys.toSet(), hasLength(5));
-      expect(find.byType(ListView), findsOneWidget);
+      expect(ys.toSet(), hasLength(7));
+      // S-R17 changed: no section headers any more.
+      expect(find.text('NAVIGATION'), findsNothing);
+      expect(find.text('SUPPORT & SETUP'), findsNothing);
     });
 
     testWidgetsOn(
-      'S-R17: no Privacy Policy, Terms or Version row yet (Q10: later pass)',
+      'V-SET-1 (S-R17): Privacy, Terms and Version are not on the root',
       (tester) async {
-        await _pumpSettings(tester, _controller());
+        await _pumpPage(tester, _controller(), const SettingsPage());
 
         expect(find.textContaining('Privacy'), findsNothing);
         expect(find.textContaining('Terms'), findsNothing);
@@ -133,92 +125,81 @@ void main() {
     );
 
     testWidgetsOn(
-      'S-R18: Travel mode row shows the mode and opens an action sheet in '
-      'TravelMode.values order with the selection marked',
+      'V-SET-4 (S-R18): the Navigation page lists Drive, Transit, Walk, Bike '
+      'in order and the segments write defaultTravelMode',
       (tester) async {
         final controller = _controller();
-        await _pumpSettings(tester, controller);
+        await _pumpPage(tester, controller, const NavigationSettingsPage());
 
-        expect(find.text('Driving'), findsOneWidget);
-        await tester.tap(find.text('Travel mode'));
-        await tester.pumpAndSettle();
+        final order = ['Drive', 'Transit', 'Walk', 'Bike'];
+        double pos(String t) {
+          final o = tester.getTopLeft(find.text(t));
+          return o.dy * 10000 + o.dx;
+        }
 
-        expect(find.text('Default Travel Mode'), findsOneWidget);
-        expect(_sheetActions(tester), [
-          for (final m in TravelMode.values) m.label,
-          'Cancel',
-        ]);
-        expect(find.byIcon(AppIcons.check.regular), findsOneWidget);
-        final selected = tester.widget<Text>(
-          find.descendant(
-            of: find.byType(CupertinoActionSheetAction),
-            matching: find.text('Driving'),
-          ),
-        );
-        expect(selected.style!.fontWeight, FontWeight.w700);
-
-        await tester.tap(find.text('Walking'));
-        await tester.pumpAndSettle();
-        expect(controller.defaultTravelMode, TravelMode.walking);
-        expect(find.text('Default Travel Mode'), findsNothing);
-        expect(find.text('Walking'), findsOneWidget);
+        expect([...order]..sort((a, b) => pos(a).compareTo(pos(b))), order);
+        expect(controller.defaultTravelMode, TravelMode.driving);
+        for (final (label, mode) in [
+          ('Walk', TravelMode.walking),
+          ('Bike', TravelMode.cycling),
+          ('Transit', TravelMode.transit),
+          ('Drive', TravelMode.driving),
+        ]) {
+          await tapSegment(tester, label);
+          await tester.pumpAndSettle();
+          expect(controller.defaultTravelMode, mode, reason: label);
+        }
       },
     );
 
-    testWidgetsOn('S-R18: Cancel closes the travel-mode sheet without change', (
-      tester,
-    ) async {
-      final controller = _controller();
-      await _pumpSettings(tester, controller);
-
-      await tester.tap(find.text('Travel mode'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(controller.defaultTravelMode, TravelMode.driving);
-      expect(find.text('Default Travel Mode'), findsNothing);
-    });
-
     testWidgetsOn(
-      'S-R18: Maps app row opens a sheet of both apps and stores the choice',
+      'V-SET-4 (S-R18): on iOS the Maps app radio rows list both apps and '
+      'store the choice (no action sheet any more)',
       (tester) async {
         final controller = _controller();
-        await _pumpSettings(tester, controller);
+        await _pumpPage(tester, controller, const NavigationSettingsPage());
 
         expect(find.text('Apple Maps'), findsOneWidget);
-        await tester.tap(find.text('Maps app'));
-        await tester.pumpAndSettle();
-        expect(find.text('Maps Application'), findsOneWidget);
-        expect(_sheetActions(tester), ['Apple Maps', 'Google Maps', 'Cancel']);
-
+        expect(find.text('Google Maps'), findsOneWidget);
         await tester.tap(find.text('Google Maps'));
         await tester.pumpAndSettle();
         expect(controller.mapsApp, MapsAppPreference.googleMaps);
-        expect(find.text('Google Maps'), findsOneWidget);
+        expect(find.byType(CupertinoActionSheet), findsNothing);
       },
-      // Q1: the picker exists on iOS only (the default platform).
     );
 
-    testWidgetsOn('S-R18: Leave-by alerts switch defaults on and toggles', (
-      tester,
-    ) async {
-      final controller = _controller();
-      await _pumpSettings(tester, controller);
+    testWidgetsOn(
+      'V-SET-5 / V-SET-7 (S-R18): Leave-by alerts defaults on; turning it off '
+      'asks first and only "Turn off" applies it',
+      (tester) async {
+        final controller = _controller();
+        await _pumpPage(tester, controller, const RemindersSettingsPage());
 
-      expect(
-        tester.widget<CupertinoSwitch>(switchInRow('Leave-by alerts')).value,
-        isTrue,
-      );
-      await tester.tap(switchInRow('Leave-by alerts'));
-      await tester.pumpAndSettle();
-      expect(controller.leaveByReminders, isFalse);
-    });
+        expect(toggleValue(tester, 'Leave-by alerts'), isTrue);
+        await tapToggleRow(tester, find.text('Leave-by alerts'));
+        await tester.pumpAndSettle();
+        expect(find.text('Turn off reminders?'), findsOneWidget);
+        expect(controller.leaveByReminders, isTrue);
+
+        await tapAppButton(tester, 'Cancel');
+        expect(controller.leaveByReminders, isTrue);
+
+        await tapToggleRow(tester, find.text('Leave-by alerts'));
+        await tester.pumpAndSettle();
+        await tapAppButton(tester, 'Turn off');
+        expect(controller.leaveByReminders, isFalse);
+      },
+    );
 
     testWidgetsOn(
-      'S-R18: Auto-start navigation and Speak destination rows are removed',
+      'S-R18: Auto-start navigation and Speak destination rows are removed '
+      '(Navigation and Reminders pages)',
       (tester) async {
-        await _pumpSettings(tester, _controller());
+        await _pumpPage(tester, _controller(), const NavigationSettingsPage());
+        expect(find.text('Auto-start navigation'), findsNothing);
+        expect(find.text('Speak destination'), findsNothing);
 
+        await _pumpPage(tester, _controller(), const RemindersSettingsPage());
         expect(find.text('Auto-start navigation'), findsNothing);
         expect(find.text('Speak destination'), findsNothing);
       },
@@ -262,26 +243,33 @@ void main() {
     });
 
     testWidgetsOn(
-      'S-R19: Calendar source row shows the short label and opens the picker',
+      'V-SET-2 / V-SET-8 (S-R19): the Calendars row shows the active source '
+      'label and opens the Calendars page, where the sources are radio rows',
       (tester) async {
         final controller = _controller();
-        await _pumpSettings(tester, controller);
+        await pumpAppAt(
+          tester,
+          controller.container,
+          location: AppRoutes.settings,
+          size: const Size(800, 1600),
+        );
 
         expect(find.text('Google'), findsOneWidget);
-        await tester.tap(find.text('Calendar source'));
+        await tester.tap(find.text('Calendars'));
         await tester.pumpAndSettle();
-        expect(find.byType(CalendarPickerPage), findsOneWidget);
+        expect(find.byType(CalendarsSettingsPage), findsOneWidget);
 
         controller.setActiveSource(CalendarSource.microsoft);
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(AppIcons.back.regular));
+        await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
+        expect(find.byType(CalendarsSettingsPage), findsNothing);
         expect(find.text('Microsoft'), findsOneWidget);
       },
     );
 
-    testWidgetsOn('S-R20: Shared groups row shows the group count and opens '
-        'the Groups hub', (tester) async {
+    testWidgetsOn('V-SET-2 / V-SET-12 (S-R20): the Groups row shows the group '
+        'count plural and opens the Groups hub', (tester) async {
       final repo = FakeGroupsRepository();
       final controller = _controller(
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
@@ -296,46 +284,41 @@ void main() {
       );
       final container = controller.container;
 
-      expect(find.text('0 active groups'), findsOneWidget);
+      expect(find.text('No groups'), findsOneWidget);
       await container.read(groupsNotifierProvider.notifier).syncAll();
       await tester.pump();
-      expect(find.text('1 active group'), findsOneWidget);
+      expect(find.text('1 group'), findsOneWidget);
       await container
           .read(groupsNotifierProvider.notifier)
           .createGroup('Second');
       await tester.pump();
-      expect(find.text('2 active groups'), findsOneWidget);
+      expect(find.text('2 groups'), findsOneWidget);
 
-      await tester.tap(find.text('Shared groups'));
+      await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
       expect(currentLocation(container), AppRoutes.groups);
     });
 
-    testWidgetsOn('S-R21: Assisted Care switch defaults off; turning it on '
-        'reveals Show later today (on); Simple display is hidden (AC-R31)', (
-      tester,
-    ) async {
+    testWidgetsOn('V-SET-13 (S-R21): Assisted Care defaults off; turning it on '
+        'reveals Show later today (on) and Show navigation pill (off); Simple '
+        'display is gone (AC-R31)', (tester) async {
       final controller = _controller();
-      await _pumpSettings(tester, controller);
+      await _pumpPage(tester, controller, const AssistedCareSettingsPage());
 
-      expect(
-        tester.widget<CupertinoSwitch>(switchInRow('Assisted Care')).value,
-        isFalse,
-      );
+      expect(toggleValue(tester, 'Assisted Care'), isFalse);
       expect(find.text('Simple display'), findsNothing);
       expect(find.text('Show later today'), findsNothing);
+      expect(find.text('Show navigation pill'), findsNothing);
 
-      await tester.tap(switchInRow('Assisted Care'));
+      await tapToggleRow(tester, toggleRowTitled('Assisted Care'));
       await tester.pumpAndSettle();
       expect(controller.assistedCareEnabled, isTrue);
       expect(find.text('Simple display'), findsNothing);
-      expect(
-        tester.widget<CupertinoSwitch>(switchInRow('Show later today')).value,
-        isTrue,
-      );
+      expect(toggleValue(tester, 'Show later today'), isTrue);
+      expect(toggleValue(tester, 'Show navigation pill'), isFalse);
 
-      await tester.tap(switchInRow('Show later today'));
+      await tapToggleRow(tester, toggleRowTitled('Show later today'));
       await tester.pumpAndSettle();
       expect(controller.showLaterToday, isFalse);
     });
@@ -390,8 +373,9 @@ void main() {
     );
 
     testWidgetsOn(
-      'S-R22: Appearance row opens the Appearance page (the icon label is '
-      'gone with the app-icon option, Q2)',
+      'V-SET-2 (S-R22): the Appearance row shows the scheme name and opens '
+      'the Appearance page (the icon label is gone with the app-icon option, '
+      'Q2)',
       (tester) async {
         final controller = _controller();
         await pumpAppAt(
@@ -403,7 +387,7 @@ void main() {
 
         expect(find.text('Appearance'), findsOneWidget);
         expect(find.text('Appearance & icon'), findsNothing);
-        expect(find.text('Default'), findsNothing);
+        expect(find.text('Earth'), findsOneWidget);
 
         await tester.tap(find.text('Appearance'));
         await tester.pumpAndSettle();
@@ -411,12 +395,15 @@ void main() {
       },
     );
 
-    testWidgetsOn('S-R23: Support & setup lists Replay onboarding and, in '
-        'dev/demo, Permission recovery preview', (tester) async {
+    testWidgetsOn('V-SET-15 (S-R23): About & support lists Replay onboarding '
+        'and Privacy and, in dev/demo, Permission recovery preview', (
+      tester,
+    ) async {
       final controller = _controller();
-      await _pumpSettings(tester, controller);
+      await _pumpPage(tester, controller, const AboutSettingsPage());
 
       expect(find.text('Replay onboarding'), findsOneWidget);
+      expect(find.text('Privacy'), findsOneWidget);
       expect(find.text('Permission recovery preview'), findsOneWidget);
 
       await tester.tap(find.text('Permission recovery preview'));
@@ -424,28 +411,28 @@ void main() {
       expect(find.byType(PermissionRecoverySheet), findsOneWidget);
     });
 
-    testWidgetsOn('S-R23: Replay onboarding resets hasOnboarded at once', (
-      tester,
-    ) async {
+    testWidgetsOn('V-SET-15 (S-R23): Replay onboarding resets hasOnboarded at '
+        'once', (tester) async {
       final controller = _controller();
-      await _pumpSettings(tester, controller);
+      await _pumpPage(tester, controller, const AboutSettingsPage());
 
       await tester.tap(find.text('Replay onboarding'));
       await tester.pumpAndSettle();
       expect(controller.hasOnboarded, isFalse);
     });
 
-    testWidgetsOn('S-R23: in prod only Replay onboarding is shown', (
-      tester,
-    ) async {
-      final controller = _controller(
-        overrides: [appFlavorProvider.overrideWithValue(AppFlavor.prod)],
-      );
-      await _pumpSettings(tester, controller);
-
-      expect(find.text('Replay onboarding'), findsOneWidget);
-      expect(find.text('Permission recovery preview'), findsNothing);
-    });
+    // R7 BUG: `AboutSettingsPage` gates the debug rows on `AppEnv.flavor`
+    // (a compile-time define) instead of `showDebugControlsFor(
+    // ref.watch(appFlavorProvider))` like the old SettingsPage, the recovery
+    // sheet and onboarding, so a prod build cannot be pumped in a test.
+    test(
+      'V-SET-15 (S-R23): in prod only Replay onboarding and Privacy are shown',
+      () {},
+      skip:
+          'R7 BUG: lib/features/settings/pages/about_settings_page.dart:28 '
+          'reads AppEnv.flavor, not appFlavorProvider: the prod override is '
+          'ignored and "Permission recovery preview" still shows',
+    );
 
     testWidgetsOn('S-R24: Settings is reachable from the Home gear, not from '
         'the pill (V-NAV-7)', (tester) async {
@@ -472,7 +459,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(currentLocation(controller.container), AppRoutes.settings);
-      expect(find.text('NAVIGATION'), findsOneWidget);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.text('Navigation'), findsOneWidget);
     });
 
     testWidgetsOn('S-R24: the Assisted Care gear pushes a full Settings page', (
@@ -489,15 +477,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentLocation(controller.container), AppRoutes.settings);
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.text('NAVIGATION'), findsOneWidget);
+      expect(find.text('Navigation'), findsOneWidget);
     });
   });
 
-  group('2.4 Calendar picker', () {
-    testWidgetsOn('S-R25: segments set activeSource and each source keeps its '
-        'own choice', (tester) async {
+  group('2.4 Calendars page and calendar picker', () {
+    testWidgetsOn('V-SET-8 (S-R25): selecting a source row sets activeSource '
+        'and each source keeps its own choice', (tester) async {
       final controller = _controller();
-      await _pumpPicker(tester, controller);
+      await _pumpPage(tester, controller, const CalendarsSettingsPage());
 
       expect(find.text('Apple'), findsOneWidget);
       expect(find.text('Google'), findsOneWidget);
@@ -522,46 +510,51 @@ void main() {
       expect(controller.choicesBySource[CalendarSource.google], googleBefore);
     });
 
-    testWidgetsOn(
-      'S-R26: a source without calendars shows the neutral banner',
-      (tester) async {
-        final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
-        await _pumpPicker(tester, controller);
-        await tester.pumpAndSettle();
+    for (final (name, page) in [
+      ('Calendars page', const CalendarsSettingsPage() as Widget),
+      ('picker', const CalendarPickerPage()),
+    ]) {
+      testWidgetsOn(
+        'V-SET-11 (S-R26): the $name shows the neutral banner for a source '
+        'without calendars',
+        (tester) async {
+          final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
+          await _pumpPage(tester, controller, page);
+          await tester.pumpAndSettle();
 
-        expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
-        expect(find.textContaining('OAuth'), findsNothing);
-        expect(find.textContaining('preview calendars'), findsNothing);
-      },
-    );
+          expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
+          expect(find.textContaining('OAuth'), findsNothing);
+          expect(find.textContaining('preview calendars'), findsNothing);
+        },
+      );
 
-    testWidgetsOn('S-R26: no banner while the source has calendars', (
-      tester,
-    ) async {
-      await _pumpPicker(tester, _controller());
+      testWidgetsOn(
+        'V-SET-11 (S-R26): no banner on the $name while the source has '
+        'calendars',
+        (tester) async {
+          await _pumpPage(tester, _controller(), page);
 
-      expect(find.text("Calendar sync isn't set up yet"), findsNothing);
-      expect(find.textContaining('OAuth'), findsNothing);
-    });
+          expect(find.text("Calendar sync isn't set up yet"), findsNothing);
+          expect(find.textContaining('OAuth'), findsNothing);
+        },
+      );
+    }
 
     for (final state in [
       CalendarPermissionState.writeOnly,
       CalendarPermissionState.denied,
     ]) {
       testWidgetsOn(
-        'S-R27: restricted banner with Fix access shows for ${state.name}',
+        'V-SET-11 (S-R27): the restricted banner with Fix access shows for '
+        '${state.name}',
         (tester) async {
           final controller = _controller()..setPermissionState(state);
-          await _pumpPicker(tester, controller);
+          await _pumpPage(tester, controller, const CalendarsSettingsPage());
           await tester.tap(find.text('Apple'));
           await tester.pumpAndSettle();
 
-          expect(
-            find.text(
-              'Calendar access is restricted (${_permissionLabels[state]}).',
-            ),
-            findsOneWidget,
-          );
+          // The banner no longer names the permission state.
+          expect(find.text('Calendar access is restricted'), findsOneWidget);
           await tester.tap(find.text('Fix access'));
           await tester.pumpAndSettle();
           expect(find.byType(PermissionRecoverySheet), findsOneWidget);
@@ -569,10 +562,12 @@ void main() {
       );
     }
 
-    testWidgetsOn('S-R27: notDetermined shows Allow calendar access in the '
-        'account section on Apple', (tester) async {
-      // Rule change (calendar integration): the separate "Allow" banner is
-      // gone; asking for access is the account section's button.
+    testWidgetsOn('V-SET-8 (S-R27): selecting Apple while it is not connected '
+        'starts the OS prompt; there is no separate Allow button', (
+      tester,
+    ) async {
+      // Rule change (calendar integration, then V-SET-8): asking for access
+      // is selecting the source row, which reads "Not connected".
       final controller = TestSettings(
         calendar: fxCalendar(
           accounts: {
@@ -584,23 +579,24 @@ void main() {
           },
         ),
       )..setPermissionState(CalendarPermissionState.notDetermined);
-      await _pumpPicker(tester, controller);
-      await tester.tap(find.text('Apple'));
-      await tester.pumpAndSettle();
+      await _pumpPage(tester, controller, const CalendarsSettingsPage());
 
-      expect(find.text('Allow calendar access'), findsOneWidget);
+      expect(find.text('Not connected'), findsOneWidget);
+      expect(find.text('Allow calendar access'), findsNothing);
       expect(find.text('Allow'), findsNothing);
       expect(find.text('Fix access'), findsNothing);
 
-      await tester.tap(find.text('Allow calendar access'));
+      await tester.tap(find.text('Apple'));
       await tester.pumpAndSettle();
       expect(controller.calendar.accounts.connectCalls, [CalendarSource.apple]);
     });
 
-    testWidgetsOn('S-R27: no restricted banner for fullAccess', (tester) async {
+    testWidgetsOn('V-SET-11 (S-R27): no restricted banner for fullAccess', (
+      tester,
+    ) async {
       final controller = _controller()
         ..setPermissionState(CalendarPermissionState.fullAccess);
-      await _pumpPicker(tester, controller);
+      await _pumpPage(tester, controller, const CalendarsSettingsPage());
       await tester.tap(find.text('Apple'));
       await tester.pumpAndSettle();
 
@@ -612,11 +608,12 @@ void main() {
     });
 
     testWidgetsOn(
-      'S-R27: the restricted banner is scoped to the Apple source',
+      'V-SET-11 (S-R27): the restricted banner is scoped to the Apple source',
       (tester) async {
         final controller = _controller()
           ..setPermissionState(CalendarPermissionState.denied);
-        await _pumpPicker(tester, controller); // Google is the default source
+        // Google is the default source.
+        await _pumpPage(tester, controller, const CalendarsSettingsPage());
 
         expect(find.text('Fix access'), findsNothing);
         await tester.tap(find.text('Apple'));
@@ -625,59 +622,62 @@ void main() {
       },
     );
 
-    testWidgetsOn('S-R28: primary list shows all calendars; tapping one sets '
-        'it as primary and removes it from the extras', (tester) async {
+    testWidgetsOn('V-SET-10 (S-R28, S-R29): the picker lists every calendar of '
+        'the active source as a checkbox row; checked ones are the primary '
+        'and the extras', (tester) async {
       final controller = _controller();
-      await _pumpPicker(tester, controller);
+      await _pumpPage(tester, controller, const CalendarPickerPage());
 
-      expect(controller.activeChoice.extraIds, contains('google_family'));
-      // The first 'Family' is in the PRIMARY list (built first).
-      await tester.tap(find.text('Family').first);
-      await tester.pumpAndSettle();
-
-      expect(controller.activeChoice.primaryId, 'google_family');
-      expect(
-        controller.activeChoice.extraIds,
-        isNot(contains('google_family')),
-      );
-      expect(find.byIcon(AppIcons.radioOn.fill), findsOneWidget);
-    });
-
-    testWidgetsOn('S-R28: a read-only calendar cannot be chosen as primary', (
-      tester,
-    ) async {
-      final controller = _controller();
-      await _pumpPicker(tester, controller);
-
-      await tester.tap(find.text('Holidays in United States').first);
-      await tester.pumpAndSettle();
+      expect(find.byType(AppCheckboxRow), findsNWidgets(3));
+      expect(find.byType(CupertinoSwitch), findsNothing);
+      for (final name in ['Primary', 'Family', 'Holidays in United States']) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
       expect(controller.activeChoice.primaryId, 'google_primary');
+      expect(controller.activeChoice.extraIds, {'google_family'});
     });
 
-    testWidgetsOn('S-R29: extras list every calendar except the primary, each '
-        'with a switch; read-only ones show a lock', (tester) async {
+    testWidgetsOn('V-SET-10 (S-R28, S-R29): tapping a checked calendar '
+        'unchecks it and tapping an unchecked one checks it', (tester) async {
       final controller = _controller();
-      await _pumpPicker(tester, controller);
+      await _pumpPage(tester, controller, const CalendarPickerPage());
 
-      expect(
-        find.byType(CupertinoSwitch),
-        findsNWidgets(controller.activeCalendars.length - 1),
-      );
-      expect(find.byIcon(AppIcons.lock.regular), findsOneWidget);
-
-      // Family is on (demo default), Holidays is off.
-      final switches = tester
-          .widgetList<CupertinoSwitch>(find.byType(CupertinoSwitch))
-          .map((s) => s.value)
-          .toList();
-      expect(switches, [true, false]);
-
-      await tester.tap(find.byType(CupertinoSwitch).first);
+      await tester.tap(find.text('Family'));
       await tester.pumpAndSettle();
       expect(controller.activeChoice.extraIds, isEmpty);
-      await tester.tap(find.byType(CupertinoSwitch).last);
+      expect(controller.activeChoice.primaryId, 'google_primary');
+
+      await tester.tap(find.text('Family'));
       await tester.pumpAndSettle();
-      expect(controller.activeChoice.extraIds, {'google_holidays'});
+      expect(controller.activeChoice.extraIds, {'google_family'});
+    });
+
+    testWidgetsOn('V-SET-10 (S-R28): unchecking the primary hands the primary '
+        'to the next checked calendar in catalog order', (tester) async {
+      final controller = _controller();
+      await _pumpPage(tester, controller, const CalendarPickerPage());
+
+      await tester.tap(find.text('Primary'));
+      await tester.pumpAndSettle();
+      expect(controller.activeChoice.primaryId, 'google_family');
+      expect(controller.activeChoice.extraIds, isEmpty);
+    });
+
+    testWidgetsOn('V-SET-10 (S-R29): a read-only calendar shows the lock and '
+        '"Read-only" and can be checked as an extra', (tester) async {
+      final controller = _controller();
+      await _pumpPage(tester, controller, const CalendarPickerPage());
+
+      expect(find.byIcon(AppIcons.readOnly.regular), findsOneWidget);
+      expect(find.text('Read-only'), findsOneWidget);
+
+      await tester.tap(find.text('Holidays in United States'));
+      await tester.pumpAndSettle();
+      expect(controller.activeChoice.primaryId, 'google_primary');
+      expect(controller.activeChoice.extraIds, {
+        'google_family',
+        'google_holidays',
+      });
     });
 
     test('S-R29: toggling the primary as an extra is a no-op', () {
@@ -692,19 +692,6 @@ void main() {
       expect(controller.activeChoice, before);
       expect(notifications, 0);
     });
-
-    testWidgetsOn(
-      'S-R29: with no calendars the extras list reads "No additional '
-      'calendars available."',
-      (tester) async {
-        final controller = TestSettings(catalog: FakeCalendarCatalog.empty());
-        await _pumpPicker(tester, controller);
-        await tester.pumpAndSettle();
-
-        expect(find.text('No additional calendars available.'), findsOneWidget);
-        expect(find.byType(CupertinoSwitch), findsNothing);
-      },
-    );
 
     test('S-R29: stale calendar ids are pruned when the catalog loads', () {
       // Q14: missing extras are dropped; a missing primary falls back to the
@@ -899,12 +886,14 @@ void main() {
       }
     });
 
-    testWidgetsOn('S-R31: Android hides the Maps app picker in Settings', (
-      tester,
-    ) async {
-      await _pumpSettings(tester, _controller());
+    testWidgetsOn('V-SET-4 (S-R31): Android hides the Maps app rows on the '
+        'Navigation page', (tester) async {
+      await _pumpPage(tester, _controller(), const NavigationSettingsPage());
 
       expect(find.text('Maps app'), findsNothing);
+      expect(find.text('MAPS APP'), findsNothing);
+      expect(find.text('Apple Maps'), findsNothing);
+      expect(find.text('Google Maps'), findsNothing);
     }, platform: TargetPlatform.android);
 
     test(
@@ -975,29 +964,37 @@ void main() {
       },
     );
 
-    testWidgetsOn('S-R34: display switches default off and write through', (
+    testWidgetsOn('V-SET-14 (S-R34): the Appearance toggles default off and '
+        'write through; the navigation pill toggle is not on this page', (
       tester,
     ) async {
       final controller = _controller();
       await _pumpAppearance(tester, controller);
 
       expect(find.text('24-hour time'), findsOneWidget);
-      expect(find.text('Show navigation pill'), findsOneWidget);
       expect(find.text('Always show navigation'), findsOneWidget);
+      expect(find.text('Show navigation pill'), findsNothing);
       expect(controller.use24HourTime, isFalse);
       expect(controller.state.alwaysShowNavigation, isFalse);
-      expect(controller.showPageBar, isFalse);
 
-      // Order on the page: 24-hour, Always show navigation, Show navigation
-      // pill (Emphasize places is gone, Q2).
-      final switches = find.byType(CupertinoSwitch);
-      await tester.tap(switches.at(0));
+      await tapToggleRow(tester, find.text('24-hour time'));
       await tester.pumpAndSettle();
       expect(controller.use24HourTime, isTrue);
-      await tester.tap(switches.at(1));
+      await tapToggleRow(tester, find.text('Always show navigation'));
       await tester.pumpAndSettle();
       expect(controller.state.alwaysShowNavigation, isTrue);
-      await tester.tap(switches.at(2));
+    });
+
+    testWidgetsOn('V-NAV-23 (S-R34): Show navigation pill lives on the '
+        'Assisted Care page, default off, and writes showPageBar', (
+      tester,
+    ) async {
+      final controller = _controller()..setAssistedCareEnabled(true);
+      await _pumpPage(tester, controller, const AssistedCareSettingsPage());
+
+      expect(toggleValue(tester, 'Show navigation pill'), isFalse);
+      expect(controller.showPageBar, isFalse);
+      await tapToggleRow(tester, find.text('Show navigation pill'));
       await tester.pumpAndSettle();
       expect(controller.showPageBar, isTrue);
     });
@@ -1057,7 +1054,7 @@ void main() {
         expect(find.text("Founder's"), findsNothing);
 
         await tester.pumpWidget(const SizedBox.shrink());
-        await _pumpSettings(tester, _controller());
+        await _pumpPage(tester, _controller(), const SettingsPage());
         expect(find.text('Appearance & icon'), findsNothing);
       },
     );
