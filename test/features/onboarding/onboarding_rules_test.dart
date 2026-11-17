@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
@@ -104,7 +105,12 @@ void main() {
 
         await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Settings'));
+        await tester.tap(
+          find.ancestor(
+            of: find.byIcon(AppIcons.settings.regular),
+            matching: find.byType(AppPressable),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(SettingsPage), findsOneWidget);
         expect(currentLocation(controller.container), '/home/settings');

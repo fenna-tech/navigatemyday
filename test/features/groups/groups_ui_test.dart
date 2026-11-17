@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
@@ -26,7 +27,12 @@ void main() {
         ...fxPlacesOverrides(groups: repo),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
       ]);
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(
+        find.ancestor(
+          of: find.byIcon(AppIcons.settings.regular),
+          matching: find.byType(AppPressable),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(currentLocation(container), '/home/settings');
 

@@ -163,7 +163,7 @@ void main() {
     final node = tester.getSemantics(
       find.descendant(of: target, matching: find.text('Row 8')),
     );
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
       node.id,
       SemanticsAction.showOnScreen,
     );
@@ -234,6 +234,8 @@ int _semanticsCount(WidgetTester tester) {
     });
   }
 
-  visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
   return count;
 }

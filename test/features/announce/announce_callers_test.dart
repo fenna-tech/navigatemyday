@@ -14,6 +14,7 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
@@ -23,8 +24,14 @@ import '../../support/app_harness.dart';
 const _mapsFailed =
     "Couldn't open Maps. Try again or check that a maps app is installed.";
 
-Finder _hero() => find.widgetWithText(ElevatedButton, 'Start directions');
-Finder _goButtons() => find.widgetWithText(FilledButton, 'Go');
+Finder _hero() => find.widgetWithText(AppPressable, 'Directions');
+
+/// Opens a Later today row's detail sheet and taps its Start directions.
+Future<void> _rowStartDirections(WidgetTester tester, String title) async {
+  await tester.tap(find.text(title), warnIfMissed: false);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Start directions'));
+}
 
 void _announceOn(dynamic settings) => settings.setAnnounceDestination(true);
 
@@ -69,11 +76,11 @@ void main() {
       expect(find.text(_mapsFailed), findsNothing);
     });
 
-    testWidgets('a Go button speaks that stop', (tester) async {
+    testWidgets('a row detail sheet speaks that stop', (tester) async {
       final h = HomeHarness(events: threeStopsToday(), configure: _announceOn);
       await pumpHome(tester, h);
 
-      await tester.tap(_goButtons().first);
+      await _rowStartDirections(tester, 'Pharmacy Pickup');
       await tester.pumpAndSettle();
 
       expect(h.announcer.spoken, [
@@ -136,7 +143,7 @@ void main() {
       await tester.tap(_hero());
       await tester.pump();
       await tester.pump();
-      await tester.tap(_goButtons().first);
+      await _rowStartDirections(tester, 'Pharmacy Pickup');
       await tester.pump();
       await tester.pump();
 
