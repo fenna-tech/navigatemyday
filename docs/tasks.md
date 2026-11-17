@@ -47,7 +47,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | TODO |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | PR OPEN |
-| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | IN PROGRESS |
+| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | PR OPEN |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
@@ -426,8 +426,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: 16 test files find `AppIcons` glyphs; no `CupertinoIcons` left in `test/` (fa225b4)
   - [x] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1
         Done: tokens + `ui` strings (2d7b3cd); 31 widget files in `lib/ui/` plus barrel `ui.dart` in 8 slices (6c98388, 707547f, fee4bd3, d3ced4a, 1656ccd, bea42d8, 3bd14c9, ffb36ae, 1d6bab7); RTL mirroring via glyphs (809329d)
-  - [ ] **R2-3** Widget and golden tests for every shared widget (light/dark, 1.3× text) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/ui/**` · depends on: R2-2
-        Done:
+  - [x] **R2-3** Widget and golden tests for every shared widget (light/dark, 1.3× text) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/ui/**` · depends on: R2-2
+        Done: `test/ui` harness, guards, widget/a11y tests and 20 goldens (5751792..c3ab13e); 4 bugs fixed by bug-fixer; R0 a11y audit applied to the shared widgets (4300031..a94c520); reviews A APPROVE, B/C fixed and re-reviewed APPROVE; analyze clean, 4566 + 12 tests pass, 9 pre-existing skips
 
 ### R3: App shell and navigation
 - **Needs Marcus first:** the routing model (see the R-series gate).
@@ -523,3 +523,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | R1 | Started, stacked on `feature/redesign-storyboard` (approved by Marcus); runs in parallel with R0; added R1-6 (white-on-`primaryFill` call sites) | |
 | 2026-11-16 | R1 | Ready for review (code-reviewer APPROVE; analyze clean; 3829 tests, 9 skips); PR against `feature/redesign-storyboard` | |
 | 2026-11-17 | R2 | Started from main (R1 merged in #30); no open decisions; component scope and deferrals recorded in R2 | |
+| 2026-11-17 | R2 | Ready for review: Phosphor fonts vendored (package doesn't compile on 3.47), 33 widgets in `lib/ui/`, R0 a11y audit applied; code-reviewer APPROVE; analyze clean; all tests pass | |
