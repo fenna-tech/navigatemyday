@@ -2159,4 +2159,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachMarkAnnouncement =>
       'The navigation bar hides when you\'re not using it. Tap anywhere to bring it back.';
+
+  @override
+  String get directionsSheetTitle => 'Starting directions';
+
+  @override
+  String directionsOpenIn(String app) {
+    return 'Open in $app';
+  }
+
+  @override
+  String get directionsModeLabel => 'Mode';
+
+  @override
+  String get directionsEtaLabel => 'ETA';
+
+  @override
+  String directionsEtaMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get directionsLeaveByLabel => 'Leave by';
+
+  @override
+  String get directionsLeaveByNow => 'Now';
+
+  @override
+  String directionsAnnouncing(String sentence) {
+    return 'Announcing: $sentence';
+  }
+
+  @override
+  String get directionsPreparingAnnouncement => 'Preparing announcement';
+
+  @override
+  String directionsOpening(String app) {
+    return 'Opening $app…';
+  }
+
+  @override
+  String directionsOpeningAnnouncement(String app) {
+    return 'Opening $app';
+  }
+
+  @override
+  String get directionsEtaUpdating => 'ETA updating';
+
+  @override
+  String directionsDestinationSemantics(String title, String address) {
+    return '$title, $address';
+  }
+
+  @override
+  String directionsModeSemantics(String mode) {
+    return 'Mode $mode';
+  }
+
+  @override
+  String directionsEtaSemantics(int minutes) {
+    return 'ETA $minutes minutes';
+  }
+
+  @override
+  String directionsLeaveBySemantics(String time) {
+    return 'Leave by $time';
+  }
 }

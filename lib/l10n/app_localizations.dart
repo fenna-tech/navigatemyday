@@ -3697,6 +3697,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The navigation bar hides when you\'re not using it. Tap anywhere to bring it back.'**
   String get coachMarkAnnouncement;
+
+  /// Title of the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting directions'**
+  String get directionsSheetTitle;
+
+  /// Button that opens the route in the chosen maps app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in {app}'**
+  String directionsOpenIn(String app);
+
+  /// Label above the travel mode value in the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get directionsModeLabel;
+
+  /// Label above the estimated travel time in the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA'**
+  String get directionsEtaLabel;
+
+  /// Estimated travel time in minutes, shown in the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String directionsEtaMinutes(int minutes);
+
+  /// Label above the suggested departure time in the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave by'**
+  String get directionsLeaveByLabel;
+
+  /// Departure time value when the user should leave now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get directionsLeaveByNow;
+
+  /// Hand-off screen status line showing the spoken direction sentence being announced.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcing: {sentence}'**
+  String directionsAnnouncing(String sentence);
+
+  /// Hand-off screen status while the direction announcement is being prepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing announcement'**
+  String get directionsPreparingAnnouncement;
+
+  /// Hand-off screen status while the maps app is being opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening {app}…'**
+  String directionsOpening(String app);
+
+  /// Screen reader announcement when the maps app is being opened. Spoken form, no ellipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening {app}'**
+  String directionsOpeningAnnouncement(String app);
+
+  /// Shown in place of the ETA while the travel time is being recalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA updating'**
+  String get directionsEtaUpdating;
+
+  /// Screen reader label for the destination in the Starting directions sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {address}'**
+  String directionsDestinationSemantics(String title, String address);
+
+  /// Screen reader label for the travel mode value.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode {mode}'**
+  String directionsModeSemantics(String mode);
+
+  /// Screen reader label for the estimated travel time.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {minutes} minutes'**
+  String directionsEtaSemantics(int minutes);
+
+  /// Screen reader label for the suggested departure time.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave by {time}'**
+  String directionsLeaveBySemantics(String time);
 }
 
 class _AppLocalizationsDelegate
