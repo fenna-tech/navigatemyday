@@ -89,7 +89,8 @@ class SettingsToggleRow extends StatelessWidget {
         child: Stack(
           children: [
             content,
-            // Row-wide tap area; the switch itself stays interactive on top.
+            // Row-wide tap area on top of the content (switch included): a tap
+            // anywhere, even on the switch, toggles through the row.
             Positioned.fill(
               child: AppPressable(
                 onPressed: toggle,

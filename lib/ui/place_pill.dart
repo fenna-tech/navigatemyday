@@ -139,7 +139,7 @@ class _PillShell extends StatelessWidget {
               constraints: const BoxConstraints(
                 minHeight: AppSizes.minTapTarget,
               ),
-              child: Center(widthFactor: 1, child: visual),
+              child: Center(widthFactor: 1, heightFactor: 1, child: visual),
             ),
           ),
         ),

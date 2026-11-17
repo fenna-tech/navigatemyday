@@ -173,8 +173,7 @@ void main() {
       expect(tester.widget<Text>(find.text('Work')).style!.color, p.foreground);
     });
 
-    // BUG: see PlacePill bounded-height group (un-factored Center).
-    testWidgets('BUG: chip keeps a 48 dp hit box under a bounded parent', (
+    testWidgets('chip keeps a 48 dp hit box under a bounded parent', (
       tester,
     ) async {
       await pumpUi(
@@ -185,7 +184,7 @@ void main() {
         tester.getSize(find.byType(AppChip)).height,
         AppSizes.minTapTarget,
       );
-    }, skip: true);
+    });
 
     testWidgets('V-GLB-5: tap target guidelines', (tester) async {
       final handle = tester.ensureSemantics();
@@ -374,10 +373,7 @@ void main() {
   });
 
   group('PlacePill bounded-height', () {
-    // BUG: AppChip/PlacePill/AddPinPill wrap their 48 dp hit box in an
-    // un-factored Center, so under a bounded-height parent (e.g. a Scaffold
-    // Center) the hit box grows to the parent's full height.
-    testWidgets('BUG: pills keep a 48 dp hit box under a bounded parent', (
+    testWidgets('pills keep a 48 dp hit box under a bounded parent', (
       tester,
     ) async {
       await pumpUi(
@@ -388,7 +384,7 @@ void main() {
         tester.getSize(find.byType(PlacePill)).height,
         AppSizes.minTapTarget,
       );
-    }, skip: true);
+    });
   });
 
   group('TorchButton', () {
