@@ -5,18 +5,22 @@
 // 320 dp.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -97,6 +101,11 @@ Future<void> _pump(
 }
 
 Finder _row(String id) => find.byKey(ValueKey<String>('event-row-$id'));
+
+/// "Open in <app>" for the app the test platform resolves to.
+String _openIn() => _l10n.directionsOpenIn(
+  _l10n.mapsAppLabel(MapsAppPreference.platformDefault(defaultTargetPlatform)),
+);
 
 Finder _button(String label) => find.byWidgetPredicate(
   (w) => w is AppButton && w.label == label,
@@ -300,27 +309,27 @@ void main() {
   });
 
   group('Event detail sheet Maps failure', () {
-    _test('shows the SnackBar above the open sheet, hit-testable', (
-      tester,
-    ) async {
+    _test('V-DIR-8: a failed launch from the detail shows the error toast, not '
+        'a SnackBar', (tester) async {
       await _openDetail(tester);
       await tester.ensureVisible(_button(_l10n.eventDetailDirections));
       await tester.tap(_button(_l10n.eventDetailDirections));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is AppButton && w.label == _openIn(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       expect(_maps.calls, isNotEmpty);
-      final text = find.text(_l10n.mapsOpenFailed);
-      expect(text, findsOneWidget);
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-
-      final target = tester.renderObject(text);
-      final hit = tester.hitTestOnBinding(tester.getCenter(text));
+      expect(find.byType(SnackBar), findsNothing);
       expect(
-        hit.path.any((entry) => identical(entry.target, target)),
-        isTrue,
-        reason: 'the SnackBar text must be the hit target, not covered',
+        _h.container.read(toastControllerProvider).current?.text,
+        _l10n.mapsOpenFailed,
       );
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+      _h.container.read(toastControllerProvider).clear();
       await tester.pump(const Duration(seconds: 6));
     });
   });

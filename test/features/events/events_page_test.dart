@@ -9,6 +9,7 @@
 // otherwise. The rule-by-rule suite is events_rules_test.dart.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,8 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/events_skeleton.dart';
+import 'package:navigatemyday/data/maps/maps_app_preference.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_motion.dart';
@@ -253,7 +256,22 @@ void main() {
       );
 
       await tester.tap(_button(_l10n.eventDetailDirections));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppButton &&
+              w.label ==
+                  _l10n.directionsOpenIn(
+                    _l10n.mapsAppLabel(
+                      MapsAppPreference.platformDefault(
+                        defaultTargetPlatform,
+                      ),
+                    ),
+                  ),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(p.h.maps.calls, hasLength(1));
       expect(p.h.maps.calls.single.address, '123 Main St, Suite 400');
       expect(p.h.maps.calls.single.mode, TravelMode.walking);
