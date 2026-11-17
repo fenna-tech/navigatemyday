@@ -128,6 +128,7 @@ class DriftSettingsRepository implements SettingsRepository {
       showPageBar: row.showPageBar,
       alwaysShowNavigation: row.alwaysShowNavigation,
       hasOnboarded: row.hasOnboarded,
+      coachMarkSeen: row.coachMarkSeen,
     );
   }
 
@@ -154,6 +155,7 @@ class DriftSettingsRepository implements SettingsRepository {
         showPageBar: Value(s.showPageBar),
         alwaysShowNavigation: Value(s.alwaysShowNavigation),
         hasOnboarded: Value(s.hasOnboarded),
+        coachMarkSeen: Value(s.coachMarkSeen),
       );
 }
 

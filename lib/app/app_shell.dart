@@ -16,6 +16,7 @@ import 'package:navigatemyday/features/events/widgets/event_delete_lifecycle.dar
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
+import 'package:navigatemyday/features/onboarding/coach_mark_host.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -333,6 +334,16 @@ class _AppShellState extends ConsumerState<AppShell> {
                       child: navigationShell,
                     ),
                   ),
+                  // Before the pill, so it is in traversal just before it
+                  // (V-ONB-9). `clearance` also holds the content gap, so the
+                  // offset to the pill top is computed here.
+                  if (!acNoPill)
+                    CoachMarkHost(
+                      onHome: navigationShell.currentIndex == home,
+                      covered: _covered,
+                      bottomOffset:
+                          _pillHeight + AppSizes.navPillBottomGap + bottomInset,
+                    ),
                   if (!acNoPill)
                     Align(
                       alignment: Alignment.bottomCenter,

@@ -3493,6 +3493,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Debug'**
   String get settingsDebugSection;
+
+  /// Onboarding welcome screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to NavigateMyDay'**
+  String get onbWelcomeTitle;
+
+  /// Onboarding welcome screen body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your day\'s stops, travel times and directions in one place.'**
+  String get onbWelcomeBody;
+
+  /// Welcome feature row title: next stop.
+  ///
+  /// In en, this message translates to:
+  /// **'See what\'s next'**
+  String get onbFeatureNextTitle;
+
+  /// Welcome feature row body: next stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next stop and when to leave, at a glance.'**
+  String get onbFeatureNextBody;
+
+  /// Welcome feature row title: places.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your places'**
+  String get onbFeaturePlacesTitle;
+
+  /// Welcome feature row body: places.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin the places you go to most.'**
+  String get onbFeaturePlacesBody;
+
+  /// Welcome feature row title: groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan together'**
+  String get onbFeatureGroupsTitle;
+
+  /// Welcome feature row body: groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Share places and events with family or carers.'**
+  String get onbFeatureGroupsBody;
+
+  /// Onboarding calendar step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a calendar'**
+  String get onbCalendarTitle;
+
+  /// Onboarding calendar step body.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay reads your events to plan your day. You can change this later in Settings.'**
+  String get onbCalendarBody;
+
+  /// Screen reader label for the calendar source option group.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar source'**
+  String get onbCalendarGroupLabel;
+
+  /// Error shown when connecting a calendar source fails; source is the provider name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect {source}. Try again or skip.'**
+  String onbCalendarConnectError(String source);
+
+  /// Onboarding location step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Live travel time'**
+  String get onbLocationTitle;
+
+  /// Onboarding location step body.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location so NavigateMyDay can show how long the trip takes and when to leave.'**
+  String get onbLocationBody;
+
+  /// Button that requests location permission during onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get onbAllowLocation;
+
+  /// Onboarding notifications step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-by alerts'**
+  String get onbNotificationsTitle;
+
+  /// Onboarding notifications step body.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a reminder when it\'s time to leave for your next stop.'**
+  String get onbNotificationsBody;
+
+  /// Button that requests notification permission during onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get onbAllowNotifications;
+
+  /// Onboarding maps step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get onbMapsTitle;
+
+  /// Onboarding maps step body.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your maps app and how you usually travel.'**
+  String get onbMapsBody;
+
+  /// Label for the maps app option group in onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps app'**
+  String get onbMapsAppLabel;
+
+  /// Label for the travel mode option group in onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Default travel mode'**
+  String get onbTravelModeLabel;
+
+  /// Onboarding theme step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a look'**
+  String get onbThemeTitle;
+
+  /// Onboarding theme step body.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this any time in Settings.'**
+  String get onbThemeBody;
+
+  /// Label for the light/dark/system mode option group in onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get onbThemeModeLabel;
+
+  /// Final onboarding button.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get onbFinish;
+
+  /// Text button on the onboarding calendar step that moves on without connecting a calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// Text button on the onboarding location and notifications steps that moves on without asking for the permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get onbNotNow;
+
+  /// Screen reader announcement when an onboarding step appears.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}: {heading}'**
+  String onbStepAnnouncement(int step, int total, String heading);
+
+  /// Screen reader label of the splash logo.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay'**
+  String get onbSplashLabel;
+
+  /// Coach mark title shown after the navigation bar first hides.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to bring it back'**
+  String get coachMarkTitle;
+
+  /// Coach mark hint text.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep it on screen in Settings.'**
+  String get coachMarkHint;
+
+  /// Coach mark dismiss button.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get coachMarkGotIt;
+
+  /// Screen reader announcement when the coach mark appears.
+  ///
+  /// In en, this message translates to:
+  /// **'The navigation bar hides when you\'re not using it. Tap anywhere to bring it back.'**
+  String get coachMarkAnnouncement;
 }
 
 class _AppLocalizationsDelegate

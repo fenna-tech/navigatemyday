@@ -209,12 +209,23 @@ class SettingsNotifier extends Notifier<AppSettings> {
     _update(state.copyWith(hasOnboarded: true));
   }
 
+  /// Records that the one-time Home coach mark was shown or skipped and stores
+  /// it (V-ONB-9). No-op when already true.
+  void markCoachMarkSeen() {
+    if (state.coachMarkSeen) return;
+    _update(state.copyWith(coachMarkSeen: true));
+  }
+
   /// Shows onboarding again from step 1 without storing it (S-R5, Q4): a
   /// restart never re-shows a replayed onboarding. Only when it is done.
   void replayOnboarding() {
     if (!state.hasOnboarded) return;
     _replaying = true;
-    state = state.copyWith(hasOnboarded: false);
+    // A replay never shows the coach mark (V-ONB-9): store the flag, while
+    // `_persist` keeps `hasOnboarded = false` out of storage.
+    final next = state.copyWith(hasOnboarded: false, coachMarkSeen: true);
+    state = next;
+    unawaited(_persist(next));
   }
 }
 

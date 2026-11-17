@@ -2046,4 +2046,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDebugSection => 'Debug';
+
+  @override
+  String get onbWelcomeTitle => 'Welcome to NavigateMyDay';
+
+  @override
+  String get onbWelcomeBody =>
+      'Your day\'s stops, travel times and directions in one place.';
+
+  @override
+  String get onbFeatureNextTitle => 'See what\'s next';
+
+  @override
+  String get onbFeatureNextBody =>
+      'Your next stop and when to leave, at a glance.';
+
+  @override
+  String get onbFeaturePlacesTitle => 'Save your places';
+
+  @override
+  String get onbFeaturePlacesBody => 'Pin the places you go to most.';
+
+  @override
+  String get onbFeatureGroupsTitle => 'Plan together';
+
+  @override
+  String get onbFeatureGroupsBody =>
+      'Share places and events with family or carers.';
+
+  @override
+  String get onbCalendarTitle => 'Connect a calendar';
+
+  @override
+  String get onbCalendarBody =>
+      'NavigateMyDay reads your events to plan your day. You can change this later in Settings.';
+
+  @override
+  String get onbCalendarGroupLabel => 'Calendar source';
+
+  @override
+  String onbCalendarConnectError(String source) {
+    return 'Couldn\'t connect $source. Try again or skip.';
+  }
+
+  @override
+  String get onbLocationTitle => 'Live travel time';
+
+  @override
+  String get onbLocationBody =>
+      'Allow location so NavigateMyDay can show how long the trip takes and when to leave.';
+
+  @override
+  String get onbAllowLocation => 'Allow location';
+
+  @override
+  String get onbNotificationsTitle => 'Leave-by alerts';
+
+  @override
+  String get onbNotificationsBody =>
+      'Get a reminder when it\'s time to leave for your next stop.';
+
+  @override
+  String get onbAllowNotifications => 'Allow notifications';
+
+  @override
+  String get onbMapsTitle => 'Getting there';
+
+  @override
+  String get onbMapsBody => 'Choose your maps app and how you usually travel.';
+
+  @override
+  String get onbMapsAppLabel => 'Maps app';
+
+  @override
+  String get onbTravelModeLabel => 'Default travel mode';
+
+  @override
+  String get onbThemeTitle => 'Choose a look';
+
+  @override
+  String get onbThemeBody => 'You can change this any time in Settings.';
+
+  @override
+  String get onbThemeModeLabel => 'Mode';
+
+  @override
+  String get onbFinish => 'Finish';
+
+  @override
+  String get onbSkip => 'Skip';
+
+  @override
+  String get onbNotNow => 'Not now';
+
+  @override
+  String onbStepAnnouncement(int step, int total, String heading) {
+    return 'Step $step of $total: $heading';
+  }
+
+  @override
+  String get onbSplashLabel => 'NavigateMyDay';
+
+  @override
+  String get coachMarkTitle => 'Tap anywhere to bring it back';
+
+  @override
+  String get coachMarkHint => 'You can keep it on screen in Settings.';
+
+  @override
+  String get coachMarkGotIt => 'Got it';
+
+  @override
+  String get coachMarkAnnouncement =>
+      'The navigation bar hides when you\'re not using it. Tap anywhere to bring it back.';
 }

@@ -1,739 +1,1843 @@
-// Rule tests for root wiring and onboarding (docs/design/settings/spec.md,
-// sections 2.1 and 2.2: S-R1..S-R16). Settings rules S-R17+ live in
-// test/features/settings/settings_rules_test.dart.
+// Rule tests for Onboarding v2 (docs/design/v2/spec.md section 8.3: V-ONB-1 to
+// V-ONB-16; docs/design/v2/a11y.md section 4.7: A11Y-ONB-1 to A11Y-ONB-10).
 //
-// Every rule is built and tested against the migrated code (M7); none is
-// skipped.
+// The coach mark rules (V-ONB-9, V-ONB-16 for the mark, A11Y-ONB-9) are in
+// `coach_mark_rules_test.dart`. Everything here runs over fakes: calendar
+// accounts, permission service and settings (test/features/onboarding/support).
+//
+// Widget tests run on iOS unless a test says Android: Apple Calendar and the
+// Maps app picker exist there only, and the test host is Android.
+import 'dart:async';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/ui/app_pressable.dart';
-import 'package:navigatemyday/app/app_shell.dart';
-import 'package:navigatemyday/core/config/app_env.dart';
-import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
-import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
-import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/settings/models/app_settings.dart';
-import 'package:navigatemyday/data/settings/settings_repository.dart';
-import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
+import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
+import 'package:navigatemyday/features/home/home_page.dart';
+import 'package:navigatemyday/features/onboarding/coach_mark.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
-import 'package:navigatemyday/features/settings/settings_page.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/features/onboarding/widgets/onboarding_entrance.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
+import 'package:navigatemyday/ui/theme_card.dart';
 
-import '../../fixtures/settings_fixtures.dart';
-import '../../support/app_harness.dart';
-import '../settings/support/settings_test_support.dart';
+import '../../fixtures/onboarding_fixtures.dart';
+import '../../support/calendar_test_overrides.dart' show fxStatus;
+import '../../support/app_harness.dart' show currentLocation, routerOf;
+import '../../ui/support/semantics_probe.dart';
+import 'support/onboarding_harness.dart';
 
-Future<void> _pumpFlow(
-  WidgetTester tester,
-  TestSettings controller, {
-  VoidCallback? onJoinGroup,
-}) async {
-  await useTallSurface(tester);
-  await tester.pumpWidget(
-    controller.app(OnboardingFlow(onJoinGroup: onJoinGroup)),
+// -- Probes -------------------------------------------------------------------
+
+/// The semantics data of every node whose label contains [text].
+List<SemanticsData> _nodesLabelled(WidgetTester tester, String text) =>
+    semanticsNodesLabelled(
+      tester,
+      text,
+    ).map((n) => n.getSemanticsData()).toList();
+
+bool _checked(SemanticsData data) =>
+    data.flagsCollection.isChecked.name == 'isTrue';
+
+bool _selected(SemanticsData data) =>
+    data.flagsCollection.isSelected.name == 'isTrue';
+
+/// The heading focus node that holds primary focus, as its step (1 to 6), or
+/// null when focus is elsewhere.
+int? _focusedHeadingStep() {
+  final label = FocusManager.instance.primaryFocus?.debugLabel ?? '';
+  final match = RegExp(r'onboarding step (\d) heading').firstMatch(label);
+  return match == null ? null : int.parse(match.group(1)!);
+}
+
+/// "Step n of 6: heading" for step [n].
+String _announcement(int n) =>
+    l10n.onbStepAnnouncement(n, 6, stepHeadings[n - 1]);
+
+/// Messages sent through the accessibility channel, in order.
+List<String> _messages(AnnouncementLog log) =>
+    log.entries.map((e) => e.message).toList();
+
+/// Records `SystemNavigator.pop` calls (the app would exit).
+List<String> _recordPlatformCalls(WidgetTester tester) {
+  final calls = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      calls.add(call.method);
+      return null;
+    },
   );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+  return calls;
 }
 
-Future<void> _continue(WidgetTester tester, [int times = 1]) async {
-  for (var i = 0; i < times; i++) {
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-  }
+/// Taps a radio row or card by its visible name (the label is built once).
+Future<void> _tapRow(WidgetTester tester, String name) async {
+  await tester.ensureVisible(find.text(name));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name), warnIfMissed: false);
+  await tester.pumpAndSettle();
 }
 
-/// The current branch of the shell (0 Places, 1 Home, 2 Events).
-int _shellBranch(WidgetTester tester) =>
-    tester.widget<AppShell>(find.byType(AppShell)).navigationShell.currentIndex;
+/// Taps a segment of an `AppSegmented` by its label (a pressable overlay takes
+/// the hit, not the text).
+Future<void> _tapSegment(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label), warnIfMissed: false);
+  await tester.pumpAndSettle();
+}
 
-/// The four progress pills (height 4), in tree order.
-List<Color?> _pillColors(WidgetTester tester) => tester
-    .widgetList<Container>(
-      find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.constraints?.maxHeight == 4 &&
-            w.decoration is BoxDecoration,
-      ),
+/// Whether [bar] (an AppButton) is a descendant of a scroll view, i.e. the
+/// action bar scrolls with the content.
+bool _insideScroll(String label) => find
+    .ancestor(
+      of: buttonLabelled(label),
+      matching: find.byType(SingleChildScrollView),
     )
-    .map((c) => (c.decoration! as BoxDecoration).color)
-    .toList();
+    .evaluate()
+    .isNotEmpty;
+
+String _read(String path) => File(path).readAsStringSync();
 
 void main() {
-  // The full app builds one AppDatabase per pump (no override seam on the root).
+  // The full app builds one AppDatabase per pump.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  // Widget tests run on iOS (`testWidgetsOn`); the test host is Android and
-  // Apple Calendar and the Maps picker are iOS.
-  group('2.1 Root wiring and the onboarding gate', () {
-    testWidgetsOn(
-      'S-R1: root shows OnboardingFlow while !hasOnboarded, else AppShell, '
-      'rebuilt on every settings change',
-      (tester) async {
-        await useTallSurface(tester);
-        final controller = TestSettings(onboarded: true);
+  setUp(A11yAnnouncer.reset);
 
-        await tester.pumpWidget(controller.root());
-        await tester.pumpAndSettle();
-        expect(find.byType(AppShell), findsOneWidget);
-        expect(find.byType(OnboardingFlow), findsNothing);
-
-        controller.setHasOnboarded(false);
-        await tester.pumpAndSettle();
-        expect(find.byType(OnboardingFlow), findsOneWidget);
-        expect(find.byType(AppShell), findsNothing);
-
-        controller.setHasOnboarded(true);
-        await tester.pumpAndSettle();
-        expect(find.byType(AppShell), findsOneWidget);
-        expect(find.byType(OnboardingFlow), findsNothing);
-      },
-    );
-
-    testWidgetsOn(
-      'S-R1: replaying onboarding drops AppShell state; completing recreates '
-      'it on Home',
-      (tester) async {
-        await useTallSurface(tester);
-        final controller = TestSettings(onboarded: true);
-
-        await tester.pumpWidget(controller.root());
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.ancestor(
-            of: find.byIcon(AppIcons.settings.regular),
-            matching: find.byType(AppPressable),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(SettingsPage), findsOneWidget);
-        expect(currentLocation(controller.container), '/home/settings');
-
-        controller.replayOnboarding();
-        await tester.pumpAndSettle();
-        expect(find.byType(AppShell), findsNothing);
-
-        controller.completeOnboarding();
-        await tester.pumpAndSettle();
-        // Home is branch 1; the pushed Settings page is gone with the shell.
-        expect(_shellBranch(tester), 1);
-        expect(currentLocation(controller.container), '/home');
-        expect(find.byType(SettingsPage), findsNothing);
-      },
-    );
-
-    test('S-R2: hasOnboarded defaults to false on a fresh install', () async {
-      expect(
-        AppSettings.initial(
-          platform: TargetPlatform.iOS,
-          use24HourTime: false,
-        ).hasOnboarded,
-        isFalse,
-      );
-      // Nothing stored: the repository returns the defaults, not onboarded.
-      final repository = FakeSettingsRepository();
-      expect((await repository.load()).valueOrNull!.hasOnboarded, isFalse);
-      expect(TestSettings(settings: fxFreshSettings()).hasOnboarded, isFalse);
-    });
-
-    testWidgetsOn('S-R2: a fresh install opens on the onboarding flow', (
+  // ---------------------------------------------------------------------------
+  group('V-ONB-1 six steps in order', () {
+    onbTest('V-ONB-1: the flow has six counted steps in the order Welcome, '
+        'Calendar, Location, Notifications, Maps and mode, Theme', (
       tester,
     ) async {
-      await useTallSurface(tester);
-      final controller = TestSettings(settings: fxFreshSettings());
-      await tester.pumpWidget(controller.root());
-      await tester.pumpAndSettle();
-
-      expect(find.byType(OnboardingFlow), findsOneWidget);
-      expect(find.byType(AppShell), findsNothing);
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      expectStep(tester, 1);
+      for (var n = 2; n <= 6; n++) {
+        await advanceTo(tester, n);
+        expectStep(tester, n);
+      }
+      expect(stepHeadings, [
+        'Welcome to NavigateMyDay',
+        'Connect a calendar',
+        'Live travel time',
+        'Leave-by alerts',
+        'Getting there',
+        'Choose a look',
+      ]);
     });
 
-    test(
-      'S-R2: completing onboarding is stored, so the next launch skips it',
-      () async {
-        final repository = FakeSettingsRepository();
-        final controller = TestSettings(
-          settings: fxFreshSettings(),
-          overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
-        );
-        controller.completeOnboarding();
-        await Future<void>.delayed(Duration.zero);
-
-        expect(repository.saved.last.hasOnboarded, isTrue);
-        expect(
-          (await repository.loadOrDefaults()).hasOnboarded,
-          isTrue,
-          reason: 'the stored value wins over the defaults',
-        );
+    onbTest(
+      'V-ONB-1: the step is local and not persisted: a new flow starts at '
+      'Welcome',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 4);
+        expectStep(tester, 4);
+        // "Relaunch": unmount and mount a fresh flow over the same settings.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await h.pumpFlow(tester);
+        expectStep(tester, 1);
+        expect(h.settings.hasOnboarded, isFalse);
       },
     );
 
-    test('S-R3: completeOnboarding sets hasOnboarded and is a no-op when '
-        'already true', () {
-      final controller = TestSettings(onboarded: false);
-      var notifications = 0;
-      controller.addListener(() => notifications++);
-
-      controller.completeOnboarding();
-      expect(controller.hasOnboarded, isTrue);
-      expect(notifications, 1);
-
-      controller.completeOnboarding();
-      expect(controller.hasOnboarded, isTrue);
-      expect(notifications, 1);
-    });
-
-    testWidgetsOn('S-R3: Finish setup on step 4 completes onboarding', (
-      tester,
-    ) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-
-      await _continue(tester, 3);
-      expect(find.text('Finish setup'), findsOneWidget);
-      expect(controller.hasOnboarded, isFalse);
-
-      await tester.tap(find.text('Finish setup'));
-      await tester.pumpAndSettle();
-      expect(controller.hasOnboarded, isTrue);
-    });
-
-    testWidgetsOn(
-      'S-R3: Join a shared group without a callback completes onboarding',
+    onbTest(
+      'V-ONB-1: choices made on earlier steps apply and persist at once',
       (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-
-        await tester.tap(find.text('Join a shared group'));
-        await tester.pumpAndSettle();
-        expect(controller.hasOnboarded, isTrue);
-      },
-    );
-
-    testWidgetsOn(
-      'S-R3: Join a shared group with a callback hands over to the callback',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        var joined = 0;
-        await _pumpFlow(tester, controller, onJoinGroup: () => joined++);
-
-        await tester.tap(find.text('Join a shared group'));
-        await tester.pumpAndSettle();
-        expect(joined, 1);
-        expect(controller.hasOnboarded, isFalse);
-      },
-    );
-
-    testWidgetsOn(
-      'S-R4: Join a shared group completes onboarding, then opens the Groups '
-      'hub',
-      (tester) async {
-        await useTallSurface(tester);
-        final controller = TestSettings(onboarded: false);
-        await tester.pumpWidget(controller.root());
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Join a shared group'));
-        await tester.pumpAndSettle();
-        expect(controller.hasOnboarded, isTrue);
-        expect(find.byType(GroupsHubPage), findsOneWidget);
-      },
-    );
-
-    test('S-R5: replayOnboarding sets hasOnboarded false only when true and '
-        'keeps earlier choices', () {
-      final controller = TestSettings(onboarded: true);
-      controller
-        ..setActiveSource(CalendarSource.apple)
-        ..setMapsApp(MapsAppPreference.googleMaps)
-        ..setAssistedCareEnabled(true);
-      var notifications = 0;
-      controller.addListener(() => notifications++);
-
-      controller.replayOnboarding();
-      expect(controller.hasOnboarded, isFalse);
-      expect(notifications, 1);
-      expect(controller.activeSource, CalendarSource.apple);
-      expect(controller.mapsApp, MapsAppPreference.googleMaps);
-      expect(controller.assistedCareEnabled, isTrue);
-
-      controller.replayOnboarding();
-      expect(notifications, 1, reason: 'already false: no-op');
-    });
-
-    testWidgetsOn('S-R5: replay restarts the flow at step 1 with the previous '
-        'selection shown', (tester) async {
-      await useTallSurface(tester);
-      final controller = TestSettings(onboarded: true)
-        ..setActiveSource(CalendarSource.microsoft);
-      await tester.pumpWidget(controller.root());
-      await tester.pumpAndSettle();
-
-      controller.replayOnboarding();
-      await tester.pumpAndSettle();
-      expect(find.text('Step 1 of 4'), findsOneWidget);
-
-      await _continue(tester);
-      expect(
-        find.descendant(
-          of: find.widgetWithText(InkWell, 'Microsoft Outlook'),
-          matching: find.byIcon(AppIcons.radioOn.fill),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    test('S-R6: loadOrDefaults returns the stored settings, or the defaults '
-        'when the read fails (Q5)', () async {
-      final stored = fxCustomSettings();
-      expect(
-        await FakeSettingsRepository(stored: stored).loadOrDefaults(),
-        stored,
-      );
-
-      final failing = FakeSettingsRepository(
-        stored: stored,
-        readFailure: const AppFailure.storage(),
-      );
-      final settings = await failing.loadOrDefaults();
-      expect(settings, failing.defaults);
-      expect(settings.hasOnboarded, isFalse, reason: 'onboarding again (safe)');
-    });
-
-    testWidgetsOn('S-R6: the settings loaded at startup decide the first '
-        'frame: shell when onboarded, onboarding when the read failed', (
-      tester,
-    ) async {
-      await useTallSurface(tester);
-
-      final loaded = await FakeSettingsRepository(stored: fxDemoSettings())
-          .loadOrDefaults();
-      await tester.pumpWidget(TestSettings(settings: loaded).root());
-      // One frame, no settling: the route is right from the start.
-      expect(find.byType(AppShell), findsOneWidget);
-      expect(find.byType(OnboardingFlow), findsNothing);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      final fallback = await FakeSettingsRepository(
-        stored: fxDemoSettings(),
-        readFailure: const AppFailure.storage(),
-      ).loadOrDefaults();
-      await tester.pumpWidget(TestSettings(settings: fallback).root());
-      expect(find.byType(OnboardingFlow), findsOneWidget);
-      expect(find.byType(AppShell), findsNothing);
-    });
-
-    testWidgetsOn('S-R6: the theme preference is known on the first frame', (
-      tester,
-    ) async {
-      await useTallSurface(tester);
-      final loaded = await FakeSettingsRepository(
-        stored: fxDemoSettings().copyWith(
-          themePreference: AppThemePreference.dark,
-        ),
-      ).loadOrDefaults();
-      await tester.pumpWidget(TestSettings(settings: loaded).root());
-
-      expect(
-        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
-        ThemeMode.dark,
-      );
-    });
-
-    testWidgetsOn(
-      'S-R7: root configures localization, light/dark themes and themeMode',
-      (tester) async {
-        await useTallSurface(tester);
-        final controller = TestSettings(onboarded: true);
-        await tester.pumpWidget(controller.root());
-        await tester.pumpAndSettle();
-
-        MaterialApp app() =>
-            tester.widget<MaterialApp>(find.byType(MaterialApp));
-        expect(
-          app().localizationsDelegates,
-          orderedEquals(AppLocalizations.localizationsDelegates),
-        );
-        expect(
-          app().supportedLocales,
-          orderedEquals(AppLocalizations.supportedLocales),
-        );
-        expect(app().theme!.brightness, Brightness.light);
-        expect(app().darkTheme!.brightness, Brightness.dark);
-        expect(app().theme!.extension<AppPalette>(), isNotNull);
-        expect(app().themeMode, ThemeMode.system);
-
-        controller.setThemePreference(AppThemePreference.dark);
-        await tester.pumpAndSettle();
-        expect(app().themeMode, ThemeMode.dark);
-
-        controller.setThemePreference(AppThemePreference.light);
-        await tester.pumpAndSettle();
-        expect(app().themeMode, ThemeMode.light);
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 5);
+        await _tapSegment(tester, l10n.settingsTravelSegmentWalk);
+        expect(h.settings.defaultTravelMode, TravelMode.walking);
+        expect(h.stored?.defaultTravelMode, TravelMode.walking);
+        await _tapRow(tester, l10n.settingsMapsGoogleMaps);
+        expect(h.stored?.mapsApp, MapsAppPreference.googleMaps);
+        expect(h.stored?.hasOnboarded, isFalse, reason: 'not finished yet');
       },
     );
   });
 
-  group('2.2 Onboarding flow', () {
-    testWidgetsOn('S-R8: four steps in order; the step is local, choices are '
-        'applied at once', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
+  // ---------------------------------------------------------------------------
+  group('V-ONB-2 chrome and step changes', () {
+    onbTest(
+      'V-ONB-2: Back is absent on Welcome and present on steps 2 to 6; the '
+      'Calendar step offers Skip, Location and Notifications Not now, Maps '
+      'and Theme no secondary action; the last action is Finish',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        final back = find.byIcon(AppIcons.back.regular);
+        // Buttons by step: primary, secondary.
+        final expected = <int, List<String>>{
+          1: [l10n.onboardingContinue, l10n.onboardingJoinGroup],
+          2: [l10n.onboardingContinue, l10n.onbSkip],
+          3: [l10n.onbAllowLocation, l10n.onbNotNow],
+          4: [l10n.onbAllowNotifications, l10n.onbNotNow],
+          5: [l10n.onboardingContinue],
+          6: [l10n.onbFinish],
+        };
+        for (var n = 1; n <= 6; n++) {
+          if (n > 1) await advanceTo(tester, n);
+          expect(back, n == 1 ? findsNothing : findsOneWidget, reason: '$n');
+          final labels = tester
+              .widgetList<AppButton>(find.byType(AppButton))
+              .map((b) => b.label)
+              .toList();
+          expect(labels, expected[n], reason: 'buttons of step $n');
+        }
+      },
+    );
 
-      expect(find.text('Know when to leave'), findsOneWidget);
-      await _continue(tester);
-      expect(find.text('Connect Your Calendar'), findsOneWidget);
-      await tester.tap(find.text('Apple Calendar'));
-      await tester.pumpAndSettle();
-      expect(controller.activeSource, CalendarSource.apple);
-      await _continue(tester);
-      expect(find.text('Location & Leave-By Alerts'), findsOneWidget);
-      await _continue(tester);
-      expect(find.text('Maps & Mode'), findsOneWidget);
-      await tester.tap(find.text('Google Maps'));
-      await tester.pumpAndSettle();
-      expect(controller.mapsApp, MapsAppPreference.googleMaps);
+    onbTest('V-ONB-2: on every step change focus moves to the new heading and '
+        '"Step n of 6: heading" is announced once, politely', (tester) async {
+      final log = AnnouncementLog(tester);
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
 
-      // A relaunch (fresh widget) restarts at step 1; the choices survive in
-      // the controller.
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(controller.app(const OnboardingFlow()));
-      expect(find.text('Step 1 of 4'), findsOneWidget);
-      expect(controller.activeSource, CalendarSource.apple);
-      expect(controller.mapsApp, MapsAppPreference.googleMaps);
+      // Continue (Welcome, Calendar), Not now (Location, Notifications),
+      // Continue (Maps): each lands on the next heading.
+      final forward = <(String, int)>[
+        (l10n.onboardingContinue, 2),
+        (l10n.onboardingContinue, 3),
+        (l10n.onbNotNow, 4),
+        (l10n.onbNotNow, 5),
+        (l10n.onboardingContinue, 6),
+      ];
+      for (final (label, step) in forward) {
+        log.clear();
+        await tapButton(tester, label);
+        expectStep(tester, step);
+        expect(_focusedHeadingStep(), step, reason: 'focus on $step');
+        expect(_messages(log), [_announcement(step)], reason: 'step $step');
+        expect(log.entries.single.assertive, isFalse);
+      }
+
+      // Back: to the previous heading, announced once.
+      log.clear();
+      await tapBack(tester);
+      expectStep(tester, 5);
+      expect(_focusedHeadingStep(), 5);
+      expect(_messages(log), [_announcement(5)]);
     });
 
-    testWidgetsOn('S-R9: back chevron on steps 2-4 only, step label, four '
-        'progress pills', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      final palette = tester.element(find.byType(OnboardingFlow)).palette;
+    onbTest('V-ONB-2: Skip on the Calendar step also moves focus to the next '
+        'heading and announces it', (tester) async {
+      final log = AnnouncementLog(tester);
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await tapButton(tester, l10n.onboardingContinue);
+      log.clear();
+      await tapButton(tester, l10n.onbSkip);
+      expectStep(tester, 3);
+      expect(_focusedHeadingStep(), 3);
+      expect(_messages(log), [_announcement(3)]);
+    });
 
-      for (var step = 1; step <= 4; step++) {
-        expect(find.text('Step $step of 4'), findsOneWidget);
-        expect(
-          find.byIcon(AppIcons.back.regular),
-          step == 1 ? findsNothing : findsOneWidget,
+    onbTest('V-ONB-2: Allow location and Allow notifications also announce the '
+        'next step once the prompt is answered', (tester) async {
+      final log = AnnouncementLog(tester);
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      log.clear();
+      await tapButton(tester, l10n.onbAllowLocation);
+      expect(_messages(log), [_announcement(4)]);
+      expect(_focusedHeadingStep(), 4);
+    });
+
+    onbTest('V-ONB-2: the progress is one node "Step n of 6" read before the '
+        'heading, segments excluded', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await tester.pumpAndSettle();
+      for (var n = 1; n <= 6; n++) {
+        if (n > 1) await advanceTo(tester, n);
+        final progress = semanticsNodesWhere(
+          tester,
+          (_, d) => d.label == l10n.uiStepProgress(n, 6),
         );
-        final colors = _pillColors(tester);
-        expect(colors, hasLength(4));
-        for (var i = 0; i < 4; i++) {
+        expect(progress, hasLength(1), reason: 'one progress node, step $n');
+        final order = <String>[];
+        void visit(SemanticsNode node) {
+          order.add(node.getSemanticsData().label);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(
+          tester
+              .binding
+              .renderViews
+              .first
+              .owner!
+              .semanticsOwner!
+              .rootSemanticsNode!,
+        );
+        expect(
+          order.indexOf(l10n.uiStepProgress(n, 6)),
+          lessThan(order.indexWhere((l) => l == stepHeadings[n - 1])),
+          reason: 'progress before the heading, step $n',
+        );
+      }
+    }, semantics: true);
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-3 Welcome', () {
+    onbTest('V-ONB-3: Welcome shows three feature cards, Continue and the '
+        '"Join a shared group" text button', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      for (final title in [
+        l10n.onbFeatureNextTitle,
+        l10n.onbFeaturePlacesTitle,
+        l10n.onbFeatureGroupsTitle,
+      ]) {
+        expect(find.text(title), findsOneWidget, reason: title);
+      }
+      expect(buttonLabelled(l10n.onboardingContinue), findsOneWidget);
+      final join = tester.widget<AppButton>(
+        buttonLabelled(l10n.onboardingJoinGroup),
+      );
+      expect(join.kind, AppButtonKind.text);
+    });
+
+    onbTest(
+      'V-ONB-3: "Join a shared group" completes onboarding (fake settings see '
+      'hasOnboarded true)',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        expect(h.settings.hasOnboarded, isFalse);
+        await tapButton(tester, l10n.onboardingJoinGroup);
+        expect(h.settings.hasOnboarded, isTrue);
+        expect(h.stored?.hasOnboarded, isTrue);
+      },
+    );
+
+    onbTest('V-ONB-3: "Join a shared group" is guarded against a double tap', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      var joins = 0;
+      await h.pumpFlow(tester, onJoinGroup: () => joins++);
+      final join = buttonLabelled(l10n.onboardingJoinGroup);
+      await tester.tap(join);
+      await tester.tap(join);
+      await tester.pumpAndSettle();
+      expect(joins, 1);
+    });
+
+    onbTest(
+      'V-ONB-3: in the app "Join a shared group" completes onboarding and the '
+      'router opens the Groups hub',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpApp(tester, size: const Size(520, 1200));
+        expect(currentLocation(h.container), AppRoutes.onboarding);
+        await tapButton(tester, l10n.onboardingJoinGroup);
+        expect(h.settings.hasOnboarded, isTrue);
+        expect(currentLocation(h.container), AppRoutes.groups);
+        expect(find.byType(GroupsHubPage), findsOneWidget);
+      },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-4 Calendar', () {
+    onbTest(
+      'V-ONB-4: on iOS the rows are Apple, Google, Microsoft and Apple is '
+      'selected',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 2);
+        expect(find.text(l10n.onboardingCalendarApple), findsOneWidget);
+        expect(find.text(l10n.onboardingCalendarGoogle), findsOneWidget);
+        expect(find.text(l10n.onboardingCalendarMicrosoft), findsOneWidget);
+        await tapButton(tester, l10n.onboardingContinue);
+        expect(h.accounts.connectCalls, [CalendarSource.apple]);
+      },
+    );
+
+    onbTest(
+      'V-ONB-4: on Android there is no Apple row and Google is selected',
+      (tester) async {
+        final h = OnboardingHarness(platform: TargetPlatform.android);
+        await h.pumpFlow(tester);
+        await tapButton(tester, l10n.onboardingContinue);
+        expect(find.text(l10n.onboardingCalendarApple), findsNothing);
+        expect(find.text(l10n.onboardingCalendarGoogle), findsOneWidget);
+        expect(find.text(l10n.onboardingCalendarMicrosoft), findsOneWidget);
+        await tapButton(tester, l10n.onboardingContinue);
+        expect(h.accounts.connectCalls, [CalendarSource.google]);
+        expect(h.settings.activeSource, CalendarSource.google);
+      },
+      platform: TargetPlatform.android,
+    );
+
+    onbTest('V-ONB-4: Continue connects the chosen source and Ok advances', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      expect(h.accounts.connectCalls, isEmpty, reason: 'selecting only');
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.accounts.connectCalls, [CalendarSource.microsoft]);
+      expect(h.settings.activeSource, CalendarSource.microsoft);
+      expectStep(tester, 3);
+    });
+
+    onbTest(
+      'V-ONB-4: Err(CancelledFailure) keeps the step and shows no message '
+      'and no announcement',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final h = OnboardingHarness();
+        h.accounts.connectResult = fxConnectCancelled;
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 2);
+        log.clear();
+        await tapButton(tester, l10n.onboardingContinue);
+        expect(h.accounts.connectCalls, hasLength(1));
+        expectStep(tester, 2);
+        expect(find.textContaining("Couldn't connect"), findsNothing);
+        expect(log.entries, isEmpty);
+        // The button is usable again.
+        h.accounts.connectResult = null;
+        await tapButton(tester, l10n.onboardingContinue);
+        expectStep(tester, 3);
+      },
+    );
+
+    onbTest(
+      'V-ONB-4: any other Err keeps the step and shows the inline message, '
+      'announced assertively',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final h = OnboardingHarness();
+        h.accounts.connectResult = fxConnectFailed;
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 2);
+        log.clear();
+        await tapButton(tester, l10n.onboardingContinue);
+        final message = l10n.onbCalendarConnectError(
+          l10n.onboardingCalendarApple,
+        );
+        expectStep(tester, 2);
+        expect(find.text(message), findsOneWidget);
+        expect(log.entries, hasLength(1));
+        expect(log.entries.single.message, message);
+        expect(log.entries.single.assertive, isTrue);
+      },
+    );
+
+    onbTest('V-ONB-4: choosing another source clears the inline message', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      h.accounts.connectResult = fxConnectFailed;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(find.textContaining("Couldn't connect"), findsOneWidget);
+      await _tapRow(tester, l10n.onboardingCalendarGoogle);
+      expect(find.textContaining("Couldn't connect"), findsNothing);
+    });
+
+    onbTest('V-ONB-4: a cancelled or failed connect leaves the stored calendar '
+        'source unchanged', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxOnboardingFreshSettings().copyWith(
+          activeSource: CalendarSource.google,
+        ),
+      );
+      h.accounts.connectResult = fxConnectCancelled;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 2);
+      expect(h.settings.activeSource, CalendarSource.google);
+      expect(h.stored?.activeSource, CalendarSource.google);
+
+      h.accounts.connectResult = fxConnectFailed;
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 2);
+      expect(h.settings.activeSource, CalendarSource.google);
+
+      await tapButton(tester, l10n.onbSkip);
+      expectStep(tester, 3);
+      expect(h.settings.activeSource, CalendarSource.google);
+    });
+
+    onbTest('V-ONB-4: Ok on another source sets it as the active source', (
+      tester,
+    ) async {
+      final h = OnboardingHarness(
+        settings: fxOnboardingFreshSettings().copyWith(
+          activeSource: CalendarSource.google,
+        ),
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.settings.activeSource, CalendarSource.microsoft);
+    });
+
+    onbTest('V-ONB-4: Skip advances without connecting', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tapButton(tester, l10n.onbSkip);
+      expectStep(tester, 3);
+      expect(h.accounts.connectCalls, isEmpty);
+    });
+
+    onbTest(
+      'V-ONB-4: while the prompt is open Continue is busy and a second tap '
+      'does not connect again; the answer then advances',
+      (tester) async {
+        final h = OnboardingHarness();
+        final gate = Completer<void>();
+        h.accounts.connectGate = gate;
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 2);
+        await tester.tap(buttonLabelled(l10n.onboardingContinue));
+        await tester.pump();
+        expect(
+          tester
+              .widget<AppButton>(buttonLabelled(l10n.onboardingContinue))
+              .loading,
+          isTrue,
+        );
+        await tester.tap(buttonLabelled(l10n.onboardingContinue));
+        await tester.pump();
+        expect(h.accounts.connectCalls, hasLength(1));
+        expectStep(tester, 2);
+        gate.complete();
+        await settleStep(tester);
+        expectStep(tester, 3);
+      },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-5 Location', () {
+    onbTest('V-ONB-5: "Allow location" requests location and advances', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      await tapButton(tester, l10n.onbAllowLocation);
+      expect(h.permissions.requests, [FakePermissionRequest.location]);
+      expectStep(tester, 4);
+    });
+
+    onbTest('V-ONB-5: a denied answer still advances and is not an error', (
+      tester,
+    ) async {
+      final log = AnnouncementLog(tester);
+      final h = OnboardingHarness(
+        permissions: FakePermissionService.undecided()
+          ..locationRequestResult = AppPermissionStatus.denied,
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      log.clear();
+      await tapButton(tester, l10n.onbAllowLocation);
+      expect(h.permissions.location, AppPermissionStatus.denied);
+      expectStep(tester, 4);
+      expect(_messages(log), [_announcement(4)], reason: 'only the step');
+    });
+
+    onbTest('V-ONB-5: "Not now" does not request and advances', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      await tapButton(tester, l10n.onbNotNow);
+      expect(h.permissions.requests, isEmpty);
+      expectStep(tester, 4);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-6 Notifications', () {
+    onbTest(
+      'V-ONB-6: "Allow notifications" requests notifications and advances',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 4);
+        await tapButton(tester, l10n.onbAllowNotifications);
+        expect(h.permissions.requests, [FakePermissionRequest.notifications]);
+        expectStep(tester, 5);
+      },
+    );
+
+    onbTest('V-ONB-6: "Not now" skips the request, advances and leaves '
+        'leaveByReminders unchanged', (tester) async {
+      final h = OnboardingHarness();
+      final before = h.settings.leaveByReminders;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 4);
+      await tapButton(tester, l10n.onbNotNow);
+      expect(h.permissions.requests, isEmpty);
+      expectStep(tester, 5);
+      expect(h.settings.leaveByReminders, before);
+      expect(before, isTrue, reason: 'reminders default to on');
+    });
+
+    onbTest(
+      'V-ONB-6: a denial advances, leaveByReminders stays unchanged and the '
+      'permission reads denied for the Reminders banner',
+      (tester) async {
+        final h = OnboardingHarness(
+          permissions: FakePermissionService.undecided()
+            ..notificationsRequestResult = AppPermissionStatus.denied,
+        );
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 4);
+        await tapButton(tester, l10n.onbAllowNotifications);
+        expectStep(tester, 5);
+        expect(h.settings.leaveByReminders, isTrue);
+        expect(h.stored?.leaveByReminders, isTrue);
+        expect(h.permissions.notifications, AppPermissionStatus.denied);
+      },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-7 Maps and mode', () {
+    onbTest(
+      'V-ONB-7: on iOS the Maps app rows show with Apple Maps preselected '
+      'and the travel modes read Drive, Transit, Walk, Bike with Driving '
+      'selected',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 5);
+        expect(find.text(l10n.settingsMapsAppleMaps), findsOneWidget);
+        expect(find.text(l10n.settingsMapsGoogleMaps), findsOneWidget);
+        expect(h.settings.mapsApp, MapsAppPreference.appleMaps);
+        expect(h.settings.defaultTravelMode, TravelMode.driving);
+        // Reading order: side by side (left to right) or stacked (top to
+        // bottom) when the labels do not fit on one line.
+        final positions = [
+          for (final label in [
+            l10n.settingsTravelSegmentDrive,
+            l10n.settingsTravelSegmentTransit,
+            l10n.settingsTravelSegmentWalk,
+            l10n.settingsTravelSegmentBike,
+          ])
+            tester.getTopLeft(find.text(label)),
+        ];
+        for (var i = 1; i < positions.length; i++) {
+          final before = positions[i - 1];
+          final after = positions[i];
           expect(
-            colors[i],
-            i < step ? palette.primary : palette.border,
-            reason: 'pill $i on step $step',
+            after.dy > before.dy ||
+                (after.dy == before.dy && after.dx > before.dx),
+            isTrue,
+            reason: 'segment $i follows segment ${i - 1}',
           );
         }
-        if (step < 4) await _continue(tester);
-      }
-      expect(find.text('Finish setup'), findsOneWidget);
-
-      await tester.tap(find.byIcon(AppIcons.back.regular));
-      await tester.pumpAndSettle();
-      expect(find.text('Step 3 of 4'), findsOneWidget);
-      expect(controller.hasOnboarded, isFalse);
-    });
-
-    testWidgetsOn('S-R9: there is no Skip and no system-back handling', (
-      tester,
-    ) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-
-      expect(find.textContaining('Skip'), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(OnboardingFlow),
-          matching: find.byType(PopScope),
-        ),
-        findsNothing,
-      );
-    });
-
-    testWidgetsOn(
-      'S-R10: step 1 shows the compass, headline, three feature cards, '
-      'Continue and Join a shared group',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-
-        expect(find.byIcon(AppIcons.compass.fill), findsOneWidget);
-        expect(find.text('Know when to leave'), findsOneWidget);
-        expect(find.text('Apple, Google, or Outlook'), findsOneWidget);
-        expect(find.text('Smart leave-by reminders'), findsOneWidget);
-        expect(find.text('Shared groups & Assisted Care'), findsOneWidget);
-        expect(find.text('Continue'), findsOneWidget);
-        expect(find.text('Join a shared group'), findsOneWidget);
       },
     );
 
-    testWidgetsOn('S-R11: step 2 lists three providers; a tap only sets '
-        'activeSource; Continue is always enabled', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester);
+    onbTest(
+      'V-ONB-7: on Android the Maps app rows are hidden and the travel modes '
+      'still show in order',
+      (tester) async {
+        final h = OnboardingHarness(platform: TargetPlatform.android);
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 5);
+        expect(find.text(l10n.settingsMapsAppleMaps), findsNothing);
+        expect(find.text(l10n.settingsMapsGoogleMaps), findsNothing);
+        for (final label in [
+          l10n.settingsTravelSegmentDrive,
+          l10n.settingsTravelSegmentTransit,
+          l10n.settingsTravelSegmentWalk,
+          l10n.settingsTravelSegmentBike,
+        ]) {
+          expect(find.text(label), findsOneWidget, reason: label);
+        }
+        expect(h.settings.defaultTravelMode, TravelMode.driving);
+      },
+      platform: TargetPlatform.android,
+    );
 
-      expect(find.text('Apple Calendar'), findsOneWidget);
-      expect(find.text('Google Calendar'), findsOneWidget);
-      expect(find.text('Microsoft Outlook'), findsOneWidget);
-      expect(controller.activeSource, CalendarSource.google);
+    onbTest('V-ONB-7: changes apply at once (maps app and each mode)', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 5);
+      await _tapRow(tester, l10n.settingsMapsGoogleMaps);
+      expect(h.settings.mapsApp, MapsAppPreference.googleMaps);
+      for (final (label, mode) in [
+        (l10n.settingsTravelSegmentTransit, TravelMode.transit),
+        (l10n.settingsTravelSegmentWalk, TravelMode.walking),
+        (l10n.settingsTravelSegmentBike, TravelMode.cycling),
+        (l10n.settingsTravelSegmentDrive, TravelMode.driving),
+      ]) {
+        await _tapSegment(tester, label);
+        expect(h.settings.defaultTravelMode, mode, reason: label);
+      }
+    });
+  });
 
-      final before = (
-        controller.permissionState,
-        controller.choicesBySource,
-        controller.calendarsBySource,
-      );
-      for (final entry in {
-        'Microsoft Outlook': CalendarSource.microsoft,
-        'Apple Calendar': CalendarSource.apple,
-      }.entries) {
-        await tester.tap(find.text(entry.key));
-        await tester.pumpAndSettle();
-        expect(controller.activeSource, entry.value);
+  // ---------------------------------------------------------------------------
+  group('V-ONB-8 Theme', () {
+    onbTest(
+      'V-ONB-8: four theme cards with Earth preselected (not a stored choice '
+      'until tapped)',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 6);
+        expect(find.byType(ThemeCard), findsNWidgets(4));
+        expect(h.settings.colorScheme, AppColorScheme.earth);
+        final cards = tester.widgetList<ThemeCard>(find.byType(ThemeCard));
+        expect(cards.where((c) => c.selected).map((c) => c.scheme).toList(), [
+          AppColorScheme.earth,
+        ]);
         expect(
-          find.descendant(
-            of: find.widgetWithText(InkWell, entry.key),
-            matching: find.byIcon(AppIcons.radioOn.fill),
-          ),
-          findsOneWidget,
+          h.stored?.colorScheme,
+          AppColorScheme.earth,
+          reason: 'the default value, nothing else stored',
         );
-      }
-      expect(controller.permissionState, before.$1);
-      expect(controller.choicesBySource, before.$2);
-      expect(controller.calendarsBySource, before.$3);
-
-      final continueButton = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Continue'),
-      );
-      expect(continueButton.onPressed, isNotNull);
-    });
-
-    for (final (platform, expectedSource, hasApple) in [
-      (TargetPlatform.iOS, CalendarSource.apple, true),
-      (TargetPlatform.android, CalendarSource.google, false),
-    ]) {
-      testWidgetsOn(
-        'S-R11: default source and the Apple card follow the platform '
-        '($platform)',
-        (tester) async {
-          final controller = TestSettings(
-            settings: fxFreshSettings(platform: platform),
-          );
-          await _pumpFlow(tester, controller);
-          await _continue(tester);
-
-          expect(controller.activeSource, expectedSource);
-          expect(
-            find.text('Apple Calendar'),
-            hasApple ? findsOneWidget : findsNothing,
-          );
-        },
-        platform: platform,
-      );
-    }
-
-    testWidgetsOn(
-      'S-R12: in dev/demo, step 2 shows Preview .writeOnly recovery, which '
-      'opens the recovery sheet',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-        await _continue(tester);
-
-        await tester.tap(find.text('Preview .writeOnly recovery'));
-        await tester.pumpAndSettle();
-        expect(find.text('Allow full calendar access'), findsOneWidget);
       },
     );
 
-    testWidgetsOn('S-R12: in prod the preview button is not built', (
+    onbTest('V-ONB-8: choosing a card re-themes the screen at once; so does '
+        'Light, Dark and System', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpApp(tester);
+      await advanceTo(tester, 6);
+      AppPalette palette() =>
+          tester.element(find.byType(OnboardingFlow)).palette;
+      final earth = palette().primary;
+
+      await _tapRow(tester, l10n.appearanceColorSchemeForest);
+      expect(h.settings.colorScheme, AppColorScheme.forest);
+      expect(palette().primary, isNot(earth), reason: 'Forest re-themes');
+      expect(h.stored?.colorScheme, AppColorScheme.forest);
+
+      await _tapSegment(tester, l10n.appearanceThemeDark);
+      expect(h.settings.themePreference, AppThemePreference.dark);
+      expect(
+        Theme.of(tester.element(find.byType(OnboardingFlow))).brightness,
+        Brightness.dark,
+      );
+      await _tapSegment(tester, l10n.appearanceThemeLight);
+      expect(
+        Theme.of(tester.element(find.byType(OnboardingFlow))).brightness,
+        Brightness.light,
+      );
+    });
+
+    onbTest(
+      'V-ONB-8: Finish completes onboarding and the router goes to /home',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpApp(tester, size: const Size(520, 1200));
+        await advanceTo(tester, 6);
+        expect(h.settings.hasOnboarded, isFalse);
+        await tapButton(tester, l10n.onbFinish);
+        expect(h.settings.hasOnboarded, isTrue);
+        expect(h.stored?.hasOnboarded, isTrue);
+        expect(currentLocation(h.container), AppRoutes.home);
+        expect(find.byType(HomePage), findsOneWidget);
+        expect(find.byType(OnboardingFlow), findsNothing);
+      },
+    );
+
+    onbTest('V-ONB-8: Finish is guarded against a double tap', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 6);
+      var completions = 0;
+      h.container.listen(settingsNotifierProvider, (previous, next) {
+        if (!previous!.hasOnboarded && next.hasOnboarded) completions++;
+      });
+      final finish = buttonLabelled(l10n.onbFinish);
+      await tester.tap(finish);
+      await tester.tap(finish, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(completions, 1);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-2 double tap guard', () {
+    onbTest('V-ONB-2: a fast double tap does not reach the next step\'s '
+        'action', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      final finder = buttonLabelled(l10n.onboardingContinue);
+      await tester.tap(finder);
+      await tester.pump(const Duration(milliseconds: 100));
+      // The second tap is expected to miss (pointer input is ignored).
+      await tester.tap(finder, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.accounts.connectCalls, isEmpty);
+      await tester.pump(kDoubleTapTimeout);
+      await settleStep(tester);
+      expectStep(tester, 2);
+      // Taps work again once the window has passed.
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.accounts.connectCalls, hasLength(1));
+    });
+
+    onbTest('V-ONB-2: a fast double tap on Maps Continue shows Theme and '
+        'does not complete onboarding', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 5);
+      final point = tester.getCenter(buttonLabelled(l10n.onboardingContinue));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(kDoubleTapTimeout);
+      await settleStep(tester);
+      expectStep(tester, 6);
+      expect(h.settings.hasOnboarded, isFalse);
+    });
+
+    onbTest('V-ONB-2: semantics tap still works right after a step change', (
       tester,
     ) async {
-      final controller = TestSettings(
-        onboarded: false,
-        overrides: [appFlavorProvider.overrideWithValue(AppFlavor.prod)],
-      );
-      await _pumpFlow(tester, controller);
-      await _continue(tester);
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await tester.pump(const Duration(milliseconds: 100));
+      expectStep(tester, 2);
+      // Inside the 300 ms touch guard: a screen reader's tap still acts.
+      tester.semantics.tap(find.semantics.byLabel(l10n.onboardingContinue));
+      await tester.pump();
+      expect(h.accounts.connectCalls, hasLength(1));
+      await settleStep(tester);
+      expectStep(tester, 3);
+    }, semantics: true);
+  });
 
-      expect(find.text('Preview .writeOnly recovery'), findsNothing);
+  group('V-ONB-10 Back while busy', () {
+    onbTest('V-ONB-10: Back is ignored while a connect is pending', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      final gate = Completer<void>();
+      h.accounts.connectGate = gate;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(l10n.onboardingBackTooltip));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expectStep(tester, 2);
+      gate.complete();
+      await settleStep(tester);
+      expectStep(tester, 3);
     });
 
-    testWidgetsOn('S-R13: step 3 has Location and Leave-By switches and an '
-        'always-enabled Continue', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 2);
-
-      expect(find.text('Allow Location'), findsOneWidget);
-      expect(find.text('Allow Leave-By Alerts'), findsOneWidget);
-      expect(find.byType(CupertinoSwitch), findsNWidgets(2));
-      final continueButton = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Continue'),
-      );
-      expect(continueButton.onPressed, isNotNull);
+    onbTest('V-ONB-10: Back is ignored while a location request is pending', (
+      tester,
+    ) async {
+      final permissions = GatedPermissionService();
+      final h = OnboardingHarness(permissions: permissions);
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      await tester.tap(buttonLabelled(l10n.onbAllowLocation));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(l10n.onboardingBackTooltip));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expectStep(tester, 3);
+      permissions.gate.complete();
+      await settleStep(tester);
+      expectStep(tester, 4);
     });
+  });
 
-    testWidgetsOn('S-R13: a switch reads on only when the OS permission is '
-        'granted', (tester) async {
-      final controller = TestSettings(
-        onboarded: false,
-        permissions: FakePermissionService.undecided(),
-      );
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 2);
+  group('V-ONB-10 Back', () {
+    onbTest(
+      'V-ONB-10: the chevron goes to the previous step with choices kept',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 5);
+        await _tapSegment(tester, l10n.settingsTravelSegmentWalk);
+        await _tapRow(tester, l10n.settingsMapsGoogleMaps);
+        await tapBack(tester);
+        expectStep(tester, 4);
+        await tapButton(tester, l10n.onbNotNow);
+        expectStep(tester, 5);
+        expect(h.settings.defaultTravelMode, TravelMode.walking);
+        expect(h.settings.mapsApp, MapsAppPreference.googleMaps);
+        final googleRow = _nodesLabelled(tester, l10n.settingsMapsGoogleMaps);
+        expect(googleRow.where(_checked), isNotEmpty);
+      },
+      semantics: true,
+    );
 
-      Iterable<bool> values() => tester
-          .widgetList<CupertinoSwitch>(find.byType(CupertinoSwitch))
-          .map((s) => s.value);
-      expect(values(), everyElement(isFalse));
+    onbTest('V-ONB-10: back from Calendar keeps the chosen source selected', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 3);
+      await tapBack(tester);
+      expectStep(tester, 2);
+      final rows = _nodesLabelled(tester, l10n.onboardingCalendarMicrosoft);
+      expect(rows.where(_checked), isNotEmpty);
+    }, semantics: true);
 
-      controller.permissions
-        ..location = AppPermissionStatus.granted
-        ..notifications = AppPermissionStatus.granted;
+    onbTest(
+      'V-ONB-10: Android back goes to the previous step down to Welcome',
+      (tester) async {
+        final h = OnboardingHarness();
+        final platform = _recordPlatformCalls(tester);
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 4);
+        for (var n = 3; n >= 1; n--) {
+          await tester.binding.handlePopRoute();
+          await settleStep(tester);
+          expectStep(tester, n);
+        }
+        expect(platform, isNot(contains('SystemNavigator.pop')));
+      },
+    );
+
+    onbTest('V-ONB-10: on Welcome Android back exits the app', (tester) async {
+      final h = OnboardingHarness();
+      final platform = _recordPlatformCalls(tester);
+      await h.pumpFlow(tester);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(values(), everyElement(isTrue));
-    });
+      expect(platform, contains('SystemNavigator.pop'));
+    }, platform: TargetPlatform.android);
 
-    testWidgetsOn('S-R13: turning a switch on requests the permission and '
-        'shows the returned status', (tester) async {
-      final controller = TestSettings(
-        onboarded: false,
-        permissions: FakePermissionService.undecided(),
-      );
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 2);
+    onbTest(
+      'V-ONB-10: Android back keeps the choices of the step it returns to',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 5);
+        await _tapSegment(tester, l10n.settingsTravelSegmentBike);
+        await tester.binding.handlePopRoute();
+        await settleStep(tester);
+        expectStep(tester, 4);
+        expect(h.settings.defaultTravelMode, TravelMode.cycling);
+      },
+    );
+  });
 
-      await tester.tap(find.byType(CupertinoSwitch).first);
-      await tester.pumpAndSettle();
-      expect(controller.permissions.requests, [FakePermissionRequest.location]);
+  // ---------------------------------------------------------------------------
+  group('V-ONB-11 launch', () {
+    onbTest(
+      'V-ONB-11: a fresh install\'s first Flutter frame is Welcome step 1 (no '
+      'in-app splash, no timer)',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpApp(tester, settle: false);
+        // One frame, no settling.
+        expect(find.text(l10n.onbWelcomeTitle), findsOneWidget);
+        expect(find.byType(OnboardingFlow), findsOneWidget);
+        expect(shownStep(tester), 1);
+        await settleStep(tester);
+      },
+    );
+
+    test('V-ONB-11: the iOS launch storyboard shows LaunchBackground', () {
+      final storyboard = _read('ios/Runner/Base.lproj/LaunchScreen.storyboard');
+      expect(storyboard, contains('LaunchBackground'));
       expect(
-        tester
-            .widget<CupertinoSwitch>(find.byType(CupertinoSwitch).first)
-            .value,
+        Directory('ios/Runner/Assets.xcassets/LaunchBackground.colorset')
+            .existsSync(),
         isTrue,
       );
     });
 
-    testWidgetsOn('S-R13 (Q8): a refused request leaves the switch off and '
-        'opens the recovery sheet', (tester) async {
-      final controller = TestSettings(
-        onboarded: false,
-        permissions: FakePermissionService.undecided()
-          ..notificationsRequestResult = AppPermissionStatus.denied,
-      );
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 2);
-
-      await tester.tap(find.byType(CupertinoSwitch).last);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch).last).value,
-        isFalse,
-      );
-      expect(find.text('Allow full calendar access'), findsOneWidget);
-    });
-
-    testWidgetsOn(
-      'S-R14: the privacy card makes no unverified "locally" claim',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-        await _continue(tester, 2);
-
-        expect(find.textContaining('locally'), findsNothing);
-      },
-    );
-
-    testWidgetsOn('S-R15: step 4 controls bind to mapsApp, travel mode and '
-        'Assisted Care and apply at once', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 3);
-
-      expect(find.text('PREFERRED MAPS APP'), findsOneWidget);
-      expect(find.text('DEFAULT TRAVEL MODE'), findsOneWidget);
-      expect(find.text('ASSISTED CARE'), findsOneWidget);
-
-      await tester.tap(find.text('Google Maps'));
-      await tester.pumpAndSettle();
-      expect(controller.mapsApp, MapsAppPreference.googleMaps);
-
-      for (final mode in ['Walking', 'Transit', 'Cycling', 'Driving']) {
-        await tester.tap(find.text(mode));
-        await tester.pumpAndSettle();
+    test('V-ONB-11: the iOS AppIcon set has any, dark and tinted 1024 icons '
+        'and their files exist', () {
+      const dir = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+      final contents = _read('$dir/Contents.json');
+      final images = (RegExp(r'"filename"\s*:\s*"([^"]+)"')
+          .allMatches(contents)
+          .map((m) => m.group(1)!)
+          .toList());
+      expect(images, hasLength(3));
+      for (final file in images) {
+        expect(File('$dir/$file').existsSync(), isTrue, reason: file);
       }
-      expect(controller.defaultTravelMode.label, 'Driving');
-      await tester.tap(find.text('Cycling'));
-      await tester.pumpAndSettle();
-      expect(controller.defaultTravelMode.label, 'Cycling');
-
-      expect(controller.assistedCareEnabled, isFalse);
-      await tester.tap(find.byType(CupertinoSwitch));
-      await tester.pumpAndSettle();
-      expect(controller.assistedCareEnabled, isTrue);
+      expect(contents, contains('"1024x1024"'));
+      expect(contents, contains('"value" : "dark"'));
+      expect(contents, contains('"value" : "tinted"'));
+      // The "any" entry is the one without an appearance.
+      expect(
+        RegExp(r'"appearance"').allMatches(contents).length,
+        2,
+        reason: 'dark and tinted carry an appearance; any does not',
+      );
     });
 
-    testWidgetsOn(
-      'S-R15: travel-mode segments follow TravelMode.values order',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-        await _continue(tester, 3);
+    test('V-ONB-11: the Android adaptive launcher icon has a monochrome '
+        'layer', () {
+      const path = 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml';
+      expect(File(path).existsSync(), isTrue);
+      final xml = _read(path);
+      expect(xml, contains('<monochrome'));
+      expect(xml, contains('<foreground'));
+      expect(xml, contains('<background'));
+    });
 
-        final xs = [
-          for (final mode in ['Driving', 'Walking', 'Transit', 'Cycling'])
-            tester.getTopLeft(find.text(mode)).dx,
-        ];
-        expect(xs, orderedEquals([...xs]..sort()));
+    test(
+      'V-ONB-11: the Android 12+ launch theme sets the system splash icon',
+      () {
+        final styles = _read('android/app/src/main/res/values-v31/styles.xml');
+        expect(styles, contains('windowSplashScreenAnimatedIcon'));
       },
     );
+  });
 
-    testWidgetsOn(
-      'S-R15: the Assisted Care subtitle does not promise high contrast',
-      (tester) async {
-        final controller = TestSettings(onboarded: false);
-        await _pumpFlow(tester, controller);
-        await _continue(tester, 3);
-
-        expect(find.textContaining('High contrast'), findsNothing);
-      },
-    );
-
-    testWidgetsOn('S-R15 (Q1): on Android step 4 has no Maps app control', (
+  // ---------------------------------------------------------------------------
+  group('V-ONB-12 replay', () {
+    onbTest('V-ONB-12: replay starts at Welcome with the existing choices '
+        'preselected, with no coach mark, and finishing returns to /home', (
       tester,
     ) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester, 3);
-
-      expect(find.text('PREFERRED MAPS APP'), findsNothing);
-      expect(find.text('Apple Maps'), findsNothing);
-      expect(find.text('DEFAULT TRAVEL MODE'), findsOneWidget);
-    }, platform: TargetPlatform.android);
-
-    testWidgetsOn('S-R16: step content rebuilds when settings change '
-        'underneath it', (tester) async {
-      final controller = TestSettings(onboarded: false);
-      await _pumpFlow(tester, controller);
-      await _continue(tester);
-
-      Finder checkIn(String title) => find.descendant(
-        of: find.widgetWithText(InkWell, title),
-        matching: find.byIcon(AppIcons.radioOn.fill),
+      final h = OnboardingHarness(
+        settings: fxReplaySettings(),
+        accounts: {
+          for (final s in CalendarSource.values)
+            s: fxStatus(s, CalendarConnection.connected),
+        },
       );
-      expect(checkIn('Google Calendar'), findsOneWidget);
+      await h.pumpApp(tester, size: const Size(520, 1200));
+      expect(currentLocation(h.container), AppRoutes.home);
 
-      controller.setActiveSource(CalendarSource.microsoft);
-      await tester.pumpAndSettle();
-      expect(checkIn('Microsoft Outlook'), findsOneWidget);
-      expect(checkIn('Google Calendar'), findsNothing);
+      h.settingsScope.replayOnboarding();
+      await settleStep(tester);
+      expect(currentLocation(h.container), AppRoutes.onboarding);
+      expectStep(tester, 1);
+      expect(find.byType(CoachMark), findsNothing);
+
+      await tapButton(tester, l10n.onboardingContinue);
+      final microsoft = _nodesLabelled(
+        tester,
+        l10n.onboardingCalendarMicrosoft,
+      );
+      expect(microsoft.where(_checked), isNotEmpty, reason: 'source');
+      await tapButton(tester, l10n.onbSkip);
+      await tapButton(tester, l10n.onbNotNow);
+      await tapButton(tester, l10n.onbNotNow);
+      expectStep(tester, 5);
+      expect(
+        _nodesLabelled(tester, l10n.settingsMapsGoogleMaps).where(_checked),
+        isNotEmpty,
+        reason: 'maps app',
+      );
+      expect(h.settings.defaultTravelMode, TravelMode.walking);
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(
+        tester
+            .widgetList<ThemeCard>(find.byType(ThemeCard))
+            .where((c) => c.selected)
+            .map((c) => c.scheme),
+        [AppColorScheme.forest],
+      );
+
+      await tapButton(tester, l10n.onbFinish);
+      expect(currentLocation(h.container), AppRoutes.home);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(CoachMark), findsNothing);
+    }, semantics: true);
+
+    onbTest(
+      'V-ONB-12: replaying is session-only: onboarding is never stored as not '
+      'done',
+      (tester) async {
+        final h = OnboardingHarness(settings: fxReplaySettings());
+        await h.pumpApp(tester, size: const Size(520, 1200));
+        h.settingsScope.replayOnboarding();
+        await settleStep(tester);
+        expect(h.settings.hasOnboarded, isFalse);
+        expect(h.stored?.hasOnboarded, isTrue, reason: 'a restart skips it');
+      },
+    );
+
+    onbTest('V-ONB-12: replay with a connected calendar continues without '
+        'signing in again', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxReplaySettings(),
+        accounts: {
+          ...fxSignedOutAccounts(),
+          CalendarSource.microsoft: fxStatus(
+            CalendarSource.microsoft,
+            CalendarConnection.connected,
+          ),
+        },
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 3);
+      expect(h.accounts.connectCalls, isEmpty);
+      expect(h.settings.activeSource, CalendarSource.microsoft);
     });
+
+    onbTest('V-ONB-12: replay with a different, not connected calendar '
+        'selected still signs in', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxReplaySettings(),
+        accounts: {
+          ...fxSignedOutAccounts(),
+          CalendarSource.microsoft: fxStatus(
+            CalendarSource.microsoft,
+            CalendarConnection.connected,
+          ),
+        },
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tester.tap(find.text(l10n.onboardingCalendarGoogle));
+      await tester.pumpAndSettle();
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 3);
+      expect(h.accounts.connectCalls, [CalendarSource.google]);
+      expect(h.settings.activeSource, CalendarSource.google);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-13 join link during onboarding', () {
+    onbTest('V-ONB-13: a join link keeps the code while onboarding shows, and '
+        'finishing opens the hub with the code prefilled', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpApp(tester, size: const Size(520, 1200));
+      routerOf(h.container).go(AppRoutes.join('QWER12'));
+      await settleStep(tester);
+      expect(currentLocation(h.container), AppRoutes.onboarding);
+      expect(h.container.read(pendingJoinCodeProvider), 'QWER12');
+      expectStep(tester, 1);
+
+      await advanceTo(tester, 6);
+      await tapButton(tester, l10n.onbFinish);
+      expect(currentLocation(h.container), AppRoutes.groups);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SheetContainer), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'QWER12',
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-14 entrance and Reduce Motion', () {
+    onbTest(
+      'V-ONB-14: the blocks enter staggered: on the first frames the last '
+      'block is still more transparent than the first',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester, settle: false);
+        await tester.pump(const Duration(milliseconds: 150));
+        final fades = tester
+            .widgetList<FadeTransition>(
+              find.descendant(
+                of: find.byType(OnboardingEntrance),
+                matching: find.byType(FadeTransition),
+              ),
+            )
+            .map((f) => f.opacity.value)
+            .toList();
+        expect(fades.length, greaterThan(2));
+        expect(fades.first, greaterThan(fades.last));
+        expect(fades.first, lessThan(1.0));
+        await settleStep(tester);
+      },
+    );
+
+    onbTest('V-ONB-14: under Reduce Motion no block rises (no Transform in the '
+        'entrance) and all blocks fade together', (tester) async {
+      final h = OnboardingHarness();
+      h.configureView(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await tester.pumpWidget(h.settingsScope.app(const OnboardingFlow()));
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        find.descendant(
+          of: find.byType(OnboardingEntrance),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+        reason: 'no rise',
+      );
+      final fades = tester
+          .widgetList<FadeTransition>(
+            find.descendant(
+              of: find.byType(OnboardingEntrance),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .map((f) => f.opacity.value)
+          .toSet();
+      expect(fades, hasLength(1), reason: 'one shared fade, no stagger');
+      await settleStep(tester);
+      // The Transform probe is not vacuous: with motion on, blocks rise.
+    });
+
+    onbTest(
+      'V-ONB-14: with motion on the blocks rise by a Transform that is gone '
+      'when the entrance ends',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester, settle: false);
+        await tester.pump(const Duration(milliseconds: 50));
+        bool rising() => find
+            .descendant(
+              of: find.byType(OnboardingEntrance),
+              matching: find.byWidgetPredicate(
+                (w) => w is Transform && w.transform.getTranslation().y > 0,
+              ),
+            )
+            .evaluate()
+            .isNotEmpty;
+        expect(rising(), isTrue);
+        await settleStep(tester);
+        expect(rising(), isFalse);
+      },
+    );
+
+    onbTest('V-ONB-14: going Back only fades (no rise)', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      await tester.tap(find.byIcon(AppIcons.back.regular));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.descendant(
+          of: find.byType(OnboardingEntrance),
+          matching: find.byWidgetPredicate(
+            (w) => w is Transform && w.transform.getTranslation().y != 0,
+          ),
+        ),
+        findsNothing,
+      );
+      await settleStep(tester);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-15 action bar and large text', () {
+    onbTest(
+      'V-ONB-15: at text 1.0 on a phone the action bar is pinned below the '
+      'scrolling content (not inside it)',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        expect(_insideScroll(l10n.onboardingContinue), isFalse);
+        expect(
+          tester.getBottomLeft(buttonLabelled(l10n.onboardingJoinGroup)).dy,
+          lessThanOrEqualTo(852),
+        );
+      },
+    );
+
+    onbTest(
+      'V-ONB-15: at text 2.0 on 320 x 640 the Welcome action bar scrolls with '
+      'the content, and on every step the bar is inside the scroll view '
+      'exactly when it would take more than a third of the viewport',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester, size: const Size(320, 640), textScale: 2.0);
+        final steps = <(String, String?)>[
+          (l10n.onboardingContinue, l10n.onboardingJoinGroup),
+          (l10n.onboardingContinue, l10n.onbSkip),
+          (l10n.onbAllowLocation, l10n.onbNotNow),
+          (l10n.onbAllowNotifications, l10n.onbNotNow),
+          (l10n.onboardingContinue, null),
+          (l10n.onbFinish, null),
+        ];
+        const barPadding = AppSpacing.md + AppSpacing.lg;
+        for (var n = 1; n <= 6; n++) {
+          if (n > 1) await advanceTo(tester, n);
+          final (primary, secondary) = steps[n - 1];
+          final top = tester.getTopLeft(buttonLabelled(primary)).dy;
+          final bottom = tester
+              .getBottomLeft(buttonLabelled(secondary ?? primary))
+              .dy;
+          final bar = bottom - top + barPadding;
+          final inside = _insideScroll(primary);
+          if (n == 1) {
+            expect(inside, isTrue, reason: 'Welcome bar scrolls');
+          }
+          expect(inside, bar * 3 > 640, reason: 'step $n: bar $bar dp of 640');
+          expect(tester.takeException(), isNull, reason: 'step $n');
+          await tester.ensureVisible(buttonLabelled(primary));
+          await tester.pumpAndSettle();
+          expect(buttonLabelled(primary).hitTestable(), findsOneWidget);
+        }
+      },
+    );
+
+    onbTest(
+      'V-ONB-15: at text 2.0 on 320 x 568 nothing is clipped on any step and '
+      'every action can be scrolled into view',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester, size: const Size(320, 568), textScale: 2.0);
+        for (var n = 1; n <= 6; n++) {
+          if (n > 1) await advanceTo(tester, n);
+          expectStep(tester, n);
+          // A RenderFlex overflow is reported as an exception.
+          expect(tester.takeException(), isNull, reason: 'step $n');
+          final buttons = tester.widgetList<AppButton>(find.byType(AppButton));
+          for (final b in buttons) {
+            await tester.ensureVisible(buttonLabelled(b.label));
+            await tester.pumpAndSettle();
+            final rect = tester.getRect(buttonLabelled(b.label));
+            expect(rect.left, greaterThanOrEqualTo(0), reason: b.label);
+            expect(rect.right, lessThanOrEqualTo(320), reason: b.label);
+            expect(rect.bottom, lessThanOrEqualTo(568), reason: b.label);
+            expect(rect.top, greaterThanOrEqualTo(0), reason: b.label);
+          }
+        }
+      },
+    );
+
+    onbTest('V-ONB-15: in landscape the action bar scrolls with the content', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester, size: const Size(740, 360));
+      expect(_insideScroll(l10n.onboardingContinue), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  group('V-ONB-16 semantics', () {
+    onbTest('V-ONB-16: the progress reads "Step n of 6" on every step', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      for (var n = 1; n <= 6; n++) {
+        if (n > 1) await advanceTo(tester, n);
+        expect(
+          _nodesLabelled(tester, l10n.uiStepProgress(n, 6)),
+          isNotEmpty,
+          reason: 'step $n',
+        );
+      }
+    }, semantics: true);
+
+    onbTest(
+      'V-ONB-16: each calendar source row is a radio with its selected state',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 2);
+        final groups = semanticsNodesWhere(
+          tester,
+          (_, d) =>
+              d.role == SemanticsRole.radioGroup &&
+              d.label == l10n.onbCalendarGroupLabel,
+        );
+        expect(groups, hasLength(1));
+        for (final (name, checked) in [
+          (l10n.onboardingCalendarApple, true),
+          (l10n.onboardingCalendarGoogle, false),
+          (l10n.onboardingCalendarMicrosoft, false),
+        ]) {
+          final nodes = _nodesLabelled(tester, name);
+          expect(nodes, hasLength(1), reason: name);
+          expect(
+            nodes.single.flagsCollection.isInMutuallyExclusiveGroup,
+            isTrue,
+            reason: name,
+          );
+          expect(_checked(nodes.single), checked, reason: name);
+        }
+        await _tapRow(tester, l10n.onboardingCalendarGoogle);
+        expect(
+          _checked(
+            _nodesLabelled(tester, l10n.onboardingCalendarGoogle).single,
+          ),
+          isTrue,
+        );
+        expect(
+          _checked(_nodesLabelled(tester, l10n.onboardingCalendarApple).single),
+          isFalse,
+        );
+      },
+      semantics: true,
+    );
+
+    onbTest('V-ONB-16: each theme card is a mutually exclusive button with its '
+        'selected state', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 6);
+      final groups = semanticsNodesWhere(
+        tester,
+        (_, d) =>
+            d.role == SemanticsRole.radioGroup &&
+            d.label == l10n.appearanceColorSchemeLabel,
+      );
+      expect(groups, hasLength(1));
+      for (final (name, selected) in [
+        (l10n.appearanceColorSchemeEarth, true),
+        (l10n.appearanceColorSchemeForest, false),
+        (l10n.appearanceColorSchemeCoast, false),
+        (l10n.appearanceColorSchemeDusk, false),
+      ]) {
+        final nodes = _nodesLabelled(
+          tester,
+          name,
+        ).where((d) => d.flagsCollection.isInMutuallyExclusiveGroup).toList();
+        expect(nodes, hasLength(1), reason: name);
+        expect(nodes.single.flagsCollection.isButton, isTrue, reason: name);
+        expect(_selected(nodes.single), selected, reason: name);
+      }
+      await _tapRow(tester, l10n.appearanceColorSchemeCoast);
+      final coast = _nodesLabelled(
+        tester,
+        l10n.appearanceColorSchemeCoast,
+      ).where((d) => d.flagsCollection.isInMutuallyExclusiveGroup);
+      expect(coast.single, isNotNull);
+      expect(_selected(coast.single), isTrue);
+    }, semantics: true);
+  });
+
+  // ---------------------------------------------------------------------------
+  group('A11Y-ONB accessibility', () {
+    onbTest(
+      'A11Y-ONB-1: the first Flutter screen of a fresh install is Welcome '
+      'and heading focus announces it; replay starts at Welcome too',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final h = OnboardingHarness();
+        await h.pumpApp(tester, settle: false);
+        expect(find.text(l10n.onbWelcomeTitle), findsOneWidget);
+        expect(find.byType(AppButton), findsWidgets);
+        await settleStep(tester);
+        expect(log.entries.where((e) => e.assertive), isEmpty);
+
+        // Replay lands on Welcome as well.
+        final replay = OnboardingHarness(settings: fxReplaySettings());
+        await tester.pumpWidget(const SizedBox.shrink());
+        await replay.pumpApp(tester);
+        replay.settingsScope.replayOnboarding();
+        await settleStep(tester);
+        expectStep(tester, 1);
+      },
+      semantics: true,
+    );
+
+    onbTest(
+      'A11Y-ONB-2: focus lands on the new heading after Continue and after '
+      'Back, and the announcement names step, total and heading',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        await tapButton(tester, l10n.onboardingContinue);
+        expect(_focusedHeadingStep(), 2);
+        expect(_messages(log), contains('Step 2 of 6: Connect a calendar'));
+        await tapBack(tester);
+        expect(_focusedHeadingStep(), 1);
+        expect(_messages(log).last, 'Step 1 of 6: Welcome to NavigateMyDay');
+      },
+      semantics: true,
+    );
+
+    onbTest(
+      'A11Y-ONB-3: the Back chevron is a 48 x 48 button labelled "Back" on '
+      'steps 2 to 6 and absent on step 1; the right spacer adds no node',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        expect(
+          semanticsNodesWhere(
+            tester,
+            (_, d) => d.label == l10n.onboardingBackTooltip,
+          ),
+          isEmpty,
+        );
+        for (var n = 2; n <= 6; n++) {
+          await advanceTo(tester, n);
+          final nodes = semanticsNodesWhere(
+            tester,
+            (_, d) =>
+                d.label == l10n.onboardingBackTooltip &&
+                d.flagsCollection.isButton,
+          );
+          expect(nodes, hasLength(1), reason: 'step $n');
+          expect(nodes.single.rect.width, greaterThanOrEqualTo(48));
+          expect(nodes.single.rect.height, greaterThanOrEqualTo(48));
+          expect(
+            nodes.single.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+        }
+      },
+      semantics: true,
+    );
+
+    onbTest(
+      'A11Y-ONB-4: Welcome feature cards are merged text nodes, not buttons; '
+      'Continue is at least 52 dp high',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        for (final (title, body) in [
+          (l10n.onbFeatureNextTitle, l10n.onbFeatureNextBody),
+          (l10n.onbFeaturePlacesTitle, l10n.onbFeaturePlacesBody),
+          (l10n.onbFeatureGroupsTitle, l10n.onbFeatureGroupsBody),
+        ]) {
+          final nodes = _nodesLabelled(tester, title);
+          expect(nodes, hasLength(1), reason: title);
+          expect(nodes.single.label, contains(body), reason: 'merged');
+          expect(nodes.single.flagsCollection.isButton, isFalse);
+          expect(nodes.single.hasAction(SemanticsAction.tap), isFalse);
+        }
+        expect(
+          tester.getSize(buttonLabelled(l10n.onboardingContinue)).height,
+          greaterThanOrEqualTo(52),
+        );
+      },
+      semantics: true,
+    );
+
+    onbTest('A11Y-ONB-4: "Join a shared group" is at least 52 dp high', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      expect(
+        tester.getSize(buttonLabelled(l10n.onboardingJoinGroup)).height,
+        greaterThanOrEqualTo(52),
+      );
+    });
+
+    onbTest('A11Y-ONB-5: Calendar rows are a radio group "Calendar source" and '
+        'Continue shows busy while the sign-in is open', (tester) async {
+      final h = OnboardingHarness();
+      final gate = Completer<void>();
+      h.accounts.connectGate = gate;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      expect(
+        semanticsNodesWhere(
+          tester,
+          (_, d) =>
+              d.role == SemanticsRole.radioGroup &&
+              d.label == l10n.onbCalendarGroupLabel,
+        ),
+        hasLength(1),
+      );
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await tester.pump();
+      final busy = semanticsNodesWhere(
+        tester,
+        (_, d) =>
+            d.label == l10n.onboardingContinue &&
+            d.value == l10n.uiLoading &&
+            d.flagsCollection.isButton,
+      );
+      expect(busy, hasLength(1), reason: 'busy, still a button');
+      gate.complete();
+      await settleStep(tester);
+    }, semantics: true);
+
+    onbTest('A11Y-ONB-5: the inline failure is announced assertively and a '
+        'cancelled prompt is silent', (tester) async {
+      final log = AnnouncementLog(tester);
+      final h = OnboardingHarness();
+      h.accounts.connectResult = fxConnectCancelled;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      log.clear();
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(log.entries, isEmpty);
+      h.accounts.connectResult = fxConnectFailed;
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(log.entries.where((e) => e.assertive), hasLength(1));
+      expect(
+        log.entries.single.message,
+        l10n.onbCalendarConnectError(l10n.onboardingCalendarApple),
+      );
+    });
+
+    onbTest(
+      'A11Y-ONB-6: Allow location is busy during the OS prompt and a denied '
+      'answer is not announced',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final permissions = GatedPermissionService()
+          ..locationRequestResult = AppPermissionStatus.denied
+          ..notificationsRequestResult = AppPermissionStatus.denied;
+        final h = OnboardingHarness(permissions: permissions);
+        await h.pumpFlow(tester);
+        await advanceTo(tester, 3);
+
+        await tester.tap(buttonLabelled(l10n.onbAllowLocation));
+        await tester.pump();
+        expect(
+          semanticsNodesWhere(
+            tester,
+            (_, d) =>
+                d.label == l10n.onbAllowLocation && d.value == l10n.uiLoading,
+          ),
+          hasLength(1),
+          reason: 'location busy',
+        );
+        log.clear();
+        permissions.gate.complete();
+        await settleStep(tester);
+        expectStep(tester, 4);
+        expect(_messages(log), [_announcement(4)], reason: 'no denial notice');
+        expect(_focusedHeadingStep(), 4);
+
+        // The gate is open now: Notifications answers at once. Not asserting
+        // busy here (it has no time to show); denial is silent again.
+        log.clear();
+        await tapButton(tester, l10n.onbAllowNotifications);
+        expectStep(tester, 5);
+        expect(_messages(log), [_announcement(5)]);
+      },
+      semantics: true,
+    );
+
+    onbTest('A11Y-ONB-5: Skip is at least 52 dp high', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      expect(
+        tester.getSize(buttonLabelled(l10n.onbSkip)).height,
+        greaterThanOrEqualTo(52),
+      );
+    });
+
+    onbTest('A11Y-ONB-6: Not now is at least 52 dp high on the Location step', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      expect(
+        tester.getSize(buttonLabelled(l10n.onbNotNow)).height,
+        greaterThanOrEqualTo(52),
+      );
+    });
+
+    onbTest('A11Y-ONB-6: Not now is at least 52 dp high on the Notifications '
+        'step', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 4);
+      expect(
+        tester.getSize(buttonLabelled(l10n.onbNotNow)).height,
+        greaterThanOrEqualTo(52),
+      );
+    });
+
+    onbTest('A11Y-ONB-7: the Theme step re-themes live and focus survives the '
+        're-theme; Finish is at least 52 dp', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpApp(tester);
+      await advanceTo(tester, 6);
+      expect(_focusedHeadingStep(), 6);
+      expect(
+        tester.getSize(buttonLabelled(l10n.onbFinish)).height,
+        greaterThanOrEqualTo(52),
+      );
+      h.settingsScope.notifier.setColorScheme(AppColorScheme.dusk);
+      await tester.pumpAndSettle();
+      h.settingsScope.setThemePreference(AppThemePreference.dark);
+      await tester.pumpAndSettle();
+      expect(_focusedHeadingStep(), 6, reason: 'focus survives the re-theme');
+      expectStep(tester, 6);
+    });
+
+    onbTest('A11Y-ONB-8: the semantics tree is complete from frame 0, and an '
+        'action is tappable during the entrance', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester, settle: false);
+      // Frame 0: nothing has animated yet.
+      for (final text in [
+        l10n.onbWelcomeTitle,
+        l10n.onbFeatureGroupsTitle,
+        l10n.onboardingContinue,
+        l10n.onboardingJoinGroup,
+      ]) {
+        expect(_nodesLabelled(tester, text), isNotEmpty, reason: text);
+      }
+      // Tap Continue in the middle of the entrance.
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await settleStep(tester);
+      expectStep(tester, 2);
+    }, semantics: true);
+
+    onbTest('A11Y-ONB-8: with Reduce Motion the semantics tree is complete at '
+        'frame 0 and there is no Transform rise', (tester) async {
+      final h = OnboardingHarness();
+      h.configureView(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await tester.pumpWidget(h.settingsScope.app(const OnboardingFlow()));
+      for (final text in [
+        l10n.onbWelcomeTitle,
+        l10n.onbFeatureNextTitle,
+        l10n.onboardingContinue,
+      ]) {
+        expect(_nodesLabelled(tester, text), isNotEmpty, reason: text);
+      }
+      expect(
+        find.descendant(
+          of: find.byType(OnboardingEntrance),
+          matching: find.byWidgetPredicate(
+            (w) => w is Transform && w.transform.getTranslation().y != 0,
+          ),
+        ),
+        findsNothing,
+      );
+      await settleStep(tester);
+    }, semantics: true);
+
+    onbTest(
+      'A11Y-ONB-10: at text 2.0 on 320 x 568 the headings wrap to several '
+      'lines and the content scrolls above the action bar without clipping',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        final oneLine = tester.getSize(find.text(l10n.onbWelcomeTitle)).height;
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        final scaled = OnboardingHarness();
+        await scaled.pumpFlow(
+          tester,
+          size: const Size(320, 568),
+          textScale: 2.0,
+        );
+        final wrapped = tester.getSize(find.text(l10n.onbWelcomeTitle)).height;
+        expect(wrapped, greaterThan(oneLine * 2), reason: 'wraps at 2.0');
+        expect(tester.takeException(), isNull);
+        // The content scrolls: the Welcome content is taller than the view.
+        final scroll = tester.state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(OnboardingFlow),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(scroll.position.maxScrollExtent, greaterThan(0));
+      },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  group('accessibility guidelines on every step', () {
+    for (final (name, check) in <(String, AccessibilityGuideline)>[
+      ('Android tap target', androidTapTargetGuideline),
+      ('iOS tap target', iOSTapTargetGuideline),
+      ('labeled tap target', labeledTapTargetGuideline),
+    ]) {
+      onbTest('A11Y-ONB-3: every step meets the $name guideline', (
+        tester,
+      ) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester);
+        for (var n = 1; n <= 6; n++) {
+          if (n > 1) await advanceTo(tester, n);
+          await expectLater(tester, meetsGuideline(check), reason: 'step $n');
+        }
+      }, semantics: true);
+    }
+
+    onbTest('A11Y-ONB-10: every step meets the text contrast guideline', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      for (var n = 1; n <= 6; n++) {
+        if (n > 1) await advanceTo(tester, n);
+        await expectLater(
+          tester,
+          meetsGuideline(textContrastGuideline),
+          reason: 'step $n',
+        );
+      }
+    }, semantics: true);
+
+    onbTest(
+      'A11Y-ONB-10: at text scale 2.0 the tap-target guidelines still hold '
+      'on every step',
+      (tester) async {
+        final h = OnboardingHarness();
+        await h.pumpFlow(tester, size: const Size(393, 852), textScale: 2.0);
+        for (var n = 1; n <= 6; n++) {
+          if (n > 1) await advanceTo(tester, n);
+          await expectLater(
+            tester,
+            meetsGuideline(androidTapTargetGuideline),
+            reason: 'step $n',
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(labeledTapTargetGuideline),
+            reason: 'step $n',
+          );
+        }
+      },
+      semantics: true,
+    );
   });
 }

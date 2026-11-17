@@ -53,6 +53,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Assisted Care page: "Show navigation pill" moved here, shown only while Assisted Care is on.
 - Appearance: theme cards, Light/Dark/System, 24-hour time, "Always show navigation".
 - About & support: Replay onboarding, Privacy policy link, app version.
+- New app icon, with dark and tinted variants on iOS and an adaptive, themed icon on Android.
+- A one-time tip on Home explains that the navigation bar hides and how to bring it back (new installs only).
 
 ### Changed
 
@@ -88,6 +90,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
 - Theme changes apply instantly, with no fade.
 - The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
+- New onboarding: six short steps (welcome, calendar, location, notifications, maps and travel mode, theme). Connecting a calendar now happens during onboarding, and location and notification access are asked for with clear "Not now" options. "Join a shared group" is still on the welcome screen.
+- The launch screen shows the new app icon in light and dark mode.
 
 ### Fixed
 

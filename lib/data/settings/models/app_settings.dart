@@ -73,6 +73,9 @@ abstract class AppSettings with _$AppSettings {
 
     // Onboarding: false until onboarding is completed (S-R2).
     @Default(false) bool hasOnboarded,
+
+    /// The one-time Home coach mark was shown or skipped (V-ONB-9).
+    @Default(false) bool coachMarkSeen,
   }) = _AppSettings;
 
   /// The settings of a fresh install on [platform] (S-R2, S-R31, Q7, Q15).

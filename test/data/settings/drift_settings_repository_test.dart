@@ -133,6 +133,15 @@ void main() {
       });
     });
 
+    test('V-ONB-9: coachMarkSeen round-trips and defaults to false', () async {
+      final r = repo();
+      expect((await r.load()).valueOrNull!.coachMarkSeen, isFalse);
+      await r.save(fxFreshSettings().copyWith(coachMarkSeen: true));
+      expect((await repo().load()).valueOrNull!.coachMarkSeen, isTrue);
+      await r.save(fxFreshSettings());
+      expect((await repo().load()).valueOrNull!.coachMarkSeen, isFalse);
+    });
+
     test('a second save replaces the first (one row)', () async {
       final r = repo();
       await r.save(fxFreshSettings());

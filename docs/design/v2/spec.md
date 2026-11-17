@@ -143,7 +143,7 @@ Two navigator keys: `rootKey` (pushed pages, sheets, dialogs, onboarding) and on
 
 | Path | Screen | Branch / navigator | Pill | Notes and deep links |
 |---|---|---|---|---|
-| `/onboarding` | `OnboardingFlow` (splash, 6 steps) | root | no | Redirect target while `!hasOnboarded`. Steps are local state, not sub-routes. `?replay=1` (or a replay flag in state) starts at Welcome with no splash and no coach mark |
+| `/onboarding` | `OnboardingFlow` (no in-app splash, 6 steps) | root | no | Redirect target while `!hasOnboarded`. Steps are local state, not sub-routes. `?replay=1` (or a replay flag in state) starts at Welcome with no splash and no coach mark |
 | `/places` | `PlacesPage` | shell branch 0 | yes | initial index 0 |
 | `/home` | `HomePage` (or `AssistedCareHomePage`, V-NAV-22) | shell branch 1 | yes, except AC no-pill | **initial location**; the launch destination on every cold start |
 | `/events` | `EventsPage` | shell branch 2 | yes | |
@@ -177,7 +177,7 @@ Redirects (single `redirect` using a `refreshListenable` on settings):
 | `/home` root | exit the app (default) | none |
 | AC no-pill root | exit the app | none |
 | Onboarding step 2-6 | previous step (choices kept) | Back button only (no edge swipe) |
-| Onboarding Welcome or splash | exit the app | none |
+| Onboarding Welcome | exit the app | none |
 | Join link arrives while a sheet or pushed page is open | sheets and dialogs are dismissed first, then the stack is rebuilt | same |
 
 Predictive back is not enabled and nothing relies on it (NC-13). No horizontal pager exists, so the iOS edge swipe-back never competes with a section swipe.
@@ -194,7 +194,7 @@ Predictive back is not enabled and nothing relies on it (NC-13). No horizontal p
 | Any pushed page (`/home/settings/**`, `/home/event/:id`, `/events/:id`) | not shown (covered; the pill is part of the shell route) |
 | Any open sheet, dialog, OS prompt | covered by the scrim |
 | Keyboard open | not displayed, timer stopped |
-| Onboarding, splash | not built |
+| Onboarding native launch screen | not built (no in-app splash, R9) |
 | AC no-pill mode | not built |
 | Coach mark visible (first Home after onboarding) | shown and held visible (V-ONB-9) |
 
@@ -733,7 +733,7 @@ Spacing: hub rows 8 apart, margin 16, bottom actions 12 apart inside `AppSpacing
 ---
 ## 8. Onboarding (V-ONB)
 
-Fresh install flow: splash, then 6 counted steps, then Home with the one-time coach mark. The router shows it at `/onboarding` while `!hasOnboarded` (V-NAV-20). No pill. D:R0 Onboarding: keeps "Join a shared group", asks notification permission as a step, coach mark on fresh installs only. The Assisted Care toggle and the "Privacy-First" card leave onboarding.
+Fresh install flow: native launch screen (no in-app splash, R9), then 6 counted steps, then Home with the one-time coach mark. The router shows it at `/onboarding` while `!hasOnboarded` (V-NAV-20). No pill. D:R0 Onboarding: keeps "Join a shared group", asks notification permission as a step, coach mark on fresh installs only. The Assisted Care toggle and the "Privacy-First" card leave onboarding.
 
 ### 8.1 Screens
 
@@ -760,13 +760,13 @@ Chrome: `progress` [`119:108`](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJW
 | Permission denied | Location and Notifications: the step moves on after a denied answer; the result is visible later (Home location banner, Reminders warning) | continue |
 | Empty | not applicable | |
 | Large text | content scrolls above the action bar; the bar's buttons stack and grow; progress text wraps | |
-| Dark | tokens (F1 dark icon on the splash follows the system mode) | |
+| Dark | tokens (the launch screen shows the F1 dark icon in dark mode) | |
 
 ### 8.3 Behavior rules
 
 | ID | Rule | Source | Testable how | Status |
 |---|---|---|---|---|
-| V-ONB-1 | The flow has a splash and six counted steps in this order: Welcome, Calendar, Location, Notifications, Maps and mode, Theme. Step state is local and not persisted; relaunching restarts at the splash. Choices made on earlier steps apply and persist immediately | D:R0 Onboarding, S-R8 | widget: step order and count | DECIDED |
+| V-ONB-1 | The flow has the native launch screen and six counted steps in this order: Welcome, Calendar, Location, Notifications, Maps and mode, Theme. Step state is local and not persisted; relaunching restarts at Welcome. Choices made on earlier steps apply and persist immediately | D:R0 Onboarding, S-R8 | widget: step order and count | DECIDED |
 | V-ONB-2 | Chrome on steps 2 to 6: Back chevron (48), progress ("Step n of 6" semantics and segments), a primary Continue (or the named action) and, where optional, a text secondary: Calendar "Skip", Location and Notifications "Not now"; Maps and Theme have none. The last step's action is "Finish" On every step change (Continue, Back, Skip, Not now) focus moves to the new step's heading and "Step <n> of 6: <heading>" is announced once; progress is one node "Step <n> of 6" read before the heading (segments excluded) | brief, frames, a11y SC12, A11Y-ONB-2 | widget per step | DECIDED |
 | V-ONB-3 | Welcome: three feature cards (copy reworded to what ships), Continue, and the "Join a shared group" text button, which completes onboarding and then opens the Groups hub with the Join sheet; the router goes `/home/settings/groups` after `completeOnboarding()` (guarded against a double tap) | D:R0 Onboarding, S-R4, NC-4 | widget + router; fake settings sees `hasOnboarded` true | DECIDED |
 | V-ONB-4 | Calendar: rows Apple (iOS only), Google, Microsoft with official logos; the default selection is Apple on iOS and Google on Android; Continue calls `CalendarAccounts.connect(source)` (Apple: OS calendar prompt; Google and Microsoft: provider sign-in). `Ok` advances. `Err(CancelledFailure)` (a dismissed prompt or sign-in) keeps the step with **no message** (a cancel is not a failure). Any other `Err` keeps the step and shows the inline message. Skip advances without connecting. This is new wiring: onboarding has no connect call today | D:R0, O3, S-R11, Q7, bridge answer | widget with fake accounts: ok advances, cancelled stays silent, failure shows the message | DECIDED |
@@ -775,8 +775,8 @@ Chrome: `progress` [`119:108`](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJW
 | V-ONB-7 | Maps and mode: Maps app radio rows (hidden on Android, S-R31), default travel mode segmented in the order Drive, Transit, Walk, Bike; both preselected with the platform maps app and Driving; changes apply at once | O6, S-R15, brief | widget per platform | DECIDED |
 | V-ONB-8 | Theme: four theme cards with Earth preselected (the default value, not a stored choice until the user taps), Light/Dark/System; choosing a card re-themes the screen at once (no animation); "Finish" calls `completeOnboarding()` and the router goes to `/home` | O7, brief | widget: theme changes live; finish routes home | DECIDED |
 | V-ONB-9 | Coach mark: shown once on Home after onboarding, only on fresh installs (not after Replay and not for existing installs), and **only when auto-hide can happen**: it is suppressed and `coachMarkSeen` is set when `accessibleNavigation` or "Always show navigation" is on. It is a non-modal bubble above the pill with "Tap anywhere to bring it back", "You can keep it on screen in Settings." and a 48 dp "Got it"; announced once politely, no initial focus, in the traversal just before the pill; "Got it", Escape or any pointer down dismisses it and sets `coachMarkSeen`; while it is visible the pill is held visible and the idle timer is stopped. A migration sets `coachMarkSeen` true for rows with `has_onboarded = 1` | D:R0 Onboarding, O8, M-6, PD-12, a11y SC10, SC25, A11Y-ONB-9 | widget; migration test; widget with the flag: not shown and flag set | DECIDED |
-| V-ONB-10 | Back: the chevron and Android back go to the previous step with choices kept; on Welcome and the splash Android back exits the app; there is no edge-swipe back on iOS | S-R9, NC-13 | widget | DECIDED |
-| V-ONB-11 | Splash: F1 icon and wordmark, shown only on a fresh launch with `!hasOnboarded` (regular launches use the native launch screen, then Home); it advances to Welcome after `AppMotion.splash` (1.5 s) or on tap; Replay skips it | frame [`124:618`](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=124-618), O1, brief | fakeAsync | DECIDED |
+| V-ONB-10 | Back: the chevron and Android back go to the previous step with choices kept; on Welcome Android back exits the app; there is no edge-swipe back on iOS | S-R9, NC-13 | widget | DECIDED |
+| V-ONB-11 | Splash: the native launch screen (iOS `LaunchScreen.storyboard`, Android launch theme and the Android 12+ system splash) shows the F1 icon centred on the page background, light or dark with the system mode, no wordmark. There is no in-app splash and no timer: a fresh launch goes straight to Welcome, a regular launch to Home; Replay starts at Welcome | frame [`124:618`](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=124-618), O1, brief, D:Marcus 2026-11-17 (native splash) | assets present (launch storyboard, drawables, v31 styles); widget: first frame of a fresh install is Welcome | DECIDED |
 | V-ONB-12 | Replay onboarding (About) restarts at Welcome without the splash and without the coach mark; the existing choices are shown preselected; finishing returns to `/home`; killing the app mid-replay does not show onboarding again (session-only) | S-R5, Q4 | widget | DECIDED |
 | V-ONB-13 | A join link received during onboarding keeps the code, completes onboarding when the user finishes or taps "Join a shared group", then opens the hub with the code prefilled | NC-3, P3 | widget + router | DECIDED |
 | V-ONB-14 | Entrance: on each step the content blocks (headline, text, cards, actions) enter with opacity and a 12 dp rise, staggered 100 ms, `slow` / `standard`, inside `FadeTransition(alwaysIncludeSemantics: true)` so the semantics tree is complete from frame 0 and every action is focusable and tappable during the animation. Back uses opacity only. With Reduce Motion there is no stagger and no rise: all blocks fade together in one `fast` step | better-ui, a11y SC11, A11Y-ONB-8 | widget with `disableAnimations`; no `Transform` under `disableAnimations`; semantics at frame 0 | DECIDED |
