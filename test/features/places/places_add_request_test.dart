@@ -16,7 +16,7 @@ void main() {
       await pumpPlacesPage(tester, h);
       expect(find.byType(PlaceEditorSheet), findsNothing);
 
-      h.container.read(placesAddRequestProvider.notifier).state++;
+      h.container.read(placesAddRequestProvider.notifier).request();
       await tester.pumpAndSettle();
 
       expect(find.byType(PlaceEditorSheet), findsOneWidget);
@@ -34,23 +34,32 @@ void main() {
     await pumpPlacesPage(tester, h);
     final request = h.container.read(placesAddRequestProvider.notifier);
 
-    request.state++;
+    request.request();
     await tester.pumpAndSettle();
     expect(find.byType(PlaceEditorSheet), findsOneWidget);
     Navigator.of(tester.element(find.byType(PlaceEditorSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.byType(PlaceEditorSheet), findsNothing);
 
-    request.state++;
+    request.request();
     await tester.pumpAndSettle();
     expect(find.byType(PlaceEditorSheet), findsOneWidget);
   });
 
   placesWidgets('PlacesPage does not open the editor on mount', (tester) async {
     final h = PlacesHarness(places: fxDefaultPlaces());
-    h.container.read(placesAddRequestProvider.notifier).state = 3;
     await pumpPlacesPage(tester, h);
 
     expect(find.byType(PlaceEditorSheet), findsNothing);
+  });
+
+  placesWidgets('PlacesPage opens the editor on mount for a request already '
+      'pending, once, and clears it', (tester) async {
+    final h = PlacesHarness(places: fxDefaultPlaces());
+    h.container.read(placesAddRequestProvider.notifier).request();
+    await pumpPlacesPage(tester, h);
+
+    expect(find.byType(PlaceEditorSheet), findsOneWidget);
+    expect(h.container.read(placesAddRequestProvider), isFalse);
   });
 }

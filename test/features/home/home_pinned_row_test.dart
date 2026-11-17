@@ -546,16 +546,12 @@ void main() {
       await addPlaceFromEmptySheet(tester, placesVisitedBefore: true);
     });
 
-    // BUG: the Places page is built lazily by the shell, so on a cold start
-    // it mounts after `placesAddRequestProvider` was incremented and its
-    // `ref.listen` never sees the change: the tab opens without the editor.
     testWidgets(
-      'V-HOME-5: BUG "Add a place" opens the add editor even when Places was '
+      'V-HOME-5: "Add a place" opens the add editor even when Places was '
       'never visited',
       (tester) async {
         await addPlaceFromEmptySheet(tester, placesVisitedBefore: false);
       },
-      skip: true,
     );
 
     testWidgets('V-HOME-5: with no places at all the empty sheet shows too', (
