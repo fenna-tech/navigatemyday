@@ -341,7 +341,10 @@ void main() {
       expect(pinned.label, isNot(contains('Unpin')));
       expect(unpinned.label, isNot(contains('Unpin')));
       // The same words around the name: the label does not flip on the state.
-      expect(pinned.label.split(': ').first, unpinned.label.split(': ').first);
+      expect(
+        pinned.label.replaceFirst('Home', '<name>'),
+        unpinned.label.replaceFirst('Gym', '<name>'),
+      );
     },
   );
 
@@ -1464,12 +1467,7 @@ void main() {
       final labels = _traversalLabels(tester);
       expect(
         _increasing(
-          _indexesOf(labels, [
-            'Places',
-            'Search saved places',
-            'Gym, ',
-            'Home, ',
-          ]),
+          _indexesOf(labels, ['Places', 'Search places', 'Gym, ', 'Home, ']),
         ),
         isTrue,
         reason: '$labels',
@@ -1505,14 +1503,20 @@ void main() {
       await pumpPlacesPage(tester, h);
       expect(find.byIcon(AppIcons.clear.regular), findsNothing);
 
-      await tester.enterText(searchField, 'gym');
-      await tester.pump();
-      // The placeholder is gone with text, the label stays.
-      final field = semanticsNodesWhere(
+      SemanticsData searchNode() => semanticsNodesWhere(
         tester,
         (_, d) => d.flagsCollection.isTextField,
       ).first.getSemanticsData();
-      expect(field.label, contains('Search saved places'));
+      // Empty: the label is read once, not repeated by the placeholder.
+      final empty = searchNode().label;
+      expect('Search places'.allMatches(empty), hasLength(1), reason: empty);
+      final lines = empty.split('\n');
+      expect(lines.toSet(), hasLength(lines.length), reason: empty);
+
+      await tester.enterText(searchField, 'gym');
+      await tester.pump();
+      // The placeholder is gone with text, the label stays.
+      expect(searchNode().label, startsWith('Search places'));
       final clear = find.bySemanticsLabel('Clear search');
       expect(clear, findsOneWidget);
       expect(
@@ -1620,15 +1624,11 @@ void main() {
     },
   );
 
-  _a11y(
-    'A11Y-PL-5: the pin label reads "Pin <name> to Home"',
-    (tester) async {
-      final h = PlacesHarness(places: [fxGym]);
-      await pumpPlacesPage(tester, h);
-      expect(_data(tester, pinButton('Gym')).label, 'Pin Gym to Home');
-    },
-    skip: 'BUG: the pin button label is "Pin to Home: Gym" (uiPinToHome in lib/l10n/app_en.arb:1499, lib/ui/pin_button.dart:50); spec V-PL-3 and A11Y-PL-5 say "Pin <name> to Home"',
-  );
+  _a11y('A11Y-PL-5: the pin label reads "Pin <name> to Home"', (tester) async {
+    final h = PlacesHarness(places: [fxGym]);
+    await pumpPlacesPage(tester, h);
+    expect(_data(tester, pinButton('Gym')).label, 'Pin Gym to Home');
+  });
 
   _a11y(
     'A11Y-PL-6: the editor names its route, reads in order, marks Name and Address required and gives the Siri phrase its hint',
@@ -1812,17 +1812,15 @@ void main() {
     },
   );
 
-  _a11y(
-    'A11Y-PL-8 (names): the 14th cell is named "Open book"',
-    (tester) async {
-      final h = PlacesHarness();
-      await pumpPlacesPage(tester, h);
-      await openAddSheet(tester);
-      final data = _data(tester, find.byType(IconPickerCell).at(13));
-      expect(data.label, 'Open book');
-    },
-    skip: 'BUG: the book-open cell is named "Book" (uiPlaceIconBookOpen in lib/l10n/app_en.arb:1568); a11y.md A11Y-PL-8 lists "Open book"',
-  );
+  _a11y('A11Y-PL-8 (names): the 14th cell is named "Open book"', (
+    tester,
+  ) async {
+    final h = PlacesHarness();
+    await pumpPlacesPage(tester, h);
+    await openAddSheet(tester);
+    final data = _data(tester, find.byType(IconPickerCell).at(13));
+    expect(data.label, 'Open book');
+  });
 
   _a11y(
     'A11Y-PL-8 (announcement): re-selecting the selected cell clears the icon and announces "No icon, using the map pin"',

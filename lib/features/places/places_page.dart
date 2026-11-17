@@ -318,7 +318,7 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppField(
       controller: controller,
-      semanticLabel: l10n.placesSearchHint,
+      semanticLabel: l10n.placesSearchLabel,
       hint: l10n.placesSearchHint,
       showClear: true,
       clearLabel: l10n.placesSearchClear,

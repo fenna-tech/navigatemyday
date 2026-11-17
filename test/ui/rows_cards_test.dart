@@ -743,7 +743,7 @@ void main() {
         center: false,
       );
       final body = semanticsNodesLabelled(tester, '12 Long Street').single;
-      final pin = semanticsNodesLabelled(tester, 'Pin to Home: Home').single;
+      final pin = semanticsNodesLabelled(tester, 'Pin Home to Home').single;
       expect(body.id, isNot(pin.id));
       final bodyData = body.getSemanticsData();
       expect(bodyData.label, 'Home\n12 Long Street');
@@ -781,7 +781,7 @@ void main() {
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       // The pin stays its own node.
-      final pin = semanticsNodesLabelled(tester, 'Pin to Home: Home').single;
+      final pin = semanticsNodesLabelled(tester, 'Pin Home to Home').single;
       expect(pin.id, isNot(body.id));
       // The default label no longer shows up on its own.
       expect(semanticsNodesLabelled(tester, 'Home\n12 Long Street'), isEmpty);

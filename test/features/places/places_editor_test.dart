@@ -1051,7 +1051,7 @@ void main() {
 
         expect(
           find.text(
-            "Move to Family? Everyone in Family will see this place. Pin and voice phrase aren't shared.",
+            "Move to Family? Everyone in Family will see this place. Voice phrase and category aren't shared.",
           ),
           findsOneWidget,
         );

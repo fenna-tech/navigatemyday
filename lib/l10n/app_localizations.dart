@@ -382,6 +382,12 @@ abstract class AppLocalizations {
   /// **'Search saved places'**
   String get placesSearchHint;
 
+  /// Persistent accessible label of the Places search field; the hint is only the placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search places'**
+  String get placesSearchLabel;
+
   /// Semantic label of the clear button in the Places search field.
   ///
   /// In en, this message translates to:
@@ -703,7 +709,7 @@ abstract class AppLocalizations {
   /// Body of the confirmation dialog when moving a place to a group.
   ///
   /// In en, this message translates to:
-  /// **'Move to {group}? Everyone in {group} will see this place. Pin and voice phrase aren\'t shared.'**
+  /// **'Move to {group}? Everyone in {group} will see this place. Voice phrase and category aren\'t shared.'**
   String placeEditorMoveConfirmBody(String group);
 
   /// Button that deletes a place.
@@ -2035,7 +2041,7 @@ abstract class AppLocalizations {
   /// Semantic label for pinning a place to Home.
   ///
   /// In en, this message translates to:
-  /// **'Pin to Home: {place}'**
+  /// **'Pin {place} to Home'**
   String uiPinToHome(String place);
 
   /// Pin action label.
@@ -2131,7 +2137,7 @@ abstract class AppLocalizations {
   /// Place picker icon name: open book.
   ///
   /// In en, this message translates to:
-  /// **'Book'**
+  /// **'Open book'**
   String get uiPlaceIconBookOpen;
 
   /// Place picker icon name: baby.

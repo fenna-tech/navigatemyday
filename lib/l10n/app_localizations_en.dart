@@ -161,6 +161,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placesSearchHint => 'Search saved places';
 
   @override
+  String get placesSearchLabel => 'Search places';
+
+  @override
   String get placesSearchClear => 'Clear search';
 
   @override
@@ -348,7 +351,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String placeEditorMoveConfirmBody(String group) {
-    return 'Move to $group? Everyone in $group will see this place. Pin and voice phrase aren\'t shared.';
+    return 'Move to $group? Everyone in $group will see this place. Voice phrase and category aren\'t shared.';
   }
 
   @override
@@ -1147,7 +1150,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uiPinToHome(String place) {
-    return 'Pin to Home: $place';
+    return 'Pin $place to Home';
   }
 
   @override
@@ -1196,7 +1199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiPlaceIconChurch => 'Church';
 
   @override
-  String get uiPlaceIconBookOpen => 'Book';
+  String get uiPlaceIconBookOpen => 'Open book';
 
   @override
   String get uiPlaceIconBaby => 'Baby';

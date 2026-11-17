@@ -197,6 +197,10 @@
   "@placesSearchHint": {
     "description": "Hint of the Places search field."
   },
+  "placesSearchLabel": "Search places",
+  "@placesSearchLabel": {
+    "description": "Persistent accessible label of the Places search field; the hint is only the placeholder."
+  },
   "placesSearchClear": "Clear search",
   "@placesSearchClear": {
     "description": "Semantic label of the clear button in the Places search field."
@@ -429,7 +433,7 @@
   "@placeEditorMoveTitle": {
     "description": "Title of the group chooser sheet."
   },
-  "placeEditorMoveConfirmBody": "Move to {group}? Everyone in {group} will see this place. Pin and voice phrase aren't shared.",
+  "placeEditorMoveConfirmBody": "Move to {group}? Everyone in {group} will see this place. Voice phrase and category aren't shared.",
   "@placeEditorMoveConfirmBody": {
     "description": "Body of the confirmation dialog when moving a place to a group.",
     "placeholders": {
@@ -1496,7 +1500,7 @@
   "@uiStatusError": {
     "description": "Semantic label for the error banner or toast icon."
   },
-  "uiPinToHome": "Pin to Home: {place}",
+  "uiPinToHome": "Pin {place} to Home",
   "@uiPinToHome": {
     "description": "Semantic label for pinning a place to Home.",
     "placeholders": {
@@ -1565,7 +1569,7 @@
   "@uiPlaceIconChurch": {
     "description": "Place picker icon name: church."
   },
-  "uiPlaceIconBookOpen": "Book",
+  "uiPlaceIconBookOpen": "Open book",
   "@uiPlaceIconBookOpen": {
     "description": "Place picker icon name: open book."
   },
