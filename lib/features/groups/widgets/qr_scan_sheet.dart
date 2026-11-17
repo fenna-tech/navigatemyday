@@ -73,6 +73,9 @@ class _QrScanSheetState extends State<QrScanSheet> {
   /// Cancel button minimum width (A11Y-GR-7: 74 x 48).
   static const double _cancelMinWidth = 74;
 
+  /// Smallest height of the viewfinder area before the sheet scrolls.
+  static const double _minViewfinderArea = 200;
+
   // Traversal order: "Enter code instead" comes before the preview.
   static const double _orderTitle = 0;
   static const double _orderCancel = 1;
@@ -237,8 +240,6 @@ class _QrScanSheetState extends State<QrScanSheet> {
             : palette.surface;
         final fg = live ? palette.onAccent : palette.foreground;
 
-        final dim = ColoredBox(color: layer);
-
         final header = ColoredBox(
           color: layer,
           child: Padding(
@@ -281,46 +282,23 @@ class _QrScanSheetState extends State<QrScanSheet> {
           ),
         );
 
-        final middle = LayoutBuilder(
-          builder: (context, constraints) {
-            if (!live) return _buildErrorPanel(context, l10n, error, fg);
-            final side = (constraints.biggest.shortestSide - 2 * AppSpacing.lg)
-                .clamp(0.0, double.infinity);
-            return Column(
-              children: <Widget>[
-                Expanded(child: dim),
-                SizedBox(
-                  height: side,
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(child: dim),
-                      SizedBox.square(
-                        dimension: side,
-                        child: IgnorePointer(
-                          child: ExcludeSemantics(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.lg,
-                                ),
-                                border: Border.all(
-                                  color: palette.onAccent,
-                                  width: AppStroke.selected,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(child: dim),
-                    ],
-                  ),
+        final middle = live
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: _minViewfinderArea,
                 ),
-                Expanded(child: dim),
-              ],
-            );
-          },
-        );
+                child: CustomPaint(
+                  painter: _ViewfinderPainter(
+                    scrim: layer,
+                    outline: palette.onAccent,
+                    margin: AppSpacing.lg,
+                    radius: AppRadius.lg,
+                    strokeWidth: AppStroke.selected,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              )
+            : _buildErrorPanel(context, l10n, error, fg);
 
         final footer = ColoredBox(
           color: layer,
@@ -376,17 +354,84 @@ class _QrScanSheetState extends State<QrScanSheet> {
           fit: StackFit.expand,
           children: <Widget>[
             Positioned.fill(child: preview),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                header,
-                Expanded(child: middle),
-                footer,
-              ],
+            // Scrolls when the content does not fit (large text, small
+            // screens); normal sizes fill the sheet.
+            _ordered(
+              _orderTitle,
+              LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          header,
+                          Expanded(child: middle),
+                          footer,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         );
       },
     );
   }
+}
+
+/// Scrim over the camera with a rounded square hole (the viewfinder) and its
+/// outline.
+class _ViewfinderPainter extends CustomPainter {
+  const _ViewfinderPainter({
+    required this.scrim,
+    required this.outline,
+    required this.margin,
+    required this.radius,
+    required this.strokeWidth,
+  });
+
+  final Color scrim;
+  final Color outline;
+  final double margin;
+  final double radius;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = (size.shortestSide - 2 * margin).clamp(0.0, double.infinity);
+    final hole = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: size.center(Offset.zero),
+        width: side,
+        height: side,
+      ),
+      Radius.circular(radius),
+    );
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(hole);
+    canvas.drawPath(path, Paint()..color = scrim);
+    canvas.drawRRect(
+      hole,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..color = outline,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ViewfinderPainter old) =>
+      old.scrim != scrim ||
+      old.outline != outline ||
+      old.margin != margin ||
+      old.radius != radius ||
+      old.strokeWidth != strokeWidth;
 }
