@@ -11,7 +11,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -34,6 +33,7 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 import 'package:navigatemyday/ui/theme_card.dart';
 
 import '../../fixtures/onboarding_fixtures.dart';
@@ -1164,11 +1164,11 @@ void main() {
       await tapButton(tester, l10n.onbFinish);
       expect(currentLocation(h.container), AppRoutes.groups);
       expect(find.byType(GroupsHubPage), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SheetContainer), findsOneWidget);
       expect(
-        tester
-            .widget<CupertinoTextField>(find.byType(CupertinoTextField))
-            .controller!
-            .text,
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'QWER12',
       );
     });
