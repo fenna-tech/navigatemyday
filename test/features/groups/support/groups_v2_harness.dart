@@ -327,3 +327,37 @@ void performCustomAction(WidgetTester tester, String label) {
     id,
   );
 }
+
+/// How the mocked camera plugin answers.
+enum CameraAnswer {
+  /// The user refuses (or has refused) camera access.
+  denied,
+
+  /// Access is granted but the camera cannot start.
+  unavailable,
+}
+
+/// Answers the `mobile_scanner` method channel as [answer], so the real
+/// scanner sheet shows its denied or unavailable state without a camera.
+void mockCamera(WidgetTester tester, CameraAnswer answer) {
+  const channel = MethodChannel(
+    'dev.steenbakker.mobile_scanner/scanner/method',
+  );
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    call,
+  ) async {
+    switch (call.method) {
+      case 'state':
+        return answer == CameraAnswer.denied ? 2 : 1;
+      case 'request':
+        return false;
+    }
+    return null;
+  });
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      null,
+    ),
+  );
+}

@@ -899,6 +899,37 @@ void main() {
     });
   });
 
+  group('V-GR-8 camera denied or unavailable', () {
+    /// Opens the real scanner sheet (no fake preview) from the Join sheet.
+    Future<void> openRealScanner(WidgetTester tester) async {
+      await pumpHub(tester, V2GroupsRepository());
+      await _openJoin(tester);
+      await tester.tap(_button(l10n.groupsScanQr));
+      await tester.pumpAndSettle();
+    }
+
+    shellTest('V-GR-8: a denied camera shows its state with "Enter code '
+        'instead" and a way back', (tester) async {
+      mockCamera(tester, CameraAnswer.denied);
+      await openRealScanner(tester);
+      expect(find.text(l10n.qrScanPermissionDenied), findsOneWidget);
+      expect(find.text(l10n.qrScanPermissionDeniedBody), findsOneWidget);
+      expect(_button(l10n.qrScanEnterCode), findsOneWidget);
+      await tester.tap(_button(l10n.qrScanEnterCode));
+      await tester.pumpAndSettle();
+      expect(find.byType(QrScanSheet), findsNothing);
+      expect(tester.widget<TextField>(_field).focusNode?.hasFocus, isTrue);
+    });
+
+    shellTest('V-GR-8: an unavailable camera shows its state with "Enter code '
+        'instead"', (tester) async {
+      mockCamera(tester, CameraAnswer.unavailable);
+      await openRealScanner(tester);
+      expect(find.text(l10n.qrScanCameraUnavailable), findsOneWidget);
+      expect(_button(l10n.qrScanEnterCode), findsOneWidget);
+    });
+  });
+
   group('V-GR-9 joined step', () {
     shellTest(
       'V-GR-9: after a join the "Joined <name>" step shows with View group; '
