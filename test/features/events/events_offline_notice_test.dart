@@ -1,5 +1,7 @@
-// The Events page's stale notice (Offline · Last updated ...), pull to refresh
-// and tapping the notice.
+// The Events page's offline banner (Offline · Last updated ...) and the other
+// sync-failure banners that must not look like it (V-EV-21, V-SYS-11), and pull
+// to refresh (V-EV-4). The banner has no action; "Retry" is on the failure
+// banners (events_page_test.dart).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,9 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_banner.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
@@ -113,18 +118,26 @@ class _Case {
 
 Finder get _notice => find.textContaining('Offline');
 
+/// testWidgets that clears the announcer's static dedupe timers (banners
+/// announce) before the framework checks for pending timers.
+void _t(String name, Future<void> Function(WidgetTester tester) body) {
+  testWidgets(name, (tester) async {
+    A11yAnnouncer.reset();
+    await body(tester);
+    A11yAnnouncer.reset();
+  });
+}
+
 void main() {
   group('Events offline notice', () {
-    testWidgets('is hidden while refreshes succeed', (tester) async {
+    _t('is hidden while refreshes succeed', (tester) async {
       final c = _Case();
       await c.pump(tester);
       expect(find.text('Dentist Visit'), findsOneWidget);
       expect(_notice, findsNothing);
     });
 
-    testWidgets('with no earlier success it says Showing saved events', (
-      tester,
-    ) async {
+    _t('with no earlier success it says Showing saved events', (tester) async {
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
@@ -133,9 +146,7 @@ void main() {
       expect(find.text('Dentist Visit'), findsOneWidget);
     });
 
-    testWidgets('after an earlier success today it shows that time', (
-      tester,
-    ) async {
+    _t('after an earlier success today it shows that time', (tester) async {
       final c = _Case();
       await c.pump(tester);
       await c.failWith(tester, const AppFailure.offline());
@@ -143,9 +154,7 @@ void main() {
       expect(find.text('Offline · Last updated 9:00 AM'), findsOneWidget);
     });
 
-    testWidgets('a success on another day shows the date and time', (
-      tester,
-    ) async {
+    _t('a success on another day shows the date and time', (tester) async {
       final c = _Case();
       await c.pump(tester); // succeeded today 09:00
       c.repository.refreshFailure = const AppFailure.offline();
@@ -159,7 +168,7 @@ void main() {
       );
     });
 
-    testWidgets('times follow the 24-hour setting', (tester) async {
+    _t('times follow the 24-hour setting', (tester) async {
       final c = _Case(use24Hour: true);
       await c.pump(tester);
       await c.failWith(tester, const AppFailure.offline());
@@ -172,39 +181,45 @@ void main() {
       expect(find.text('Offline · Last updated Nov 15, 09:00'), findsOneWidget);
     });
 
-    testWidgets('a timeout shows it too', (tester) async {
+    _t('a timeout shows it too', (tester) async {
       final c = _Case();
       await c.pump(tester);
       await c.failWith(tester, const AppFailure.timeout());
       expect(_notice, findsOneWidget);
     });
 
-    for (final failure in [
-      const AppFailure.server(),
-      const AppFailure.unauthorized(),
-      const AppFailure.forbidden(),
-      const AppFailure.unknown(),
-    ]) {
-      testWidgets('${failure.runtimeType} is not an offline notice', (
-        tester,
-      ) async {
+    for (final entry in {
+      const AppFailure.server():
+          'Couldn\'t update events. Showing saved events.',
+      const AppFailure.unauthorized():
+          'Sign in again to keep your calendar up to date.',
+      const AppFailure.forbidden():
+          'Calendar access was denied. Try again later.',
+      const AppFailure.unknown():
+          'Couldn\'t update events. Showing saved events.',
+    }.entries) {
+      _t('${entry.key.runtimeType} is not an offline notice: its own banner '
+          'shows instead', (tester) async {
         final c = _Case();
         await c.pump(tester);
-        await c.failWith(tester, failure);
+        await c.failWith(tester, entry.key);
         expect(_notice, findsNothing);
+        expect(find.byType(AppBanner), findsOneWidget);
+        expect(find.text(entry.value), findsOneWidget);
         expect(find.text('Dentist Visit'), findsOneWidget);
       });
     }
 
-    testWidgets('is hidden when there are no events to show', (tester) async {
+    _t('shows above the empty state when there are no events (it says why '
+        'nothing is fresh)', (tester) async {
       final c = _Case(withEvent: false);
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
       expect(find.text('No events scheduled'), findsOneWidget);
-      expect(_notice, findsNothing);
+      expect(_notice, findsOneWidget);
     });
 
-    testWidgets('is hidden when the account is not connected', (tester) async {
+    _t('is hidden when the account is not connected', (tester) async {
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
@@ -219,7 +234,7 @@ void main() {
       expect(find.text('Sign in again'), findsOneWidget);
     });
 
-    testWidgets('disappears once a refresh succeeds again', (tester) async {
+    _t('disappears once a refresh succeeds again', (tester) async {
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
@@ -231,7 +246,7 @@ void main() {
       expect(_notice, findsNothing);
     });
 
-    testWidgets('tapping it refreshes', (tester) async {
+    _t('has no action: tapping it does not refresh', (tester) async {
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
@@ -240,46 +255,33 @@ void main() {
       await tester.tap(_notice);
       await tester.pumpAndSettle();
 
-      expect(c.repository.refreshes.length, before + 1);
+      expect(c.repository.refreshes.length, before);
+      expect(
+        find.descendant(
+          of: find.byType(AppBanner),
+          matching: find.byType(AppButton),
+        ),
+        findsNothing,
+      );
+      expect(_notice, findsOneWidget);
     });
 
-    testWidgets('tapping it after the connection is back removes it', (
-      tester,
-    ) async {
-      final c = _Case();
-      c.repository.refreshFailure = const AppFailure.offline();
-      await c.pump(tester);
-
-      c.repository.refreshFailure = null;
-      await tester.tap(_notice);
-      await tester.pumpAndSettle();
-
-      expect(_notice, findsNothing);
-    });
-
-    testWidgets('is a labelled live-region button of at least 48 dp', (
-      tester,
-    ) async {
+    _t('is one warning node, not a button and not a live region (the '
+        'announcer speaks it once)', (tester) async {
       final handle = tester.ensureSemantics();
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester);
 
       final node = tester.getSemantics(
-        find.bySemanticsLabel('Offline · Showing saved events'),
+        find.bySemanticsLabel('Warning: Offline · Showing saved events'),
       );
-      expect(node.flagsCollection.isButton, isTrue);
-      expect(node.flagsCollection.isLiveRegion, isTrue);
-      expect(
-        tester
-            .getSize(find.ancestor(of: _notice, matching: find.byType(InkWell)))
-            .height,
-        greaterThanOrEqualTo(48),
-      );
+      expect(node.flagsCollection.isButton, isFalse);
+      expect(node.flagsCollection.isLiveRegion, isFalse);
       handle.dispose();
     });
 
-    testWidgets('wraps inside the screen at a 2.0 text scale', (tester) async {
+    _t('wraps inside the screen at a 2.0 text scale', (tester) async {
       final c = _Case();
       c.repository.refreshFailure = const AppFailure.offline();
       await c.pump(tester, textScale: 2.0);
@@ -293,7 +295,7 @@ void main() {
     });
 
     group('the page renders without overflow at a 2.0 text scale', () {
-      testWidgets('with the notice', (tester) async {
+      _t('with the notice', (tester) async {
         final c = _Case();
         c.repository.refreshFailure = const AppFailure.offline();
         await c.pump(tester, textScale: 2.0, width: 320);
@@ -303,9 +305,7 @@ void main() {
   });
 
   group('Events pull to refresh', () {
-    testWidgets('pulling the list down refreshes the active source', (
-      tester,
-    ) async {
+    _t('pulling the list down refreshes the active source', (tester) async {
       final c = _Case();
       await c.pump(tester);
       final before = c.repository.refreshes.length;
@@ -321,7 +321,7 @@ void main() {
       expect(c.repository.refreshes.last.source, CalendarSource.google);
     });
 
-    testWidgets('pulling down the empty state refreshes too', (tester) async {
+    _t('pulling down the empty state refreshes too', (tester) async {
       final c = _Case(withEvent: false);
       await c.pump(tester);
       final before = c.repository.refreshes.length;
@@ -336,7 +336,7 @@ void main() {
       expect(c.repository.refreshes.length, before + 1);
     });
 
-    testWidgets('pulling while not connected does not call the provider', (
+    _t('pulling while not connected does not call the provider', (
       tester,
     ) async {
       final c = _Case(connection: CalendarConnection.signedOut);
