@@ -13,6 +13,10 @@ import 'package:navigatemyday/ui/sheet_container.dart';
 /// Text scale from which the mode / ETA / leave-by strip stacks (A11Y-DIR-6).
 const double _stackScale = 1.3;
 
+/// Logical width below which the strip stacks, so three cells fit a 320 dp
+/// screen (WCAG 1.4.10).
+const double _stackWidth = 360;
+
 /// Shown in the ETA cell while the lookup is in flight (no number yet).
 const String _pendingPlaceholder = '…';
 
@@ -74,7 +78,9 @@ class StartDirectionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
-    final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackScale;
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(1) >= _stackScale ||
+        MediaQuery.sizeOf(context).width < _stackWidth;
 
     final minutes = etaMinutes;
     final time = leaveByTime;
@@ -231,18 +237,25 @@ class StartDirectionsSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: sentence != null
-                      ? Text(
-                          l10n.directionsAnnouncing(sentence),
-                          style: TextStyle(
-                            fontSize: AppFontSize.body,
-                            color: palette.foreground,
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            ExcludeSemantics(
-                              child: SizedBox(
+                  // One stable node: only its label changes when the sentence
+                  // arrives, so focus and the new sentence are kept (F-7).
+                  child: Semantics(
+                    container: true,
+                    label: sentence != null
+                        ? l10n.directionsAnnouncing(sentence)
+                        : l10n.directionsPreparingAnnouncement,
+                    excludeSemantics: true,
+                    child: sentence != null
+                        ? Text(
+                            l10n.directionsAnnouncing(sentence),
+                            style: TextStyle(
+                              fontSize: AppFontSize.body,
+                              color: palette.foreground,
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              SizedBox(
                                 width: AppSizes.iconSm,
                                 height: AppSizes.iconSm,
                                 child: CircularProgressIndicator(
@@ -250,19 +263,19 @@ class StartDirectionsSheet extends StatelessWidget {
                                   color: palette.mutedForeground,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Flexible(
-                              child: Text(
-                                l10n.directionsPreparingAnnouncement,
-                                style: TextStyle(
-                                  fontSize: AppFontSize.body,
-                                  color: palette.mutedForeground,
+                              const SizedBox(width: AppSpacing.sm),
+                              Flexible(
+                                child: Text(
+                                  l10n.directionsPreparingAnnouncement,
+                                  style: TextStyle(
+                                    fontSize: AppFontSize.body,
+                                    color: palette.mutedForeground,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                  ),
                 ),
               ],
             ),
