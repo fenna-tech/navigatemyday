@@ -1,10 +1,10 @@
 # Tasks
 
-The task queue, worked one task at a time with `/next` (see `.claude/commands/next.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
+The task queue, worked one task per session with `/task <ID>` or `/next` (see `.claude/skills/task/SKILL.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
 
 **Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
 **Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
-**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM, or a solo agent in its own commit, ticks subtask boxes (see below).
+**Who updates this file:** only the PM, on the task's own branch, so each status change ships with the task's PR. Agents report; the PM ticks subtask boxes (see below).
 
 ## Subtasks (M9 onward)
 
@@ -15,9 +15,8 @@ Each task is split into subtasks `M<n>-<k>`:
       Done: <one line: what the agent did> (<commit SHA>)
 ```
 
-- **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
-- **Parallel batch (2+ agents in one checkout):** agents do **not** commit and do not edit `docs/tasks.md`; each reports its changed files and a one-line Done note. After the batch, the PM commits each subtask separately (only that subtask's files, with that agent's `Co-Authored-By` trailer) and ticks its box. This avoids git `index.lock` races and mixed staging.
-- `/next` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
+- Every agent commits its own files (`Commit: yes`, explicit paths, its own `Co-Authored-By` trailer), also in a parallel batch (retrying `index.lock`), and never edits `docs/tasks.md`. It reports its changed files, a one-line Done note and its commit SHA; the PM then ticks the box and fills in **Done:**. (Before the techne structure, a solo agent ticked its own box and the PM committed parallel batches; entries above follow that older rule.)
+- `/task` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
 - Review, `tester`, `integration-verifier` and the PR stay once per task, after its subtasks, as the last subtasks.
 
 ## G0: Conventions gate (before any migration)

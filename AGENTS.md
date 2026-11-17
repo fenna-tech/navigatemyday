@@ -1,6 +1,6 @@
 # AGENTS.md — shared rules for all subagents
 
-Read this file, then **only** the files your PM work order names. Do not read `CLAUDE.md` (it is PM-only: roster, flows, PR rules). Your work order contains every decision you need; if it doesn't, stop and report `QUESTION: <precise question>` instead of exploring or guessing.
+Read this file, then **only** the files your PM work order names. Stack rules: `.claude/LAYERS.md` (techne's Flutter preset), overridden by **Layers** below. Do not read `CLAUDE.md` (it is PM-only: roster, flows, PR rules). Your work order contains every decision you need; if it doesn't, stop and report `QUESTION: <precise question>` instead of exploring or guessing.
 
 ## Hard rules
 
@@ -13,17 +13,28 @@ Read this file, then **only** the files your PM work order names. Do not read `C
 - Dates: store in UTC, convert to the user's timezone only for display, format with `intl` (respecting locale and the 24-hour setting), and map each provider's all-day semantics explicitly (Google's end date is exclusive).
 - Do not add new code that follows legacy patterns (in-memory sample data, hand-rolled date formatting, hard-coded strings and colors), even next to existing legacy code.
 
-## Figma (view-only for everyone except `canvas-designer`)
-- Design file: https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=36-2 (file key `gCyRS7ViJOKR9IUwyQJWIt`, page node `36:2`).
-- **Use page `36:2` ("Agentic Layer") only.** It is the single source of truth for designs, frames, variables and links. Page `0:1` ("v1 UI") is legacy: do not read it as context, link to it, or build from it unless a work order names it.
-- You may **view** it with the read-only tools of the Figma connector (prefix `mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__`): call `create_session` with the file key first, then `get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `search_design_system`, `get_code_connect_map`, `get_comments`, passing the `sessionId`. Prefer the frame links in `flow.md` over browsing the file.
+## Design
+- Figma file: https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay (file key `gCyRS7ViJOKR9IUwyQJWIt`).
+- Pages: `v2` (`114:2`): the v2 redesign, source of truth for the R-series (frame index in `docs/design/v2/flow.md`). `36:2` ("Agentic Layer"): the design-work page for new storyboards and specs unless a work order names `v2`. `0:1` ("v1 UI") is legacy: do not read it as context, link to it, or build from it unless a work order names it.
+- Palette source: `lib/theme/app_palette.dart` (`AppPalette` ThemeExtension) · Theme file: `lib/theme/app_theme.dart` (text styles in `AppTextStyles`) · Tokens: `lib/theme/` (`AppSpacing`, `AppRadius`, `AppSizes`, `AppStroke`, `AppMotion`) · Icons: `AppIcons` (`lib/theme/app_icons.dart`).
+- Figma fields (who decides what): research boards → ui-researcher · frames, components, prototype → canvas-designer · auto layout and spacing/radius variables → ui-layout-engineer · text styles and type variables → type-designer · color variables, modes and bindings → color-designer · accessibility annotations and focus states → a11y-designer · review notes → design-reviewer · Code Connect drafts and bridge notes → app-bridge.
+- **View-only for everyone except `canvas-designer`.** Only canvas-designer (and Marcus) edit the file, including every other agent's field above. If you need a Figma change, put it in your report as `FIGMA CHANGE: <node-id or frame link> <what to change>`; the PM sends it to canvas-designer.
+- View it with the read-only tools of the Figma connector (prefix `mcp__fbaa09bc-423d-4920-a8a0-1c10badb1a59__`; it replaces techne's `mcp__figma__*`): call `create_session` with the file key first, then `get_metadata`, `get_design_context`, `get_screenshot`, `get_variable_defs`, `search_design_system`, `get_code_connect_map`, `get_comments`, passing the `sessionId`. Prefer the frame links in `flow.md` over browsing the file.
 - Figma skills (from the Figma plugin) are prerequisites: load `figma:figma-design-to-code` with the Skill tool before any `get_design_context` call. For design and review work, prefer `get_metadata`, `get_screenshot` and `get_variable_defs`, which need no skill and cost fewer tokens.
-- **Never edit it.** Only `canvas-designer` (and Marcus) change the file. If you need a Figma change, put it in your report as `FIGMA CHANGE: <frame link> <what to change>`; the PM sends it to `canvas-designer`.
+- Research: Mobbin MCP (`mobbin` in `.mcp.json`, tools `mcp__mobbin__*`), used by ui-researcher only.
+
+## Integrations
+- Living docs (what is actually implemented): `docs/integrations/google.md`, `microsoft.md`, `google-places.md`, `maps.md`, `calendar-sync.md`, `apple-calendar.md`.
+- Backend contract: `docs/integrations/nmd-backend.md` and `fenna-api-structure.md` (the server copy is authoritative).
+- Plans: `docs/integrations/<provider>-plan.md` (template `.claude/templates/integration-plan.md`); must be `Status: APPROVED` before api-integrator runs. Integrations that predate plans are verified in integration-verifier's release check mode.
+- Provider skills: `google-apis`, `microsoft-graph` (`.claude/skills/`).
 
 ## Git (subagents)
+- **Commits: agents** (techne large mode). Follow your work order's `Commit:` line; when it says `no`, don't stage or commit and list your changed files instead. Agents running in parallel commit too: if git reports `index.lock`, wait 5 seconds and retry, up to 3 times.
+- Branches: `feature/`, `fix/` or `misc/` plus a kebab-case description, created by the PM only.
 - Work on the current branch only. Never switch, create, or delete branches; never push; never touch PRs.
-- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf.
-- Stage explicit paths only (`git add <paths>`). Never use `git add -A` or `git add .`, so that parallel agents never sweep up each other's files. Run agents in parallel only when their files do not overlap.
+- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf; it edits only `docs/tasks.md` (ticks, status, Log) and decision records.
+- Stage explicit paths only (`git add <paths>`). Never use `git add -A` or `git add .`, so that parallel agents never sweep up each other's files. The PM runs agents in parallel only when their files do not overlap.
 - Message format, using Conventional Commits:
   ```
   <type>(<scope>): <summary in imperative, ≤72 chars>
@@ -34,7 +45,7 @@ Read this file, then **only** the files your PM work order names. Do not read `C
   ```
   Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`, `build`. The scope is the feature or layer (`calendar`, `data`, `auth-google`, `l10n`).
 - The `Co-Authored-By` trailer names the agent that did the work, e.g. `Co-Authored-By: Claude feature-builder <noreply@anthropic.com>`. Keep any attribution trailer the environment adds as well.
-- Read-only agents (`code-reviewer`, `integration-verifier`) never commit.
+- Read-only agents (`code-reviewer`, `qa-reviewer`, `final-reviewer`, `integration-verifier`, `tester`) never commit. `test-designer` and `test-optimizer` (plan mode) write plans under `.qa/` and don't commit them.
 - Never rewrite pushed history: no `--amend`, rebase, or force-push on a pushed branch. Fix things with a new commit.
 
 ## Project conventions
@@ -57,6 +68,24 @@ Current state after the migration (M1–M8, PRs #4–#18). Follow the Hard rules
 - **Dates:** store UTC, convert to the user's timezone for display only, format with `intl` (locale and 24-hour setting) in the feature's `*_time_format.dart` helpers (e.g. `lib/features/events/event_time_format.dart`). Map each provider's all-day semantics explicitly.
 - **Tap targets:** Tap targets are at least 48×48 dp (48 dp Android guideline, used on iOS too).
 - **Tests:** `flutter_test` widget tests under `test/features/<feature>/`, one `<feature>_rules_test.dart` per spec; data-layer tests under `test/data/<domain>/` (including the NMD contract test against `test/fixtures/nmd_contract/`); sample data in `test/fixtures/<feature>_fixtures.dart`; theme tests in `test/theme/`; shared-widget tests and goldens in `test/ui/` (harness `test/ui/support/ui_harness.dart`, goldens in `test/ui/goldens/`, tagged `golden`, generated on Linux to match CI and compared only on Linux (`test/ui/support/golden_skip.dart`; skipped on macOS, where shadows and anti-aliasing differ); regenerate only on Linux with `flutter test --update-goldens <file>`, never on a Mac). No `integration_test/` yet.
+
+## Layers
+Overrides the rows of `.claude/LAYERS.md` (Flutter). Same columns.
+
+| Role | Paths | Pattern | Check |
+| --- | --- | --- | --- |
+| component | `lib/features/<f>/widgets/`, `lib/ui/` (shared v2 widgets: no feature imports) | `StatelessWidget` with a `const` constructor; data and callbacks as parameters; `AppPalette`, theme tokens, `AppIcons` and `AppLocalizations` only | `dart format <files> && flutter analyze <files>` |
+| logic | `lib/features/<f>/providers/`, `lib/features/<f>/models/`, the feature's `*_time_format.dart` helpers | Riverpod 2 with codegen (`@riverpod` Notifiers); models and states with freezed. A provider file listed in `build.yaml` must not import Flutter (the build hangs); one that needs Flutter stays out of `build.yaml` and is written by hand. Repositories only through `lib/data/<domain>/` interfaces | `dart run build_runner build --delete-conflicting-outputs` when codegen inputs changed, then `dart format <files> && flutter analyze <files>` |
+| wiring | `lib/app/app_router.dart`, `lib/app/app_routes.dart`, `lib/app/app_shell.dart` (mounts only), `lib/features/<f>/<f>_page.dart` | go_router: `StatefulShellRoute.indexedStack` branches Places/Home/Events; pushed pages and every sheet on `rootNavigatorKey` (`showModalBottomSheet(useRootNavigator: true)`); links navigate with `goDismissingOverlays`; pages are `ConsumerWidget`s mapping state to widgets | `flutter analyze` |
+
+Extra rules: dates follow Hard rules (UTC in state, `intl` formatting in `*_time_format.dart`); tap targets ≥ 48×48 dp on both platforms; no `CupertinoIcons`, `Color(0x…)`, `Colors.*` or literal `EdgeInsets`/radius in new or migrated widgets; new routes and deep links go in `docs/app-map.md`.
+
+## QA
+- Plan directory: `.qa/` (gitignored). Default test budget per slice: 12. Base branch: `main`.
+- Paths: rule tests `test/features/<f>/<f>_rules_test.dart` (one test per spec rule, named `'R<n>: <rule>'`; `PRODUCT DECISION` rows get `skip:` with the question); widget and state tests `test/features/<f>/`; data layer `test/data/<domain>/` (NMD contract test against `test/fixtures/nmd_contract/`); theme `test/theme/`; shared widgets and goldens `test/ui/` (harness `test/ui/support/ui_harness.dart`). No `integration_test/` yet, so provider smoke tests are `UNVERIFIED`.
+- Doubles: no mocktail or mockito (not dependencies; don't add them). Use hand-written fakes: `Fake*Repository` in `lib/data/fakes/`, the scripted dio adapter `test/data/http/scripted_adapter.dart` for repositories, and fixtures in `test/fixtures/<f>_fixtures.dart`. Inject a clock; never use real `DateTime.now()`, network or storage in unit and widget tests.
+- Goldens: tagged `golden`, generated and compared only on Linux (`test/ui/support/golden_skip.dart`); regenerate only on Linux with `flutter test --update-goldens <file>`, never on a Mac.
+- Commands: narrow `flutter test <paths> --reporter expanded` · full `flutter test` · static `flutter analyze`.
 
 ## Commands
 
@@ -117,11 +146,12 @@ Specs are the contract. If code and spec disagree, the engineer flags it to the 
 
 ```
 docs/
-  tasks.md                    # migration and parity queue (M1–M15, C1), worked with /next
+  tasks.md                    # task queue (M, C, D, R, B series), worked with /task and /next; PM-only
   app-map.md                  # maintained by app-bridge
   design/<feature>/
     context.md                # app-bridge
-    research.md flow.md spec.md tokens.md a11y.md   # design agents
+    research.md flow.md spec.md type.md tokens.md a11y.md review.md   # design agents
+    code-connect.md           # app-bridge Code Connect draft; canvas-designer applies it
     questions.md              # open questions; app-bridge answers inline
     feasibility.md            # app-bridge
   legacy-inventory.md         # migration summary and "Planned, not built" (former Gemini code); app-bridge
@@ -129,9 +159,11 @@ docs/
     google.md microsoft.md    # this project's actual scopes, client IDs (no secrets), endpoints used
     google-places.md maps.md calendar-sync.md apple-calendar.md
     nmd-backend.md fenna-api-structure.md   # NMD backend contract (server copy is authoritative)
+    <provider>-plan.md        # integration plan; APPROVED before api-integrator runs
 test/
   features/<feature>/<feature>_rules_test.dart   # one test per behavior rule
   fixtures/<feature>_fixtures.dart               # sample data (storyboard events etc.)
 lib/data/fakes/               # Fake*Repository / Fake*Estimator backed by fixtures (tests, Widgetbook, demo profile)
 CHANGELOG.md
+.qa/<slice>/test-plan.md      # test-designer / test-optimizer plans (gitignored)
 ```

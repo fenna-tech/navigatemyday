@@ -1,0 +1,10 @@
+repo=mfan88/techne
+ref=main
+sha=6d8da96af3194278104c57c1736bebd3f2d4ce75
+profile=core,design,integrations (+release-manager; bug-fixer and quick-edit kept from the project roster)
+figma_server=fbaa09bc-423d-4920-a8a0-1c10badb1a59
+layers=flutter
+release=ios-asc
+mode=large
+tracker=local (docs/tasks.md)
+install=manual merge (install.sh not run)

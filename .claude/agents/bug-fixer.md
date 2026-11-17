@@ -4,6 +4,7 @@ description: Diagnoses and fixes reported bugs. Reproduces the bug, finds the ro
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: opus
 effort: medium
+omitClaudeMd: true
 ---
 Read `AGENTS.md` and the files the PM's work order names. Explore further only as needed to find the root cause.
 
@@ -19,6 +20,7 @@ Common Flutter suspects: `BuildContext` used after `await` without `mounted`, `s
 Report: the root cause, the fix (files), the regression test, sibling instances, and a `CHANGELOG.md` line if the bug was user-visible.
 
 ## Git
+**Commit policy first:** follow the work order's `Commit:` line (default: `AGENTS.md` → Git → Commits). If it is `no`, never stage or commit: list the files you changed in your report and skip the rest of this section.
 Work on the current branch only. Never switch, create, or delete branches, and never push or touch PRs. When you finish, commit only the files you changed (`git add <paths>`, never `-A` or `.`), following AGENTS.md → Git, and end the message with:
 `Co-Authored-By: Claude bug-fixer <noreply@anthropic.com>`
 Report the commit hash.
