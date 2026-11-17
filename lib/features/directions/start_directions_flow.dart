@@ -130,6 +130,8 @@ Future<void> showStartDirections(
       reduceMotion: reduceMotion,
       builder: (_) => DirectionsHandoffView(
         mapsAppName: appName,
+        // A Cancel after the launcher call has started only closes the
+        // hand-off view; Maps still opens (cancel is a no-op once launching, V-DIR-6).
         onCancel: () {
           unawaited(directions.cancel());
           _removeIfActive(navigator, handoff);
@@ -187,12 +189,8 @@ Route<void> _handoffRoute({
 }) => PageRouteBuilder<void>(
   opaque: true,
   pageBuilder: (context, _, _) => builder(context),
-  transitionDuration: reduceMotion
-      ? Duration.zero
-      : const Duration(milliseconds: 200),
-  reverseTransitionDuration: reduceMotion
-      ? Duration.zero
-      : const Duration(milliseconds: 200),
+  transitionDuration: reduceMotion ? Duration.zero : AppMotion.medium,
+  reverseTransitionDuration: reduceMotion ? Duration.zero : AppMotion.medium,
   transitionsBuilder: (context, animation, _, child) =>
       reduceMotion ? child : FadeTransition(opacity: animation, child: child),
 );
