@@ -54,7 +54,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
-| R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | IN PROGRESS |
+| R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | PR OPEN |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -790,3 +790,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R9 | PM review: replay calendar re-prompt and tap-guard semantics fixed (fb20850, 83a52ec); local iOS/Android builds pass; merged main after R8 | |
 | 2026-11-17 | R9 | Merged (PR #40); set DONE | https://github.com/mfan88/nmd/pull/40 |
 | 2026-11-17 | R10 | Started from main; entry points, A-3 cancel/screen-reader contract, Assisted Care keeps direct hand-off | |
+| 2026-11-17 | R10 | Ready for review: Starting directions sheet (4 entry points, cancellable hand-off, screen-reader path), error toasts, branch-leave toast clear, a11y audit fixed; reviews APPROVE; 5847 tests pass | https://github.com/mfan88/nmd/pull/42 |
