@@ -106,7 +106,11 @@ Widget _gallery() => Builder(
             const AvatarInitial(initial: 'k', size: 36),
           ]),
           const SizedBox(height: 8),
-          IconPickerGrid(selectedKey: 'coffee', onChanged: (_) {}),
+          IconPickerGrid(
+            groupLabel: 'Place icon',
+            selectedKey: 'coffee',
+            onChanged: (_) {},
+          ),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -231,21 +232,23 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('loading semantics: button, not enabled, value Loading', (
-        tester,
-      ) async {
-        final handle = tester.ensureSemantics();
-        await pumpUi(
-          tester,
-          AppButton(label: 'Go', kind: kind, loading: true, onPressed: () {}),
-        );
-        final node = tester.getSemantics(find.byType(AppButton));
-        final data = node.getSemanticsData();
-        expect(data.flagsCollection.isButton, isTrue);
-        expect(data.flagsCollection.isEnabled.name, 'isFalse');
-        expect(data.value, 'Loading');
-        handle.dispose();
-      });
+      testWidgets(
+        'D-5.4: loading semantics: button, enabled, tap action, value Loading',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await pumpUi(
+            tester,
+            AppButton(label: 'Go', kind: kind, loading: true, onPressed: () {}),
+          );
+          final node = tester.getSemantics(find.byType(AppButton));
+          final data = node.getSemanticsData();
+          expect(data.flagsCollection.isButton, isTrue);
+          expect(data.flagsCollection.isEnabled.name, 'isTrue');
+          expect(data.hasAction(SemanticsAction.tap), isTrue);
+          expect(data.value, 'Loading');
+          handle.dispose();
+        },
+      );
 
       for (final scale in [1.0, 1.3, 2.0]) {
         testWidgets('no overflow at text scale $scale with a long label', (

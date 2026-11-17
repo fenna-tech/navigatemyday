@@ -467,6 +467,7 @@ void main() {
         SizedBox(
           width: 320,
           child: IconPickerGrid(
+            groupLabel: 'Place icon',
             selectedKey: selected,
             onChanged: onChanged ?? (_) {},
           ),

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_field.dart';
 import 'package:navigatemyday/ui/suggestion_row.dart';
 
+import 'support/semantics_probe.dart';
 import 'support/ui_harness.dart';
 
 const _small = Size(320, 640);
@@ -43,7 +46,7 @@ void main() {
       expect(_icon(AppIcons.clear.regular), findsNothing);
       final d = _decoration(tester);
       expect(_side(d.enabledBorder).width, AppStroke.hairline);
-      expect(_side(d.enabledBorder).color, _palette(tester).border);
+      expect(_side(d.enabledBorder).color, _palette(tester).borderStrong);
     });
 
     testWidgets('focused: border is primary at AppStroke.selected', (
@@ -67,14 +70,14 @@ void main() {
     testWidgets('filled but not focused: no clear button', (tester) async {
       final controller = TextEditingController(text: 'abc');
       addTearDown(controller.dispose);
-      await pumpUi(tester, AppField(controller: controller));
+      await pumpUi(tester, AppField(label: 'Name', controller: controller));
       expect(_icon(AppIcons.clear.regular), findsNothing);
     });
 
     testWidgets('showClear false: no clear button when focused and filled', (
       tester,
     ) async {
-      await pumpUi(tester, const AppField(showClear: false));
+      await pumpUi(tester, const AppField(label: 'Name', showClear: false));
       await tester.tap(find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'abc');
       await tester.pump();
@@ -89,7 +92,7 @@ void main() {
       addTearDown(controller.dispose);
       await pumpUi(
         tester,
-        AppField(controller: controller, onChanged: changes.add),
+        AppField(label: 'Name', controller: controller, onChanged: changes.add),
       );
       await tester.tap(find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'abc');
@@ -105,7 +108,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await pumpUi(tester, const AppField());
+      await pumpUi(tester, const AppField(label: 'Name'));
       await tester.tap(find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'abc');
       await tester.pump();
@@ -132,16 +135,24 @@ void main() {
       expect(text.style!.color, p.error);
     });
 
-    testWidgets('error text is announced as a live region', (tester) async {
+    testWidgets('error text is not a live region (announced instead)', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
-      await pumpUi(tester, const AppField(errorText: 'Name is required'));
-      final data = _data(tester, find.bySemanticsLabel('Name is required'));
-      expect(data.flagsCollection.isLiveRegion, isTrue);
+      await pumpUi(
+        tester,
+        const AppField(label: 'Name', errorText: 'Name is required'),
+      );
+      final live = semanticsNodesWhere(
+        tester,
+        (_, d) => d.flagsCollection.isLiveRegion,
+      );
+      expect(live, isEmpty);
       handle.dispose();
     });
 
     testWidgets('no error: no error icon', (tester) async {
-      await pumpUi(tester, const AppField());
+      await pumpUi(tester, const AppField(label: 'Name'));
       expect(_icon(AppIcons.error.fill), findsNothing);
     });
 
@@ -152,7 +163,12 @@ void main() {
       addTearDown(controller.dispose);
       await pumpUi(
         tester,
-        AppField(controller: controller, loading: true, autofocus: true),
+        AppField(
+          label: 'Name',
+          controller: controller,
+          loading: true,
+          autofocus: true,
+        ),
       );
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -162,10 +178,14 @@ void main() {
     testWidgets('maxLength is enforced', (tester) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
-      await pumpUi(tester, AppField(controller: controller, maxLength: 5));
+      await pumpUi(
+        tester,
+        AppField(label: 'Name', controller: controller, maxLength: 5),
+      );
       await tester.enterText(find.byType(TextField), 'abcdefgh');
       await tester.pump();
       expect(controller.text, 'abcde');
+      A11yAnnouncer.reset();
     });
 
     testWidgets('onChanged and onSubmitted are forwarded', (tester) async {
@@ -173,7 +193,11 @@ void main() {
       final submits = <String>[];
       await pumpUi(
         tester,
-        AppField(onChanged: changes.add, onSubmitted: submits.add),
+        AppField(
+          label: 'Name',
+          onChanged: changes.add,
+          onSubmitted: submits.add,
+        ),
       );
       await tester.enterText(find.byType(TextField), 'hi');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -187,7 +211,10 @@ void main() {
     ) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
-      await pumpUi(tester, AppField(controller: controller, enabled: false));
+      await pumpUi(
+        tester,
+        AppField(label: 'Name', controller: controller, enabled: false),
+      );
       final opacity = tester.widget<Opacity>(
         find
             .descendant(
@@ -203,8 +230,12 @@ void main() {
     testWidgets('semantics: text field labeled with the label', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpUi(tester, const AppField(label: 'Name'));
-      final data = _data(tester, find.bySemanticsLabel('Name'));
-      expect(data.flagsCollection.isTextField, isTrue);
+      final fields = semanticsNodesWhere(
+        tester,
+        (_, d) => d.flagsCollection.isTextField,
+      );
+      expect(fields, hasLength(1));
+      expect(fields.single.getSemanticsData().label, 'Name');
       handle.dispose();
     });
 
@@ -254,6 +285,252 @@ void main() {
     });
   });
 
+  group('AppField a11y (F4)', () {
+    tearDown(A11yAnnouncer.reset);
+
+    SemanticsData fieldNode(WidgetTester t) {
+      final nodes = semanticsNodesWhere(
+        t,
+        (_, d) => d.flagsCollection.isTextField,
+      );
+      expect(nodes, hasLength(1));
+      return nodes.single.getSemanticsData();
+    }
+
+    testWidgets(
+      'A11Y-GLB-5: exactly one text-field node with label, required, hint, error',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpUi(
+          tester,
+          const AppField(
+            label: 'Title',
+            required: true,
+            hint: 'Hint',
+            errorText: 'Too short',
+          ),
+        );
+        final data = fieldNode(tester);
+        expect(data.label, 'Title, required\nHint');
+        expect(data.hint, 'Too short');
+        handle.dispose();
+      },
+    );
+
+    testWidgets('semanticLabel replaces the visible label in speech', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        const AppField(label: 'Q', semanticLabel: 'Search places'),
+      );
+      expect(fieldNode(tester).label, 'Search places');
+      handle.dispose();
+    });
+
+    testWidgets('semanticLabel alone (no visible label) names the field', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(tester, const AppField(semanticLabel: 'Search places'));
+      expect(fieldNode(tester).label, 'Search places');
+      handle.dispose();
+    });
+
+    test('constructor asserts a label or semanticLabel', () {
+      expect(() => AppField(), throwsAssertionError);
+    });
+
+    testWidgets('visible label, error and Required rows are not semantics', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        const AppField(label: 'Title', required: true, errorText: 'Too short'),
+      );
+      expect(semanticsNodesLabelled(tester, 'Too short'), isEmpty);
+      expect(find.bySemanticsLabel('Required'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('required: visible "Required" caption next to the label', (
+      tester,
+    ) async {
+      await pumpUi(tester, const AppField(label: 'Title', required: true));
+      expect(find.text('Required'), findsOneWidget);
+      final p = _palette(tester);
+      expect(
+        tester.widget<Text>(find.text('Required')).style!.color,
+        p.mutedForeground,
+      );
+    });
+
+    testWidgets('not required or no visible label: no "Required" caption', (
+      tester,
+    ) async {
+      await pumpUi(tester, const AppField(label: 'Title'));
+      expect(find.text('Required'), findsNothing);
+      await pumpUi(
+        tester,
+        const AppField(semanticLabel: 'Title', required: true),
+      );
+      expect(find.text('Required'), findsNothing);
+    });
+
+    testWidgets('error: announced assertively once when it appears, not on '
+        'first build, not on clear', (tester) async {
+      final log = AnnouncementLog(tester);
+      final error = ValueNotifier<String?>(null);
+      addTearDown(error.dispose);
+      await pumpUi(
+        tester,
+        ValueListenableBuilder<String?>(
+          valueListenable: error,
+          builder: (_, e, _) => AppField(label: 'Name', errorText: e),
+        ),
+      );
+      expect(log.entries, isEmpty);
+      error.value = 'Name is required';
+      await tester.pump();
+      expect(log.entries.map((e) => e.toString()).toList(), [
+        'assertive: Name is required',
+      ]);
+      // Rebuild with the same error: nothing new.
+      error.value = 'Name is required';
+      await tester.pump();
+      expect(log.entries, hasLength(1));
+      // Clearing the error does not announce.
+      error.value = null;
+      await tester.pump();
+      expect(log.entries, hasLength(1));
+      A11yAnnouncer.reset();
+    });
+
+    testWidgets('error: starting with an error does not announce', (
+      tester,
+    ) async {
+      final log = AnnouncementLog(tester);
+      await pumpUi(tester, const AppField(label: 'Name', errorText: 'Bad'));
+      expect(log.entries, isEmpty);
+    });
+
+    testWidgets('error: a changed message is announced again', (tester) async {
+      final log = AnnouncementLog(tester);
+      final error = ValueNotifier<String?>('First');
+      addTearDown(error.dispose);
+      await pumpUi(
+        tester,
+        ValueListenableBuilder<String?>(
+          valueListenable: error,
+          builder: (_, e, _) => AppField(label: 'Name', errorText: e),
+        ),
+      );
+      error.value = 'Second';
+      await tester.pump();
+      expect(log.entries.map((e) => e.toString()).toList(), [
+        'assertive: Second',
+      ]);
+      A11yAnnouncer.reset();
+    });
+
+    testWidgets('maxLength: polite announcement once at the limit, again '
+        'after dropping below', (tester) async {
+      final log = AnnouncementLog(tester);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(label: 'Name', controller: controller, maxLength: 3),
+      );
+      await tester.enterText(find.byType(TextField), 'ab');
+      await tester.pump();
+      expect(log.entries, isEmpty);
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.pump();
+      expect(log.entries.map((e) => e.toString()).toList(), [
+        'polite: Character limit reached',
+      ]);
+      // Typing past the limit is rejected; no repeat.
+      await tester.enterText(find.byType(TextField), 'abcd');
+      await tester.pump();
+      expect(log.entries, hasLength(1));
+      // Drop below, wait out the dedupe window, reach it again.
+      await tester.enterText(find.byType(TextField), 'ab');
+      await tester.pump();
+      A11yAnnouncer.reset();
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.pump();
+      expect(log.entries, hasLength(2));
+      expect(log.entries.last.assertive, isFalse);
+      A11yAnnouncer.reset();
+    });
+
+    testWidgets('readOnly: focusable but rejects input', (tester) async {
+      final controller = TextEditingController(text: 'fixed');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Name',
+          controller: controller,
+          focusNode: focus,
+          readOnly: true,
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(controller.text, 'fixed');
+    });
+
+    testWidgets('autocorrect, enableSuggestions and inputFormatters are '
+        'forwarded', (tester) async {
+      final formatter = FilteringTextInputFormatter.digitsOnly;
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Code',
+          controller: controller,
+          autocorrect: false,
+          enableSuggestions: false,
+          inputFormatters: [formatter],
+        ),
+      );
+      final tf = tester.widget<TextField>(find.byType(TextField));
+      expect(tf.autocorrect, isFalse);
+      expect(tf.enableSuggestions, isFalse);
+      expect(tf.inputFormatters, [formatter]);
+      await tester.enterText(find.byType(TextField), 'a1b2');
+      expect(controller.text, '12');
+    });
+
+    testWidgets('loading spinner is labelled "Loading"', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(tester, const AppField(label: 'Name', loading: true));
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('borders: default, enabled and disabled use borderStrong', (
+      tester,
+    ) async {
+      await pumpUi(tester, const AppField(label: 'Name', enabled: false));
+      final d = _decoration(tester);
+      final strong = _palette(tester).borderStrong;
+      expect(_side(d.border).color, strong);
+      expect(_side(d.enabledBorder).color, strong);
+      expect(_side(d.disabledBorder).color, strong);
+    });
+  });
+
   group('SuggestionRow', () {
     testWidgets('tap calls onTap', (tester) async {
       var taps = 0;
@@ -280,8 +557,7 @@ void main() {
       );
       final data = _data(tester, find.byType(SuggestionRow));
       expect(data.flagsCollection.isButton, isTrue);
-      expect(data.label, contains('Central Park'));
-      expect(data.label, contains('New York, NY'));
+      expect(data.label, 'Central Park\nNew York, NY');
       handle.dispose();
     });
 
@@ -327,9 +603,16 @@ void main() {
       ) async {
         await pumpUi(
           tester,
-          SuggestionRow(main: _long, secondary: '$_long $_long', onTap: () {}),
+          SingleChildScrollView(
+            child: SuggestionRow(
+              main: _long,
+              secondary: '$_long $_long',
+              onTap: () {},
+            ),
+          ),
           size: _small,
           textScale: scale,
+          center: false,
         );
         expectNoOverflow(tester);
       });

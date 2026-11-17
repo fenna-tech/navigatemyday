@@ -165,13 +165,16 @@ void main() {
       ) async {
         await pumpUi(
           tester,
-          AppSegmented<int>(
-            segments: _segs([_longLabel, _longLabel, _longLabel]),
-            value: 0,
-            onChanged: (_) {},
+          SingleChildScrollView(
+            child: AppSegmented<int>(
+              segments: _segs([_longLabel, _longLabel, _longLabel]),
+              value: 0,
+              onChanged: (_) {},
+            ),
           ),
           size: _small,
           textScale: scale,
+          center: false,
         );
         expectNoOverflow(tester);
       });
@@ -270,8 +273,7 @@ void main() {
       final data = _data(tester, find.byType(AppRadioRow));
       expect(data.flagsCollection.isChecked.name, 'isTrue');
       expect(data.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
-      expect(data.label, contains('Earth'));
-      expect(data.label, contains('Warm tones'));
+      expect(data.label, 'Earth\nWarm tones');
       expect(
         find.descendant(
           of: find.byType(AppRadioRow),
@@ -298,15 +300,18 @@ void main() {
       ) async {
         await pumpUi(
           tester,
-          AppRadioRow(
-            title: _longLabel,
-            subtitle: '$_longLabel $_longLabel',
-            selected: true,
-            readOnly: true,
-            onTap: () {},
+          SingleChildScrollView(
+            child: AppRadioRow(
+              title: _longLabel,
+              subtitle: '$_longLabel $_longLabel',
+              selected: true,
+              readOnly: true,
+              onTap: () {},
+            ),
           ),
           size: _small,
           textScale: scale,
+          center: false,
         );
         expectNoOverflow(tester);
       });
@@ -390,7 +395,7 @@ void main() {
       final data = _data(tester, find.byType(AppCheckboxRow));
       expect(data.flagsCollection.isChecked.name, 'isTrue');
       expect(data.flagsCollection.isInMutuallyExclusiveGroup, isFalse);
-      expect(data.label, contains('Mon'));
+      expect(data.label, 'Mon');
       handle.dispose();
     });
 
@@ -410,15 +415,18 @@ void main() {
       ) async {
         await pumpUi(
           tester,
-          AppCheckboxRow(
-            title: _longLabel,
-            subtitle: '$_longLabel $_longLabel',
-            checked: true,
-            readOnly: true,
-            onTap: () {},
+          SingleChildScrollView(
+            child: AppCheckboxRow(
+              title: _longLabel,
+              subtitle: '$_longLabel $_longLabel',
+              checked: true,
+              readOnly: true,
+              onTap: () {},
+            ),
           ),
           size: _small,
           textScale: scale,
+          center: false,
         );
         expectNoOverflow(tester);
       });
@@ -489,7 +497,7 @@ void main() {
       );
       final data = _data(tester, find.byType(SettingsToggleRow));
       expect(data.flagsCollection.isToggled.name, 'isTrue');
-      expect(data.label, contains('Notifications'));
+      expect(data.label, 'Notifications\nAlerts before you leave');
       expect(
         find.descendant(
           of: find.byType(SettingsToggleRow),
@@ -549,16 +557,19 @@ void main() {
       ) async {
         await pumpUi(
           tester,
-          SettingsToggleRow(
-            icon: AppIcons.settings,
-            badgeColor: Colors.blue,
-            title: _longLabel,
-            subtitle: '$_longLabel $_longLabel',
-            value: true,
-            onChanged: (_) {},
+          SingleChildScrollView(
+            child: SettingsToggleRow(
+              icon: AppIcons.settings,
+              badgeColor: Colors.blue,
+              title: _longLabel,
+              subtitle: '$_longLabel $_longLabel',
+              value: true,
+              onChanged: (_) {},
+            ),
           ),
           size: _small,
           textScale: scale,
+          center: false,
         );
         expectNoOverflow(tester);
       });

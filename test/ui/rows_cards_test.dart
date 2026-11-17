@@ -477,9 +477,7 @@ void main() {
       final nodes = semanticsNodesLabelled(tester, 'Standup');
       expect(nodes, hasLength(1));
       final data = nodes.single.getSemanticsData();
-      for (final part in ['Standup', '09:00', 'Room 4', 'Read-only']) {
-        expect(data.label, contains(part));
-      }
+      expect(data.label, '09:00\nStandup\nRoom 4\nRead-only');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(nodes.single.childrenCount, 0);
@@ -748,7 +746,7 @@ void main() {
       final pin = semanticsNodesLabelled(tester, 'Pin to Home: Home').single;
       expect(body.id, isNot(pin.id));
       final bodyData = body.getSemanticsData();
-      expect(bodyData.label, contains('Home'));
+      expect(bodyData.label, 'Home\n12 Long Street');
       expect(bodyData.label, isNot(contains('Pin to Home')));
       expect(bodyData.flagsCollection.isButton, isTrue);
       final pinData = pin.getSemanticsData();
@@ -809,8 +807,7 @@ void main() {
       final nodes = semanticsNodesLabelled(tester, 'Theme');
       expect(nodes, hasLength(1));
       final data = nodes.single.getSemanticsData();
-      expect(data.label, contains('Theme'));
-      expect(data.label, contains('Earth'));
+      expect(data.label, 'Theme\nEarth');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(nodes.single.childrenCount, 0);
@@ -1006,7 +1003,9 @@ void main() {
       expect(find.byIcon(AppIcons.success.fill), findsOneWidget);
     });
 
-    testWidgets('unselected: hairline border and no check', (tester) async {
+    testWidgets('unselected: borderStrong hairline border and no check', (
+      tester,
+    ) async {
       await pumpUi(tester, card(AppColorScheme.earth));
       final palette = AppPalette.earthLight;
       final border =
@@ -1016,7 +1015,7 @@ void main() {
                 (d) => d.border != null,
               ).border!
               as Border;
-      expect(border.top.color, palette.border);
+      expect(border.top.color, palette.borderStrong);
       expect(border.top.width, AppStroke.hairline);
       expect(find.byIcon(AppIcons.success.fill), findsNothing);
     });
