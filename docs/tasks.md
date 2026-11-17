@@ -549,9 +549,12 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **Directions** keeps today's hand-off until R10-1 builds the Starting directions sheet (as R4 did).
   - Undo focus: `eventsRestoredFocusProvider` (`StateProvider<String?>`) set by the Undo flow; the list scrolls to and focuses that row, then clears it.
 - **Subtasks:**
-  - [ ] **R6-0** Events v2 strings · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
-  - [ ] **R6-A** `Events` state: pending delete, sync status, `isRefreshing`/`hasSyncedOnce`/`isFirstLoad`, restore-focus provider · agent: feature-builder (effort high) · files: `lib/features/events/providers/events_provider.dart`, `lib/features/events/models/events_sync_status.dart`, `lib/features/events/providers/event_restore_focus.dart` · depends on: —
-  - [ ] **R6-T** Toast close callback, `show()` returns the request, `dismiss(request)` · agent: feature-builder · files: `lib/ui/app_toast.dart` · depends on: —
+  - [x] **R6-0** Events v2 strings · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: Events v2 strings, plus R6-0b replacing the hard-coded empty state, day labels and mode names (f6c1588, db44050)
+  - [x] **R6-A** `Events` state: pending delete, sync status, `isRefreshing`/`hasSyncedOnce`/`isFirstLoad`, restore-focus provider · agent: feature-builder (effort high) · files: `lib/features/events/providers/events_provider.dart`, `lib/features/events/models/events_sync_status.dart`, `lib/features/events/providers/event_restore_focus.dart` · depends on: —
+        Done: `beginPendingDelete`/`undoPendingDelete`/`commitPendingDelete` (pending + committing hidden in `_merge`), `isRefreshing`, `hasSyncedOnce`, `isFirstLoad`, `syncStatus`, `eventsRestoredFocusProvider` (ea9ca36)
+  - [x] **R6-T** Toast close callback, `show()` returns the request, `dismiss(request)` · agent: feature-builder · files: `lib/ui/app_toast.dart` · depends on: —
+        Done: `ToastCloseReason` + `onClosed` (fires once: expired, dismissed, action, cleared), `show()` returns the request, `dismiss(request)` (4b75811)
   - [ ] **R6-S** Delete-event and discard-changes confirmation sheets · agent: feature-builder · files: `lib/features/events/widgets/event_confirm_sheets.dart` · depends on: R6-0
   - [ ] **R6-4** Delete-with-Undo flow (toast, Undo, commit, error toast, announcements) · agent: feature-builder · files: `lib/features/events/event_delete_flow.dart` · depends on: R6-0, R6-A, R6-T
   - [ ] **R6-1** List: large title "+", day groups with `EventRow`, skeleton, refresh label + "Refresh"/"Undo delete" actions, banners, `AppScrollReveal`, restore focus, commit on pause/leave; delete `EventRowCard` · agent: feature-builder (effort high) · files: `lib/features/events/events_page.dart`, `lib/features/events/widgets/event_row_card.dart` (delete), `lib/features/events/widgets/events_skeleton.dart`, `lib/features/events/widgets/events_sync_banner.dart` · depends on: R6-0, R6-A, R6-T
