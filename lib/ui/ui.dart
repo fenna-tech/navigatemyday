@@ -1,6 +1,7 @@
 /// Shared v2 widgets (R2).
 library;
 
+export 'package:navigatemyday/ui/a11y_announcer.dart';
 export 'package:navigatemyday/ui/app_banner.dart';
 export 'package:navigatemyday/ui/app_button.dart';
 export 'package:navigatemyday/ui/app_checkbox_row.dart';

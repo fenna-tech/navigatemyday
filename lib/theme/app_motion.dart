@@ -35,6 +35,12 @@ abstract final class AppMotion {
   /// Minimum time a skeleton stays visible once shown (V-SYS-10).
   static const Duration skeletonMinShow = Duration(milliseconds: 300);
 
+  /// Same announcement within this window is dropped (a11y D-2).
+  static const Duration announceDedupe = Duration(seconds: 1);
+
+  /// Delay for announcements sent after a route pop (a11y D-2).
+  static const Duration announceAfterPop = Duration(milliseconds: 400);
+
   /// Scale applied to a control while pressed (V-SYS-10).
   static const double pressScale = 0.96;
 }

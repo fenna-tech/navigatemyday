@@ -440,7 +440,7 @@ class _LaterTodayCard extends StatelessWidget {
                     child: Row(
                       children: <Widget>[
                         Icon(
-                          AppIcons.radioOff.fill,
+                          AppIcons.dot.fill,
                           size: _dotSize,
                           color: palette.primary,
                         ),

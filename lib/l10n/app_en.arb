@@ -1351,6 +1351,27 @@
   "@uiLoading": {
     "description": "Polite skeleton label."
   },
+  "uiDismiss": "Dismiss",
+  "@uiDismiss": {
+    "description": "Button that dismisses a toast or banner."
+  },
+  "uiRequired": "Required",
+  "@uiRequired": {
+    "description": "Visible marker for a required field."
+  },
+  "uiRequiredLabel": "{label}, required",
+  "@uiRequiredLabel": {
+    "description": "Spoken label of a required field.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "uiCharacterLimitReached": "Character limit reached",
+  "@uiCharacterLimitReached": {
+    "description": "Announcement when a field hits its maximum length."
+  },
   "uiReadOnly": "Read-only",
   "@uiReadOnly": {
     "description": "Label for read-only state."

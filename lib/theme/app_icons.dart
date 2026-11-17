@@ -461,6 +461,13 @@ abstract final class AppIcons {
     IconData(0xe606, fontFamily: _fill),
   );
 
+  /// Solid status dot; use fill.
+  static const AppIcon dot = AppIcon(
+    // Phosphor 'circle'
+    IconData(0xe18a, fontFamily: _regular),
+    IconData(0xe18a, fontFamily: _fill),
+  );
+
   /// Radio option, unselected; use fill for a solid dot.
   static const AppIcon radioOff = AppIcon(
     // Phosphor 'circle'

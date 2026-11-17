@@ -1834,6 +1834,30 @@ abstract class AppLocalizations {
   /// **'Loading'**
   String get uiLoading;
 
+  /// Button that dismisses a toast or banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get uiDismiss;
+
+  /// Visible marker for a required field.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get uiRequired;
+
+  /// Spoken label of a required field.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, required'**
+  String uiRequiredLabel(String label);
+
+  /// Announcement when a field hits its maximum length.
+  ///
+  /// In en, this message translates to:
+  /// **'Character limit reached'**
+  String get uiCharacterLimitReached;
+
   /// Label for read-only state.
   ///
   /// In en, this message translates to:

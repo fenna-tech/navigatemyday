@@ -156,14 +156,14 @@ class _AppShellState extends ConsumerState<AppShell> {
                 _NavBarItem(
                   label: l10n.navTabEvents,
                   icon: AppIcons.calendar.regular,
-                  activeIcon: AppIcons.calendarToday.regular,
+                  activeIcon: AppIcons.calendar.fill,
                   isSelected: _currentIndex == 1,
                   onTap: () => _onSwitchTab(1),
                 ),
                 _NavBarItem(
                   label: l10n.placesTitle,
                   icon: AppIcons.place.regular,
-                  activeIcon: AppIcons.place.regular,
+                  activeIcon: AppIcons.place.fill,
                   isSelected: _currentIndex == 2,
                   onTap: () => _onSwitchTab(2),
                 ),

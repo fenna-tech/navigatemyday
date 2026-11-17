@@ -1027,6 +1027,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLoading => 'Loading';
 
   @override
+  String get uiDismiss => 'Dismiss';
+
+  @override
+  String get uiRequired => 'Required';
+
+  @override
+  String uiRequiredLabel(String label) {
+    return '$label, required';
+  }
+
+  @override
+  String get uiCharacterLimitReached => 'Character limit reached';
+
+  @override
   String get uiReadOnly => 'Read-only';
 
   @override
