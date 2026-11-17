@@ -18,6 +18,8 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_field.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
 import 'package:navigatemyday/ui/settings_toggle_row.dart';
 import 'package:navigatemyday/ui/sheet_container.dart';
 
@@ -189,10 +191,20 @@ class _JoinGroupSheetState extends ConsumerState<_JoinGroupSheet> {
       _joining = true;
       _error = null;
     });
+    final toast = ToastController.of(context);
     final result = await ref
         .read(groupsNotifierProvider.notifier)
         .joinGroup(code, asViewer: _asViewer);
-    if (!mounted) return;
+    if (!mounted) {
+      final joinedGroup = result.group;
+      if (joinedGroup != null) {
+        toast.show(
+          kind: AppStatusKind.success,
+          text: l10n.groupsJoinedTitle(joinedGroup.name),
+        );
+      }
+      return;
+    }
     final group = result.group;
     if (group == null) {
       final failure = result.failure ?? const AppFailure.unknown();
@@ -220,7 +232,8 @@ class _JoinGroupSheetState extends ConsumerState<_JoinGroupSheet> {
   @override
   Widget build(BuildContext context) {
     ref.listen<String?>(pendingJoinCodeProvider, (previous, next) {
-      if (next == null || _joined != null) return;
+      // Leave the code pending while joining or joined; the hub re-applies it.
+      if (next == null || _joining || _joined != null) return;
       final pending = ref.read(pendingJoinCodeProvider.notifier).consume();
       if (pending == null) return;
       final code = _setCode(pending);
@@ -234,13 +247,16 @@ class _JoinGroupSheetState extends ConsumerState<_JoinGroupSheet> {
 
     final l10n = AppLocalizations.of(context);
     final joined = _joined;
-    return SheetContainer(
-      semanticTitle: joined == null
-          ? l10n.groupsJoinTitle
-          : l10n.groupsJoinedTitle(joined.name),
-      child: joined == null
-          ? _buildForm(context, l10n)
-          : _buildJoined(context, l10n, joined),
+    return PopScope(
+      canPop: !_joining,
+      child: SheetContainer(
+        semanticTitle: joined == null
+            ? l10n.groupsJoinTitle
+            : l10n.groupsJoinedTitle(joined.name),
+        child: joined == null
+            ? _buildForm(context, l10n)
+            : _buildJoined(context, l10n, joined),
+      ),
     );
   }
 

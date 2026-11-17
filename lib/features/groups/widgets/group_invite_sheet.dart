@@ -152,7 +152,12 @@ class _GroupInviteContentState extends ConsumerState<GroupInviteContent> {
   Future<void> _copy(String url) async {
     final l10n = AppLocalizations.of(context);
     final toast = ToastController.of(context);
-    await Clipboard.setData(ClipboardData(text: url));
+    try {
+      await Clipboard.setData(ClipboardData(text: url));
+    } on Object {
+      toast.show(kind: AppStatusKind.error, text: l10n.groupsFailureGeneric);
+      return;
+    }
     toast.show(kind: AppStatusKind.success, text: l10n.groupsInviteLinkCopied);
   }
 

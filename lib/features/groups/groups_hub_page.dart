@@ -73,9 +73,10 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // ModalRoute.of registers a dependency, so this re-runs when the hub
-    // becomes current again; apply a code that arrived meanwhile.
-    if (ref.read(pendingJoinCodeProvider) == null) return;
+    // Reading ModalRoute here registers the dependency, so this re-runs when
+    // the hub becomes current again; apply a code that arrived meanwhile.
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+    if (!isCurrent || ref.read(pendingJoinCodeProvider) == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyPendingCode());
   }
 

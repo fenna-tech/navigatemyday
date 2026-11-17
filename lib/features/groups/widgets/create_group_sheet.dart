@@ -11,6 +11,8 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_field.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
 import 'package:navigatemyday/ui/sheet_container.dart';
 
 /// Shows the Create group sheet (V-GR-4) and, after a successful create, its
@@ -71,8 +73,14 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
       _creating = true;
       _error = null;
     });
+    final toast = ToastController.of(context);
     final result = await notifier.createGroup(_name.text.trim());
-    if (!mounted) return;
+    if (!mounted) {
+      if (result.group != null) {
+        toast.show(kind: AppStatusKind.success, text: l10n.groupsCreatedTitle);
+      }
+      return;
+    }
     final group = result.group;
     if (group != null) {
       setState(() {
@@ -102,83 +110,89 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
     final created = _created;
 
     if (created != null) {
-      return SheetContainer(
-        semanticTitle: l10n.groupsCreatedTitle,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Focus(
-              focusNode: _createdTitleFocus,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.groupsCreatedTitle,
-                  style: AppTextStyles.sheetTitle(palette),
+      return PopScope(
+        canPop: !_creating,
+        child: SheetContainer(
+          semanticTitle: l10n.groupsCreatedTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Focus(
+                focusNode: _createdTitleFocus,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.groupsCreatedTitle,
+                    style: AppTextStyles.sheetTitle(palette),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.groupsCreatedBody(created.name),
-              style: TextStyle(color: palette.mutedForeground),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            GroupInviteContent(group: created),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-              label: l10n.groupsDone,
-              expand: true,
-              onPressed: () => Navigator.of(context).pop(created),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                l10n.groupsCreatedBody(created.name),
+                style: TextStyle(color: palette.mutedForeground),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              GroupInviteContent(group: created),
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: l10n.groupsDone,
+                expand: true,
+                onPressed: () => Navigator.of(context).pop(created),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     final canCreate = _canCreate;
-    return SheetContainer(
-      semanticTitle: l10n.groupsCreateTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.groupsCreateTitle,
-              style: AppTextStyles.sheetTitle(palette),
+    return PopScope(
+      canPop: !_creating,
+      child: SheetContainer(
+        semanticTitle: l10n.groupsCreateTitle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.groupsCreateTitle,
+                style: AppTextStyles.sheetTitle(palette),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppField(
-            label: l10n.groupsNameLabel,
-            required: true,
-            autofocus: true,
-            controller: _name,
-            focusNode: _nameFocus,
-            enabled: !_creating,
-            errorText: _error,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _create(),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            label: l10n.groupsCreateAction,
-            expand: true,
-            loading: _creating,
-            disabledHint: canCreate || _creating
-                ? null
-                : l10n.groupsCreateDisabledHint,
-            onPressed: canCreate ? _create : null,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: l10n.groupsCancel,
-            kind: AppButtonKind.text,
-            expand: true,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            AppField(
+              label: l10n.groupsNameLabel,
+              required: true,
+              autofocus: true,
+              controller: _name,
+              focusNode: _nameFocus,
+              enabled: !_creating,
+              errorText: _error,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _create(),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: l10n.groupsCreateAction,
+              expand: true,
+              loading: _creating,
+              disabledHint: canCreate || _creating
+                  ? null
+                  : l10n.groupsCreateDisabledHint,
+              onPressed: canCreate ? _create : null,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: l10n.groupsCancel,
+              kind: AppButtonKind.text,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
       ),
     );
   }
