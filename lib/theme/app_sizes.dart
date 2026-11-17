@@ -110,22 +110,4 @@ abstract final class AppSizes {
 
   /// Nav pill shadow vertical offset.
   static const double navPillShadowY = 8;
-
-  // Legacy nav bar metrics; R3-2 removes the last use.
-
-  /// Bottom navigation bar minimum height, in logical pixels.
-  @Deprecated('R3: replaced by navPill*')
-  static const double navBarHeight = 52;
-
-  /// Bottom navigation bar icon size.
-  @Deprecated('R3: replaced by navPill*')
-  static const double navBarIconSize = 22;
-
-  /// Gap between the nav bar icon and its label.
-  @Deprecated('R3: replaced by navPill*')
-  static const double navBarLabelGap = 3;
-
-  /// Bottom navigation bar label font size.
-  @Deprecated('R3: replaced by navPill*')
-  static const double navBarLabelFontSize = 10;
 }

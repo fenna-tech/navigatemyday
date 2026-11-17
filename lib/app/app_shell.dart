@@ -1,48 +1,90 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_sizes.dart';
-import 'package:navigatemyday/theme/app_stroke.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
-import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:go_router/go_router.dart';
+import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/app/pending_reminder_event.dart';
+import 'package:navigatemyday/app/pill_visibility_controller.dart';
 import 'package:navigatemyday/app/reminder_coordinator.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/pending_event_provider.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/features/home/home_page.dart';
+import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
-import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/features/settings/settings_page.dart';
-import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
+import 'package:navigatemyday/ui/nav_pill.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 
-/// Primary root shell holding the 4-tab itinerary navigation experience.
+/// The v2 shell: the three branches (Places, Home, Events) from
+/// `StatefulShellRoute.indexedStack` plus the floating, auto-hiding [NavPill]
+/// (V-NAV-1..V-NAV-28).
 ///
-/// Must sit below a `ProviderScope`. Rebuilds on every settings change
-/// (assisted care mode, page bar).
+/// Mounted once for every mode, including Assisted Care without the pill, so
+/// the shell-level services outlive every branch (V-NAV-24): the events
+/// listener, the reminder coordinator, the reminder-tap handling, `NowRefresher`
+/// and `HomeRefresher`.
+///
+/// Must sit below a `ProviderScope`.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  int _currentIndex = 0;
+  late final PillVisibilityController _pill;
+  late final ToastController _toasts;
+  late final ValueNotifier<double> _toastClearance;
+  AppLifecycleListener? _lifecycle;
 
   /// The coordinator this shell started; stopped in [dispose] so no debounce
   /// timer or listener outlives the shell.
   ReminderCoordinator? _reminders;
 
+  double _pillHeight = AppSizes.navPillHeight;
+  double _publishedClearance = 0;
+  bool _covered = false;
+  bool _openingReminder = false;
+
   @override
   void initState() {
     super.initState();
+    _toasts = ref.read(toastControllerProvider);
+    _toastClearance = ref.read(toastBottomClearanceProvider);
+    _pill = PillVisibilityController(
+      holdVisible: ref.read(pillHoldVisibleProvider),
+    );
+
     // Keeps the Events state (and its "now", R28) alive for the shell's
-    // lifetime, even while the Events tab is not built (assisted care
-    // without the page bar), as the shell-owned controller was before.
+    // lifetime, even while the Events branch is not shown (assisted care
+    // without the pill).
     ref.listenManual(eventsProvider, (_, _) {});
+    ref.listenManual(
+      settingsNotifierProvider.select((s) => s.alwaysShowNavigation),
+      (_, on) => _pill.setHold(PillHold.alwaysShow, on),
+      fireImmediately: true,
+    );
+    ref.listenManual(pendingReminderEventProvider, (_, id) {
+      if (id != null) _scheduleReminderOpen();
+    }, fireImmediately: true);
+
+    _toasts.addListener(_onToastChanged);
+    _onToastChanged();
+    HardwareKeyboard.instance.addHandler(_onKeyEvent);
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChanged);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null) _onLifecycleChanged(lifecycle);
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _startReminders());
   }
 
@@ -64,171 +106,204 @@ class _AppShellState extends ConsumerState<AppShell> {
     // A locale change refreshes the reminder text (start only swaps the copy
     // once the coordinator runs).
     _reminders?.start(AppLocalizations.of(context));
+
+    // Stop conditions of the idle timer that come from the framework.
+    _pill.setHold(
+      PillHold.accessibility,
+      MediaQuery.accessibleNavigationOf(context),
+    );
+    _pill.setHold(
+      PillHold.keyboard,
+      MediaQuery.viewInsetsOf(context).bottom > 0,
+    );
+    // Anything above the shell page (sheet, dialog, pushed page) makes it not
+    // current; returning to it restores the pill (V-NAV-9, V-NAV-11).
+    final route = ModalRoute.of(context);
+    _covered = route != null && !route.isCurrent;
+    _pill.setHold(PillHold.covered, _covered);
   }
 
   @override
   void dispose() {
     _reminders?.stop();
+    _toasts.removeListener(_onToastChanged);
+    HardwareKeyboard.instance.removeHandler(_onKeyEvent);
+    _lifecycle?.dispose();
+    _pill.dispose();
+    if (_publishedClearance != 0) {
+      final clearance = _toastClearance;
+      // Not during unmount: the toast host above listens to it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        clearance.value = 0;
+      });
+    }
     super.dispose();
   }
 
-  void _onSwitchTab(int index) {
-    if (index >= 0 && index < 4 && index != _currentIndex) {
-      setState(() => _currentIndex = index);
-    }
+  bool _onKeyEvent(KeyEvent event) {
+    _pill.activity();
+    return false;
   }
 
-  /// Shows the Events tab and asks it to open [eventId]'s detail sheet; the
-  /// Events page waits for the event to appear in the list.
+  void _onLifecycleChanged(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    _pill.setHold(PillHold.inactive, !resumed);
+    if (resumed) _pill.activity();
+  }
+
+  void _onToastChanged() {
+    final current = _toasts.current;
+    _pill.setHold(
+      PillHold.toast,
+      current != null && _toasts.persistTasks && current.isTaskRelevant,
+    );
+  }
+
+  /// A reminder tap (cold start payload or warm tap, V-NAV-18, V-AC-3):
+  /// dismisses sheets and pushed pages, then goes to the Events list (or Home
+  /// in Assisted Care without the pill); the redirect stores the event id.
   void _openEventFromReminder(String eventId) {
     if (!mounted) return;
     final settings = ref.read(settingsNotifierProvider);
-    // No-op in assisted care without the page bar: there is no Events tab.
-    if (settings.assistedCareEnabled && !settings.showPageBar) return;
-    _onSwitchTab(1);
-    ref.read(pendingEventIdProvider.notifier).state = eventId;
+    final acNoPill = settings.assistedCareEnabled && !settings.showPageBar;
+    final id = Uri.encodeComponent(eventId);
+    goDismissingOverlays(
+      ref.read(appRouterProvider),
+      acNoPill ? AppRoutes.homeEventReminder(id) : AppRoutes.eventReminder(id),
+    );
+  }
+
+  void _scheduleReminderOpen() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) unawaited(_openPendingReminder());
+      })
+      ..ensureVisualUpdate();
+  }
+
+  bool _hasEvent(String id) => ref.read(eventsProvider).any((e) => e.id == id);
+
+  /// Opens the detail sheet of the pending reminder event once it is in the
+  /// list. When it is not there, refreshes once and checks again; then the
+  /// request is dropped and the user stays where they are (V-NAV-18).
+  Future<void> _openPendingReminder() async {
+    if (_openingReminder) return;
+    _openingReminder = true;
+    try {
+      final pending = ref.read(pendingReminderEventProvider.notifier);
+      final requested = pending.state;
+      if (requested == null) return;
+      if (!_hasEvent(requested)) {
+        try {
+          await ref.read(eventsProvider.notifier).refresh();
+        } on Object catch (e) {
+          debugPrint('Event refresh for a reminder failed: $e');
+        }
+        if (!mounted) return;
+      }
+      final id = pending.state;
+      if (id == null) return;
+      pending.state = null;
+      final navigatorContext = rootNavigatorKey.currentContext;
+      if (navigatorContext == null || !navigatorContext.mounted) return;
+      if (!_hasEvent(id)) return;
+      unawaited(
+        showModalBottomSheet<void>(
+          context: navigatorContext,
+          useRootNavigator: true,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => EventDetailSheet(eventId: id),
+        ),
+      );
+    } finally {
+      _openingReminder = false;
+    }
+  }
+
+  /// Publishes the toast clearance after the frame: the toast host sits above
+  /// the navigator and must not rebuild while the shell builds.
+  void _publishToastClearance(double value) {
+    if (_publishedClearance == value) return;
+    _publishedClearance = value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _toastClearance.value = _publishedClearance;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final (assistedCareEnabled, showPageBar) = ref.watch(
       settingsNotifierProvider.select(
         (s) => (s.assistedCareEnabled, s.showPageBar),
       ),
     );
+    final acNoPill = assistedCareEnabled && !showPageBar;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final clearance = acNoPill
+        ? 0.0
+        : NavPillClearance.compute(
+            pillHeight: _pillHeight,
+            bottomInset: bottomInset,
+          );
+    _publishToastClearance(_covered ? 0 : clearance);
+
+    final home = NavPillDestination.home.index;
     // Refreshers are mounted once here so "now" stays current (resume,
-    // midnight, and when a stop starts or ends, H-R12, H-R13) on every tab.
+    // midnight, and when a stop starts or ends, H-R12, H-R13) on every branch.
     return NowRefresher(
       child: HomeRefresher(
-        child: Builder(
-          builder: (context) {
-            if (assistedCareEnabled && !showPageBar) {
-              return const Scaffold(body: AssistedCareHomePage());
-            }
-
-            final Widget tab0 = assistedCareEnabled
-                ? const AssistedCareHomePage()
-                : HomePage(onSwitchTab: _onSwitchTab);
-
-            return Scaffold(
-              body: IndexedStack(
-                index: _currentIndex,
-                children: <Widget>[
-                  tab0,
-                  const EventsPage(),
-                  const PlacesPage(),
-                  const SettingsPage(),
-                ],
-              ),
-              bottomNavigationBar: _buildBottomBar(context),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomBar(BuildContext context) {
-    final palette = context.palette;
-    final l10n = AppLocalizations.of(context);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(
-          top: BorderSide(color: palette.border, width: AppStroke.hairline),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
-          child: IntrinsicHeight(
-            child: Row(
-              children: <Widget>[
-                _NavBarItem(
-                  label: l10n.navTabNextUp,
-                  icon: AppIcons.compass.regular,
-                  activeIcon: AppIcons.compass.fill,
-                  isSelected: _currentIndex == 0,
-                  onTap: () => _onSwitchTab(0),
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _pill.activity(),
+          onPointerUp: (_) => _pill.activity(),
+          child: PopScope(
+            // Android back (V-NAV-16): Places and Events go to Home first;
+            // pushed pages, sheets and the keyboard pop before this runs.
+            canPop: navigationShell.currentIndex == home || acNoPill,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) navigationShell.goBranch(home);
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Scaffold(
+                  body: NavPillClearance(
+                    extent: clearance,
+                    child: navigationShell,
+                  ),
                 ),
-                _NavBarItem(
-                  label: l10n.navTabEvents,
-                  icon: AppIcons.calendar.regular,
-                  activeIcon: AppIcons.calendar.fill,
-                  isSelected: _currentIndex == 1,
-                  onTap: () => _onSwitchTab(1),
-                ),
-                _NavBarItem(
-                  label: l10n.placesTitle,
-                  icon: AppIcons.place.regular,
-                  activeIcon: AppIcons.place.fill,
-                  isSelected: _currentIndex == 2,
-                  onTap: () => _onSwitchTab(2),
-                ),
-                _NavBarItem(
-                  label: l10n.settingsTitle,
-                  icon: AppIcons.settings.regular,
-                  activeIcon: AppIcons.settings.fill,
-                  isSelected: _currentIndex == 3,
-                  onTap: () => _onSwitchTab(3),
-                ),
+                if (!acNoPill)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: AppSizes.navPillBottomGap + bottomInset,
+                      ),
+                      child: ListenableBuilder(
+                        listenable: _pill,
+                        builder: (context, _) => NavPill(
+                          selected: NavPillDestination
+                              .values[navigationShell.currentIndex],
+                          visible: _pill.visible,
+                          onSelect: (destination) =>
+                              navigationShell.goBranch(destination.index),
+                          onReveal: _pill.activity,
+                          onFocusChange: (focused) =>
+                              _pill.setHold(PillHold.focus, focused),
+                          onHeightChanged: (height) {
+                            if (mounted && height != _pillHeight) {
+                              setState(() => _pillHeight = height);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavBarItem extends StatelessWidget {
-  const _NavBarItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final color = isSelected ? palette.primary : palette.mutedForeground;
-
-    return Expanded(
-      child: InkResponse(
-        onTap: onTap,
-        containedInkWell: true,
-        highlightShape: BoxShape.rectangle,
-        splashColor: palette.primarySoft.withValues(alpha: 0.3),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: AppSizes.navBarIconSize,
-              color: color,
-            ),
-            const SizedBox(height: AppSizes.navBarLabelGap),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: AppSizes.navBarLabelFontSize,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
         ),
       ),
     );
