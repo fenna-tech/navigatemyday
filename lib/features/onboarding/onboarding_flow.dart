@@ -39,6 +39,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // True for kDoubleTapTimeout after each step change: a fast double tap must
   // not land on the next step's button, which sits at the same position.
+  // The shield blocks touch only; semantics actions (VoiceOver, TalkBack,
+  // Switch Control) stay available.
   bool _settling = false;
   Timer? _settleTimer;
 
@@ -175,7 +177,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: IgnorePointer(ignoring: _settling, child: _buildStep()),
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          _buildStep(),
+          if (_settling)
+            const Positioned.fill(
+              child: Listener(behavior: HitTestBehavior.opaque),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -836,6 +836,24 @@ void main() {
       expectStep(tester, 6);
       expect(h.settings.hasOnboarded, isFalse);
     });
+
+    onbTest('V-ONB-2: semantics tap still works right after a step change', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await tester.pump(const Duration(milliseconds: 100));
+      expectStep(tester, 2);
+      // Inside the 300 ms touch guard: a screen reader's tap still acts.
+      tester.semantics.tap(
+        find.semantics.byLabel(l10n.onboardingContinue),
+      );
+      await tester.pump();
+      expect(h.accounts.connectCalls, hasLength(1));
+      await settleStep(tester);
+      expectStep(tester, 3);
+    }, semantics: true);
   });
 
   group('V-ONB-10 Back while busy', () {
