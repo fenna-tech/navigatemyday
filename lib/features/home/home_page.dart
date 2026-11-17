@@ -79,16 +79,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     () => FocusNode(debugLabel: 'HomeLaterTodayRow'),
   );
 
-  void _pruneRowFocus(List<HomeStop> rows) {
-    final ids = rows.map((s) => s.eventId).toSet();
-    final removed = _rowFocus.keys.where((id) => !ids.contains(id)).toList();
-    for (final id in removed) {
-      final node = _rowFocus.remove(id)!;
-      // Disposed after the frame: the old row still holds it this build.
-      WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
-    }
-  }
-
   @override
   void dispose() {
     for (final node in _rowFocus.values) {
@@ -283,7 +273,6 @@ class _HomePageState extends ConsumerState<HomePage> {
       return AppScrollReveal(child: _buildPermissionEmptyState(permission));
     }
     final stops = state.stops;
-    _pruneRowFocus(stops.skip(1).toList());
     if (stops.isEmpty) return AppScrollReveal(child: _buildEmptyHero());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

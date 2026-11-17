@@ -49,13 +49,6 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
     final l10n = AppLocalizations.of(context);
     final pinned =
         ref.watch(pinnedPlacesProvider).valueOrNull ?? const <PlaceEntry>[];
-    final ids = pinned.map((e) => e.id).toSet();
-    final removed = _pillFocus.keys.where((id) => !ids.contains(id)).toList();
-    for (final id in removed) {
-      final node = _pillFocus.remove(id)!;
-      // Disposed after the frame: the old pill still holds it this build.
-      WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
-    }
     final maxPillWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.lg;
 
     Widget limited(Widget pill) => ConstrainedBox(

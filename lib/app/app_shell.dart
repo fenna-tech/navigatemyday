@@ -113,10 +113,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       final current = _toasts.current;
       if (current != null && _toasts.persistTasks && current.isTaskRelevant) {
         // Clearing notifies listeners, which is illegal during build.
+        final request = current;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           final now = _toasts.current;
-          if (now != null && _toasts.persistTasks && now.isTaskRelevant) {
+          if (identical(now, request) &&
+              _toasts.persistTasks &&
+              now!.isTaskRelevant) {
             _toasts.clear();
           }
         });
