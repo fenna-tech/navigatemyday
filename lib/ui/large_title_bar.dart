@@ -68,6 +68,7 @@ class _BackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       label: AppLocalizations.of(context).uiBack,
       onTap: onBack,
@@ -108,6 +109,7 @@ class LargeTitleBarAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: semanticLabel,

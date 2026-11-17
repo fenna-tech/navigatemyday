@@ -37,7 +37,9 @@ class PlacesActions extends AutoDisposeNotifier<void> {
   @override
   void build() {}
 
-  /// Saves a new private place (see `PlacesRepository.create`).
+  /// Saves a new private place (see `PlacesRepository.create`): [icon] is an
+  /// `AppIcons.placeIconKeys` key or null (V-PL-12), and [pin] appends the
+  /// place to the Home row in the same transaction (V-PL-13).
   Future<Result<SavedPlace, AppFailure>> create({
     String? id,
     required String name,
@@ -46,7 +48,8 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     double? lng,
     String? googlePlaceId,
     PlaceCategory category = PlaceCategory.other,
-    bool isPinned = false,
+    String? icon,
+    bool pin = false,
     String? siriPhrase,
   }) {
     return ref
@@ -59,43 +62,88 @@ class PlacesActions extends AutoDisposeNotifier<void> {
           lng: lng,
           googlePlaceId: googlePlaceId,
           category: category,
-          isPinned: isPinned,
+          icon: icon,
+          pin: pin,
           siriPhrase: siriPhrase,
         );
   }
 
-  /// Saves the edited fields of a private place.
+  /// Saves the edited fields of a private place, including its `icon`. Never
+  /// changes its pin (use [pin] and [unpin]).
   Future<Result<SavedPlace, AppFailure>> update(SavedPlace place) {
     return ref.read(placesRepositoryProvider).update(place);
   }
 
-  /// Flips the pin of a private place (P-R23).
-  Future<Result<SavedPlace, AppFailure>> togglePin(SavedPlace place) {
-    return ref
-        .read(placesRepositoryProvider)
-        .update(place.copyWith(isPinned: !place.isPinned));
+  /// Pins the place with [placeId] (private or shared, V-PL-3, V-PL-4) at the
+  /// end of the Home row and returns its `pinOrder` (max + 1 over all pins,
+  /// V-PL-5, V-HOME-5). Already pinned: the existing order. Pins are local, so
+  /// any role may pin a shared place. An id that is a shared place in the
+  /// Groups state is pinned with its group (shown as the shared one, P-R49);
+  /// any other id must be a saved private place, else
+  /// [AppFailure.notFound] and nothing is pinned.
+  Future<Result<int, AppFailure>> pin(String placeId) {
+    final groupId = _sharedGroupOf(placeId);
+    return ref.read(placePinsRepositoryProvider).pin(placeId, groupId: groupId);
   }
 
-  /// Deletes a place. A private one goes through the repository; a shared one
-  /// through Groups, and only when the user's role can edit (P-R36), else
-  /// [AppFailure.forbidden].
+  /// The group of the shared place with [placeId] in the Groups state, or
+  /// null when there is none.
+  String? _sharedGroupOf(String placeId) {
+    final id = placeId.trim();
+    for (final list in ref.read(groupsNotifierProvider).places.values) {
+      for (final place in list) {
+        if (place.id == id) return place.groupId;
+      }
+    }
+    return null;
+  }
+
+  /// Removes the pin of [placeId] (V-PL-3). Idempotent. The UI asks for the
+  /// "Unpin from Home?" confirmation before calling it.
+  Future<Result<void, AppFailure>> unpin(String placeId) {
+    return ref.read(placePinsRepositoryProvider).unpin(placeId);
+  }
+
+  /// Deletes a place and its pin (V-PL-17).
+  ///
+  /// A private one goes through the repository, which removes only a private
+  /// pin. When the id is also a shared place in the Groups state (a private
+  /// copy left by P-R38), the pin is first recorded under that group so it
+  /// stays with the shared place; if that fails, nothing is deleted and the
+  /// failure is returned.
+  ///
+  /// A shared one goes through Groups, and only when the user's role can edit
+  /// (P-R36), else [AppFailure.forbidden]; once the Groups delete worked its
+  /// pin is removed by the same rule as the pin cleanup (best effort; the
+  /// cleanup also runs): a saved private copy with the same id keeps the pin,
+  /// as a private one.
   Future<Result<void, AppFailure>> delete(PlaceEntry entry) async {
     switch (entry) {
       case PrivatePlaceEntry(:final place):
-        return ref.read(placesRepositoryProvider).delete(place.id);
+        final repository = ref.read(placesRepositoryProvider);
+        final pins = ref.read(placePinsRepositoryProvider);
+        final sharedGroupId = _sharedGroupOf(place.id);
+        if (sharedGroupId != null) {
+          final adopted = await pins.setGroup(place.id, sharedGroupId);
+          if (adopted case Err<void, AppFailure>(:final error)) {
+            return Err<void, AppFailure>(error);
+          }
+        }
+        return repository.delete(place.id);
       case SharedPlaceEntry(:final place, :final role):
         if (!role.canEdit) {
           return const Err<void, AppFailure>(
             AppFailure.forbidden(debugMessage: 'role cannot delete places'),
           );
         }
+        final pins = ref.read(placePinsRepositoryProvider);
         try {
           final failure = await ref
               .read(groupsNotifierProvider.notifier)
               .deletePlace(place.groupId, place.id);
-          return failure == null
-              ? const Ok<void, AppFailure>(null)
-              : Err<void, AppFailure>(failure);
+          if (failure != null) return Err<void, AppFailure>(failure);
+          await pins.removeShared(placeIds: [place.id]);
+          return const Ok<void, AppFailure>(null);
         } catch (e) {
           return Err<void, AppFailure>(AppFailure.unknown(debugMessage: '$e'));
         }
@@ -149,8 +197,11 @@ class PlacesActions extends AutoDisposeNotifier<void> {
   /// Uploads [name] and [address] (the form's current values) through Groups
   /// `createPlace` with the place's own id as the client id, so a retry after
   /// an interrupted move is idempotent (P-R49); only on success is the private
-  /// copy deleted (pin, phrase and category are dropped, P-R39). On an upload
-  /// failure the private copy stays. Returns `Err` when the group is unknown,
+  /// copy deleted (phrase and category are dropped, P-R39; the pin carries over
+  /// because the id is reused, V-PL-18, and is recorded under the group before
+  /// the private copy goes; if that fails three times for a pinned place the
+  /// private copy is kept, so the pin is never left without a place). On an
+  /// upload failure the private copy stays. Returns `Err` when the group is unknown,
   /// the role cannot edit ([AppFailure.forbidden]), a field is invalid
   /// ([AppFailure.badRequest]) or the upload fails. When the upload worked but
   /// the private copy could not be deleted it returns
@@ -162,6 +213,7 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     required String address,
   }) async {
     final repository = ref.read(placesRepositoryProvider);
+    final pins = ref.read(placePinsRepositoryProvider);
     final groups = ref.read(groupsNotifierProvider.notifier);
     final group = ref
         .read(groupsNotifierProvider)
@@ -202,9 +254,24 @@ class PlacesActions extends AutoDisposeNotifier<void> {
       return Err<PlaceMoveOutcome, AppFailure>(uploadFailure);
     }
 
-    Result<void, AppFailure> deleted = await repository.delete(place.id);
+    Result<void, AppFailure> rehomed = await pins.setGroup(place.id, groupId);
+    for (var i = 1; i < _deleteAttempts && rehomed.isErr; i++) {
+      rehomed = await pins.setGroup(place.id, groupId);
+    }
+    // Only a pinned place needs its pin re-homed before the private copy
+    // goes; for an unpinned one the update is a no-op.
+    if (rehomed.isErr && place.pinOrder != null) {
+      return const Ok<PlaceMoveOutcome, AppFailure>(
+        PlaceMoveOutcome.privateCopyRemains,
+      );
+    }
+
+    Result<void, AppFailure> deleted = await repository.delete(
+      place.id,
+      keepPin: true,
+    );
     for (var i = 1; i < _deleteAttempts && deleted.isErr; i++) {
-      deleted = await repository.delete(place.id);
+      deleted = await repository.delete(place.id, keepPin: true);
     }
     return Ok<PlaceMoveOutcome, AppFailure>(
       deleted.isOk

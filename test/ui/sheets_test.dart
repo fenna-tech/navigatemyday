@@ -53,7 +53,7 @@ bool _isInside(BuildContext? context, Element ancestor) {
 Future<_Opened> _open(
   WidgetTester tester, {
   SheetActionKind kind = SheetActionKind.destructive,
-  String body = _body,
+  String? body = _body,
   String? cancelLabel,
   double textScale = 1.0,
   Size size = const Size(393, 852),
@@ -108,6 +108,37 @@ void main() {
       expect(find.text(_body), findsOneWidget);
       expect(_button(_action), findsOneWidget);
       expect(_button('Cancel'), findsOneWidget);
+    });
+
+    testWidgets('with body null renders no body text and no gap', (
+      tester,
+    ) async {
+      await _open(tester, body: null);
+      expect(find.text(_title), findsOneWidget);
+      expect(_button(_action), findsOneWidget);
+      expect(find.text(_body), findsNothing);
+      expect(find.text(''), findsNothing);
+
+      final gap =
+          tester.getTopLeft(_button(_action)).dy -
+          tester.getBottomLeft(find.text(_title)).dy;
+      expect(gap, lessThan(AppSpacing.xxl + 20));
+    });
+
+    testWidgets('with a body the title, body and action keep their order', (
+      tester,
+    ) async {
+      await _open(tester);
+      final titleBottom = tester.getBottomLeft(find.text(_title)).dy;
+      final bodyTop = tester.getTopLeft(find.text(_body)).dy;
+      expect(
+        bodyTop - titleBottom,
+        moreOrLessEquals(AppSpacing.sm, epsilon: 6),
+      );
+      expect(
+        tester.getTopLeft(_button(_action)).dy,
+        greaterThan(tester.getBottomLeft(find.text(_body)).dy),
+      );
     });
 
     testWidgets('uses a custom cancel label when given', (tester) async {

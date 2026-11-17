@@ -564,6 +564,76 @@ void main() {
       );
     });
 
+    testWidgets('clearHint is spoken on the selected cell only', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        SizedBox(
+          width: 320,
+          child: IconPickerGrid(
+            groupLabel: 'Place icon',
+            selectedKey: 'briefcase',
+            clearHint: 'Double tap to clear',
+            onChanged: (_) {},
+          ),
+        ),
+        size: _small,
+      );
+      final cells = find.byType(IconPickerCell);
+      expect(
+        tester.getSemantics(cells.at(1)).getSemanticsData().hint,
+        'Double tap to clear',
+      );
+      for (var i = 0; i < 16; i++) {
+        if (i == 1) continue;
+        expect(
+          tester.getSemantics(cells.at(i)).getSemanticsData().hint,
+          isEmpty,
+          reason: 'cell $i',
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('without clearHint no cell has a hint', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(tester, grid(selected: 'house'), size: _small);
+      for (var i = 0; i < 16; i++) {
+        expect(
+          tester
+              .getSemantics(find.byType(IconPickerCell).at(i))
+              .getSemanticsData()
+              .hint,
+          isEmpty,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('IconPickerCell.hint is the semantics hint of the cell', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        IconPickerCell(
+          iconKey: 'house',
+          selected: true,
+          onTap: () {},
+          hint: 'Clears the icon',
+        ),
+        size: _small,
+      );
+      final data = tester
+          .getSemantics(find.byType(IconPickerCell))
+          .getSemanticsData();
+      expect(data.hint, 'Clears the icon');
+      expect(data.label, 'House');
+      handle.dispose();
+    });
+
     testWidgets('each cell semantics label is the localized name', (
       tester,
     ) async {

@@ -150,7 +150,8 @@ List<SavedPlace> _saved(List<String> names, {bool pinned = false}) => [
       name: name,
       address: '$i Quick St',
       minutesAgo: i,
-      isPinned: pinned,
+      // Input order is the Home row order (V-PL-4: pinned places sort by pinOrder).
+      pinOrder: pinned ? i + 1 : null,
     ),
 ];
 
@@ -821,13 +822,15 @@ void main() {
       expect(find.text('Echo'), findsNothing);
     });
 
-    testWidgets('pinned places in A-Z order, at most four', (tester) async {
+    testWidgets('pinned places in pinOrder (Home row) order, at most four', (
+      tester,
+    ) async {
       final names = ['E', 'D', 'C', 'B', 'A'];
       await _pump(
         tester,
         places: FakePlacesRepository(seed: _saved(names, pinned: true)),
       );
-      expect(_onScreen(tester, names), ['A', 'B', 'C', 'D']);
+      expect(_onScreen(tester, names), ['E', 'D', 'C', 'B']);
     });
 
     testWidgets('group places: the first four by name then id', (tester) async {
@@ -1763,13 +1766,13 @@ void main() {
       expect(_quickNames(h), ['alpha', 'Bravo', 'Charlie', 'Delta']);
     });
 
-    test('pinned places in A-Z order, at most four', () async {
+    test('pinned places in pinOrder (Home row) order, at most four', () async {
       final h = await _providers(
         places: FakePlacesRepository(
           seed: _saved(['E', 'D', 'C', 'B', 'A'], pinned: true),
         ),
       );
-      expect(_quickNames(h), ['A', 'B', 'C', 'D']);
+      expect(_quickNames(h), ['E', 'D', 'C', 'B']);
     });
 
     test('group places: the first four by name then id', () async {

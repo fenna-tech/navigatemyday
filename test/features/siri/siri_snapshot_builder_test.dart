@@ -433,6 +433,56 @@ void main() {
       expect(fxIds(result), ['p-a', 'p-z', 'm-a', 'm-b', 's-a', 's-b']);
     });
 
+    test('V-PL-4: pinned places, private and shared, come first by pinOrder, then the unpinned private ones, then each group\'s unpinned', () {
+      final result = selectCarPlaces([
+        fxPrivateEntry('m-a', name: 'Alpha'),
+        fxSharedEntry('s-a', name: 'Aardvark', groupId: 'g1'),
+        fxSharedEntry(
+          's-p',
+          name: 'Shared pin',
+          groupId: 'g2',
+          groupName: 'Zeta',
+          pinOrder: 1,
+        ),
+        fxPrivateEntry('p-z', name: 'Zulu', pinOrder: 3),
+        fxPrivateEntry('p-a', name: 'Alpha', pinOrder: 2),
+        fxSharedEntry('s-q', name: 'Another pin', groupId: 'g1', pinOrder: 4),
+        fxPrivateEntry('m-b', name: 'bravo'),
+      ]);
+
+      expect(fxIds(result), ['s-p', 'p-a', 'p-z', 's-q', 'm-a', 'm-b', 's-a']);
+    });
+
+    test('V-PL-4: a pinned place is listed once, in the pinned block only', () {
+      final result = selectCarPlaces([
+        fxPrivateEntry('p1', name: 'Home', pinOrder: 1),
+        fxSharedEntry('s1', name: 'Clinic', pinOrder: 2),
+      ]);
+
+      expect(fxIds(result), ['p1', 's1']);
+    });
+
+    test(
+      'V-PL-4: pinned places with the same pinOrder fall back to the id',
+      () {
+        final result = selectCarPlaces([
+          fxPrivateEntry('b', name: 'First', pinOrder: 1),
+          fxPrivateEntry('a', name: 'Second', pinOrder: 1),
+        ]);
+
+        expect(fxIds(result), ['a', 'b']);
+      },
+    );
+
+    test('V-PL-4: a pinned place with a blank address is dropped', () {
+      final result = selectCarPlaces([
+        fxPrivateEntry('p1', name: 'Home', pinOrder: 1, address: ' '),
+        fxSharedEntry('s1', name: 'Clinic', pinOrder: 2),
+      ]);
+
+      expect(fxIds(result), ['s1']);
+    });
+
     test('drops entries with a blank address', () {
       final result = selectCarPlaces([
         fxPrivateEntry('p1', name: 'a'),

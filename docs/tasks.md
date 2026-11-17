@@ -49,9 +49,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
-| R4 | Home v2: header, hero, later today, loading states (pinned pills split to R4-2) | `feature/redesign-home` | R3 | PR OPEN |
-| R4-2 | Home pinned place pills row and "+ Pin" (follow-up to R4) | `feature/redesign-home-pins` | R4, R5 | TODO |
-| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
+| R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | IN PROGRESS |
+| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
@@ -507,13 +506,37 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `HomePage` rebuilt on `HomeHeader`, `HeroNextStop`, `EventRow` Later today, banners, `AppLoadingSwitcher` skeleton, auto-advance announcement and `AppScrollReveal`; pinned row slot left for R4-2; v1 cards and unused `homeGo`/`homeLaterSubtitleEta` removed (c927831, b3534e4, ad904ef)
   - [x] **R4-5** Tests (V-HOME rules, A11Y-HOME, goldens for header and hero) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/home_header*`, `test/ui/hero_next_stop*`, `test/ui/app_scroll_reveal*`, `test/features/events/**` (ETA tri-state only), tests broken by the rewrite · depends on: R4-1/3/4
         Done: v2 rule tests (V-HOME-3..5 skipped for R4-2), widget/golden tests for `HomeHeader`/`HeroNextStop`, `AppScrollReveal`, ETA tri-state and loading tests, existing suites moved to v2 finders (3545b9c, 0cdd64c, c1f13fc, 56827bd, 366b79a); tester 4890 pass / 12 skips; review A APPROVE, review B fixed (ad904ef) and re-review APPROVE
-  - R4-2 moved to its own queue row (see Queue): pinned pills row in the slot R4 leaves, "+ Pin" and the pick-a-place sheet (V-HOME-3..5, A11Y-HOME-3, 4, 11), after R5 merges.
+  - [ ] **R4-2** Pinned place pills row (V-HOME-3..5, A11Y-HOME-3, 4, 11): `HomePinnedRowSlot` renders `pinnedPlacesProvider` as `PlacePill`s + trailing `AddPinPill`; tap = today's directions hand-off (`PlacesActions.go`) until R10-1; "+ Pin" opens the pick-a-place sheet over `unpinnedPlacesProvider` (A to Z), pick → `PlacesActions.pin` + "Pinned to Home" toast; empty sheet → "Add a place" → `goBranch(places)` + add editor via a new `placesAddRequestProvider`; wraps at 2.0 · agent: feature-builder · files: `lib/features/home/widgets/home_pinned_row_slot.dart`, `lib/features/home/widgets/pick_place_sheet.dart`, `lib/features/places/providers/places_add_request.dart`, `lib/features/places/places_page.dart` (listener only), `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: R5 (merged)
+        Done:
+  - [ ] **R4-6** PM-review fixes: keep the last loaded Home body while re-loading (no hero blink), a failed calendar-permission read ends loading instead of a forever skeleton, "Updating travel time" spoken once · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/home/providers/**`, `lib/features/home/widgets/home_hero.dart`, `lib/ui/hero_next_stop.dart` · depends on: —
+        Done:
+  - [ ] **R4-7** Tests for R4-2 and R4-6 (un-skip V-HOME-3..5) → tester → code-reviewer → push · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/hero_next_stop*` · depends on: R4-2, R4-6
+        Done:
 
 ### R5: Places v2
+- **Contract:** `docs/design/v2/spec.md` section 4 (V-PL-1..23, states 4.2, old rules 4.4); `docs/design/v2/a11y.md` A11Y-PL-1..14 (a11y wins where it is more specific, e.g. the icon-clear hint and announcement in A11Y-PL-8).
+- **Decided (Marcus, R0/spec):** shared places can be pinned through a local pin table; "+ Pin" opens a pick-a-place sheet (built in R4); the default icon is a map pin; Save disabled until name and address are valid; filter chips dropped.
+- **Decided (PM, 2026-11-17):**
+  - **One pin table for all pins.** `place_pins(place_id TEXT PK, pin_order INT NOT NULL)` holds private and shared pins, so V-PL-5's single sequence is one `MAX(pin_order) + 1`. `saved_places.is_pinned` is dropped (table rebuild in the migration) after backfilling `place_pins` by name (case-insensitive) then `createdAt`, then id. `saved_places.icon TEXT NULL` is added and backfilled from `category` (V-PL-21). Drift schema **v8**.
+  - `SavedPlace` gets `String? icon` and `int? pinOrder` (read through a join; `isPinned` becomes a getter `pinOrder != null`). `PlacesRepository.update` never changes pins. `create(..., bool pin = false)` appends a pin in the same transaction. `delete(id)` also removes the pin, except `delete(id, keepPin: true)`, which the move-to-group flow uses so the pin carries over (V-PL-18).
+  - `PlacePinsRepository` (`lib/data/places/place_pins_repository.dart`) owns pins: `watchPins()` (place id → order), `pin(id)` (append, idempotent), `unpin(id)`, `unpinAll(ids)`. Drift and fake implementations.
+  - `PlaceEntry` gets `pinOrder`, `isPinned` and `icon` for both kinds (shared icon is always null, P-R41).
+  - **Stable API for R4 (Home):** `pinnedPlacesProvider` and `unpinnedPlacesProvider` in `lib/features/places/providers/places_providers.dart`, plus `PlacesActions.pin(String placeId)` → `Result<int, AppFailure>` (the new `pinOrder`) / `unpin(String placeId)` → `Result<void, AppFailure>` (call with `entry.id`; works for private and shared places). R4-2 builds the Home pills and the pick-a-place sheet on these; R5 does not touch `lib/features/home/**`.
+  - **Shared-pin cleanup:** `groups_notifier.dart` is a riverpod_generator input and cannot import the drift providers, so a hand-written keep-alive provider in `lib/features/places/providers/` diffs the Groups state and unpins shared ids that left it (tombstone, leave, delete, revoke). Pins whose place is not loaded yet are hidden, never deleted.
+  - Strings are added up front (R5-0) so the UI slices can run in parallel without touching `app_en.arb`.
 - **Subtasks:**
-  - [ ] **R5-1** Place model: `icon` (Phosphor key), `pinned`, `pinOrder`; drift migration; `pinnedPlacesProvider` · agent: api-integrator · files: `lib/data/places/**`, `lib/data/db/**` · depends on: —
-        Done:
-  - R5-2 list (pin button, empty state); R5-3 editor (name, address autocomplete, icon picker, Pin to Home, save loading, toast); R5-4 unpin and delete confirmation sheets; R5-5 tests → review → PR. Files: `lib/features/places/**`.
+  - [x] **R5-0** Strings for R5 (toasts, unpin sheet, editor Required/hints/subtitle, discard sheet, refresh and search announcements) · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: 26 Places v2 strings; `placeEditorPinTitle` now "Pin to Home"; pin semantics reuse `uiPinToHome` from `PinButton`
+  - [x] **R5-1** Place model: `icon`, pins table (`pinOrder`), drift v8 migration, `PlacePinsRepository`, `PlaceEntry` pin/icon, `pinnedPlacesProvider`, `unpinnedPlacesProvider`, `PlacesActions.pin/unpin`, shared-pin cleanup · agent: api-integrator (effort high) · files: `lib/data/places/**`, `lib/data/db/**`, `lib/data/fakes/fake_places_repository.dart`, `lib/data/fakes/fake_place_pins_repository.dart`, `lib/data/fakes/sample_places.dart`, `build.yaml`, `lib/features/places/providers/**`, compile-only call sites, `test/data/places/**`, `test/data/db/**` · depends on: —
+        Done: `place_pins` (one sequence, private + shared), `SavedPlace.icon/pinOrder`, schema v8 migration (backfill pins + icons, drop `is_pinned`), `PlacePinsRepository`, `pinnedPlacesProvider`, `unpinnedPlacesProvider`, `PlacesActions.pin/unpin`, shared-pin cleanup; 2097 data/provider tests pass
+  - [x] **R5-4** Unpin, delete and discard confirmation sheets (`showUnpinPlaceSheet`, `showDeletePlaceSheet`, `showDiscardPlaceChangesSheet`) · agent: feature-builder · files: `lib/features/places/widgets/place_confirm_sheets.dart` · depends on: R5-0
+        Done: `showUnpinPlaceSheet`, `showDeletePlaceSheet`, `showDiscardPlaceChangesSheet` on `SheetWithActions` (root navigator; dismissal = false)
+  - [x] **R5-2** List: large title with "+", search, `PlaceRow` rows with pin button, sections, empty / no match / loading / error, refresh action; remove filter chips and `PlaceRowCard` · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/places/places_selection.dart`, `lib/features/places/widgets/place_row_card.dart` (delete), `lib/ui/place_row.dart` (additive), `buildPlacesSections` call sites in `lib/features/siri/siri_snapshot_builder.dart` and `lib/features/assisted_care/providers/assisted_care_places_provider.dart` · depends on: R5-0, R5-1
+        Done: v2 list (large title +, search with announcements, `PlaceRow` + pin/unpin sheet + toasts, sections only with shared, empty/no match/skeleton/error, Refresh action); `PlacesFilter` removed, `pinned` by `pinOrder` for CarPlay/AC; `PlaceRowCard` deleted
+  - [x] **R5-3** Editor: field order, icon picker, Pin to Home row, Save disabled until valid, saving state, toast, dirty guard, delete via R5-4 sheet · agent: feature-builder (effort high) · files: `lib/features/places/widgets/place_editor_sheet.dart`, `lib/ui/icon_picker_cell.dart` (clear hint only) · depends on: R5-0, R5-1
+        Done: v2 editor (field order, icon picker with clear hint, Pin to Home row, Save disabled until valid with hints, saving state, dirty guard via discard sheet, delete/move via sheets, read-only pin); swipe-down disabled, scrim/back/Esc go through the guard; `confirmPlaceDelete` removed
+  - [x] **R5-5** Rule tests for V-PL/A11Y-PL and fixing existing places tests → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/places/**`, existing tests that break · depends on: R5-2, R5-3, R5-4
+        Done: Places suite re-pointed (9ca2967), V-PL/A11Y-PL rule suite (c33cee6, adbf7b3), review-fix tests (b555747); 4 test-found bugs fixed (9b019ef, eb8ac94, 3c88038); review fixes (c082d09, 7947e67); code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 4875 pass, 10 skips (A11Y-PL-8 keyboard NOT BUILT + older known)
 
 ### R6: Events v2
 - **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
@@ -608,6 +631,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | B1 | Queued after R10 at Marcus's request (slow Google connect, build 414) | |
 | 2026-11-17 | R3 | Ready for review: go_router shell, auto-hiding NavPill, alwaysShowNavigation (schema v7); verifier READY; reviews APPROVE; 4733 tests pass | |
 | 2026-11-17 | R3 | Merged (PR #34); set DONE | https://github.com/mfan88/nmd/pull/34 |
+| 2026-11-17 | R5 | Started from main; one pin table for private + shared pins (schema v8), strings first, R4 API (`pinnedPlacesProvider`, `PlacesActions.pin/unpin`) | |
+| 2026-11-17 | R5 | Ready for review: shared pin table (schema v8), v2 list + editor + sheets; reviews APPROVE; 4875 tests pass | |
 | 2026-11-17 | R4 | Started in parallel with R5 (Marcus); depends on R3 only; R4-2 pinned pills split to a follow-up after R5 | |
 | 2026-11-17 | R4-2 | Queued: pinned pills + "+ Pin", depends on R4 and R5 (needs R5-1 place model) | |
 | 2026-11-17 | R4 | Ready for review: Home v2 header, hero (leave-by, ETA tri-state), Later today, skeleton, banners, AppScrollReveal; reviews APPROVE; analyze clean; 4890 tests pass, 12 skips | |
+| 2026-11-17 | R5 | Pin-safety fixes after PM review (positive evidence, 24 h two-miss rule); merged (PR #36); set DONE | https://github.com/mfan88/nmd/pull/36 |
+| 2026-11-17 | R4 | Main (R5) merged in; R4-2 folded back into this PR at Marcus's request, with the three PM-review fixes | |

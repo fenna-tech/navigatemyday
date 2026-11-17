@@ -42,14 +42,10 @@ AssistedCarePlaces selectAssistedCarePlaces(
   List<PlaceEntry> entries, {
   ({String id, String name})? group,
 }) {
-  final sections = buildPlacesSections(
-    [
-      for (final e in entries)
-        if (e.address.trim().isNotEmpty) e,
-    ],
-    query: '',
-    filter: PlacesFilter.all,
-  );
+  final sections = buildPlacesSections([
+    for (final e in entries)
+      if (e.address.trim().isNotEmpty) e,
+  ], query: '');
 
   if (group != null) {
     for (final section in sections.shared) {
@@ -62,7 +58,8 @@ AssistedCarePlaces selectAssistedCarePlaces(
     }
   }
 
-  final private = sections.pinned.isNotEmpty ? sections.pinned : sections.mine;
+  final pinnedPrivate = sections.pinned.where((e) => !e.isShared).toList();
+  final private = pinnedPrivate.isNotEmpty ? pinnedPrivate : sections.mine;
   return AssistedCarePlaces(
     entries: private.take(assistedCareMaxPlaces).toList(),
   );

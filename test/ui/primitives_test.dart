@@ -47,7 +47,7 @@ void main() {
           data.flagsCollection.isToggled.name,
           pinned ? 'isTrue' : 'isFalse',
         );
-        expect(data.label, 'Pin to Home: Home');
+        expect(data.label, 'Pin Home to Home');
         handle.dispose();
       });
 

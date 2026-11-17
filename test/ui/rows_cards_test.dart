@@ -743,7 +743,7 @@ void main() {
         center: false,
       );
       final body = semanticsNodesLabelled(tester, '12 Long Street').single;
-      final pin = semanticsNodesLabelled(tester, 'Pin to Home: Home').single;
+      final pin = semanticsNodesLabelled(tester, 'Pin Home to Home').single;
       expect(body.id, isNot(pin.id));
       final bodyData = body.getSemanticsData();
       expect(bodyData.label, 'Home\n12 Long Street');
@@ -753,6 +753,138 @@ void main() {
       expect(pinData.flagsCollection.isButton, isTrue);
       expect(pinData.flagsCollection.isToggled.name, 'isFalse');
       handle.dispose();
+    });
+
+    testWidgets('semanticLabel replaces the merged name and address', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        PlaceRow(
+          icon: AppIcons.home,
+          name: 'Home',
+          address: '12 Long Street',
+          pinned: false,
+          onTap: () {},
+          onPinChanged: (_) {},
+          semanticLabel: 'Home, 12 Long Street, Read-only',
+        ),
+        center: false,
+      );
+      final body = semanticsNodesLabelled(
+        tester,
+        'Home, 12 Long Street, Read-only',
+      ).single;
+      final data = body.getSemanticsData();
+      expect(data.label, 'Home, 12 Long Street, Read-only');
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      // The pin stays its own node.
+      final pin = semanticsNodesLabelled(tester, 'Pin Home to Home').single;
+      expect(pin.id, isNot(body.id));
+      // The default label no longer shows up on its own.
+      expect(semanticsNodesLabelled(tester, 'Home\n12 Long Street'), isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('semanticLabel on a row with no tap is not a button', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpUi(
+        tester,
+        const PlaceRow(
+          icon: AppIcons.home,
+          name: 'Home',
+          pinned: false,
+          semanticLabel: 'Custom label',
+        ),
+        center: false,
+      );
+      final data = semanticsNodesLabelled(
+        tester,
+        'Custom label',
+      ).single.getSemanticsData();
+      expect(data.flagsCollection.isButton, isFalse);
+      handle.dispose();
+    });
+
+    group('limitLines', () {
+      const name =
+          'A very long place name that cannot fit on one line at all, '
+          'not even on two lines at the largest text size, really';
+      const address =
+          'An extremely long address that cannot fit on one line at all, '
+          'not even on two lines at the largest text size, really';
+
+      Future<void> pumpLong(
+        WidgetTester tester, {
+        required bool limitLines,
+        double scale = 1.0,
+      }) => pumpUi(
+        tester,
+        PlaceRow(
+          icon: AppIcons.home,
+          name: name,
+          address: address,
+          pinned: false,
+          limitLines: limitLines,
+        ),
+        size: _small,
+        textScale: scale,
+        center: false,
+      );
+
+      Text text(WidgetTester tester, String data) =>
+          tester.widget<Text>(find.text(data));
+
+      testWidgets('off by default: unbounded lines, no ellipsis', (
+        tester,
+      ) async {
+        await pumpLong(tester, limitLines: false);
+        for (final data in [name, address]) {
+          expect(text(tester, data).maxLines, isNull);
+          expect(text(tester, data).overflow, isNull);
+        }
+        expectNoOverflow(tester);
+      });
+
+      testWidgets('on: one line with an ellipsis below text scale 1.3', (
+        tester,
+      ) async {
+        await pumpLong(tester, limitLines: true);
+        for (final data in [name, address]) {
+          expect(text(tester, data).maxLines, 1);
+          expect(text(tester, data).overflow, TextOverflow.ellipsis);
+        }
+        expectNoOverflow(tester);
+      });
+
+      for (final scale in [1.3, 2.0]) {
+        testWidgets('on: two lines with an ellipsis at text scale $scale', (
+          tester,
+        ) async {
+          await pumpLong(tester, limitLines: true, scale: scale);
+          for (final data in [name, address]) {
+            expect(text(tester, data).maxLines, 2, reason: data);
+            expect(text(tester, data).overflow, TextOverflow.ellipsis);
+          }
+          expectNoOverflow(tester);
+        });
+      }
+
+      testWidgets('on: the row is shorter than the unbounded one', (
+        tester,
+      ) async {
+        await pumpLong(tester, limitLines: false);
+        final unbounded = tester.getSize(find.byType(PlaceRow)).height;
+        await pumpLong(tester, limitLines: true);
+        expect(
+          tester.getSize(find.byType(PlaceRow)).height,
+          lessThan(unbounded),
+        );
+      });
     });
 
     testWidgets('row and pin meet tap target guidelines', (tester) async {

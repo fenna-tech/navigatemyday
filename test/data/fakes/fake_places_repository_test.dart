@@ -76,9 +76,9 @@ void main() {
       expect(created.siriPhrase, isNull);
       expect(created.createdAt, now);
 
-      final updated = (await repo.update(created.copyWith(isPinned: true)))
+      final updated = (await repo.update(created.copyWith(name: 'Gym 2')))
           .valueOrNull!;
-      expect(updated.isPinned, isTrue);
+      expect(updated.name, 'Gym 2');
       expect((await repo.getById('id-1')).valueOrNull, updated);
 
       expect((await repo.delete('id-1')).isOk, isTrue);

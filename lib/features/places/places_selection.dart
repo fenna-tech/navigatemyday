@@ -1,9 +1,6 @@
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 
-/// The Places filter chips (P-R8). Exactly one is active; default [all].
-enum PlacesFilter { all, pinned, mine, groups }
-
 /// One SHARED section: the places of one group (P-R1).
 typedef SharedPlacesSection = ({
   String groupId,
@@ -11,7 +8,7 @@ typedef SharedPlacesSection = ({
   List<PlaceEntry> places,
 });
 
-/// The sections of the Places list after search and filter (P-R1..P-R9).
+/// The sections of the Places list after search (V-PL-4, V-PL-6, V-PL-7).
 class PlacesSections {
   const PlacesSections({
     this.pinned = const <PlaceEntry>[],
@@ -19,32 +16,31 @@ class PlacesSections {
     this.shared = const <SharedPlacesSection>[],
   });
 
-  /// Private places with `isPinned`.
+  /// Every matching pinned place, private and shared, by `pinOrder` then id.
+  /// The list does not render it; CarPlay and Assisted Care use it (V-PL-4).
   final List<PlaceEntry> pinned;
 
-  /// Private places that are not pinned.
+  /// Every matching private place, pinned included, in P-R2 order.
   final List<PlaceEntry> mine;
 
-  /// One section per group with at least one matching place, ordered by group
-  /// name (case-insensitive), then group id.
+  /// One section per group with at least one matching place (pinned ones
+  /// included), ordered by group name (case-insensitive), then group id.
   final List<SharedPlacesSection> shared;
 
-  /// True when there is nothing to show (P-R4).
-  bool get isEmpty => pinned.isEmpty && mine.isEmpty && shared.isEmpty;
+  /// True when there is nothing to show in the list (V-PL-8).
+  bool get isEmpty => mine.isEmpty && shared.isEmpty;
 }
 
-/// Searches, filters, sections and sorts [entries] (P-R1..P-R10).
+/// Searches, sections and sorts [entries] (V-PL-4, V-PL-6, V-PL-7).
 ///
 /// [query] is trimmed and lower-cased; an empty query matches everything. A
 /// place matches when the query is a substring of its name, address, voice
-/// phrase or group name (P-R7). Search and [filter] combine with AND (P-R9).
-/// Within a section places sort by name (case-insensitive), then `createdAt`
-/// ascending, then id (P-R2); shared places have no `createdAt`, so they fall
-/// back to id.
+/// phrase or group name. Within a section places sort by name
+/// (case-insensitive), then `createdAt` ascending, then id (P-R2); shared
+/// places have no `createdAt`, so they fall back to id.
 PlacesSections buildPlacesSections(
   List<PlaceEntry> entries, {
   required String query,
-  required PlacesFilter filter,
 }) {
   final needle = query.trim().toLowerCase();
   final pinned = <PlaceEntry>[];
@@ -53,20 +49,21 @@ PlacesSections buildPlacesSections(
   final groupNames = <String, String>{};
 
   for (final entry in entries) {
-    if (!_passesFilter(entry, filter)) continue;
     if (!_matches(entry, needle)) continue;
+    if (entry.isPinned) pinned.add(entry);
     if (entry is SharedPlaceEntry) {
       final groupId = entry.place.groupId;
       groupNames[groupId] = entry.groupName;
       (byGroup[groupId] ??= <PlaceEntry>[]).add(entry);
-    } else if (entry.isPinned) {
-      pinned.add(entry);
     } else {
       mine.add(entry);
     }
   }
 
-  pinned.sort(_compareEntries);
+  pinned.sort((a, b) {
+    final byOrder = a.pinOrder!.compareTo(b.pinOrder!);
+    return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
+  });
   mine.sort(_compareEntries);
 
   final groupIds = byGroup.keys.toList()
@@ -90,13 +87,6 @@ PlacesSections buildPlacesSections(
     ],
   );
 }
-
-bool _passesFilter(PlaceEntry entry, PlacesFilter filter) => switch (filter) {
-  PlacesFilter.all => true,
-  PlacesFilter.pinned => entry.isPinned,
-  PlacesFilter.mine => !entry.isShared,
-  PlacesFilter.groups => entry.isShared,
-};
 
 bool _matches(PlaceEntry entry, String needle) {
   if (needle.isEmpty) return true;
