@@ -105,6 +105,29 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A persistent task toast ends when its branch is left (V-SYS-6).
+    if (oldWidget.navigationShell.currentIndex !=
+        widget.navigationShell.currentIndex) {
+      final current = _toasts.current;
+      if (current != null && _toasts.persistTasks && current.isTaskRelevant) {
+        // Clearing notifies listeners, which is illegal during build.
+        final request = current;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final now = _toasts.current;
+          if (identical(now, request) &&
+              _toasts.persistTasks &&
+              now!.isTaskRelevant) {
+            _toasts.clear();
+          }
+        });
+      }
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // A locale change refreshes the reminder text (start only swaps the copy

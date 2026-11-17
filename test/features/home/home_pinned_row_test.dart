@@ -8,9 +8,11 @@
 // the layout tests pump Home alone.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
@@ -19,6 +21,7 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/widgets/home_pinned_row_slot.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/ui/app_button.dart';
@@ -108,6 +111,19 @@ Finder _sheetButton(String label) => find.descendant(
   matching: find.widgetWithText(AppButton, label),
 );
 
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
+/// platform resolves to.
+Finder _openButton() => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label ==
+          _l10n.directionsOpenIn(
+            _l10n.mapsAppLabel(
+              MapsAppPreference.platformDefault(defaultTargetPlatform),
+            ),
+          ),
+);
+
 Finder _sheetRows() => find.byType(PlaceRow);
 
 void main() {
@@ -184,6 +200,8 @@ void main() {
       await pumpHome(tester, h);
 
       await tester.tap(_pill('Bravo'));
+      await tester.pumpAndSettle();
+      await tester.tap(_openButton());
       await tester.pumpAndSettle();
 
       expect(h.maps.calls.map((c) => c.address), ['6 Bravo Rd']);
@@ -523,8 +541,15 @@ void main() {
 
       await tester.tap(_pill('Alpha'));
       await tester.pumpAndSettle();
+      await tester.tap(_openButton());
+      await tester.pumpAndSettle();
 
-      expect(find.text(_l10n.mapsOpenFailed), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(
+        h.container.read(toastControllerProvider).current?.text,
+        _l10n.mapsOpenFailed,
+      );
+      h.container.read(toastControllerProvider).clear();
       await tester.pump(const Duration(seconds: 10));
     });
 

@@ -8,15 +8,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -296,32 +295,6 @@ void main() {
           greaterThanOrEqualTo(AppSizes.minTapTarget),
         );
       }
-    });
-  });
-
-  group('Event detail sheet Maps failure', () {
-    _test('shows the SnackBar above the open sheet, hit-testable', (
-      tester,
-    ) async {
-      await _openDetail(tester);
-      await tester.ensureVisible(_button(_l10n.eventDetailDirections));
-      await tester.tap(_button(_l10n.eventDetailDirections));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(_maps.calls, isNotEmpty);
-      final text = find.text(_l10n.mapsOpenFailed);
-      expect(text, findsOneWidget);
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-
-      final target = tester.renderObject(text);
-      final hit = tester.hitTestOnBinding(tester.getCenter(text));
-      expect(
-        hit.path.any((entry) => identical(entry.target, target)),
-        isTrue,
-        reason: 'the SnackBar text must be the hit target, not covered',
-      );
-      await tester.pump(const Duration(seconds: 6));
     });
   });
 

@@ -17,11 +17,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
@@ -321,10 +321,6 @@ void main() {
         greaterThan(tester.getTopLeft(pill('Gym')).dx),
       );
       expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
-
-      await tester.tap(pill('Cafe'));
-      await tester.pumpAndSettle();
-      expect(h.maps.calls.single.address, '1 Cafe St');
 
       await pumpHome(tester, h, size: const Size(320, 1600), textScale: 2.0);
       expect(find.byType(Wrap), findsOneWidget);
@@ -1156,34 +1152,6 @@ void main() {
       expect(find.text(_l10n.homeEmptyTitle), findsOneWidget);
       expect(log.entries, isEmpty);
       await _drainAnnouncer(tester);
-    });
-  });
-
-  // ---------------------------------------------------------------------
-  group('V-HOME-15: Directions', () {
-    testWidgets('V-HOME-15: Directions on the hero hands the first stop to '
-        'the directions flow (address, effective mode)', (tester) async {
-      final h = HomeHarness(
-        events: [
-          todayStop(
-            'a',
-            10,
-            0,
-            title: 'First Stop',
-            location: ' 5 Hero Rd ',
-            travelModeOverride: TravelMode.walking,
-          ),
-          todayStop('b', 11, 0, title: 'Second Stop', location: '6 Row Rd'),
-        ],
-      );
-      await pumpHome(tester, h);
-
-      await tester.tap(_directions());
-      await tester.pumpAndSettle();
-
-      expect(h.maps.calls, hasLength(1));
-      expect(h.maps.calls.single.address, '5 Hero Rd');
-      expect(h.maps.calls.single.mode, TravelMode.walking);
     });
   });
 

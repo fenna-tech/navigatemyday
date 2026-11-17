@@ -2779,5 +2779,103 @@
   "coachMarkGotIt": "Got it",
   "@coachMarkGotIt": {"description": "Coach mark dismiss button."},
   "coachMarkAnnouncement": "The navigation bar hides when you're not using it. Tap anywhere to bring it back.",
-  "@coachMarkAnnouncement": {"description": "Screen reader announcement when the coach mark appears."}
+  "@coachMarkAnnouncement": {"description": "Screen reader announcement when the coach mark appears."},
+  "directionsSheetTitle": "Starting directions",
+  "@directionsSheetTitle": {"description": "Title of the Starting directions sheet."},
+  "directionsOpenIn": "Open in {app}",
+  "@directionsOpenIn": {
+    "description": "Button that opens the route in the chosen maps app.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsModeLabel": "Mode",
+  "@directionsModeLabel": {"description": "Label above the travel mode value in the Starting directions sheet."},
+  "directionsEtaLabel": "ETA",
+  "@directionsEtaLabel": {"description": "Label above the estimated travel time in the Starting directions sheet."},
+  "directionsEtaMinutes": "{minutes} min",
+  "@directionsEtaMinutes": {
+    "description": "Estimated travel time in minutes, shown in the Starting directions sheet.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "directionsLeaveByLabel": "Leave by",
+  "@directionsLeaveByLabel": {"description": "Label above the suggested departure time in the Starting directions sheet."},
+  "directionsLeaveByNow": "Now",
+  "@directionsLeaveByNow": {"description": "Departure time value when the user should leave now."},
+  "directionsAnnouncing": "Announcing: {sentence}",
+  "@directionsAnnouncing": {
+    "description": "Hand-off screen status line showing the spoken direction sentence being announced.",
+    "placeholders": {
+      "sentence": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsPreparingAnnouncement": "Preparing announcement",
+  "@directionsPreparingAnnouncement": {"description": "Hand-off screen status while the direction announcement is being prepared."},
+  "directionsOpening": "Opening {app}…",
+  "@directionsOpening": {
+    "description": "Hand-off screen status while the maps app is being opened.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsOpeningAnnouncement": "Opening {app}",
+  "@directionsOpeningAnnouncement": {
+    "description": "Screen reader announcement when the maps app is being opened. Spoken form, no ellipsis.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsEtaUpdating": "ETA updating",
+  "@directionsEtaUpdating": {"description": "Shown in place of the ETA while the travel time is being recalculated."},
+  "directionsDestinationSemantics": "{title}, {address}",
+  "@directionsDestinationSemantics": {
+    "description": "Screen reader label for the destination in the Starting directions sheet.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsModeSemantics": "Mode {mode}",
+  "@directionsModeSemantics": {
+    "description": "Screen reader label for the travel mode value.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "directionsEtaSemantics": "ETA {minutes} minutes",
+  "@directionsEtaSemantics": {
+    "description": "Screen reader label for the estimated travel time.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "directionsLeaveBySemantics": "Leave by {time}",
+  "@directionsLeaveBySemantics": {
+    "description": "Screen reader label for the suggested departure time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

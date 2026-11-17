@@ -17,6 +17,7 @@ class HomeHero extends StatelessWidget {
     required this.timeFormat,
     required this.onDirections,
     required this.onTap,
+    this.directionsFocusNode,
   });
 
   final HomeStop stop;
@@ -24,6 +25,7 @@ class HomeHero extends StatelessWidget {
   final EventTimeFormat timeFormat;
   final VoidCallback onDirections;
   final VoidCallback onTap;
+  final FocusNode? directionsFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +76,7 @@ class HomeHero extends StatelessWidget {
       directionsSemanticLabel: l10n.homeDirectionsTo(stop.title),
       onDirections: onDirections,
       onTap: onTap,
+      directionsFocusNode: directionsFocusNode,
     );
   }
 

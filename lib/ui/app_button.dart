@@ -29,6 +29,7 @@ class AppButton extends StatelessWidget {
     this.leading,
     this.expand = false,
     this.disabledHint,
+    this.focusNode,
   });
 
   final String label;
@@ -40,6 +41,9 @@ class AppButton extends StatelessWidget {
 
   /// Spoken hint explaining why the button is disabled (D-5.2).
   final String? disabledHint;
+
+  /// Optional focus node for the underlying pressable (focus return).
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +118,7 @@ class AppButton extends StatelessWidget {
     Widget button = AppPressable(
       // Loading keeps focus and semantics enabled; the tap is a no-op (D-5.4).
       onPressed: loading ? () {} : onPressed,
+      focusNode: focusNode,
       scaleOnPress: !loading,
       borderRadius: radius,
       child: DecoratedBox(

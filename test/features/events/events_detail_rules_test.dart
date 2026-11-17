@@ -6,6 +6,7 @@
 // The delete flow is covered here only up to "the sheet closes, the event is
 // hidden and the Undo toast shows"; the Undo internals are tested elsewhere.
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -202,6 +204,28 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 Future<void> _tapButton(WidgetTester tester, String label) async {
   await tester.ensureVisible(_button(label));
   await tester.tap(_button(label));
+  await tester.pumpAndSettle();
+}
+
+/// The "Open in `<app>`" button of the Starting directions sheet (the app the
+/// test platform resolves to: Apple Maps on iOS, Google Maps elsewhere).
+Finder _openButton() => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label ==
+          _l10n.directionsOpenIn(
+            _l10n.mapsAppLabel(
+              MapsAppPreference.platformDefault(defaultTargetPlatform),
+            ),
+          ),
+);
+
+/// Directions on the detail sheet, then "Open in `<app>`" on the Starting
+/// directions sheet.
+Future<void> _directionsThenOpen(WidgetTester tester) async {
+  await _tapButton(tester, 'Directions');
+  expect(find.text(_l10n.directionsSheetTitle), findsOneWidget);
+  await tester.tap(_openButton());
   await tester.pumpAndSettle();
 }
 
@@ -667,54 +691,44 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('V-EV-9: Directions', () {
-    _widgets('V-EV-9/R25: Directions hands the trimmed address and the '
-        'effective mode to the Maps launcher and changes nothing', (
-      tester,
-    ) async {
-      final h = _harness(
-        events: [_dentist.copyWith(location: ' 123 Main St, Suite 400 ')],
+    for (final walk in [false, true]) {
+      _widgets(
+        'V-EV-9/R25: Directions hands the trimmed address and the effective '
+        'mode (${walk ? 'walking override' : 'driving default'}) to Maps and '
+        'changes nothing',
+        (tester) async {
+          final h = _harness(
+            events: [_dentist.copyWith(location: ' 123 Main St, Suite 400 ')],
+          );
+          await _pump(tester, h);
+          await _openDetail(tester, 'Dentist Appointment');
+          if (walk) await _tapText(tester, 'Walk');
+          final before = h.events.events;
+
+          await _directionsThenOpen(tester);
+
+          expect(h.maps.calls, hasLength(1));
+          expect(h.maps.calls.single.address, '123 Main St, Suite 400');
+          expect(
+            h.maps.calls.single.mode,
+            walk ? TravelMode.walking : TravelMode.driving,
+          );
+          expect(h.events.events, before);
+        },
       );
-      await _pump(tester, h);
-      await _openDetail(tester, 'Dentist Appointment');
-      final before = h.events.events;
+    }
 
-      await _tapButton(tester, 'Directions');
-
-      expect(h.maps.calls, hasLength(1));
-      expect(h.maps.calls.single.address, '123 Main St, Suite 400');
-      expect(h.maps.calls.single.mode, TravelMode.driving);
-      expect(find.text(_l10n.mapsOpenFailed), findsNothing);
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-      expect(h.events.events, before);
-    });
-
-    _widgets('R25: Directions uses the travel-mode override as the Maps '
-        'mode', (tester) async {
-      final h = _harness();
-      await _pump(tester, h);
-      await _openDetail(tester, 'Dentist Appointment');
-      await _tapText(tester, 'Walk');
-
-      await _tapButton(tester, 'Directions');
-
-      expect(h.maps.calls.single.mode, TravelMode.walking);
-    });
-
-    _widgets('R25: a Maps launch that fails shows the SnackBar above the open '
-        'sheet', (tester) async {
+    _widgets('V-DIR-8: a Maps launch that fails from Events shows the error '
+        'toast, not a SnackBar', (tester) async {
       final h = _harness(maps: FakeMapsLauncher(result: false));
       await _pump(tester, h);
       await _openDetail(tester, 'Dentist Appointment');
 
-      await _tapButton(tester, 'Directions');
-      await tester.pump();
+      await _directionsThenOpen(tester);
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text(_l10n.mapsOpenFailed), findsOneWidget);
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-      // Let the SnackBar's own timer end.
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(AppToast), findsOneWidget);
+      expect(_toasts(h).current?.text, _l10n.mapsOpenFailed);
     });
 
     _widgets('V-EV-9/R23: Directions is shown but disabled when the location '
@@ -745,18 +759,30 @@ void main() {
 
       expect(_enabled(tester, 'Directions'), isTrue);
       await _tapButton(tester, 'Directions');
+      expect(find.text(_l10n.directionsSheetTitle), findsOneWidget);
+      await tester.tap(_openButton());
+      await tester.pumpAndSettle();
       expect(h.maps.calls.single.address, '1 Subscribed Way');
     });
 
-    _widgets(
-      'V-EV-9: Directions opens the Starting directions sheet above the '
-      'detail sheet, and its Cancel returns to the detail',
-      (tester) async {},
-      skip:
-          'PENDING R10-1: the Starting directions sheet (V-DIR-1) is not '
-          'built; Directions still hands off to the Maps launcher (see the '
-          'R25 tests above)',
-    );
+    _widgets('V-EV-9: Directions opens the Starting directions sheet above the '
+        'detail sheet, and its Cancel returns to the detail', (tester) async {
+      final h = _harness();
+      await _pump(tester, h);
+      await _openDetail(tester, 'Dentist Appointment');
+
+      await _tapButton(tester, 'Directions');
+
+      expect(find.text(_l10n.directionsSheetTitle), findsOneWidget);
+      expect(_t('Dentist Appointment'), findsOneWidget);
+      expect(_button('Delete'), findsOneWidget);
+
+      await _tapButton(tester, _l10n.commonCancel);
+
+      expect(find.text(_l10n.directionsSheetTitle), findsNothing);
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+      expect(h.maps.calls, isEmpty);
+    });
   });
 
   // ---------------------------------------------------------------------

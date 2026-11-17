@@ -19,12 +19,16 @@ class HomeLaterToday extends StatelessWidget {
     required this.stops,
     required this.timeFormat,
     required this.onTap,
+    this.focusNodeFor,
   });
 
   /// The stops after the first, in order.
   final List<HomeStop> stops;
   final EventTimeFormat timeFormat;
   final ValueChanged<HomeStop> onTap;
+
+  /// The focus node of a stop's row, for focus return after its detail.
+  final FocusNode? Function(HomeStop stop)? focusNodeFor;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +64,7 @@ class HomeLaterToday extends StatelessWidget {
                           stops[i].etaMinutes!,
                         ),
                       ),
+                focusNode: focusNodeFor?.call(stops[i]),
                 onTap: () => onTap(stops[i]),
               ),
             ),

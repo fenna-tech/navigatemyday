@@ -59,6 +59,7 @@ class EventRow extends StatelessWidget {
     this.badge,
     this.onTap,
     this.variant = EventRowVariant.events,
+    this.focusNode,
   });
 
   final String title;
@@ -71,6 +72,9 @@ class EventRow extends StatelessWidget {
   final EventRowBadge? badge;
   final VoidCallback? onTap;
   final EventRowVariant variant;
+
+  /// Optional focus node of the row's pressable (focus return).
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +137,7 @@ class EventRow extends StatelessWidget {
 
     final pressable = AppPressable(
       onPressed: onTap,
+      focusNode: focusNode,
       scaleOnPress: false,
       ringInside: true,
       child: content,

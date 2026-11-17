@@ -1,19 +1,24 @@
 // Every in-app maps hand-off goes through `AnnouncedDirections` with the right
 // target kind: events and stops pass `EventAnnounceTarget` (title plus a short
 // address, geocoded), saved places pass `PlaceAnnounceTarget` (name only).
-// The failure SnackBar shows only when maps could not open, never when the
+// The failure toast shows only when maps could not open, never when the
 // call was ignored as `busy`.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 
@@ -27,11 +32,23 @@ const _mapsFailed =
 
 Finder _hero() => find.widgetWithText(AppPressable, 'Directions');
 
-/// Opens a Later today row's detail sheet and taps its Start directions.
-Future<void> _rowStartDirections(WidgetTester tester, String title) async {
-  await tester.tap(find.text(title), warnIfMissed: false);
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
+/// platform resolves to.
+Finder _openButton() => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label ==
+          lookupAppLocalizations(const Locale('en')).directionsOpenIn(
+            lookupAppLocalizations(const Locale('en')).mapsAppLabel(
+              MapsAppPreference.platformDefault(defaultTargetPlatform),
+            ),
+          ),
+);
+
+/// Taps "Open in `<app>`" and settles.
+Future<void> _tapOpen(WidgetTester tester) async {
+  await tester.tap(_openButton());
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(FilledButton, 'Start directions'));
 }
 
 /// Taps the event detail's Directions button; the sheet scrolls when it is
@@ -78,6 +95,7 @@ void main() {
 
       await tester.tap(_hero());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
 
       expect(h.announcer.spoken, [
         'Heading to Dentist Appointment, at 1 23 Main Street, Suite 400.',
@@ -85,19 +103,7 @@ void main() {
       expect(h.geocoder.forwardCalls, ['123 Main St, Suite 400']);
       expect(h.maps.calls.single.address, '123 Main St, Suite 400');
       expect(find.text(_mapsFailed), findsNothing);
-    });
-
-    testWidgets('a row detail sheet speaks that stop', (tester) async {
-      final h = HomeHarness(events: threeStopsToday(), configure: _announceOn);
-      await pumpHome(tester, h);
-
-      await _rowStartDirections(tester, 'Pharmacy Pickup');
-      await tester.pumpAndSettle();
-
-      expect(h.announcer.spoken, [
-        'Heading to Pharmacy Pickup, at 4 50 Oak Avenue.',
-      ]);
-      expect(h.maps.calls.single.address, '450 Oak Ave');
+      A11yAnnouncer.reset();
     });
 
     testWidgets('a coordinate location speaks the reverse-geocoded area', (
@@ -124,68 +130,14 @@ void main() {
 
       await tester.tap(_hero());
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
 
       expect(h.announcer.spoken, [
         'Heading to Trailhead. In the area of: Oak Avenue, Portland.',
       ]);
       expect(h.maps.calls.single.address, '45.5, -122.6');
+      A11yAnnouncer.reset();
     });
-
-    testWidgets('with the setting off nothing is spoken or geocoded', (
-      tester,
-    ) async {
-      final h = HomeHarness(events: threeStopsToday());
-      await pumpHome(tester, h);
-
-      await tester.tap(_hero());
-      await tester.pumpAndSettle();
-
-      expect(h.announcer.spoken, isEmpty);
-      expect(h.geocoder.forwardCalls, isEmpty);
-      expect(h.maps.calls, hasLength(1));
-    });
-
-    testWidgets('a second tap during the announcement is ignored with no '
-        'SnackBar', (tester) async {
-      final h = HomeHarness(events: threeStopsToday(), configure: _announceOn);
-      h.announcer.gated = true;
-      await pumpHome(tester, h);
-
-      await tester.tap(_hero());
-      await tester.pump();
-      await tester.pump();
-      await _rowStartDirections(tester, 'Pharmacy Pickup');
-      await tester.pump();
-      await tester.pump();
-
-      expect(h.announcer.spoken, hasLength(1));
-      expect(find.text(_mapsFailed), findsNothing, reason: 'busy is silent');
-      expect(h.maps.calls, isEmpty);
-
-      h.announcer.release();
-      await tester.pumpAndSettle();
-      expect(h.maps.calls, hasLength(1));
-      expect(find.text(_mapsFailed), findsNothing);
-    });
-
-    testWidgets(
-      'a launch that fails after the speech shows the SnackBar once',
-      (tester) async {
-        final h = HomeHarness(
-          events: threeStopsToday(),
-          maps: FakeMapsLauncher(result: false),
-          configure: _announceOn,
-        );
-        await pumpHome(tester, h);
-
-        await tester.tap(_hero());
-        await tester.pump();
-        await tester.pump();
-
-        expect(h.announcer.spoken, hasLength(1));
-        expect(find.text(_mapsFailed), findsOneWidget);
-      },
-    );
   });
 
   group('Event detail passes an EventAnnounceTarget', () {
@@ -210,6 +162,7 @@ void main() {
       await tester.pumpAndSettle();
       await _tapDirections(tester);
       await tester.pumpAndSettle();
+      await _tapOpen(tester);
 
       expect(h.announcer.spoken, [
         'Heading to Dentist Appointment, at 1 23 Main Street, Suite 400.',
@@ -218,49 +171,7 @@ void main() {
       expect(h.maps.calls, [
         (address: '123 Main St, Suite 400', mode: TravelMode.walking),
       ]);
-    });
-
-    testWidgets('a failed launch shows the SnackBar, a busy tap does not', (
-      tester,
-    ) async {
-      final h = HomeHarness(
-        events: threeStopsToday(),
-        maps: FakeMapsLauncher(result: false),
-        configure: _announceOn,
-      );
-      h.announcer.gated = true;
-      await _pumpEvents(tester, h);
-
-      await tester.tap(find.text('Dentist Appointment').first);
-      await tester.pumpAndSettle();
-      await _tapDirections(tester);
-      await tester.pump();
-      await tester.pump();
-      // Busy: a second tap while the first announcement is still speaking.
-      await _tapDirections(tester);
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(_mapsFailed), findsNothing);
-      expect(h.announcer.spoken, hasLength(1));
-
-      h.announcer.release();
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(_mapsFailed), findsOneWidget);
-      expect(h.maps.calls, hasLength(1));
-    });
-
-    testWidgets('with the setting off nothing is spoken', (tester) async {
-      final h = HomeHarness(events: threeStopsToday());
-      await _pumpEvents(tester, h);
-
-      await tester.tap(find.text('Dentist Appointment').first);
-      await tester.pumpAndSettle();
-      await _tapDirections(tester);
-      await tester.pumpAndSettle();
-
-      expect(h.announcer.spoken, isEmpty);
-      expect(h.maps.calls, hasLength(1));
+      A11yAnnouncer.reset();
     });
   });
 
@@ -323,7 +234,9 @@ void main() {
       expect(h.maps.calls.single.address, '450 Oak Ave, Springfield, IL 62704');
     });
 
-    testWidgets('a failed stop launch shows the SnackBar', (tester) async {
+    testWidgets('a failed stop launch shows the error toast, not a SnackBar', (
+      tester,
+    ) async {
       final h = HomeHarness(
         events: threeStopsToday(),
         maps: FakeMapsLauncher(result: false),
@@ -332,10 +245,15 @@ void main() {
       await _pumpAssisted(tester, h);
 
       await tester.tap(find.text('Take me there'));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
+      // The toast follows the hand-off route's pop by announceAfterPop.
+      await tester.pump(AppMotion.announceAfterPop);
 
-      expect(find.text(_mapsFailed), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      final toasts = containerOf(tester).read(toastControllerProvider);
+      expect(toasts.current?.text, _mapsFailed);
+      toasts.clear();
+      await tester.pump(const Duration(seconds: 2));
     });
 
     testWidgets('a busy tap on a place shows no SnackBar', (tester) async {

@@ -35,6 +35,7 @@ class HeroNextStop extends StatelessWidget {
     required String this.directionsSemanticLabel,
     required VoidCallback this.onDirections,
     this.onTap,
+    this.directionsFocusNode,
   }) : _variant = _HeroVariant.stop,
        body = null,
        primaryLabel = null,
@@ -64,7 +65,8 @@ class HeroNextStop extends StatelessWidget {
        directionsLabel = null,
        directionsSemanticLabel = null,
        onDirections = null,
-       onTap = null;
+       onTap = null,
+       directionsFocusNode = null;
 
   final _HeroVariant _variant;
   final String? overline;
@@ -82,6 +84,9 @@ class HeroNextStop extends StatelessWidget {
   final String? directionsSemanticLabel;
   final VoidCallback? onDirections;
   final VoidCallback? onTap;
+
+  /// Focus node of the Directions button (focus return after the sheet).
+  final FocusNode? directionsFocusNode;
   final String? body;
   final String? primaryLabel;
   final VoidCallback? onPrimary;
@@ -293,6 +298,7 @@ class HeroNextStop extends StatelessWidget {
           semanticLabel: directionsSemanticLabel!,
           icon: AppIcons.navigation,
           onPressed: onDirections!,
+          focusNode: directionsFocusNode,
         ),
       ],
     );
@@ -349,8 +355,10 @@ class _HeroButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.outlined = false,
+    this.focusNode,
   });
 
+  final FocusNode? focusNode;
   final String label;
   final String semanticLabel;
   final VoidCallback onPressed;
@@ -372,6 +380,7 @@ class _HeroButton extends StatelessWidget {
       excludeSemantics: true,
       child: AppPressable(
         onPressed: onPressed,
+        focusNode: focusNode,
         borderRadius: radius,
         child: DecoratedBox(
           decoration: BoxDecoration(

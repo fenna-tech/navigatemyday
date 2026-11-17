@@ -35,7 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Places: "Go" opens Apple Maps (iOS) or Google Maps (Android) for the place.
 - Places: saved places are kept on the device between launches.
 - Places: your groups' shared places appear on Places; editors can edit them and move a private place into a group.
-- "Start directions" and "Go" open Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details.
+- "Start directions" and "Go" open the Starting directions sheet first, then Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details. Assisted Care still opens Maps directly.
 - Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
 - Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
 - Deleting an event asks for confirmation.
@@ -55,6 +55,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - About & support: Replay onboarding, Privacy policy link, app version.
 - New app icon, with dark and tinted variants on iOS and an adaptive, themed icon on Android.
 - A one-time tip on Home explains that the navigation bar hides and how to bring it back (new installs only).
+- Starting directions sheet: Directions from the Home hero, a pinned place pill, the Home detail sheet and an event's details shows the destination, travel mode, ETA, Leave by (Now for places) and, when Announce destination is on, the sentence that will be spoken, before "Open in <Maps app>". Cancel, swipe down, back or Escape close it without speaking or opening Maps.
+- With Announce destination on, an "Opening <Maps app>…" screen with Cancel shows while the destination is spoken; Cancel stops the speech and Maps does not open.
+- With VoiceOver or TalkBack running, the destination is announced through the screen reader instead of the app's own speech.
+- When Maps cannot be opened, an error toast "Couldn't open Maps" shows on Home, Events and Assisted Care, replacing the old bar.
+- A toast that waits for you (with Undo or an error) is cleared when you switch tabs.
+- Accessibility: focus returns to the button, pill or row that opened a sheet; the Home detail sheet has a heading, closes with Escape, and its Directions button grows with large text.
 
 ### Changed
 

@@ -51,15 +51,41 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
     }
   }
 
+  /// One completer per announce in progress; [stop] completes them all.
+  final Set<Completer<void>> _interrupts = {};
+
+  @override
+  Future<void> stop() async {
+    if (_interrupts.isEmpty) return;
+    // Completed synchronously so pending announce futures finish promptly and
+    // an announce still in its setup steps skips `speak`.
+    final pending = List<Completer<void>>.of(_interrupts);
+    _interrupts.clear();
+    for (final c in pending) {
+      if (!c.isCompleted) c.complete();
+    }
+    try {
+      await _stopQuietly().timeout(const Duration(seconds: 1));
+    } on TimeoutException {
+      debugPrint('DestinationAnnouncer: stop timed out');
+    }
+  }
+
   @override
   Future<void> announce(String text) async {
     final id = ++_generation;
+    final interrupt = Completer<void>();
+    _interrupts.add(interrupt);
     try {
-      await () async {
-        await _stopQuietly();
-        await _configure();
-        await _tts.speak(text);
-      }().timeout(timeout);
+      await Future.any<void>([
+        () async {
+          await _stopQuietly();
+          await _configure();
+          if (interrupt.isCompleted) return;
+          await _tts.speak(text);
+        }(),
+        interrupt.future,
+      ]).timeout(timeout);
     } on TimeoutException {
       debugPrint('DestinationAnnouncer: timed out');
       // The cleanup stop gets its own short bound so a stalled platform stop
@@ -73,6 +99,10 @@ class FlutterTtsDestinationAnnouncer implements DestinationAnnouncer {
       }
     } catch (e) {
       debugPrint('DestinationAnnouncer: speech failed (${e.runtimeType})');
+    } finally {
+      _interrupts.remove(interrupt);
+      // An abandoned setup step (timeout) must not start speaking later.
+      if (!interrupt.isCompleted) interrupt.complete();
     }
   }
 }
