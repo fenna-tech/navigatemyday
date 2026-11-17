@@ -942,7 +942,7 @@ One screen for a care recipient; the pill modes are in V-NAV-22. No Figma frame 
 | V-AC-5 | "Simple display" has no row and no effect; the stored column is ignored | D:R0 AC, AC-R31 | grep: no consumer | DECIDED |
 | V-AC-6 | Directions from AC stay direct (hero "Take me there", Later today rows and place cards open the maps app without the Starting directions sheet), with the failure shown as the error toast. AC keeps "Starts at" with no leave-by and no ETA | AC-R7..AC-R9, AC-R15, AC-R25, AC-R38 | widget with fake launcher | DECIDED |
 | V-AC-7 | The places grid has no fixed aspect ratio: cards size to content with a minimum height, one column at text scale >= 1.3 or narrow width; the date line uses `intl` and `currentNowProvider` | AC-R4, AC-R22, Q15 | widget at 2.0 on 320 dp | DECIDED |
-| V-AC-8 | Tap targets: gear 48, Later today rows >= 48, hero button 54, place cards >= 72 | AC-R37 | widget | DECIDED |
+| V-AC-8 | Tap targets: gear 48, Later today rows >= 48, hero button 52 visual with a hit area >= 48 (matches the default hero), place cards >= 72 | AC-R37 | widget | DECIDED |
 | V-AC-9 | The AC screen shows no banners and no skeletons (a care recipient cannot act on them); errors appear only as toasts for actions | AC-R26, Q7 | widget | DECIDED |
 | V-AC-10 | With the pill on, AC Home pads its end by `NavPillClearance` (V-NAV-14) | V-NAV-14 | widget | DECIDED |
 

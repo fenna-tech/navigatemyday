@@ -378,3 +378,15 @@ Final pass:
 
 - Decided in the brief: floating pill Places | Home | Events, F1 logo, four themes, Settings via the Home gear, Groups from Settings.
 - Open (Marcus): the four questions above.
+
+## R0-4 changes (2026-11-16)
+The v2 page was updated against `spec.md` §13: 31 FIGMA CHANGE items, the accessibility vetoes, and the component asks. Three canvas-designer agents worked in parallel, followed by a component pass. Their per-agent notes, with every new frame and component id, are kept as:
+- `r04-a.md`: Components, System and Start navigation. Covers the hero ETA states and `scrim-20` chip, persistent toast, 48 dp hit areas, `progress` total=6, `row/radio` logo slot, `row/checkbox` read-only, `nav/pill`/`pill/place` 1.3× and the AC hero; also removal of the mock map, the new confirmation sheets, and the F1 SVG export.
+- `r04-b.md`: Onboarding, Settings and Groups. Covers the Notifications step, "n of 6", calendar sign-in states, default calendar, Always show navigation, delete-group for owners, role-limited detail, and scan-to-prefill join.
+- `r04-c.md`: Navigation, Places, Events and Assisted Care. Removes the all-day row and Notes, adds the read-only calendar on edit, native-picker placeholders, Places search and shared section, the pick-a-place sheet, the read-only Home detail, and a new Assisted Care section.
+
+**Prototype starting points:** 1 Onboarding … 9 Toasts, plus **10 Assisted Care** (`156:11487`).
+
+**Branding:** SVG masters are in `assets/branding/` (`f1-icon-light.svg`, `f1-icon-dark.svg`, `f1-mark.svg`).
+
+**Not checked:** none of this was clicked through in prototype mode.

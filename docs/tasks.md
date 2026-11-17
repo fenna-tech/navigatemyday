@@ -417,8 +417,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `docs/design/v2/spec.md`: 195 behavior rules (V-GLB 12, V-NAV 27, V-HOME 19, V-PL 23, V-EV 25, V-SET 20, V-GR 21, V-ONB 16, V-DIR 10, V-SYS 12, V-AC 10) with the go_router route table, per-area old-rule mapping, component mapping, 20 FIGMA CHANGE items and 6 open items; questions for app-bridge in `questions.md`
   - [x] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
         Done: `docs/design/v2/a11y.md`: verdict BLOCK with 3 vetoes (hidden-pill semantics in V-NAV-10/11, custom date/time wheels in V-EV-14, hero ETA chip contrast 3.7 to 4.0), 122 rules, 25 SPEC CHANGE, 13 FIGMA CHANGE, 2 PRODUCT DECISION
-  - [ ] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
-        Done:
+  - [x] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
+        Done: 31 FIGMA CHANGE items, a11y vetoes and component asks applied on page v2 (3 parallel canvas-designers + component pass); F1 SVG masters in `assets/branding/`
   - [ ] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
         Done:
 
