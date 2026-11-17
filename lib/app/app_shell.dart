@@ -141,6 +141,33 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.dispose();
   }
 
+  /// Switches branch and keeps focus on the pill item that was used
+  /// (A11Y-NAV-10). A branch shown for the first time pushes its first route,
+  /// and that route takes focus; the item gets it back afterwards.
+  void _selectBranch(NavPillDestination destination) {
+    final focused = FocusManager.instance.primaryFocus;
+    final onPill =
+        focused?.context?.findAncestorWidgetOfExactType<NavPill>() != null;
+    widget.navigationShell.goBranch(destination.index);
+    if (onPill) _restoreFocus(focused!, 2);
+  }
+
+  /// Gives [node] focus back after [frames] frames when something else took
+  /// it. Two frames: the new branch builds in the first, its route requests
+  /// focus in or after it.
+  void _restoreFocus(FocusNode node, int frames) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || node.context == null || !node.canRequestFocus) return;
+        if (frames > 1) {
+          _restoreFocus(node, frames - 1);
+        } else if (!node.hasFocus) {
+          node.requestFocus();
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
   bool _onKeyEvent(KeyEvent event) {
     _pill.activity();
     return false;
@@ -294,8 +321,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           selected: NavPillDestination
                               .values[navigationShell.currentIndex],
                           visible: _pill.visible,
-                          onSelect: (destination) =>
-                              navigationShell.goBranch(destination.index),
+                          onSelect: _selectBranch,
                           onReveal: _pill.activity,
                           onFocusChange: (focused) =>
                               _pill.setHold(PillHold.focus, focused),

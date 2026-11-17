@@ -812,18 +812,14 @@ void main() {
     // the pill item to that branch's route scope (the branch navigator
     // pushes its first route and `ModalRoute.didPush` takes focus). Revisits
     // keep focus.
-    shellTest(
-      'A11Y-NAV-10 (BUG, skipped): activating a pill item of a branch never '
-      'shown before keeps focus on that item',
-      (tester) async {
-        final h = ShellHarness();
-        await h.pump(tester);
-        await activate(tester, 2);
-        expect(h.location, AppRoutes.events);
-        expect(_pillNode(2).hasFocus, isTrue);
-      },
-      skip: true,
-    );
+    shellTest('A11Y-NAV-10: activating a pill item of a branch never '
+        'shown before keeps focus on that item', (tester) async {
+      final h = ShellHarness();
+      await h.pump(tester);
+      await activate(tester, 2);
+      expect(h.location, AppRoutes.events);
+      expect(_pillNode(2).hasFocus, isTrue);
+    });
   });
 
   group('V-NAV-13 constant layout', () {
