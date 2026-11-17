@@ -467,16 +467,31 @@ void main() {
       expect(c.stateIds, containsAll(['pd-a', 'pd-b']));
     });
 
+    test('an in-flight commit stays hidden across a source switch until the '
+        'cache no longer holds it', () async {
+      final c = await _ready();
+      c.repo.deleteGate = Completer<void>();
+      c.events.beginPendingDelete('pd-a');
+      final commit = c.events.commitPendingDelete();
+
+      c.h.settings.setActiveSource(CalendarSource.apple);
+      await c.settle();
+      c.h.settings.setActiveSource(CalendarSource.google);
+      await c.settle();
+      expect(c.stateIds, ['pd-b'], reason: 'the delete is still in flight');
+
+      c.repo.deleteGate!.complete();
+      await commit;
+      await c.settle();
+      expect(c.stateIds, ['pd-b']);
+    });
+
     test(
-      'an in-flight commit stays hidden across a source switch until the '
-      'cache no longer holds it',
-      skip:
-          'BUG: Events._merge prunes _committing as soon as the other '
-          "source's cache (which never held the id) has loaded, so the event "
-          'reappears after switching back while its delete is still in flight',
+      'a commit that fails after a source switch still restores the event',
       () async {
         final c = await _ready();
         c.repo.deleteGate = Completer<void>();
+        c.repo.writeFailure = const AppFailure.server();
         c.events.beginPendingDelete('pd-a');
         final commit = c.events.commitPendingDelete();
 
@@ -487,9 +502,11 @@ void main() {
         expect(c.stateIds, ['pd-b'], reason: 'the delete is still in flight');
 
         c.repo.deleteGate!.complete();
-        await commit;
+        final result = await commit;
         await c.settle();
-        expect(c.stateIds, ['pd-b']);
+
+        expect((result as Err<void, AppFailure>).error, isA<ServerFailure>());
+        expect(c.stateIds, containsAll(['pd-a', 'pd-b']));
       },
     );
 

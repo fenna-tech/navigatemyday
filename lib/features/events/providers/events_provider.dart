@@ -126,9 +126,11 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// state until it is committed or undone. At most one.
   CalendarEvent? _pending;
 
-  /// Ids whose delete is in flight (V-EV-20). Hidden from the published state
-  /// until they no longer appear in the merged source list.
-  final Set<String> _committing = <String>{};
+  /// Ids whose delete is in flight (V-EV-20), each with the [_key] of the
+  /// source and choice it was deleted from. Hidden from the published state
+  /// until the merged list of that same key no longer holds them; the list of
+  /// another source or choice (which never held the id) says nothing.
+  final Map<String, String> _committing = <String, String>{};
 
   @override
   List<CalendarEvent> build() {
@@ -260,7 +262,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
 
   /// The calendar events plus the local group events, as a new list, without
   /// the events of a pending or committing delete (V-EV-19/20). Also prunes
-  /// [_committing]: an id that the merged source list no longer holds is done.
+  /// [_committing]: an id deleted from the subscribed source and choice that
+  /// its loaded merged list no longer holds is done.
   List<CalendarEvent> _merge() {
     final local = _local!.loadEvents();
     final localIds = {for (final event in local) event.id};
@@ -270,13 +273,16 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       ...local,
     ];
     if (_committing.isNotEmpty && _hasLoadedCache) {
+      final current = _subscribedKey;
       final sourceIds = {for (final event in source) event.id};
-      _committing.removeWhere((id) => !sourceIds.contains(id));
+      _committing.removeWhere(
+        (id, key) => key == current && !sourceIds.contains(id),
+      );
     }
     final pendingId = _pending?.id;
     return List<CalendarEvent>.unmodifiable([
       for (final event in source)
-        if (event.id != pendingId && !_committing.contains(event.id)) event,
+        if (event.id != pendingId && !_committing.containsKey(event.id)) event,
     ]);
   }
 
@@ -840,14 +846,17 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   ///
   /// On `Err` the event reappears and the failure is returned (the caller
   /// shows the error toast). On `Ok` the event stays hidden until the merged
-  /// source list no longer holds it, so the row never flashes back before the
-  /// cache drops it; a local deletion is final at once.
+  /// list of the source and choice it was deleted from no longer holds it
+  /// (also after switching away and back), so the row never flashes back
+  /// before that cache drops it; a local deletion is final at once.
   Future<Result<void, AppFailure>> commitPendingDelete() async {
     final event = _pending;
     if (event == null) return const Ok<void, AppFailure>(null);
     final id = event.id;
     _pending = null;
-    _committing.add(id);
+    // The pending delete never outlives a switch, so it belongs to the
+    // subscribed source and choice.
+    _committing[id] = _subscribedKey ?? _key(_settings);
     if (_isLocal(id)) {
       _local!.deleteEvent(id);
       _committing.remove(id);
