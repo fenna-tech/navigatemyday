@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -17,6 +16,7 @@ import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Primary root shell holding the 4-tab itinerary navigation experience.
 ///
@@ -148,29 +148,29 @@ class _AppShellState extends ConsumerState<AppShell> {
               children: <Widget>[
                 _NavBarItem(
                   label: l10n.navTabNextUp,
-                  icon: CupertinoIcons.compass,
-                  activeIcon: CupertinoIcons.compass_fill,
+                  icon: AppIcons.compass.regular,
+                  activeIcon: AppIcons.compass.fill,
                   isSelected: _currentIndex == 0,
                   onTap: () => _onSwitchTab(0),
                 ),
                 _NavBarItem(
                   label: l10n.navTabEvents,
-                  icon: CupertinoIcons.calendar,
-                  activeIcon: CupertinoIcons.calendar_today,
+                  icon: AppIcons.calendar.regular,
+                  activeIcon: AppIcons.calendarToday.regular,
                   isSelected: _currentIndex == 1,
                   onTap: () => _onSwitchTab(1),
                 ),
                 _NavBarItem(
                   label: l10n.placesTitle,
-                  icon: CupertinoIcons.map_pin,
-                  activeIcon: CupertinoIcons.map_pin_ellipse,
+                  icon: AppIcons.place.regular,
+                  activeIcon: AppIcons.place.regular,
                   isSelected: _currentIndex == 2,
                   onTap: () => _onSwitchTab(2),
                 ),
                 _NavBarItem(
                   label: l10n.settingsTitle,
-                  icon: CupertinoIcons.gear,
-                  activeIcon: CupertinoIcons.gear_solid,
+                  icon: AppIcons.settings.regular,
+                  activeIcon: AppIcons.settings.fill,
                   isSelected: _currentIndex == 3,
                   onTap: () => _onSwitchTab(3),
                 ),

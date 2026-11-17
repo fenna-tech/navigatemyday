@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
@@ -17,6 +16,7 @@ import 'package:navigatemyday/features/settings/providers/calendar_access_provid
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Events screen presenting a 30-day chronological lookahead (S3).
 ///
@@ -212,7 +212,7 @@ class EventsPage extends ConsumerWidget {
                                 customBorder: const CircleBorder(),
                                 onTap: () => _openEditor(context),
                                 child: Icon(
-                                  CupertinoIcons.add,
+                                  AppIcons.add.regular,
                                   size: 20,
                                   color: palette.primaryForeground,
                                 ),
@@ -256,7 +256,7 @@ class EventsPage extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            CupertinoIcons.calendar,
+                            AppIcons.calendar.regular,
                             size: 48,
                             color: palette.mutedForeground,
                           ),

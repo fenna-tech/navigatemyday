@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:navigatemyday/data/links/join_link.dart';
@@ -10,6 +9,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// What the QR scanner sheet returns. Closing it any other way returns null.
 sealed class QrScanResult {
@@ -128,7 +128,7 @@ class _QrScanSheetState extends State<QrScanSheet> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Icon(
-                CupertinoIcons.camera,
+                AppIcons.camera.regular,
                 color: palette.mutedForeground,
                 size: AppSizes.minTapTarget,
               ),
@@ -187,7 +187,7 @@ class _QrScanSheetState extends State<QrScanSheet> {
           ),
           onPressed: () => unawaited(controller.toggleTorch()),
           icon: Icon(
-            on ? CupertinoIcons.bolt_fill : CupertinoIcons.bolt,
+            AppIcons.flashlight.resolve(active: on),
             color: palette.primary,
           ),
         );

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/place_category.dart';
@@ -8,6 +7,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// What the row's overflow menu asks for (P-R23, P-R25).
 enum PlaceRowAction { togglePin, delete }
@@ -38,15 +38,15 @@ class PlaceRowCard extends StatelessWidget {
   static IconData iconForCategory(PlaceCategory category) {
     switch (category) {
       case PlaceCategory.home:
-        return CupertinoIcons.house;
+        return AppIcons.placeHouse.regular;
       case PlaceCategory.clinic:
-        return CupertinoIcons.heart;
+        return AppIcons.placeHeart.regular;
       case PlaceCategory.fitness:
-        return CupertinoIcons.flame;
+        return AppIcons.flame.regular;
       case PlaceCategory.work:
-        return CupertinoIcons.briefcase;
+        return AppIcons.placeBriefcase.regular;
       case PlaceCategory.other:
-        return CupertinoIcons.map_pin_ellipse;
+        return AppIcons.place.regular;
     }
   }
 
@@ -112,7 +112,7 @@ class PlaceRowCard extends StatelessWidget {
                           if (entry.isPinned) ...<Widget>[
                             const SizedBox(width: AppSpacing.xs),
                             Icon(
-                              CupertinoIcons.pin_fill,
+                              AppIcons.pin.fill,
                               size: _badgeIconSize,
                               color: palette.mutedForeground,
                               semanticLabel: l10n.placesPinnedSemantics,
@@ -147,7 +147,7 @@ class PlaceRowCard extends StatelessWidget {
                               children: <Widget>[
                                 ExcludeSemantics(
                                   child: Icon(
-                                    CupertinoIcons.mic,
+                                    AppIcons.microphone.regular,
                                     size: _badgeIconSize,
                                     color: palette.primarySoftForeground,
                                   ),
@@ -272,7 +272,7 @@ class _RowMenu extends StatelessWidget {
         minHeight: AppSizes.minTapTarget,
       ),
       color: palette.surface,
-      icon: Icon(CupertinoIcons.ellipsis, color: palette.mutedForeground),
+      icon: Icon(AppIcons.more.regular, color: palette.mutedForeground),
       onSelected: (action) {
         switch (action) {
           case PlaceRowAction.togglePin:

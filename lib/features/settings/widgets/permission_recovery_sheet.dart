@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -11,6 +10,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 // Component dimensions with no token.
 const double _handleWidth = 36;
@@ -178,7 +178,7 @@ class PermissionRecoverySheet extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Icon(
-                      CupertinoIcons.exclamationmark_triangle_fill,
+                      AppIcons.warning.fill,
                       color: palette.warning,
                       size: _warningIconSize,
                     ),

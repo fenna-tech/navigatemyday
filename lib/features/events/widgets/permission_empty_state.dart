@@ -10,6 +10,7 @@ import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Shown by the Events page in place of the event list (and of the old
 /// warning banner) when calendar access is not full access (R26, D5).
@@ -91,7 +92,7 @@ class PermissionEmptyState extends ConsumerWidget {
           children: [
             ExcludeSemantics(
               child: Icon(
-                CupertinoIcons.calendar,
+                AppIcons.calendar.regular,
                 size: AppSpacing.huge,
                 color: palette.mutedForeground,
               ),

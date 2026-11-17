@@ -21,6 +21,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// How the editor closed, when it did not just cancel (P-R24, P-R25, P-R38).
 enum PlaceEditorResult {
@@ -793,7 +794,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
                               children: <Widget>[
                                 ExcludeSemantics(
                                   child: Icon(
-                                    CupertinoIcons.mic,
+                                    AppIcons.microphone.regular,
                                     size: _iconSize,
                                     color: palette.mutedForeground,
                                   ),
@@ -1004,7 +1005,7 @@ class _FieldError extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(top: AppSpacing.xxs),
               child: ExcludeSemantics(
                 child: Icon(
-                  CupertinoIcons.exclamationmark_circle,
+                  AppIcons.error.fill,
                   size: _PlaceEditorSheetState._smallIconSize,
                   color: palette.error,
                 ),
@@ -1112,7 +1113,7 @@ class _SuggestionTile extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Icon(
-                  CupertinoIcons.location_solid,
+                  AppIcons.navigation.regular,
                   size: 16,
                   color: palette.primary,
                 ),
@@ -1227,7 +1228,7 @@ class _GroupRow extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Icon(
-                CupertinoIcons.person_2,
+                AppIcons.users.regular,
                 size: _PlaceEditorSheetState._iconSize,
                 color: palette.primary,
               ),
@@ -1242,7 +1243,7 @@ class _GroupRow extends StatelessWidget {
                 ),
               ),
               Icon(
-                CupertinoIcons.chevron_forward,
+                AppIcons.chevronForward.regular,
                 size: _PlaceEditorSheetState._smallIconSize,
                 color: palette.mutedForeground,
               ),

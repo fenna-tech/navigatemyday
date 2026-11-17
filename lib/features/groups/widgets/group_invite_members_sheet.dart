@@ -11,6 +11,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/features/groups/group_failure_message.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Modal bottom sheet for group invites, code rotation, and member roster management.
 ///
@@ -292,7 +293,7 @@ class _GroupInviteMembersSheetState
                             minimumSize: const Size.square(48),
                             onPressed: () => Navigator.of(context).pop(),
                             child: Icon(
-                              CupertinoIcons.xmark_circle_fill,
+                              AppIcons.clear.regular,
                               size: 24,
                               color: palette.mutedForeground,
                             ),
@@ -482,7 +483,7 @@ class _GroupInviteMembersSheetState
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
                       Icon(
-                        CupertinoIcons.doc_on_doc,
+                        AppIcons.copy.regular,
                         size: 18,
                         color: palette.primaryForeground,
                       ),
@@ -518,7 +519,7 @@ class _GroupInviteMembersSheetState
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Icon(
-                        CupertinoIcons.share,
+                        AppIcons.share.regular,
                         size: 18,
                         color: palette.foreground,
                       ),
@@ -552,7 +553,7 @@ class _GroupInviteMembersSheetState
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     Icon(
-                      CupertinoIcons.arrow_2_circlepath,
+                      AppIcons.refresh.regular,
                       size: 16,
                       color: palette.primary,
                     ),
@@ -676,7 +677,7 @@ class _GroupInviteMembersSheetState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(CupertinoIcons.trash, size: 18, color: palette.error),
+                  Icon(AppIcons.delete.regular, size: 18, color: palette.error),
                   const SizedBox(width: 8),
                   Text(
                     'Delete group',

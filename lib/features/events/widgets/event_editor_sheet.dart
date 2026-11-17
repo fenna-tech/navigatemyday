@@ -20,6 +20,7 @@ import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Modal sheet for creating a new calendar event or editing an existing one (S5).
 ///
@@ -475,7 +476,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (dest.isGroup) ...[
-                    const Icon(CupertinoIcons.person_2_fill, size: 16),
+                    Icon(AppIcons.users.regular, size: 16),
                     const SizedBox(width: 8),
                   ],
                   Text(dest.name),
@@ -823,7 +824,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    CupertinoIcons.search,
+                                    AppIcons.search.regular,
                                     size: 16,
                                     color: palette.mutedForeground,
                                   ),
@@ -858,7 +859,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                       child: SizedBox.square(
                                         dimension: AppSizes.minTapTarget,
                                         child: Icon(
-                                          CupertinoIcons.clear_circled_solid,
+                                          AppIcons.clear.regular,
                                           size: 16,
                                           color: palette.mutedForeground,
                                         ),
@@ -894,7 +895,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                         child: Row(
                                           children: [
                                             Icon(
-                                              CupertinoIcons.placemark,
+                                              AppIcons.place.regular,
                                               size: 16,
                                               color: palette.primary,
                                             ),
@@ -973,8 +974,8 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                       children: [
                                         Icon(
                                           place.category == PlaceCategory.home
-                                              ? CupertinoIcons.house_fill
-                                              : CupertinoIcons.map_pin_ellipse,
+                                              ? AppIcons.home.regular
+                                              : AppIcons.place.regular,
                                           size: 16,
                                           color: isSelected
                                               ? palette.primary
@@ -1088,7 +1089,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                     ),
                                     const SizedBox(width: 4),
                                     Icon(
-                                      CupertinoIcons.chevron_forward,
+                                      AppIcons.chevronForward.regular,
                                       size: 14,
                                       color: palette.mutedForeground,
                                     ),
@@ -1128,7 +1129,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                               children: [
                                 _buildModeChip(
                                   label: 'Default',
-                                  icon: CupertinoIcons.sparkles,
+                                  icon: AppIcons.sparkle.regular,
                                   isSelected: _travelModeOverride == null,
                                   onTap: () => setState(
                                     () => _travelModeOverride = null,
@@ -1137,7 +1138,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Driving',
-                                  icon: CupertinoIcons.car,
+                                  icon: AppIcons.car.regular,
                                   isSelected:
                                       _travelModeOverride == TravelMode.driving,
                                   onTap: () => setState(
@@ -1148,7 +1149,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Walking',
-                                  icon: CupertinoIcons.person,
+                                  icon: AppIcons.walk.regular,
                                   isSelected:
                                       _travelModeOverride == TravelMode.walking,
                                   onTap: () => setState(
@@ -1159,7 +1160,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Transit',
-                                  icon: CupertinoIcons.tram_fill,
+                                  icon: AppIcons.transit.regular,
                                   isSelected:
                                       _travelModeOverride == TravelMode.transit,
                                   onTap: () => setState(
@@ -1170,7 +1171,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
                                 const SizedBox(width: 6),
                                 _buildModeChip(
                                   label: 'Cycling',
-                                  icon: CupertinoIcons.arrow_right_circle,
+                                  icon: AppIcons.directions.regular,
                                   isSelected:
                                       _travelModeOverride == TravelMode.cycling,
                                   onTap: () => setState(

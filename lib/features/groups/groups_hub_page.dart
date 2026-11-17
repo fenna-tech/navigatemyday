@@ -11,6 +11,7 @@ import 'package:navigatemyday/features/groups/group_failure_message.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/widgets/qr_scan_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Screen S8 + S9: Hub for shared groups, listing active groups and providing join/create flows.
 ///
@@ -360,7 +361,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Icon(
-                        CupertinoIcons.chevron_left,
+                        AppIcons.back.regular,
                         color: palette.primary,
                         size: 18,
                       ),
@@ -401,7 +402,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                 minimumSize: const Size.square(48),
                 onPressed: _openCreateGroupDialog,
                 child: Icon(
-                  CupertinoIcons.add,
+                  AppIcons.add.regular,
                   size: 22,
                   color: palette.primary,
                 ),
@@ -508,7 +509,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                   ),
                                   child: Center(
                                     child: Icon(
-                                      CupertinoIcons.person_2_fill,
+                                      AppIcons.users.regular,
                                       size: 20,
                                       color: palette.primary,
                                     ),
@@ -544,7 +545,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                                   ),
                                 ),
                                 Icon(
-                                  CupertinoIcons.chevron_right,
+                                  AppIcons.chevronForward.regular,
                                   size: 18,
                                   color: palette.mutedForeground,
                                 ),
@@ -600,7 +601,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                           ),
                           child: Center(
                             child: Icon(
-                              CupertinoIcons.qrcode_viewfinder,
+                              AppIcons.qrScan.regular,
                               size: 46,
                               color: palette.primary,
                             ),
@@ -625,7 +626,7 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
                                 Icon(
-                                  CupertinoIcons.camera,
+                                  AppIcons.camera.regular,
                                   size: 17,
                                   color: palette.primary,
                                 ),

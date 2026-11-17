@@ -420,8 +420,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - New tokens only where these widgets need them: `AppRadius.xxl`/`sheet`, `AppSizes` component sizes, `AppMotion` durations/curves/timers/press scale, `AppOpacity`, `AppTextStyles.largeTitle`/`rowTitle`/`sheetTitle`/`buttonLabel`. Widget strings in `app_en.arb` under the `ui` prefix.
   - Icon-finder updates in existing tests go to `test-writer` (R2-1b) so `feature-builder` never edits tests.
 - **Subtasks:**
-  - [ ] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
-        Done:
+  - [x] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
+        Done: All 133 CupertinoIcons uses in 21 files now go through the new AppIcons map (Phosphor); placeOff uses mapPinLine because the package has no slash pin; cupertino_icons removed.
   - [ ] **R2-1b** Update existing tests that find icons by `CupertinoIcons` to the `AppIcons` glyphs · agent: test-writer · files: `test/features/**` (icon finders only) · depends on: R2-1
         Done:
   - [ ] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1

@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Hero card highlighting the user's next upcoming stop.
 ///
@@ -142,7 +142,7 @@ class NextStopHeroCard extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Icon(
-                      CupertinoIcons.map_pin_ellipse,
+                      AppIcons.place.regular,
                       size: 14,
                       color: palette.primaryForeground.withValues(alpha: 0.82),
                     ),
@@ -171,7 +171,7 @@ class NextStopHeroCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: onStartDirections,
                     icon: Icon(
-                      CupertinoIcons.location_fill,
+                      AppIcons.navigation.regular,
                       size: 16,
                       color: buttonTextColor,
                     ),

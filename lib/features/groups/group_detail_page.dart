@@ -9,6 +9,7 @@ import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/group_time_format.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Screen S10: Detailed view of a shared group with Events and Places tabs.
 ///
@@ -150,7 +151,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Icon(
-                        CupertinoIcons.chevron_left,
+                        AppIcons.back.regular,
                         color: palette.primary,
                         size: 18,
                       ),
@@ -196,7 +197,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Icon(
-                      CupertinoIcons.chevron_left,
+                      AppIcons.back.regular,
                       color: palette.primary,
                       size: 18,
                     ),
@@ -239,7 +240,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Icon(
-                          CupertinoIcons.person_2,
+                          AppIcons.users.regular,
                           size: 18,
                           color: palette.primary,
                         ),
@@ -378,7 +379,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Icon(
-                CupertinoIcons.calendar,
+                AppIcons.calendar.regular,
                 size: 48,
                 color: palette.mutedForeground,
               ),
@@ -449,7 +450,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  CupertinoIcons.calendar,
+                  AppIcons.calendar.regular,
                   size: 20,
                   color: palette.primary,
                 ),
@@ -483,7 +484,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                     Row(
                       children: <Widget>[
                         Icon(
-                          CupertinoIcons.location,
+                          AppIcons.navigation.regular,
                           size: 13,
                           color: palette.mutedForeground,
                         ),
@@ -525,7 +526,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Icon(
-                CupertinoIcons.map_pin_ellipse,
+                AppIcons.place.regular,
                 size: 48,
                 color: palette.mutedForeground,
               ),
@@ -574,7 +575,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  CupertinoIcons.placemark,
+                  AppIcons.place.regular,
                   size: 20,
                   color: palette.foreground,
                 ),
