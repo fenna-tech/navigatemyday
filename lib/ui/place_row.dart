@@ -58,12 +58,7 @@ class PlaceRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                name,
-                style: AppTextStyles.rowTitle(palette),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(name, style: AppTextStyles.rowTitle(palette)),
               if (address != null)
                 Text(
                   address!,
@@ -71,8 +66,6 @@ class PlaceRow extends StatelessWidget {
                     fontSize: AppFontSize.callout,
                     color: palette.mutedForeground,
                   ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
             ],
           ),
@@ -94,29 +87,17 @@ class PlaceRow extends StatelessWidget {
       child: Semantics(
         button: onTap != null,
         onTap: onTap,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            splashFactory: NoSplash.splashFactory,
-            excludeFromSemantics: true,
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.pressed) ||
-                      states.contains(WidgetState.hovered) ||
-                      states.contains(WidgetState.focused)
-                  ? appPressedOverlay(context)
-                  : Colors.transparent,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSizes.rowPlace),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                child: body,
+        child: AppPressable(
+          onPressed: onTap,
+          scaleOnPress: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.rowPlace),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
               ),
+              child: body,
             ),
           ),
         ),

@@ -36,12 +36,7 @@ class SettingRow extends StatelessWidget {
       fontSize: AppFontSize.callout,
       color: palette.mutedForeground,
     );
-    final titleText = Text(
-      title,
-      style: AppTextStyles.rowTitle(palette),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
+    final titleText = Text(title, style: AppTextStyles.rowTitle(palette));
 
     final Widget textArea;
     if (value == null) {
@@ -56,13 +51,7 @@ class SettingRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           titleText,
-          Text(
-            value!,
-            style: valueStyle,
-            textAlign: TextAlign.start,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(value!, style: valueStyle, textAlign: TextAlign.start),
         ],
       );
     } else {
@@ -71,13 +60,7 @@ class SettingRow extends StatelessWidget {
           Expanded(child: titleText),
           const SizedBox(width: AppSpacing.md),
           Flexible(
-            child: Text(
-              value!,
-              style: valueStyle,
-              textAlign: TextAlign.end,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(value!, style: valueStyle, textAlign: TextAlign.end),
           ),
         ],
       );
@@ -86,43 +69,32 @@ class SettingRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
+        enabled: onTap != null,
         onTap: onTap,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            splashFactory: NoSplash.splashFactory,
-            excludeFromSemantics: true,
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.pressed) ||
-                      states.contains(WidgetState.hovered) ||
-                      states.contains(WidgetState.focused)
-                  ? appPressedOverlay(context)
-                  : Colors.transparent,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSizes.rowSetting),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                child: Row(
-                  children: [
-                    SettingBadge(icon: icon, color: badgeColor),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: textArea),
-                    const SizedBox(width: AppSpacing.xs),
-                    ExcludeSemantics(
-                      child: Icon(
-                        AppIcons.chevronForward.regular,
-                        size: AppSizes.iconMd,
-                        color: palette.mutedForeground,
-                      ),
+        child: AppPressable(
+          onPressed: onTap,
+          scaleOnPress: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.rowSetting),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  SettingBadge(icon: icon, color: badgeColor),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: textArea),
+                  const SizedBox(width: AppSpacing.xs),
+                  ExcludeSemantics(
+                    child: Icon(
+                      AppIcons.chevronForward.regular,
+                      size: AppSizes.iconMd,
+                      color: palette.mutedForeground,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

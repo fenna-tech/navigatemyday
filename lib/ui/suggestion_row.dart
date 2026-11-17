@@ -56,8 +56,6 @@ class SuggestionRow extends StatelessWidget {
                         children: [
                           Text(
                             main,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: AppFontSize.body,
                               fontWeight: FontWeight.w500,
@@ -67,8 +65,6 @@ class SuggestionRow extends StatelessWidget {
                           if (secondary != null)
                             Text(
                               secondary,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: AppFontSize.subhead,
                                 color: palette.mutedForeground,
@@ -82,21 +78,10 @@ class SuggestionRow extends StatelessWidget {
               ),
             ),
             Positioned.fill(
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: onTap,
-                  splashFactory: NoSplash.splashFactory,
-                  excludeFromSemantics: true,
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (states) =>
-                        states.contains(WidgetState.pressed) ||
-                            states.contains(WidgetState.hovered) ||
-                            states.contains(WidgetState.focused)
-                        ? appPressedOverlay(context)
-                        : Colors.transparent,
-                  ),
-                ),
+              child: AppPressable(
+                onPressed: onTap,
+                scaleOnPress: false,
+                child: const SizedBox.shrink(),
               ),
             ),
           ],

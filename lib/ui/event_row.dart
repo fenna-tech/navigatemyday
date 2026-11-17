@@ -23,17 +23,28 @@ final class EventRowReadOnlyBadge extends EventRowBadge {
 
 /// Pill with the group icon and [label].
 final class EventRowGroupBadge extends EventRowBadge {
-  const EventRowGroupBadge(this.label);
+  const EventRowGroupBadge(this.label, {this.semanticLabel});
 
   final String label;
+
+  /// Spoken form; the visible [label] is excluded from semantics when set.
+  final String? semanticLabel;
 }
 
 /// Travel-mode icon with a preformatted ETA [label] (e.g. "12 min").
 final class EventRowEtaBadge extends EventRowBadge {
-  const EventRowEtaBadge({required this.modeIcon, required this.label});
+  const EventRowEtaBadge({
+    required this.modeIcon,
+    required this.label,
+    this.semanticLabel,
+  });
 
   final AppIcon modeIcon;
   final String label;
+
+  /// Spoken form (e.g. "12 minutes by car"); the visible [label] is excluded
+  /// from semantics when set.
+  final String? semanticLabel;
 }
 
 /// v2 `row/event` (Figma 121:236). Events and Home variants; [time] and badge
@@ -43,6 +54,7 @@ class EventRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.time,
+    this.timeSemanticLabel,
     this.location,
     this.badge,
     this.onTap,
@@ -51,6 +63,10 @@ class EventRow extends StatelessWidget {
 
   final String title;
   final String time;
+
+  /// Spoken form of [time] (e.g. "9:45 to 10:30 AM"); the visible [time] is
+  /// excluded from semantics when set.
+  final String? timeSemanticLabel;
   final String? location;
   final EventRowBadge? badge;
   final VoidCallback? onTap;
@@ -66,26 +82,22 @@ class EventRow extends StatelessWidget {
       fontSize: AppFontSize.callout,
       color: palette.mutedForeground,
     );
-    final titleText = Text(
-      title,
-      style: AppTextStyles.rowTitle(palette),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
-    final timeText = Text(
+    final titleText = Text(title, style: AppTextStyles.rowTitle(palette));
+    final timeSpoken = timeSemanticLabel;
+    final timeVisual = Text(
       time,
       style: variant == EventRowVariant.events ? timeStyle : detailStyle,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
+    final Widget timeText = timeSpoken == null
+        ? timeVisual
+        : Semantics(
+            label: timeSpoken,
+            excludeSemantics: true,
+            child: timeVisual,
+          );
     final locationText = location == null
         ? null
-        : Text(
-            location!,
-            style: detailStyle,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          );
+        : Text(location!, style: detailStyle);
     final lines = variant == EventRowVariant.events
         ? <Widget>[timeText, titleText, ?locationText]
         : <Widget>[titleText, timeText, ?locationText];
@@ -123,22 +135,10 @@ class EventRow extends StatelessWidget {
       child: Semantics(
         button: onTap != null,
         onTap: onTap,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            splashFactory: NoSplash.splashFactory,
-            excludeFromSemantics: true,
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.pressed) ||
-                      states.contains(WidgetState.hovered) ||
-                      states.contains(WidgetState.focused)
-                  ? appPressedOverlay(context)
-                  : Colors.transparent,
-            ),
-            child: content,
-          ),
+        child: AppPressable(
+          onPressed: onTap,
+          scaleOnPress: false,
+          child: content,
         ),
       ),
     );
@@ -180,14 +180,19 @@ class _Badge extends StatelessWidget {
           style: captionStyle,
           color: palette.mutedForeground,
         );
-      case EventRowEtaBadge(:final modeIcon, :final label):
+      case EventRowEtaBadge(
+        :final modeIcon,
+        :final label,
+        :final semanticLabel,
+      ):
         return _IconLabel(
           icon: modeIcon.regular,
           label: label,
+          semanticLabel: semanticLabel,
           style: AppTextStyles.tabular(captionStyle),
           color: palette.mutedForeground,
         );
-      case EventRowGroupBadge(:final label):
+      case EventRowGroupBadge(:final label, :final semanticLabel):
         return DecoratedBox(
           decoration: BoxDecoration(
             color: palette.primarySoft,
@@ -201,6 +206,7 @@ class _Badge extends StatelessWidget {
             child: _IconLabel(
               icon: AppIcons.users.regular,
               label: label,
+              semanticLabel: semanticLabel,
               style: captionStyle.copyWith(
                 color: palette.primarySoftForeground,
               ),
@@ -218,15 +224,19 @@ class _IconLabel extends StatelessWidget {
     required this.label,
     required this.style,
     required this.color,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final String label;
+  final String? semanticLabel;
   final TextStyle style;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final spoken = semanticLabel;
+    final text = Text(label, style: style);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -235,12 +245,9 @@ class _IconLabel extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
-          child: Text(
-            label,
-            style: style,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: spoken == null
+              ? text
+              : Semantics(label: spoken, excludeSemantics: true, child: text),
         ),
       ],
     );

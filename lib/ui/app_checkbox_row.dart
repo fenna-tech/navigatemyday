@@ -14,6 +14,7 @@ class AppCheckboxRow extends StatelessWidget {
     required this.onTap,
     this.leading,
     this.readOnly = false,
+    this.disabledHint,
   });
 
   final String title;
@@ -22,6 +23,7 @@ class AppCheckboxRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? leading;
   final bool readOnly;
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,7 @@ class AppCheckboxRow extends StatelessWidget {
       readOnly: readOnly,
       onGlyph: AppIcons.success,
       exclusiveGroup: false,
+      disabledHint: disabledHint,
     );
   }
 }

@@ -21,6 +21,7 @@ class AppChoiceRowBase extends StatelessWidget {
     required this.readOnly,
     required this.onGlyph,
     required this.exclusiveGroup,
+    this.disabledHint,
   });
 
   final String title;
@@ -35,6 +36,9 @@ class AppChoiceRowBase extends StatelessWidget {
 
   /// True for radios (`inMutuallyExclusiveGroup`).
   final bool exclusiveGroup;
+
+  /// Spoken as the semantics hint only while the row is disabled.
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -67,17 +71,10 @@ class AppChoiceRowBase extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.rowTitle(palette),
-                  ),
+                  Text(title, style: AppTextStyles.rowTitle(palette)),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: AppFontSize.callout,
                         color: palette.mutedForeground,
@@ -113,21 +110,10 @@ class AppChoiceRowBase extends StatelessWidget {
       children: [
         row,
         Positioned.fill(
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onTap,
-              splashFactory: NoSplash.splashFactory,
-              excludeFromSemantics: true,
-              overlayColor: WidgetStateProperty.resolveWith(
-                (states) =>
-                    states.contains(WidgetState.pressed) ||
-                        states.contains(WidgetState.hovered) ||
-                        states.contains(WidgetState.focused)
-                    ? appPressedOverlay(context)
-                    : Colors.transparent,
-              ),
-            ),
+          child: AppPressable(
+            onPressed: onTap,
+            scaleOnPress: false,
+            child: const SizedBox.shrink(),
           ),
         ),
       ],
@@ -138,6 +124,7 @@ class AppChoiceRowBase extends StatelessWidget {
         checked: checked,
         inMutuallyExclusiveGroup: exclusiveGroup ? true : null,
         enabled: enabled,
+        hint: enabled ? null : disabledHint,
         onTap: onTap,
         child: row,
       ),
@@ -157,6 +144,7 @@ class AppRadioRow extends StatelessWidget {
     required this.onTap,
     this.leading,
     this.readOnly = false,
+    this.disabledHint,
   });
 
   final String title;
@@ -165,6 +153,7 @@ class AppRadioRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? leading;
   final bool readOnly;
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +166,7 @@ class AppRadioRow extends StatelessWidget {
       readOnly: readOnly,
       onGlyph: AppIcons.radioOn,
       exclusiveGroup: true,
+      disabledHint: disabledHint,
     );
   }
 }

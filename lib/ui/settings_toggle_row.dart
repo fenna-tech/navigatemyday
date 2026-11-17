@@ -19,6 +19,7 @@ class SettingsToggleRow extends StatelessWidget {
     this.subtitle,
     required this.value,
     required this.onChanged,
+    this.disabledHint,
   });
 
   final AppIcon? icon;
@@ -27,6 +28,9 @@ class SettingsToggleRow extends StatelessWidget {
   final String? subtitle;
   final bool value;
   final ValueChanged<bool>? onChanged;
+
+  /// Spoken as the semantics hint only while the row is disabled.
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -53,17 +57,10 @@ class SettingsToggleRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.rowTitle(palette),
-                  ),
+                  Text(title, style: AppTextStyles.rowTitle(palette)),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: AppFontSize.callout,
                         color: palette.mutedForeground,
@@ -84,7 +81,7 @@ class SettingsToggleRow extends StatelessWidget {
       child: Semantics(
         toggled: value,
         enabled: onChanged != null,
-        label: title,
+        hint: onChanged == null ? disabledHint : null,
         onTap: toggle,
         child: Stack(
           children: [
