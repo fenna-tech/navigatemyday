@@ -144,6 +144,10 @@
   "@commonClose": {
     "description": "Shared button label: close a read-only sheet."
   },
+  "commonBackTooltip": "Back",
+  "@commonBackTooltip": {
+    "description": "Tooltip and accessibility label of the 48 dp back chevron on pushed pages (Settings)."
+  },
   "mapsOpenFailed": "Couldn't open Maps. Try again or check that a maps app is installed.",
   "@mapsOpenFailed": {
     "description": "SnackBar shown when no maps app could be opened."

@@ -23,7 +23,7 @@ class SettingsRoutePage extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: Icon(AppIcons.back.regular, color: palette.foreground),
-          tooltip: AppLocalizations.of(context).onboardingBackTooltip,
+          tooltip: AppLocalizations.of(context).commonBackTooltip,
           constraints: const BoxConstraints(
             minWidth: AppSizes.minTapTarget,
             minHeight: AppSizes.minTapTarget,

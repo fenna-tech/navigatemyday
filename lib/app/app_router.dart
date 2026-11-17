@@ -61,6 +61,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     (_, _) => refresh.bump(),
   );
 
+  var disposed = false;
+
+  // Provider writes from `redirect` are deferred to a microtask: a redirect can
+  // run while the tree builds (the initial location, a refresh), and Riverpod
+  // throws when a provider changes during build. The microtask runs before the
+  // next frame, so the Groups hub prefill (its own microtask in `initState`)
+  // and the shell's reminder listener still see the value.
+  void deferred(void Function() write) {
+    Future<void>.microtask(() {
+      if (!disposed) write();
+    });
+  }
+
+  /// The single redirect (spec 2.1). Reads providers but never writes them
+  /// synchronously; see [deferred].
   String? redirect(BuildContext context, GoRouterState state) {
     final settings = ref.read(settingsNotifierProvider);
     final segments = state.uri.pathSegments;
@@ -69,7 +84,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     // 1. Invite link: keep the code, never join.
     if (segments.length == 2 && segments[0] == 'join') {
-      ref.read(pendingJoinCodeProvider.notifier).offer(segments[1]);
+      final code = segments[1];
+      deferred(() => ref.read(pendingJoinCodeProvider.notifier).offer(code));
       if (!settings.hasOnboarded) {
         hubAfterOnboarding = true;
         return AppRoutes.onboarding;
@@ -84,7 +100,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       _ => null,
     };
     if (reminderId != null && settings.hasOnboarded) {
-      ref.read(pendingReminderEventProvider.notifier).state = reminderId;
+      deferred(
+        () =>
+            ref.read(pendingReminderEventProvider.notifier).state = reminderId,
+      );
       return segments[0] == 'events' && !acNoPill
           ? AppRoutes.events
           : AppRoutes.home;
@@ -185,6 +204,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   ref.onDispose(() {
+    disposed = true;
     router.dispose();
     refresh.dispose();
   });

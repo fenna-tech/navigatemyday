@@ -310,6 +310,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get commonClose;
 
+  /// Tooltip and accessibility label of the 48 dp back chevron on pushed pages (Settings).
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBackTooltip;
+
   /// SnackBar shown when no maps app could be opened.
   ///
   /// In en, this message translates to:

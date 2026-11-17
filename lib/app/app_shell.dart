@@ -125,6 +125,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   void dispose() {
+    // A request still waiting for its refresh is dropped (V-NAV-18), so a later
+    // shell does not replay it.
+    if (_openingReminder) {
+      ref.read(pendingReminderEventProvider.notifier).state = null;
+    }
     _reminders?.stop();
     _toasts.removeListener(_onToastChanged);
     HardwareKeyboard.instance.removeHandler(_onKeyEvent);
@@ -227,6 +232,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         } on Object catch (e) {
           debugPrint('Event refresh for a reminder failed: $e');
         }
+        // Disposed meanwhile: `dispose` already dropped the request.
         if (!mounted) return;
       }
       final id = pending.state;
@@ -270,6 +276,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
     );
     final acNoPill = assistedCareEnabled && !showPageBar;
+    // The pill is gone: a focus hold it reported must not outlive it.
+    if (acNoPill) _pill.setHold(PillHold.focus, false);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final clearance = acNoPill
         ? 0.0

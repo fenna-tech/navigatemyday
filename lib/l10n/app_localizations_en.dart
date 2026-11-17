@@ -122,6 +122,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClose => 'Close';
 
   @override
+  String get commonBackTooltip => 'Back';
+
+  @override
   String get mapsOpenFailed =>
       'Couldn\'t open Maps. Try again or check that a maps app is installed.';
 
