@@ -1,31 +1,94 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart' show CancelToken;
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_sizes.dart';
-import 'package:navigatemyday/theme/app_spacing.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/features/events/models/calendar_event.dart';
-import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
-import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/widgets/event_confirm_sheets.dart';
+import 'package:navigatemyday/features/events/widgets/event_date_time_pickers.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
+import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_motion.dart';
+import 'package:navigatemyday/theme/app_opacity.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_type_scale.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/app_field.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_radio_group.dart';
+import 'package:navigatemyday/ui/app_radio_row.dart';
+import 'package:navigatemyday/ui/app_segmented.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
+import 'package:navigatemyday/ui/color_dot.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
+import 'package:navigatemyday/ui/suggestion_row.dart';
 
-/// Modal sheet for creating a new calendar event or editing an existing one (S5).
+/// Event colors are provider and group data (ARGB ints stored on the event),
+/// not theme tokens.
+const int _kFallbackEventColor = 0xFF2563EB;
+const int _kGroupEventColor = 0xFF0D9488;
+
+/// Opens the event editor (V-EV-11..18): a new event, or [existingEvent]
+/// edited.
 ///
-/// Reads [eventsProvider] and the settings without watching them: like
-/// before, the sheet rebuilds only on its own state changes.
+/// The built-in drag is disabled: it pops the route without a PopScope check,
+/// so a dirty editor could be lost (V-EV-18). The sheet handles swipe-down
+/// itself, and it, the scrim, back and Escape all go through the dirty guard.
+Future<void> showEventEditor(
+  BuildContext context, {
+  CalendarEvent? existingEvent,
+}) async {
+  final opener = FocusManager.instance.primaryFocus;
+  final scrim = context.palette.scrim.withValues(alpha: AppOpacity.scrim);
+  final reduceMotion = MediaQuery.disableAnimationsOf(context);
+  try {
+    await showModalBottomSheet<void>(
+      useRootNavigator: true,
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: scrim,
+      elevation: 0,
+      sheetAnimationStyle: reduceMotion
+          ? AnimationStyle.noAnimation
+          : AnimationStyle(
+              duration: AppMotion.slow,
+              reverseDuration: AppMotion.fast,
+              curve: AppMotion.standard,
+              reverseCurve: AppMotion.exit,
+            ),
+      builder: (_) => EventEditorSheet(existingEvent: existingEvent),
+    );
+  } finally {
+    if (opener != null && opener.canRequestFocus && opener.context != null) {
+      opener.requestFocus();
+    }
+  }
+}
+
+/// v2 event editor sheet (V-EV-11..18, V-EV-23, V-EV-24, A11Y-EV-7..11) for
+/// creating a calendar event or editing [existingEvent].
+///
+/// Reads [eventsProvider] and the settings without watching them: the sheet
+/// rebuilds only on its own state changes.
 class EventEditorSheet extends ConsumerStatefulWidget {
   const EventEditorSheet({super.key, this.existingEvent});
 
@@ -35,7 +98,27 @@ class EventEditorSheet extends ConsumerStatefulWidget {
   ConsumerState<EventEditorSheet> createState() => _EventEditorSheetState();
 }
 
+typedef _Destination = ({String id, String name, bool isGroup});
+
 class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
+  /// At this text scale and above the title moves under the header buttons
+  /// and the date chips stack (V-EV-23, V-EV-14).
+  static const double _stackScale = 1.3;
+
+  static const Duration _debounceDelay = Duration(milliseconds: 300);
+  static const Duration _blurHideDelay = Duration(milliseconds: 150);
+
+  /// Delay after the suggestions settle before the count is announced
+  /// (A11Y-PL-7).
+  static const Duration _countAnnounceDelay = Duration(milliseconds: 500);
+  static const int _maxSuggestions = 4;
+
+  /// Years offered before and after the shown date by the date pickers.
+  static const int _yearSpan = 10;
+
+  /// Default length of a new event, and the R31/R32 fix-up length.
+  static const Duration _defaultLength = Duration(minutes: 45);
+
   Events get _events => ref.read(eventsProvider.notifier);
 
   AppSettings get _settings => ref.read(settingsNotifierProvider);
@@ -44,7 +127,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   /// calendars and the group (R33). An existing event keeps its calendar (or
   /// group): events never move between calendars, so only its own
   /// destination is offered.
-  List<({String id, String name, bool isGroup})> get _destinations {
+  List<_Destination> get _destinations {
     final event = widget.existingEvent;
     if (event == null) return _events.writableDestinations;
     return [
@@ -57,50 +140,76 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   }
 
   bool _saving = false;
+  bool _discardOpen = false;
 
   /// Why the last save failed, shown in the sheet (a SnackBar would sit
   /// behind the modal sheet).
   String? _saveError;
 
-  late final TextEditingController _titleController;
-  late final TextEditingController _locationController;
+  late final TextEditingController _title;
+  late final TextEditingController _location;
+  late final TextEditingController _calendarName;
+  final FocusNode _locationFocus = FocusNode();
+  final FocusNode _startDateFocus = FocusNode();
+  final FocusNode _startTimeFocus = FocusNode();
+  final FocusNode _endDateFocus = FocusNode();
+  final FocusNode _endTimeFocus = FocusNode();
+  final FocusNode _calendarFocus = FocusNode();
 
   late DateTime _startsAt;
   late DateTime _endsAt;
   late String _selectedDestinationId;
   TravelMode? _travelModeOverride;
-  int _locationTabIndex = 0; // 0: Search, 1: Saved places
-  bool _hasValidationError = false;
 
-  // Search-tab autocomplete (P-R52): same debounce, session token and
-  // cancel handling as the Places editor (P-R31).
-  static const Duration _debounceDelay = Duration(milliseconds: 300);
-  static const int _maxSuggestions = 4;
+  // Opening values, for the dirty guard (V-EV-18).
+  late final DateTime _initialStart;
+  late final DateTime _initialEnd;
+  late final String _initialDestinationId;
+  late final TravelMode? _initialOverride;
+
+  // Location autocomplete (P-R52): same debounce, session token and cancel
+  // handling as the Places editor (P-R31).
   late final AddressSearch _search;
   late String _sessionToken;
   Timer? _debounce;
+  Timer? _blurTimer;
+  Timer? _countTimer;
   CancelToken? _suggestCancel;
   int _epoch = 0;
   List<String> _remoteSuggestions = const <String>[];
+  bool _locationFocused = false;
+
+  /// True after a pick, until the user types again: the picked address would
+  /// otherwise match itself and keep the list open.
+  bool _suggestionsHidden = false;
 
   @override
   void initState() {
     super.initState();
     final event = widget.existingEvent;
-    _titleController = TextEditingController(text: event?.title ?? '');
-    _locationController = TextEditingController(text: event?.location ?? '');
+    _title = TextEditingController(text: event?.title ?? '')
+      ..addListener(_onFormChanged);
+    _location = TextEditingController(text: event?.location ?? '')
+      ..addListener(_onFormChanged);
+    _locationFocus.addListener(_onLocationFocusChanged);
     _search = ref.read(addressSearchProvider);
     _sessionToken = _search.newSessionToken();
 
+    // Default start is the next whole hour (V-EV-3, R27).
+    // Absolute arithmetic (not `DateTime(..., hour + 1)`), so a DST night
+    // neither skips the repeated hour nor lands on a missing one.
     final baseTime = _events.now.toLocal();
-    final defaultStart = DateTime(
-      baseTime.year,
-      baseTime.month,
-      baseTime.day,
-      baseTime.hour + 1,
-      0,
-    );
-    final defaultEnd = defaultStart.add(const Duration(minutes: 45));
+    final defaultStart = baseTime
+        .subtract(
+          Duration(
+            minutes: baseTime.minute,
+            seconds: baseTime.second,
+            milliseconds: baseTime.millisecond,
+            microseconds: baseTime.microsecond,
+          ),
+        )
+        .add(const Duration(hours: 1));
+    final defaultEnd = defaultStart.add(_defaultLength);
 
     // Edited in local time (the picker works in local time); timed events
     // go back to UTC on save (R42). All-day events stay local calendar dates
@@ -110,32 +219,73 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     _travelModeOverride = event?.travelModeOverride;
 
     final destinations = _destinations;
-    if (event != null) {
-      final matching = destinations.where((d) => d.id == event.calendarId);
-      if (matching.isNotEmpty) {
-        _selectedDestinationId = matching.first.id;
-      } else {
-        _selectedDestinationId = destinations.isNotEmpty
-            ? destinations.first.id
-            : 'google_primary';
-      }
+    final matching = event == null
+        ? const <_Destination>[]
+        : destinations.where((d) => d.id == event.calendarId).toList();
+    if (matching.isNotEmpty) {
+      _selectedDestinationId = matching.first.id;
     } else {
       _selectedDestinationId = destinations.isNotEmpty
           ? destinations.first.id
           : 'google_primary';
     }
+    _calendarName = TextEditingController(text: event?.calendarName ?? '');
+
+    _initialStart = _startsAt;
+    _initialEnd = _endsAt;
+    _initialDestinationId = _selectedDestinationId;
+    _initialOverride = _travelModeOverride;
   }
 
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _blurTimer?.cancel();
+    _countTimer?.cancel();
+    _suggestCancel?.cancel();
+    _locationFocus.removeListener(_onLocationFocusChanged);
+    _locationFocus.dispose();
+    _startDateFocus.dispose();
+    _startTimeFocus.dispose();
+    _endDateFocus.dispose();
+    _endTimeFocus.dispose();
+    _calendarFocus.dispose();
+    _title.dispose();
+    _location.dispose();
+    _calendarName.dispose();
+    super.dispose();
+  }
+
+  bool get _isNew => widget.existingEvent == null;
+
   /// Whether the edited event is all-day. Only existing events can be:
-  /// there is no All-day toggle (R17).
+  /// there is no All-day toggle (V-EV-11, R17).
   bool get _isAllDay => widget.existingEvent?.isAllDay ?? false;
+
+  bool get _hasTitle => _title.text.trim().isNotEmpty;
+
+  /// Any field differs from the opening values (V-EV-18).
+  bool get _dirty {
+    final event = widget.existingEvent;
+    return _title.text != (event?.title ?? '') ||
+        _location.text != (event?.location ?? '') ||
+        _startsAt != _initialStart ||
+        _endsAt != _initialEnd ||
+        _selectedDestinationId != _initialDestinationId ||
+        _travelModeOverride != _initialOverride;
+  }
+
+  /// Save and the dirty guard depend on the text, so rebuild on every edit.
+  void _onFormChanged() {
+    if (mounted) setState(() {});
+  }
 
   /// Local midnight of [date] moved by [days] calendar days (all-day dates;
   /// calendar arithmetic, so DST changes keep midnight alignment).
   static DateTime _plusDays(DateTime date, int days) =>
       DateTime(date.year, date.month, date.day + days);
 
-  /// The last day an all-day event covers, shown by the end label and
+  /// The last day an all-day event covers, shown by the end chip and
   /// picker (R17, inclusive): the stored exclusive end minus one day, never
   /// before the start day.
   DateTime get _allDayLastDay {
@@ -151,29 +301,66 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     to.day,
   ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _suggestCancel?.cancel();
-    _titleController.dispose();
-    _locationController.dispose();
-    super.dispose();
+  // ---------------------------------------------------------------------
+  // Closing (V-EV-18)
+  // ---------------------------------------------------------------------
+
+  void _onClose() => unawaited(_requestClose());
+
+  /// Cancel, scrim, back, Escape and swipe-down: closes at once when clean,
+  /// else asks to discard; "Keep editing" returns focus to where it was.
+  Future<void> _requestClose() async {
+    if (_saving || _discardOpen) return;
+    if (!_dirty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final restore = FocusManager.instance.primaryFocus;
+    _discardOpen = true;
+    final discard = await showDiscardEventChangesSheet(context);
+    _discardOpen = false;
+    if (!mounted) return;
+    if (discard) {
+      Navigator.of(context).pop();
+    } else if (restore != null &&
+        restore.canRequestFocus &&
+        restore.context != null) {
+      restore.requestFocus();
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Location suggestions (V-EV-16)
+  // ---------------------------------------------------------------------
+
+  void _onLocationFocusChanged() {
+    _blurTimer?.cancel();
+    if (_locationFocus.hasFocus) {
+      if (!_locationFocused) setState(() => _locationFocused = true);
+    } else {
+      // Keep the list a moment so a tap on a suggestion still registers.
+      _blurTimer = Timer(_blurHideDelay, () {
+        if (mounted) setState(() => _locationFocused = false);
+      });
+    }
   }
 
   /// Cancels pending and in-flight suggestions and clears the remote ones.
   void _resetSearch() {
     _epoch++;
     _debounce?.cancel();
+    _countTimer?.cancel();
     _suggestCancel?.cancel();
     _remoteSuggestions = const <String>[];
   }
 
   void _onLocationChanged(String text) {
     _resetSearch();
-    setState(() {});
+    setState(() => _suggestionsHidden = false);
     final query = text.trim();
     if (query.length < kMinAddressQueryLength) return;
     final epoch = _epoch;
+    _scheduleCountAnnouncement(epoch);
     _debounce = Timer(_debounceDelay, () {
       if (mounted) _runSuggest(query, epoch);
     });
@@ -192,21 +379,41 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       setState(() {
         _remoteSuggestions = [for (final s in value) s.fullText];
       });
+      _scheduleCountAnnouncement(epoch);
     }
   }
 
+  /// One polite "n suggestions" once the list has settled, not per
+  /// keystroke (A11Y-PL-7).
+  void _scheduleCountAnnouncement(int epoch) {
+    _countTimer?.cancel();
+    _countTimer = Timer(_countAnnounceDelay, () {
+      if (!mounted || epoch != _epoch || !_locationFocused) return;
+      final count = _suggestionsFor(_savedPlaces).length;
+      if (count == 0 || _suggestionsHidden) return;
+      A11yAnnouncer.announce(
+        context,
+        AppLocalizations.of(context).placeEditorSuggestionsCount(count),
+      );
+    });
+  }
+
   /// Choosing a suggestion only sets the location text (no coordinates on an
-  /// event) and ends the autocomplete session.
+  /// event), ends the autocomplete session and returns focus to the field.
   void _pickAddress(String address) {
     _resetSearch();
     _sessionToken = _search.newSessionToken();
-    setState(() => _locationController.text = address);
+    _location.value = TextEditingValue(
+      text: address,
+      selection: TextSelection.collapsed(offset: address.length),
+    );
+    setState(() => _suggestionsHidden = true);
+    _locationFocus.requestFocus();
   }
 
-  void _clearLocation() {
-    _resetSearch();
-    setState(() => _locationController.clear());
-  }
+  List<PlaceEntry> get _savedPlaces => _savedPlacesForPicker(
+    ref.read(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
+  );
 
   /// Saved places with a non-blank address: pinned first, then A-Z by name,
   /// then id (Q17).
@@ -223,7 +430,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   /// Saved-place addresses matching the query first, then provider
   /// suggestions, de-duplicated case-insensitively, at most 4 (P-R52, R41).
   List<String> _suggestionsFor(List<PlaceEntry> saved) {
-    final query = _locationController.text.trim().toLowerCase();
+    final query = _location.text.trim().toLowerCase();
     if (query.length < kMinAddressQueryLength) return const <String>[];
     final seen = <String>{};
     final result = <String>[];
@@ -240,173 +447,73 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     return result.take(_maxSuggestions).toList();
   }
 
-  Future<void> _onSave() async {
-    if (_saving) return;
-    final title = _titleController.text.trim();
-    if (title.isEmpty) {
-      setState(() => _hasValidationError = true);
-      return;
-    }
+  // ---------------------------------------------------------------------
+  // Date and time (V-EV-13, V-EV-14)
+  // ---------------------------------------------------------------------
 
-    final destinations = _destinations;
-    final destination = destinations.firstWhere(
-      (d) => d.id == _selectedDestinationId,
-      orElse: () => destinations.isNotEmpty
-          ? destinations.first
-          : (id: 'primary', name: 'Primary calendar', isGroup: false),
-    );
+  /// The start or end as the chips show it: for an all-day end, the last day
+  /// covered (R17, inclusive).
+  DateTime _shown({required bool isStart}) =>
+      isStart ? _startsAt : (_isAllDay ? _allDayLastDay : _endsAt);
 
-    final location = _locationController.text.trim().isEmpty
-        ? null
-        : _locationController.text.trim();
-
-    // Determine color. An existing event keeps its own: it keeps its
-    // destination too.
-    int colorValue = widget.existingEvent?.colorValue ?? 0xFF2563EB;
-    if (widget.existingEvent == null) {
-      if (destination.isGroup) {
-        colorValue = 0xFF0D9488;
-      } else {
-        final active = _events.activeCalendars;
-        final match = active.where((c) => c.id == destination.id);
-        if (match.isNotEmpty) {
-          colorValue = match.first.colorValue;
-        }
-      }
-    }
-
-    // End before start (R31): a timed event gets start + 45 min. An all-day
-    // end is exclusive (R16), so an end on or before the start gets
-    // start + 1 day, keeping midnight alignment.
-    var endsAt = _endsAt;
-    if (_isAllDay) {
-      if (!endsAt.isAfter(_startsAt)) endsAt = _plusDays(_startsAt, 1);
-    } else if (endsAt.isBefore(_startsAt)) {
-      endsAt = _startsAt.add(const Duration(minutes: 45));
-    }
-
-    final isAllDay = _isAllDay;
-    final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
-    endsAt = isAllDay ? endsAt : endsAt.toUtc();
-
-    final events = _events;
-    final Future<Result<CalendarEvent, AppFailure>> saving;
-    if (widget.existingEvent == null) {
-      // A temporary id: the provider assigns the real one.
-      final newEvent = CalendarEvent(
-        id: 'event-${DateTime.now().microsecondsSinceEpoch}',
-        title: title,
-        location: location,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        calendarId: destination.id,
-        calendarName: destination.name,
-        colorValue: colorValue,
-        isWritable: true,
-        groupName: destination.isGroup ? destination.name : null,
-        travelModeOverride: _travelModeOverride,
-      );
-      saving = events.addEvent(newEvent);
-    } else {
-      final updated = widget.existingEvent!.copyWith(
-        title: title,
-        location: location,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        calendarId: destination.id,
-        calendarName: destination.name,
-        colorValue: colorValue,
-        groupName: destination.isGroup ? destination.name : null,
-        travelModeOverride: _travelModeOverride,
-      );
-      saving = events.updateEvent(updated);
-    }
-
-    setState(() {
-      _saving = true;
-      _saveError = null;
-    });
-    final result = await saving;
-    if (!mounted) return;
-    switch (result) {
-      case Ok():
-        Navigator.of(context).pop();
-      case Err(:final error):
-        final l10n = AppLocalizations.of(context);
-        setState(() {
-          _saving = false;
-          _saveError = error is ForbiddenFailure
-              ? l10n.eventReadOnly
-              : l10n.eventSaveFailed;
-        });
-    }
+  void _restoreFocus(FocusNode node) {
+    if (node.canRequestFocus && node.context != null) node.requestFocus();
   }
 
-  /// Opens the start or end picker on a draft (R32, D6): scrolling changes
-  /// only the picker's value, Done applies it to the editor (with R32
-  /// coupling), and Cancel or dismissing discards it. The event itself
-  /// changes only on Save.
-  ///
-  /// For an all-day event the end picker shows the last day covered
-  /// (inclusive) and cannot go before the start day (R17).
-  void _pickDateTime({required bool isStart}) {
-    final allDayEnd = _isAllDay && !isStart;
-    final initial = allDayEnd
-        ? _allDayLastDay
-        : (isStart ? _startsAt : _endsAt);
-    var picked = initial;
-    showCupertinoModalPopup<void>(
-      context: context,
-      builder: (ctx) {
-        return Container(
-          height: 280,
-          color: CupertinoColors.systemBackground.resolveFrom(ctx),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CupertinoButton(
-                      minimumSize: const Size.square(AppSizes.minTapTarget),
-                      child: const Text('Cancel'),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                    Text(
-                      isStart ? 'Select Start Time' : 'Select End Time',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                      ),
-                    ),
-                    CupertinoButton(
-                      minimumSize: const Size.square(AppSizes.minTapTarget),
-                      child: const Text('Done'),
-                      onPressed: () {
-                        setState(() => _applyPick(picked, isStart: isStart));
-                        Navigator.of(ctx).pop();
-                      },
-                    ),
-                  ],
-                ),
-                Expanded(
-                  child: CupertinoDatePicker(
-                    // All-day events pick dates only (R17).
-                    mode: _isAllDay
-                        ? CupertinoDatePickerMode.date
-                        : CupertinoDatePickerMode.dateAndTime,
-                    initialDateTime: initial,
-                    minimumDate: allDayEnd ? _plusDays(_startsAt, 0) : null,
-                    use24hFormat: _settings.use24HourTime,
-                    onDateTimeChanged: (DateTime value) => picked = value,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  /// Opens the native date picker. Done applies the day to the draft (R32
+  /// coupling); Cancel or dismissing keeps the old value. The event itself
+  /// changes only on Save (D6).
+  Future<void> _pickDate({required bool isStart}) async {
+    final shown = _shown(isStart: isStart);
+    // An all-day end cannot go before the start day (R17).
+    final first = _isAllDay && !isStart
+        ? _plusDays(_startsAt, 0)
+        : DateTime(shown.year - _yearSpan);
+    final last = DateTime(shown.year + _yearSpan, 12, 31);
+    final picked = await pickEventDate(
+      context,
+      initial: shown,
+      first: first,
+      last: last,
+    );
+    if (!mounted) return;
+    _restoreFocus(isStart ? _startDateFocus : _endDateFocus);
+    if (picked == null) return;
+    setState(
+      () => _applyPick(
+        DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          shown.hour,
+          shown.minute,
+        ),
+        isStart: isStart,
+      ),
+    );
+  }
+
+  Future<void> _pickTime({required bool isStart}) async {
+    final shown = _shown(isStart: isStart);
+    final picked = await pickEventTime(
+      context,
+      initial: TimeOfDay.fromDateTime(shown),
+      use24h: _settings.use24HourTime,
+    );
+    if (!mounted) return;
+    _restoreFocus(isStart ? _startTimeFocus : _endTimeFocus);
+    if (picked == null) return;
+    setState(
+      () => _applyPick(
+        DateTime(
+          shown.year,
+          shown.month,
+          shown.day,
+          picked.hour,
+          picked.minute,
+        ),
+        isStart: isStart,
+      ),
     );
   }
 
@@ -423,14 +530,12 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       final diff = _endsAt.difference(_startsAt);
       _startsAt = picked;
       if (_endsAt.isBefore(_startsAt)) {
-        _endsAt = _startsAt.add(
-          diff.isNegative ? const Duration(minutes: 45) : diff,
-        );
+        _endsAt = _startsAt.add(diff.isNegative ? _defaultLength : diff);
       }
     } else {
       _endsAt = picked;
       if (_endsAt.isBefore(_startsAt)) {
-        _startsAt = _endsAt.subtract(const Duration(minutes: 45));
+        _startsAt = _endsAt.subtract(_defaultLength);
       }
     }
   }
@@ -457,787 +562,839 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     }
   }
 
-  void _pickDestination() {
+  // ---------------------------------------------------------------------
+  // Calendar (V-EV-15)
+  // ---------------------------------------------------------------------
+
+  _Destination _destinationFor(String id, AppLocalizations l10n) {
     final destinations = _destinations;
-    showCupertinoModalPopup<void>(
-      context: context,
-      builder: (ctx) {
-        return CupertinoActionSheet(
-          title: const Text('Select Destination'),
-          actions: destinations.map((dest) {
-            return CupertinoActionSheetAction(
-              onPressed: () {
-                setState(() {
-                  _selectedDestinationId = dest.id;
-                });
-                Navigator.of(ctx).pop();
-              },
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (dest.isGroup) ...[
-                    Icon(AppIcons.users.regular, size: 16),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(dest.name),
-                ],
+    return destinations.firstWhere(
+      (d) => d.id == id,
+      orElse: () => destinations.isNotEmpty
+          ? destinations.first
+          : (
+              id: 'primary',
+              name: l10n.eventEditorPrimaryCalendar,
+              isGroup: false,
+            ),
+    );
+  }
+
+  /// The dot color of a destination: the group's color, else its calendar's.
+  Color _dotColor(_Destination destination) {
+    if (destination.isGroup) return const Color(_kGroupEventColor);
+    final match = _events.activeCalendars.where((c) => c.id == destination.id);
+    return Color(
+      match.isNotEmpty ? match.first.colorValue : _kFallbackEventColor,
+    );
+  }
+
+  Future<void> _pickCalendar() async {
+    final l10n = AppLocalizations.of(context);
+    final destinations = _destinations;
+    final id = await showAppSheet<String>(
+      context,
+      returnFocusTo: _calendarFocus,
+      builder: (sheetContext) {
+        final palette = sheetContext.palette;
+        return SheetContainer(
+          semanticTitle: l10n.eventEditorCalendarLabel,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.eventEditorCalendarLabel,
+                  style: AppTextStyles.sheetTitle(palette),
+                ),
               ),
-            );
-          }).toList(),
-          cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+              const SizedBox(height: AppSpacing.sm),
+              AppRadioGroup(
+                label: l10n.eventEditorCalendarLabel,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    for (final destination in destinations)
+                      AppRadioRow(
+                        title: destination.name,
+                        subtitle: destination.isGroup
+                            ? l10n.eventRowGroupBadge
+                            : null,
+                        selected: destination.id == _selectedDestinationId,
+                        leading: ColorDot(color: _dotColor(destination)),
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(destination.id),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                kind: AppButtonKind.text,
+                expand: true,
+                label: l10n.commonCancel,
+                onPressed: () => Navigator.of(sheetContext).pop(),
+              ),
+            ],
           ),
         );
       },
     );
+    if (id == null || !mounted) return;
+    setState(() => _selectedDestinationId = id);
   }
 
-  /// Start/end label: date only for all-day events (R17; the end label gets
-  /// the last day covered), else date and time (R14).
-  String _formatDateTimeLabel(DateTime dt) => _isAllDay
-      ? _events.timeFormat.editorDate(dt)
-      : _events.timeFormat.editorDateTime(dt);
+  // ---------------------------------------------------------------------
+  // Save (V-EV-12, V-EV-13, V-EV-17)
+  // ---------------------------------------------------------------------
+
+  Future<void> _save() async {
+    if (_saving || !_hasTitle) return;
+    final l10n = AppLocalizations.of(context);
+    final toasts = ref.read(toastControllerProvider);
+    final title = _title.text.trim();
+    final destination = _destinationFor(_selectedDestinationId, l10n);
+    final location = _location.text.trim().isEmpty
+        ? null
+        : _location.text.trim();
+
+    // An existing event keeps its own color: it keeps its destination too.
+    var colorValue = widget.existingEvent?.colorValue ?? _kFallbackEventColor;
+    if (_isNew) {
+      if (destination.isGroup) {
+        colorValue = _kGroupEventColor;
+      } else {
+        final match = _events.activeCalendars.where(
+          (c) => c.id == destination.id,
+        );
+        if (match.isNotEmpty) colorValue = match.first.colorValue;
+      }
+    }
+
+    // End before start (R31): a timed event gets start + 45 min. An all-day
+    // end is exclusive (R16), so an end on or before the start gets
+    // start + 1 day, keeping midnight alignment. Silent (V-EV-13).
+    var endsAt = _endsAt;
+    if (_isAllDay) {
+      if (!endsAt.isAfter(_startsAt)) endsAt = _plusDays(_startsAt, 1);
+    } else if (endsAt.isBefore(_startsAt)) {
+      endsAt = _startsAt.add(_defaultLength);
+    }
+
+    final isAllDay = _isAllDay;
+    final startsAt = isAllDay ? _startsAt : _startsAt.toUtc();
+    endsAt = isAllDay ? endsAt : endsAt.toUtc();
+
+    final events = _events;
+    final Future<Result<CalendarEvent, AppFailure>> saving;
+    final existing = widget.existingEvent;
+    if (existing == null) {
+      // A temporary id: the provider assigns the real one.
+      saving = events.addEvent(
+        CalendarEvent(
+          id: 'event-${DateTime.now().microsecondsSinceEpoch}',
+          title: title,
+          location: location,
+          startsAt: startsAt,
+          endsAt: endsAt,
+          calendarId: destination.id,
+          calendarName: destination.name,
+          colorValue: colorValue,
+          isWritable: true,
+          groupName: destination.isGroup ? destination.name : null,
+          travelModeOverride: _travelModeOverride,
+        ),
+      );
+    } else {
+      saving = events.updateEvent(
+        existing.copyWith(
+          title: title,
+          location: location,
+          startsAt: startsAt,
+          endsAt: endsAt,
+          calendarId: destination.id,
+          calendarName: destination.name,
+          colorValue: colorValue,
+          groupName: destination.isGroup ? destination.name : null,
+          travelModeOverride: _travelModeOverride,
+        ),
+      );
+    }
+
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    final result = await saving;
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        if (_isNew) {
+          toasts.show(kind: AppStatusKind.success, text: l10n.eventAddedToast);
+        }
+        Navigator.of(context).pop();
+      case Err(:final error):
+        final message = error is ForbiddenFailure
+            ? l10n.eventReadOnly
+            : l10n.eventEditorSaveError;
+        setState(() {
+          _saving = false;
+          _saveError = message;
+        });
+        A11yAnnouncer.announce(context, message, assertive: true);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------
+
+  Widget _header(AppLocalizations l10n, String title, {required bool stacked}) {
+    final palette = context.palette;
+    final cancel = AppButton(
+      kind: AppButtonKind.text,
+      label: l10n.commonCancel,
+      onPressed: _saving ? null : _onClose,
+    );
+    final save = AppButton(
+      kind: AppButtonKind.text,
+      label: l10n.commonSave,
+      loading: _saving,
+      onPressed: _hasTitle && !_saving ? _save : null,
+      disabledHint: l10n.eventEditorSaveHint,
+    );
+    final titleText = Semantics(
+      header: true,
+      child: Text(
+        title,
+        textAlign: stacked ? TextAlign.start : TextAlign.center,
+        style: AppTextStyles.sheetTitle(palette),
+      ),
+    );
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[cancel, save],
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.md,
+            ),
+            child: titleText,
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        cancel,
+        Expanded(child: titleText),
+        save,
+      ],
+    );
+  }
+
+  Widget _dateRow({
+    required AppLocalizations l10n,
+    required String label,
+    required bool isStart,
+    required bool stacked,
+  }) {
+    final palette = context.palette;
+    final format = _events.timeFormat;
+    final shown = _shown(isStart: isStart);
+    final dateText = format.headerDate(shown);
+    final timeText = format.time(shown);
+    final enabled = !_saving;
+
+    final chips = Wrap(
+      alignment: stacked ? WrapAlignment.start : WrapAlignment.end,
+      spacing: AppSpacing.sm,
+      children: <Widget>[
+        _DateTimeChip(
+          semanticLabel: isStart
+              ? l10n.eventEditorStartDateLabel(dateText)
+              : l10n.eventEditorEndDateLabel(dateText),
+          text: dateText,
+          focusNode: isStart ? _startDateFocus : _endDateFocus,
+          onTap: enabled ? () => unawaited(_pickDate(isStart: isStart)) : null,
+        ),
+        if (!_isAllDay)
+          _DateTimeChip(
+            semanticLabel: isStart
+                ? l10n.eventEditorStartTimeLabel(timeText)
+                : l10n.eventEditorEndTimeLabel(timeText),
+            text: timeText,
+            focusNode: isStart ? _startTimeFocus : _endTimeFocus,
+            onTap: enabled
+                ? () => unawaited(_pickTime(isStart: isStart))
+                : null,
+          ),
+      ],
+    );
+    final labelText = ExcludeSemantics(
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppFontSize.body,
+          fontWeight: FontWeight.w500,
+          color: palette.foreground,
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[labelText, chips],
+            )
+          : Row(
+              children: <Widget>[
+                labelText,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: chips,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _calendarField(AppLocalizations l10n) {
+    if (!_isNew) {
+      // Read-only on edit: an event never moves between calendars (V-EV-15).
+      return AppField(
+        label: l10n.eventEditorCalendarLabel,
+        controller: _calendarName,
+        focusNode: _calendarFocus,
+        readOnly: true,
+        showClear: false,
+      );
+    }
+    final destination = _destinationFor(_selectedDestinationId, l10n);
+    return _PickerField(
+      label: l10n.eventEditorCalendarLabel,
+      semanticLabel: l10n.eventEditorCalendarSpoken(destination.name),
+      value: destination.name,
+      dotColor: _dotColor(destination),
+      focusNode: _calendarFocus,
+      onTap: _saving ? null : () => unawaited(_pickCalendar()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
-    final destinations = _destinations;
-    final currentDest = destinations.firstWhere(
-      (d) => d.id == _selectedDestinationId,
-      orElse: () => destinations.isNotEmpty
-          ? destinations.first
-          : (id: 'primary', name: 'Primary calendar', isGroup: false),
-    );
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackScale;
+    final title = _isNew ? l10n.eventEditorNewTitle : l10n.eventEditorEditTitle;
 
-    final savedPlaces = _savedPlacesForPicker(
-      ref.watch(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
-    );
-    final suggestions = _suggestionsFor(savedPlaces);
+    // Keeps the saved places loaded while the editor is open and rebuilds
+    // the suggestions when they arrive (V-EV-16, R41). State (controllers,
+    // focus) survives the rebuild.
+    ref.watch(placeEntriesProvider);
+    final suggestions = _locationFocused && !_suggestionsHidden
+        ? _suggestionsFor(_savedPlaces)
+        : const <String>[];
+    final showAttribution = suggestions.any(_remoteSuggestions.contains);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.border,
-                borderRadius: BorderRadius.circular(2),
+    return PopScope(
+      canPop: !_dirty && !_saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onClose();
+      },
+      child: _SwipeDownToClose(
+        onSwipe: _onClose,
+        child: SheetContainer(
+          semanticTitle: title,
+          onDismiss: _onClose,
+          header: _header(l10n, title, stacked: stacked),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (_saveError case final saveError?) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                _InlineMessage(message: saveError),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              AppField(
+                label: l10n.eventEditorTitleLabel,
+                hint: l10n.eventEditorTitleHint,
+                required: true,
+                controller: _title,
+                readOnly: _saving,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
               ),
-            ),
-            // Top Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CupertinoButton(
-                    minimumSize: const Size.square(AppSizes.minTapTarget),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(fontSize: 16, color: palette.foreground),
-                    ),
-                  ),
+              const SizedBox(height: AppSpacing.lg),
+              AppField(
+                label: l10n.eventEditorLocationLabel,
+                hint: l10n.eventEditorLocationHint,
+                controller: _location,
+                focusNode: _locationFocus,
+                readOnly: _saving,
+                onChanged: _onLocationChanged,
+              ),
+              if (suggestions.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                _SuggestionsList(
+                  label: l10n.placeEditorSuggestionsLabel,
+                  suggestions: suggestions,
+                  onPick: _pickAddress,
+                ),
+                if (showAttribution) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
-                    widget.existingEvent == null ? 'New event' : 'Edit event',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  CupertinoButton(
-                    minimumSize: const Size.square(AppSizes.minTapTarget),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    onPressed: _saving ? null : _onSave,
-                    child: Text(
-                      'Save',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: palette.primary,
-                      ),
+                    l10n.placeEditorGoogleAttribution,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: AppFontSize.caption,
+                      color: palette.mutedForeground,
                     ),
                   ),
                 ],
-              ),
-            ),
-            const Divider(height: 1),
-            if (_saveError case final saveError?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    saveError,
-                    style: Theme.of(context).textTheme.labelMedium
-                        ?.copyWith(color: palette.error),
-                  ),
-                ),
-              ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              _RowCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Title box
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _hasValidationError
-                              ? palette.error
-                              : palette.border,
-                          width: 1,
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 4,
-                      ),
-                      child: TextField(
-                        controller: _titleController,
-                        onChanged: (_) {
-                          if (_hasValidationError) {
-                            setState(() => _hasValidationError = false);
-                          }
-                        },
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: palette.foreground,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Event title',
-                          hintStyle: TextStyle(
-                            fontSize: 16,
-                            color: palette.mutedForeground,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          constraints: const BoxConstraints(
-                            minHeight: AppSizes.minTapTarget,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
+                  children: <Widget>[
+                    _dateRow(
+                      l10n: l10n,
+                      label: l10n.eventEditorStartsLabel,
+                      isStart: true,
+                      stacked: stacked,
                     ),
-                    if (_hasValidationError)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, left: 4),
-                        child: Text(
-                          'Event title is required',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: palette.error,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-
-                    // Date & Time Box
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      child: Column(
-                        children: [
-                          InkWell(
-                            onTap: () => _pickDateTime(isStart: true),
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(12),
-                            ),
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                minHeight: AppSizes.minTapTarget,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Starts',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: palette.foreground,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _formatDateTimeLabel(_startsAt),
-                                      textAlign: TextAlign.end,
-                                      style: AppTextStyles.tabular(
-                                        TextStyle(
-                                          fontSize: 14,
-                                          color: palette.primary,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Divider(height: 1, color: palette.border),
-                          InkWell(
-                            onTap: () => _pickDateTime(isStart: false),
-                            borderRadius: const BorderRadius.vertical(
-                              bottom: Radius.circular(12),
-                            ),
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                minHeight: AppSizes.minTapTarget,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Ends',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: palette.foreground,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _formatDateTimeLabel(
-                                        _isAllDay ? _allDayLastDay : _endsAt,
-                                      ),
-                                      textAlign: TextAlign.end,
-                                      style: AppTextStyles.tabular(
-                                        TextStyle(
-                                          fontSize: 14,
-                                          color: palette.primary,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    Divider(
+                      height: AppStroke.hairline,
+                      thickness: AppStroke.hairline,
+                      color: palette.border,
                     ),
-                    const SizedBox(height: 16),
-
-                    // Location Grouped Box
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Location',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.foreground,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          CupertinoSlidingSegmentedControl<int>(
-                            groupValue: _locationTabIndex,
-                            children: const {
-                              0: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                child: Text('Search'),
-                              ),
-                              1: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                child: Text('Saved places'),
-                              ),
-                            },
-                            onValueChanged: (val) {
-                              if (val != null) {
-                                setState(() => _locationTabIndex = val);
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          if (_locationTabIndex == 0) ...[
-                            // Search tab
-                            Container(
-                              decoration: BoxDecoration(
-                                color: palette.surface,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: palette.border,
-                                  width: 1,
-                                ),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    AppIcons.search.regular,
-                                    size: 16,
-                                    color: palette.mutedForeground,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _locationController,
-                                      onChanged: _onLocationChanged,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: palette.foreground,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: '123 Main St, Boston',
-                                        hintStyle: TextStyle(
-                                          fontSize: 14,
-                                          color: palette.mutedForeground,
-                                        ),
-                                        border: InputBorder.none,
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              vertical: 10,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (_locationController.text.isNotEmpty)
-                                    GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: _clearLocation,
-                                      child: SizedBox.square(
-                                        dimension: AppSizes.minTapTarget,
-                                        child: Icon(
-                                          AppIcons.clear.regular,
-                                          size: 16,
-                                          color: palette.mutedForeground,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (suggestions.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: palette.surface,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: palette.border,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Column(
-                                  children: suggestions.map((s) {
-                                    return InkWell(
-                                      onTap: () => _pickAddress(s),
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          minHeight: AppSizes.minTapTarget,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 10,
-                                        ),
-                                        alignment: Alignment.centerLeft,
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              AppIcons.place.regular,
-                                              size: 16,
-                                              color: palette.primary,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                s,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: palette.foreground,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                              if (suggestions.any(_remoteSuggestions.contains))
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Align(
-                                    alignment: AlignmentDirectional.centerEnd,
-                                    child: Text(
-                                      AppLocalizations.of(context)
-                                          .placeEditorGoogleAttribution,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: palette.mutedForeground,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ] else ...[
-                            // Saved places tab
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: savedPlaces.map((place) {
-                                final isSelected =
-                                    _locationController.text.trim() ==
-                                    place.address.trim();
-                                return InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _locationController.text = place.address;
-                                    });
-                                  },
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minHeight: AppSizes.minTapTarget,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? palette.primarySoft
-                                          : palette.surface,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? palette.primary
-                                            : palette.border,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          place.category == PlaceCategory.home
-                                              ? AppIcons.home.regular
-                                              : AppIcons.place.regular,
-                                          size: 16,
-                                          color: isSelected
-                                              ? palette.primary
-                                              : palette.mutedForeground,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          place.name,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: isSelected
-                                                ? FontWeight.w600
-                                                : FontWeight.w500,
-                                            color: isSelected
-                                                ? palette.primary
-                                                : palette.foreground,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                            if (_locationController.text.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  'Address: ${_locationController.text}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: palette.mutedForeground,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Destination Calendar / Group Picker Box
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      child: InkWell(
-                        onTap: _pickDestination,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minHeight: AppSizes.minTapTarget,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Row(
-                            children: [
-                              Text(
-                                'Destination',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: palette.foreground,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    if (currentDest.isGroup) ...[
-                                      Container(
-                                        margin: const EdgeInsets.only(right: 6),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: palette.primarySoft,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'Group',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                            color:
-                                                palette.primarySoftForeground,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    Flexible(
-                                      child: Text(
-                                        currentDest.name,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          color: palette.primary,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      AppIcons.chevronForward.regular,
-                                      size: 14,
-                                      color: palette.mutedForeground,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Travel Mode Override Section
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.background,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Travel Mode Override',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: palette.foreground,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _buildModeChip(
-                                  label: 'Default',
-                                  icon: AppIcons.sparkle.regular,
-                                  isSelected: _travelModeOverride == null,
-                                  onTap: () => setState(
-                                    () => _travelModeOverride = null,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildModeChip(
-                                  label: 'Driving',
-                                  icon: AppIcons.car.regular,
-                                  isSelected:
-                                      _travelModeOverride == TravelMode.driving,
-                                  onTap: () => setState(
-                                    () => _travelModeOverride =
-                                        TravelMode.driving,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildModeChip(
-                                  label: 'Walking',
-                                  icon: AppIcons.walk.regular,
-                                  isSelected:
-                                      _travelModeOverride == TravelMode.walking,
-                                  onTap: () => setState(
-                                    () => _travelModeOverride =
-                                        TravelMode.walking,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildModeChip(
-                                  label: 'Transit',
-                                  icon: AppIcons.transit.regular,
-                                  isSelected:
-                                      _travelModeOverride == TravelMode.transit,
-                                  onTap: () => setState(
-                                    () => _travelModeOverride =
-                                        TravelMode.transit,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildModeChip(
-                                  label: 'Cycling',
-                                  icon: AppIcons.directions.regular,
-                                  isSelected:
-                                      _travelModeOverride == TravelMode.cycling,
-                                  onTap: () => setState(
-                                    () => _travelModeOverride =
-                                        TravelMode.cycling,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    _dateRow(
+                      l10n: l10n,
+                      label: l10n.eventEditorEndsLabel,
+                      isStart: false,
+                      stacked: stacked,
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              _calendarField(l10n),
+              const SizedBox(height: AppSpacing.lg),
+              ExcludeSemantics(
+                child: Text(
+                  l10n.eventEditorTravelModeLabel,
+                  style: TextStyle(
+                    fontSize: AppFontSize.subhead,
+                    fontWeight: FontWeight.w600,
+                    color: palette.foreground,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              AppSegmented<TravelMode>(
+                groupLabel: l10n.eventEditorTravelModeLabel,
+                value: _travelModeOverride ?? _settings.defaultTravelMode,
+                onChanged: _saving
+                    ? null
+                    : (mode) => setState(() => _travelModeOverride = mode),
+                segments: <AppSegment<TravelMode>>[
+                  AppSegment(
+                    value: TravelMode.driving,
+                    label: l10n.eventModeDrive,
+                  ),
+                  AppSegment(
+                    value: TravelMode.transit,
+                    label: l10n.eventModeTransit,
+                  ),
+                  AppSegment(
+                    value: TravelMode.walking,
+                    label: l10n.eventModeWalk,
+                  ),
+                  AppSegment(
+                    value: TravelMode.cycling,
+                    label: l10n.eventModeBike,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `events/dt-chip` (Figma 133:3078): a date or time chip. The visual is
+/// shorter than the hit area, which is [AppSizes.minTapTarget] high
+/// (A11Y-EV-8). The visible text is contained in [semanticLabel].
+class _DateTimeChip extends StatelessWidget {
+  const _DateTimeChip({
+    required this.semanticLabel,
+    required this.text,
+    required this.focusNode,
+    required this.onTap,
+  });
+
+  final String semanticLabel;
+  final String text;
+  final FocusNode focusNode;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final radius = BorderRadius.circular(AppRadius.md);
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : AppOpacity.disabled,
+        child: AppPressable(
+          focusNode: focusNode,
+          onPressed: onTap,
+          borderRadius: radius,
+          scaleOnPress: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTapTarget,
+              minWidth: AppSizes.minTapTarget,
             ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.primarySoft,
+                  borderRadius: radius,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Text(
+                    text,
+                    style: AppTextStyles.tabular(
+                      TextStyle(
+                        fontSize: AppFontSize.callout,
+                        fontWeight: FontWeight.w500,
+                        color: palette.primarySoftForeground,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A field-shaped button that opens a picker (the Calendar field on create,
+/// A11Y-EV-9). Looks like an [AppField]; the color dot is decorative.
+class _PickerField extends StatelessWidget {
+  const _PickerField({
+    required this.label,
+    required this.semanticLabel,
+    required this.value,
+    required this.dotColor,
+    required this.focusNode,
+    required this.onTap,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final String value;
+  final Color dotColor;
+  final FocusNode focusNode;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final radius = BorderRadius.circular(AppRadius.lg);
+    final enabled = onTap != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: AppFontSize.subhead,
+              fontWeight: FontWeight.w600,
+              color: palette.foreground,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Semantics(
+          button: true,
+          enabled: enabled,
+          label: semanticLabel,
+          onTap: onTap,
+          excludeSemantics: true,
+          child: Opacity(
+            opacity: enabled ? 1 : AppOpacity.disabled,
+            child: AppPressable(
+              focusNode: focusNode,
+              onPressed: onTap,
+              borderRadius: radius,
+              scaleOnPress: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: palette.borderStrong,
+                    width: AppStroke.hairline,
+                  ),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.fieldHeight,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        ColorDot(color: dotColor),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            value,
+                            style: TextStyle(
+                              fontSize: AppFontSize.body,
+                              color: palette.foreground,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Icon(
+                          AppIcons.chevronForward.regular,
+                          size: AppSizes.iconMd,
+                          color: palette.mutedForeground,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bordered surface around grouped rows.
+class _RowCard extends StatelessWidget {
+  const _RowCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(
+          color: palette.borderStrong,
+          width: AppStroke.hairline,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The location suggestions as a labelled group (A11Y-EV-10, A11Y-PL-7).
+class _SuggestionsList extends StatelessWidget {
+  const _SuggestionsList({
+    required this.label,
+    required this.suggestions,
+    required this.onPick,
+  });
+
+  final String label;
+  final List<String> suggestions;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: _RowCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (var i = 0; i < suggestions.length; i++) ...<Widget>[
+              if (i > 0)
+                Divider(
+                  height: AppStroke.hairline,
+                  thickness: AppStroke.hairline,
+                  color: palette.border,
+                ),
+              SuggestionRow(
+                main: suggestions[i],
+                onTap: () => onPick(suggestions[i]),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildModeChip({
-    required String label,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
+/// Inline save failure above the fields; announced by the caller.
+class _InlineMessage extends StatelessWidget {
+  const _InlineMessage({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? palette.primaryFill : palette.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? palette.primary : palette.border,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        ExcludeSemantics(
+          child: Icon(
+            AppIcons.error.fill,
+            size: AppSizes.iconSm,
+            color: palette.error,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: isSelected
-                  ? palette.primaryForeground
-                  : palette.mutedForeground,
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(
+              fontSize: AppFontSize.subhead,
+              color: palette.error,
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected
-                    ? palette.primaryForeground
-                    : palette.foreground,
-              ),
-            ),
-          ],
+          ),
         ),
+      ],
+    );
+  }
+}
+
+/// Calls [onSwipe] on a downward swipe over the sheet (V-EV-18): a drag past
+/// [_distance] or a downward fling. Works whether or not the sheet content
+/// scrolls: a drag the scroll view does not claim is caught by the gesture
+/// detector; when it scrolls, an overscroll past the top of a drag that
+/// started at the top counts. Same mechanics as the Places editor.
+class _SwipeDownToClose extends StatefulWidget {
+  const _SwipeDownToClose({required this.onSwipe, required this.child});
+
+  final VoidCallback onSwipe;
+  final Widget child;
+
+  /// Downward drag distance that closes the sheet. No token covers it; about a
+  /// fifth of a phone sheet, like the platform sheet's close threshold.
+  static const double _distance = 64;
+
+  /// Downward fling velocity (px/s) that closes the sheet regardless of
+  /// distance; matches Flutter's bottom-sheet fling velocity.
+  static const double _flingVelocity = 700;
+
+  @override
+  State<_SwipeDownToClose> createState() => _SwipeDownToCloseState();
+}
+
+class _SwipeDownToCloseState extends State<_SwipeDownToClose> {
+  double _dragged = 0;
+
+  /// The current scroll drag started with the content at its top.
+  bool _scrollStartedAtTop = false;
+
+  void _end(double velocity, {bool flingAllowed = true}) {
+    final close =
+        _dragged >= _SwipeDownToClose._distance ||
+        (flingAllowed && velocity >= _SwipeDownToClose._flingVelocity);
+    _dragged = 0;
+    if (close) widget.onSwipe();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification) {
+      _dragged = 0;
+      _scrollStartedAtTop =
+          n.dragDetails != null &&
+          n.metrics.pixels <= n.metrics.minScrollExtent;
+    } else if (n is OverscrollNotification) {
+      // Clamping physics: pulling down at the top reports overscroll.
+      if (_scrollStartedAtTop && n.dragDetails != null && n.overscroll < 0) {
+        _dragged -= n.overscroll;
+      }
+    } else if (n is ScrollUpdateNotification) {
+      // Bouncing physics: pulling down at the top scrolls past the minimum.
+      if (_scrollStartedAtTop &&
+          n.dragDetails != null &&
+          n.metrics.pixels < n.metrics.minScrollExtent) {
+        _dragged -= n.scrollDelta ?? 0;
+      }
+    } else if (n is ScrollEndNotification) {
+      if (_scrollStartedAtTop) {
+        // A fling counts only when the content ended at its top or the drag
+        // pulled past it; a flick back up mid-scroll must not close.
+        _end(
+          n.dragDetails?.primaryVelocity ?? 0,
+          flingAllowed:
+              n.metrics.pixels <= n.metrics.minScrollExtent || _dragged > 0,
+        );
+      }
+      _scrollStartedAtTop = false;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragStart: (_) => _dragged = 0,
+      onVerticalDragUpdate: (d) => _dragged += d.primaryDelta ?? 0,
+      onVerticalDragEnd: (d) => _end(d.primaryVelocity ?? 0),
+      onVerticalDragCancel: () => _dragged = 0,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: widget.child,
       ),
     );
   }

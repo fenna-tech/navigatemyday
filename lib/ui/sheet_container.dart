@@ -20,6 +20,7 @@ class SheetContainer extends StatelessWidget {
     required this.semanticTitle,
     this.onDismiss,
     this.showGrabber = true,
+    this.header,
   });
 
   final Widget child;
@@ -31,6 +32,10 @@ class SheetContainer extends StatelessWidget {
   /// `Navigator.maybePop`.
   final VoidCallback? onDismiss;
   final bool showGrabber;
+
+  /// Pinned above the scrolling [child] (after the grabber), e.g. an editor's
+  /// Cancel / title / Save row. Null keeps the whole sheet scrolling.
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -67,40 +72,55 @@ class SheetContainer extends StatelessWidget {
                       top: Radius.circular(AppRadius.sheet),
                     ),
                   ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (showGrabber)
-                          ExcludeSemantics(
-                            child: Center(
-                              child: Container(
-                                width: AppSizes.grabberWidth,
-                                height: AppSizes.grabberHeight,
-                                margin: const EdgeInsets.only(
-                                  top: AppSpacing.sm,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.borderStrong,
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.grabberHeight,
-                                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showGrabber)
+                        ExcludeSemantics(
+                          child: Center(
+                            child: Container(
+                              width: AppSizes.grabberWidth,
+                              height: AppSizes.grabberHeight,
+                              margin: const EdgeInsets.only(top: AppSpacing.sm),
+                              decoration: BoxDecoration(
+                                color: palette.borderStrong,
+                                borderRadius: BorderRadius.circular(
+                                  AppSizes.grabberHeight,
                                 ),
                               ),
                             ),
                           ),
-                        Padding(
-                          padding: EdgeInsetsDirectional.fromSTEB(
-                            AppSpacing.xl,
-                            AppSpacing.xl,
-                            AppSpacing.xl,
-                            AppSpacing.xl + bottomInset,
-                          ),
-                          child: child,
                         ),
-                      ],
-                    ),
+                      if (header case final pinned?)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: AppSpacing.xl,
+                            top: AppSpacing.xl,
+                            end: AppSpacing.xl,
+                          ),
+                          child: pinned,
+                        ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            padding: header == null
+                                ? EdgeInsetsDirectional.fromSTEB(
+                                    AppSpacing.xl,
+                                    AppSpacing.xl,
+                                    AppSpacing.xl,
+                                    AppSpacing.xl + bottomInset,
+                                  )
+                                : EdgeInsetsDirectional.only(
+                                    start: AppSpacing.xl,
+                                    end: AppSpacing.xl,
+                                    bottom: AppSpacing.xl + bottomInset,
+                                  ),
+                            child: child,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

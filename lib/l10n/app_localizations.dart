@@ -1876,6 +1876,426 @@ abstract class AppLocalizations {
   /// **'Today, {date}'**
   String homeHeaderDateSemantics(String date);
 
+  /// Events list: label of the add-event action.
+  ///
+  /// In en, this message translates to:
+  /// **'Add event'**
+  String get eventsAddEventLabel;
+
+  /// Events list: shown while events are refreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating events…'**
+  String get eventsRefreshing;
+
+  /// Events list: manual refresh action.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get eventsRefreshAction;
+
+  /// Screen reader announcement when a refresh starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating events'**
+  String get eventsRefreshingAnnouncement;
+
+  /// Screen reader announcement when a refresh finishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Events updated'**
+  String get eventsRefreshedAnnouncement;
+
+  /// Screen reader label while events load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading events'**
+  String get eventsLoadingLabel;
+
+  /// Events list: undo action in the delete snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo delete'**
+  String get eventsUndoDeleteAction;
+
+  /// Events list: calendar sync needs the user to sign in again.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to keep your calendar up to date.'**
+  String get eventsSyncNeedsReauth;
+
+  /// Events list: calendar sync blocked until an admin consents.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organization\'s admin needs to approve calendar access.'**
+  String get eventsSyncAdminConsent;
+
+  /// Events list: calendar sync failed because access was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access was denied. Try again later.'**
+  String get eventsSyncDenied;
+
+  /// Events list: calendar sync failed; cached events are shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update events. Showing saved events.'**
+  String get eventsSyncFailed;
+
+  /// Events list: retry calendar sync action.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get eventsSyncRetry;
+
+  /// Screen reader announcement when the device goes offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Showing saved data.'**
+  String get eventsOfflineAnnouncement;
+
+  /// Screen reader announcement when the device comes back online.
+  ///
+  /// In en, this message translates to:
+  /// **'Back online'**
+  String get eventsOnlineAnnouncement;
+
+  /// Event row: travel mode phrase for driving. Appended after a duration, e.g. '12 min by car'.
+  ///
+  /// In en, this message translates to:
+  /// **'by car'**
+  String get eventModeByDrive;
+
+  /// Event row: travel mode phrase for transit.
+  ///
+  /// In en, this message translates to:
+  /// **'by transit'**
+  String get eventModeByTransit;
+
+  /// Event row: travel mode phrase for walking.
+  ///
+  /// In en, this message translates to:
+  /// **'on foot'**
+  String get eventModeByWalk;
+
+  /// Event row: travel mode phrase for cycling.
+  ///
+  /// In en, this message translates to:
+  /// **'by bike'**
+  String get eventModeByBike;
+
+  /// Event row: short travel time, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String eventEtaMinutesShort(int minutes);
+
+  /// Screen reader travel time, e.g. '12 minutes by car'. modePhrase is one of the eventMode* strings.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes {modePhrase}'**
+  String eventEtaSpoken(int minutes, String modePhrase);
+
+  /// Event row: badge marking an event from a shared group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get eventRowGroupBadge;
+
+  /// Screen reader travel summary with a leave-by time. eta is the output of eventEtaSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{eta}, leave by {time}'**
+  String eventTravelLeaveBySpoken(String eta, String time);
+
+  /// Screen reader travel summary when it is time to leave. eta is the output of eventEtaSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{eta}, leave now'**
+  String eventTravelLeaveNowSpoken(String eta);
+
+  /// Event detail sheet: heading of the per-event travel mode picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel mode for this event'**
+  String get eventDetailModeTitle;
+
+  /// Event detail sheet: explains the default travel mode. mode is the default mode phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Default is {mode}. Pick another mode to override it here.'**
+  String eventDetailModeCaption(String mode);
+
+  /// Event detail sheet: clears the per-event travel mode override.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default'**
+  String get eventDetailResetMode;
+
+  /// Event detail sheet: note that the event's calendar cannot be edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only calendar'**
+  String get eventDetailReadOnlyNote;
+
+  /// Event detail sheet: hint shown when the event has no location.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a location to get directions'**
+  String get eventDetailNoLocationHint;
+
+  /// Screen reader announcement when the open event is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This event was removed'**
+  String get eventDetailRemovedAnnouncement;
+
+  /// Delete event confirmation: destructive confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete event'**
+  String get eventsDeleteConfirmAction;
+
+  /// Toast shown after an event is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Event deleted'**
+  String get eventDeletedToast;
+
+  /// Screen reader announcement after an event is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Event deleted. Undo is available.'**
+  String get eventDeletedAnnouncement;
+
+  /// Snackbar action to restore a deleted event.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get eventUndoAction;
+
+  /// Screen reader announcement after a deleted event is restored.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} restored'**
+  String eventRestoredAnnouncement(String title);
+
+  /// Event editor: title when creating an event.
+  ///
+  /// In en, this message translates to:
+  /// **'New event'**
+  String get eventEditorNewTitle;
+
+  /// Event editor: title when editing an event.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit event'**
+  String get eventEditorEditTitle;
+
+  /// Event editor: title field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get eventEditorTitleLabel;
+
+  /// Event editor: location field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get eventEditorLocationLabel;
+
+  /// Event editor: start row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get eventEditorStartsLabel;
+
+  /// Event editor: end row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get eventEditorEndsLabel;
+
+  /// Event editor: calendar row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get eventEditorCalendarLabel;
+
+  /// Event editor: travel mode row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel mode'**
+  String get eventEditorTravelModeLabel;
+
+  /// Event editor: hint shown when Save is disabled because the title is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a title to save'**
+  String get eventEditorSaveHint;
+
+  /// Screen reader label for the start date control.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date, {date}'**
+  String eventEditorStartDateLabel(String date);
+
+  /// Screen reader label for the start time control.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time, {time}'**
+  String eventEditorStartTimeLabel(String time);
+
+  /// Screen reader label for the end date control.
+  ///
+  /// In en, this message translates to:
+  /// **'End date, {date}'**
+  String eventEditorEndDateLabel(String date);
+
+  /// Screen reader label for the end time control.
+  ///
+  /// In en, this message translates to:
+  /// **'End time, {time}'**
+  String eventEditorEndTimeLabel(String time);
+
+  /// Screen reader label for the calendar row.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar, {name}'**
+  String eventEditorCalendarSpoken(String name);
+
+  /// Event editor: dismiss button on the date and time pickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get eventPickerDone;
+
+  /// Event editor: shown when saving fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save this event. Try again.'**
+  String get eventEditorSaveError;
+
+  /// Toast shown after an event is added.
+  ///
+  /// In en, this message translates to:
+  /// **'Event added'**
+  String get eventAddedToast;
+
+  /// Event editor: title of the discard confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get eventEditorDiscardTitle;
+
+  /// Event editor: body of the discard confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to this event will be lost.'**
+  String get eventEditorDiscardBody;
+
+  /// Event editor: destructive discard button.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get eventEditorDiscardAction;
+
+  /// Event editor: cancel button of the discard confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get eventEditorKeepEditing;
+
+  /// Events list: title shown when there are no upcoming events.
+  ///
+  /// In en, this message translates to:
+  /// **'No events scheduled'**
+  String get eventsEmptyTitle;
+
+  /// Events list: body text shown when there are no upcoming events.
+  ///
+  /// In en, this message translates to:
+  /// **'Your upcoming appointments for the next 30 days will appear here.'**
+  String get eventsEmptyBody;
+
+  /// Events list: label for an all-day event instead of a time.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get eventsAllDay;
+
+  /// Events list: day header for today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {date}'**
+  String eventsDayToday(String date);
+
+  /// Events list: day header for tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow · {date}'**
+  String eventsDayTomorrow(String date);
+
+  /// Travel mode label: driving.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get eventModeDrive;
+
+  /// Travel mode label: public transit.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get eventModeTransit;
+
+  /// Travel mode label: walking.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk'**
+  String get eventModeWalk;
+
+  /// Travel mode label: cycling.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get eventModeBike;
+
+  /// Event detail: edit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get eventDetailEdit;
+
+  /// Event detail: delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get eventDetailDelete;
+
+  /// Event detail: button that opens directions to the event location.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get eventDetailDirections;
+
+  /// Event editor: hint text of the title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Event title'**
+  String get eventEditorTitleHint;
+
+  /// Event editor: hint text of the location field.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a location'**
+  String get eventEditorLocationHint;
+
+  /// Event editor: label for the primary calendar choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary calendar'**
+  String get eventEditorPrimaryCalendar;
+
   /// Hero line telling when to leave.
   ///
   /// In en, this message translates to:

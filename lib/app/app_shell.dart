@@ -12,6 +12,7 @@ import 'package:navigatemyday/app/reminder_coordinator.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/widgets/event_delete_lifecycle.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
 import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
@@ -28,8 +29,8 @@ import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 ///
 /// Mounted once for every mode, including Assisted Care without the pill, so
 /// the shell-level services outlive every branch (V-NAV-24): the events
-/// listener, the reminder coordinator, the reminder-tap handling, `NowRefresher`
-/// and `HomeRefresher`.
+/// listener, the reminder coordinator, the reminder-tap handling,
+/// `NowRefresher`, `HomeRefresher` and `EventDeleteLifecycle`.
 ///
 /// Must sit below a `ProviderScope`.
 class AppShell extends ConsumerStatefulWidget {
@@ -306,55 +307,60 @@ class _AppShellState extends ConsumerState<AppShell> {
     final home = NavPillDestination.home.index;
     // Refreshers are mounted once here so "now" stays current (resume,
     // midnight, and when a stop starts or ends, H-R12, H-R13) on every branch.
-    return NowRefresher(
-      child: HomeRefresher(
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _pill.activity(),
-          onPointerUp: (_) => _pill.activity(),
-          child: PopScope(
-            // Android back (V-NAV-16): Places and Events go to Home first;
-            // pushed pages, sheets and the keyboard pop before this runs.
-            canPop: navigationShell.currentIndex == home || acNoPill,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) navigationShell.goBranch(home);
-            },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Scaffold(
-                  body: NavPillClearance(
-                    extent: clearance,
-                    child: navigationShell,
+    // The pending delete is committed on pause and on a branch change
+    // wherever it was started (V-EV-20).
+    return EventDeleteLifecycle(
+      branchIndex: navigationShell.currentIndex,
+      child: NowRefresher(
+        child: HomeRefresher(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _pill.activity(),
+            onPointerUp: (_) => _pill.activity(),
+            child: PopScope(
+              // Android back (V-NAV-16): Places and Events go to Home first;
+              // pushed pages, sheets and the keyboard pop before this runs.
+              canPop: navigationShell.currentIndex == home || acNoPill,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) navigationShell.goBranch(home);
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Scaffold(
+                    body: NavPillClearance(
+                      extent: clearance,
+                      child: navigationShell,
+                    ),
                   ),
-                ),
-                if (!acNoPill)
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: AppSizes.navPillBottomGap + bottomInset,
-                      ),
-                      child: ListenableBuilder(
-                        listenable: _pill,
-                        builder: (context, _) => NavPill(
-                          selected: NavPillDestination
-                              .values[navigationShell.currentIndex],
-                          visible: _pill.visible,
-                          onSelect: _selectBranch,
-                          onReveal: _pill.activity,
-                          onFocusChange: (focused) =>
-                              _pill.setHold(PillHold.focus, focused),
-                          onHeightChanged: (height) {
-                            if (mounted && height != _pillHeight) {
-                              setState(() => _pillHeight = height);
-                            }
-                          },
+                  if (!acNoPill)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom: AppSizes.navPillBottomGap + bottomInset,
+                        ),
+                        child: ListenableBuilder(
+                          listenable: _pill,
+                          builder: (context, _) => NavPill(
+                            selected: NavPillDestination
+                                .values[navigationShell.currentIndex],
+                            visible: _pill.visible,
+                            onSelect: _selectBranch,
+                            onReveal: _pill.activity,
+                            onFocusChange: (focused) =>
+                                _pill.setHold(PillHold.focus, focused),
+                            onHeightChanged: (height) {
+                              if (mounted && height != _pillHeight) {
+                                setState(() => _pillHeight = height);
+                              }
+                            },
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

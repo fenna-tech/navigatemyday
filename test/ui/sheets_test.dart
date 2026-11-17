@@ -507,6 +507,54 @@ void main() {
       expect(scrollable.position.maxScrollExtent, greaterThan(0));
     });
 
+    testWidgets('header stays pinned while a tall child scrolls', (
+      tester,
+    ) async {
+      Widget sheet({Widget? header}) => SheetContainer(
+        semanticTitle: 'Sheet',
+        header: header,
+        child: const SizedBox(height: 3000, child: Text('Tall')),
+      );
+      await pumpUi(tester, sheet(header: const Text('Pinned header')));
+      final before = tester.getTopLeft(find.text('Pinned header'));
+      final tallBefore = tester.getTopLeft(find.text('Tall')).dy;
+      await tester.drag(
+        find.descendant(
+          of: find.byType(SheetContainer),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        const Offset(0, -300),
+      );
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Pinned header')), before);
+      expect(tester.getTopLeft(find.text('Tall')).dy, lessThan(tallBefore));
+      final scrollable = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(SheetContainer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(scrollable.position.pixels, greaterThan(0));
+    });
+
+    testWidgets('without a header the whole content scrolls as before', (
+      tester,
+    ) async {
+      await pumpUi(
+        tester,
+        const SheetContainer(
+          semanticTitle: 'Sheet',
+          child: Column(children: [Text('First'), SizedBox(height: 3000)]),
+        ),
+      );
+      final before = tester.getTopLeft(find.text('First'));
+      await tester.drag(find.text('First'), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('First')).dy, lessThan(before.dy));
+    });
+
     testWidgets('short content is not stretched to the max height', (
       tester,
     ) async {

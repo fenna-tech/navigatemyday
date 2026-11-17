@@ -51,8 +51,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
 | R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | DONE |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
-| R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
-| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | PR OPEN |
+| R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
+| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
@@ -539,7 +539,34 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: Places suite re-pointed (9ca2967), V-PL/A11Y-PL rule suite (c33cee6, adbf7b3), review-fix tests (b555747); 4 test-found bugs fixed (9b019ef, eb8ac94, 3c88038); review fixes (c082d09, 7947e67); code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 4875 pass, 10 skips (A11Y-PL-8 keyboard NOT BUILT + older known)
 
 ### R6: Events v2
-- **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
+- **Contract:** `docs/design/v2/spec.md` section 5 (V-EV-1..25), section 10 (V-SYS), V-NAV-14; `docs/design/v2/a11y.md` A11Y-EV-1..13 and A11Y-SYS; feasibility Y3 (skeleton) and Y6 (sync-failed banner); R-series decisions above (no all-day toggle, Save disabled until titled, PD-5 silent end fix, PD-11 delayed delete, Notes dropped, Undo window, PD-A1, VETO-2 native pickers).
+- **Run overnight in parallel with R7 (Marcus, 2026-11-17):** no questions; the PM picks the option closest to the spec and lists each call in the PR's Open items. R6 does not touch `lib/features/settings/**`, `lib/data/settings/**`, `lib/app/**` or the drift schema; it does not wire the editor to R7's "Default for new events" (follow-up after both merge). Shared files (`lib/l10n/app_en.arb`, `CHANGELOG.md`, `docs/tasks.md`) are edited additively.
+- **Decided (PM, 2026-11-17):**
+  - **Pending delete lives in `Events`** (`lib/features/events/providers/events_provider.dart`): one undoable `pending` id plus a `committing` set; both are filtered out of the published state, so Home, the reminder plan and the Siri/CarPlay snapshot drop the event at once. API: `beginPendingDelete(id)` (sync, validates like `deleteEvent`), `undoPendingDelete(id)`, `commitPendingDelete()` (moves pending to committing synchronously, then deletes; an id leaves `committing` when it is gone from the source or the delete fails, so the row never flashes back), `pendingDeleteId`/`pendingDeleteEvent`. Nothing is persisted, so a killed app keeps the event.
+  - **The toast drives the commit:** `ToastRequest.onClosed(ToastCloseReason)` (expired, dismissed, action, cleared), `show()` returns its request, `dismiss(request)`. Every close except `action` commits. Persistent mode (PD-A1) therefore has no timer for free. The Events page also commits on app pause/hide and when the router leaves `/events` (the shell has no branch-leave toast clear yet; that stays with R10-2). A new delete commits the previous one first and dismisses its toast.
+  - **Sync status model (Y3/Y6):** `Events.isRefreshing` (state republished at refresh start and end), `hasSyncedOnce`, `isFirstLoad` (no events and the cache not loaded, or the first sync still running) and `syncStatus` (`EventsSyncStatus`: ok, offline, needsReauth, adminConsent, denied, failed; offline only when every failure is offline/timeout). Banner priority: failed kinds over offline (V-SYS-4). Home keeps its own offline predicate (not in scope).
+  - **"Fix"** on the re-auth and admin-consent banners pushes `AppRoutes.settings` (the Calendars page is not routed until R7); deep-linking to Settings > Calendars is a follow-up.
+  - **Directions** keeps today's hand-off until R10-1 builds the Starting directions sheet (as R4 did).
+  - Undo focus: `eventsRestoredFocusProvider` (`StateProvider<String?>`) set by the Undo flow; the list scrolls to and focuses that row, then clears it.
+- **Subtasks:**
+  - [x] **R6-0** Events v2 strings · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: Events v2 strings, plus R6-0b replacing the hard-coded empty state, day labels and mode names (f6c1588, db44050)
+  - [x] **R6-A** `Events` state: pending delete, sync status, `isRefreshing`/`hasSyncedOnce`/`isFirstLoad`, restore-focus provider · agent: feature-builder (effort high) · files: `lib/features/events/providers/events_provider.dart`, `lib/features/events/models/events_sync_status.dart`, `lib/features/events/providers/event_restore_focus.dart` · depends on: —
+        Done: `beginPendingDelete`/`undoPendingDelete`/`commitPendingDelete` (pending + committing hidden in `_merge`), `isRefreshing`, `hasSyncedOnce`, `isFirstLoad`, `syncStatus`, `eventsRestoredFocusProvider` (ea9ca36)
+  - [x] **R6-T** Toast close callback, `show()` returns the request, `dismiss(request)` · agent: feature-builder · files: `lib/ui/app_toast.dart` · depends on: —
+        Done: `ToastCloseReason` + `onClosed` (fires once: expired, dismissed, action, cleared), `show()` returns the request, `dismiss(request)` (4b75811)
+  - [x] **R6-S** Delete-event and discard-changes confirmation sheets · agent: feature-builder · files: `lib/features/events/widgets/event_confirm_sheets.dart` · depends on: R6-0
+        Done: `showDeleteEventSheet`, `showDiscardEventChangesSheet` on `SheetWithActions` (788f1ad)
+  - [x] **R6-4** Delete-with-Undo flow (toast, Undo, commit, error toast, announcements) · agent: feature-builder · files: `lib/features/events/event_delete_flow.dart` · depends on: R6-0, R6-A, R6-T
+        Done: `startEventDelete`/`undoEventDelete`/`commitEventDeleteNow`; toast `onClosed` commits only its own pending id; toast `announcement` so the host reads the Undo hint once (c024a73)
+  - [x] **R6-1** List: large title "+", day groups with `EventRow`, skeleton, refresh label + "Refresh"/"Undo delete" actions, banners, `AppScrollReveal`, restore focus, commit on pause/leave; delete `EventRowCard` · agent: feature-builder (effort high) · files: `lib/features/events/events_page.dart`, `lib/features/events/widgets/event_row_card.dart` (delete), `lib/features/events/widgets/events_skeleton.dart`, `lib/features/events/widgets/events_sync_banner.dart` · depends on: R6-0, R6-A, R6-T
+        Done: v2 list: large title +, `EventRow` groups, `EventsSkeleton`, `EventsSyncBanner`, refresh label + Refresh/Undo delete actions, `AppScrollReveal`, restore focus, commit on pause/leave; `EventRowCard` deleted (ce0ebd9)
+  - [x] **R6-2** Detail sheet: info rows, travel card with leave-by, mode override, read-only variant, Delete via R6-S + R6-4, removed-event close · agent: feature-builder · files: `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/events/event_leave_by.dart` · depends on: R6-0, R6-A, R6-S
+        Done: detail v2: info rows, travel card + leave-by (`event_leave_by.dart`), mode segmented, Directions/Edit/Delete with disabled reasons, delete via sheet + Undo flow, removed-event close (396ddee)
+  - [x] **R6-3** Editor: field order, no all-day/Notes, Save disabled until titled, native pickers, saving/error, "Event added" toast, discard guard · agent: feature-builder (effort high) · files: `lib/features/events/widgets/event_editor_sheet.dart`, `lib/features/events/widgets/event_date_time_pickers.dart` · depends on: R6-0, R6-S
+        Done: editor v2: no all-day/Notes, Save disabled until titled, native pickers (`event_date_time_pickers.dart`), calendar field, saving/error, Event added toast, discard guard (fd48dc4)
+  - [x] **R6-5** Tests (V-EV, A11Y-EV, V-SYS for Events; existing suites moved to v2) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/events/**`, `test/ui/app_toast*`, tests broken by the rewrite · depends on: R6-1, R6-2, R6-3, R6-4
+        Done: v2 list/state/Undo suites (694fb73), detail/editor suites + cross-feature labels (ac4abc9), shared-widget tests (437f162); fixes found by tests and review (a2bf17f, 572fe92, 6db6b5d, 7bbcc3c, 1e4fcae, 8ae5164); analyze clean, 5335 pass, 13 skips (3 Events: V-EV-9 until R10-1, offline announcement wording, LargeTitleBar order); reviews A and B APPROVE after fixes
 
 ### R7: Settings v2
 - **Contract:** `docs/design/v2/spec.md` section 6 (V-SET-1..21), V-NAV-23, V-NAV-28 and the route table 2.1; `docs/design/v2/a11y.md` A11Y-SET-1..13; the R-series decisions above.
@@ -678,5 +705,9 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R4 | Main (R5) merged in; R4-2 folded back into this PR at Marcus's request, with the three PM-review fixes | |
 | 2026-11-17 | R4 | Ready for review again: R4-2 pinned pills + PM-review fixes on top of main (R5); reviews APPROVE; 5097 tests pass | |
 | 2026-11-17 | R4 | Merged (PR #35); set DONE | https://github.com/mfan88/nmd/pull/35 |
+| 2026-11-17 | R6 | Started overnight in parallel with R7; pending delete in `Events` driven by the toast close callback, sync-status model, no schema change | |
+| 2026-11-17 | R6 | Ready for review: Events v2 list, detail, editor, delete with Undo (pending delete in `Events`), skeleton and sync banners; reviews APPROVE; analyze clean; 5335 tests pass, 13 skips | |
 | 2026-11-17 | R7 | Started from main (overnight, parallel with R6); Marcus's R7 decisions recorded (package_info_plus, official logos, default calendar on schema v9) | |
 | 2026-11-17 | R7 | Ready for review: Settings v2 root + 6 pages, routed subpages, default calendar (schema v9), package_info_plus, Microsoft logo; verifier READY; reviews APPROVE; 5232 tests pass | |
+| 2026-11-17 | R7 | Merged (PR #37); set DONE | https://github.com/mfan88/nmd/pull/37 |
+| 2026-11-17 | R6 | Second review fixes (6ec064e, acfb1c8); merged main after R7 | |

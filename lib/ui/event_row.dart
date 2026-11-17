@@ -131,17 +131,42 @@ class EventRow extends StatelessWidget {
       ),
     );
 
-    return MergeSemantics(
-      child: Semantics(
+    final pressable = AppPressable(
+      onPressed: onTap,
+      scaleOnPress: false,
+      ringInside: true,
+      child: content,
+    );
+
+    if (variant == EventRowVariant.events) {
+      // Title first, then time, location and badge (V-EV-24, A11Y-EV-2); the
+      // visual order (time first) is excluded from semantics.
+      final l10n = AppLocalizations.of(context);
+      final spokenBadge = switch (badge) {
+        EventRowReadOnlyBadge() => l10n.uiReadOnly,
+        EventRowGroupBadge(:final label, :final semanticLabel) =>
+          semanticLabel ?? label,
+        EventRowEtaBadge(:final label, :final semanticLabel) =>
+          semanticLabel ?? label,
+        null => null,
+      };
+      final spoken = <String>[
+        title,
+        timeSpoken ?? time,
+        if (location != null && location!.isNotEmpty) location!,
+        ?spokenBadge,
+      ].join(', ');
+      return Semantics(
         button: onTap != null,
         onTap: onTap,
-        child: AppPressable(
-          onPressed: onTap,
-          scaleOnPress: false,
-          ringInside: true,
-          child: content,
-        ),
-      ),
+        label: spoken,
+        excludeSemantics: true,
+        child: pressable,
+      );
+    }
+
+    return MergeSemantics(
+      child: Semantics(button: onTap != null, onTap: onTap, child: pressable),
     );
   }
 }

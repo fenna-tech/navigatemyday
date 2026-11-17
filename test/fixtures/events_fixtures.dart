@@ -1,6 +1,24 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
+import 'package:navigatemyday/data/calendars/sync/models/sync_outcome.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_events.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 
 /// Fixed "now" used by every Events test: Sunday 2026-11-15, 09:00 local.
 final DateTime eventsFixtureNow = DateTime(2026, 11, 15, 9, 0);
@@ -316,3 +334,193 @@ CalendarEvent get googlePrimaryEvent => fixtureEvent(
 /// [eventsFixtureNow].
 List<CalendarEvent> storyboardSampleEvents() =>
     buildSampleEvents(eventsFixtureNow);
+
+// ---------------------------------------------------------------------------
+// Events v2 list, pending delete and sync status (R6-5a)
+// ---------------------------------------------------------------------------
+
+/// A writable timed event today at [hour]:[minute] with every field set, so a
+/// test can tell that Undo restores all of them (V-EV-20).
+CalendarEvent pendingDeleteFixtureEvent({
+  String id = 'pd-dentist',
+  String title = 'Dentist Appointment',
+  int hour = 10,
+}) => fixtureEvent(
+  id: id,
+  title: title,
+  location: '123 Main St, Suite 400',
+  startsAt: fixtureDay(0, hour),
+  endsAt: fixtureDay(0, hour + 1),
+  calendarName: 'Personal',
+  colorValue: 0xFF123456,
+  travelModeOverride: TravelMode.walking,
+);
+
+/// A [FakeCalendarSyncRepository] a test can steer:
+///
+/// - [streamGate]: the cache stream emits only after it completes (the first
+///   load is pending).
+/// - [refreshGate]: [refresh] waits for it (a refresh is in flight).
+/// - [failuresByCalendar]: when set, [refresh] reports exactly these failures
+///   (mixed kinds per calendar) instead of one failure for every calendar.
+/// - [deleteGate]: [deleteEvent] waits for it (a commit is in flight).
+/// - [lagDeletes]: [deleteEvent] answers `Ok` but the cache keeps the event
+///   until [applyDeletes] (the source has not dropped it yet).
+/// - [deleteError]: [deleteEvent] throws it (a broken repository).
+/// - [writeFailure] (inherited): every write returns it.
+class ScriptedCalendarSyncRepository extends FakeCalendarSyncRepository {
+  ScriptedCalendarSyncRepository({super.events, super.clock});
+
+  Completer<void>? streamGate;
+  Completer<void>? refreshGate;
+  Completer<void>? deleteGate;
+  Map<String, AppFailure>? failuresByCalendar;
+  bool lagDeletes = false;
+  Object? deleteError;
+
+  /// Events passed to [deleteEvent], in order.
+  final List<CalendarEvent> deleteCalls = [];
+
+  final List<CalendarEvent> _lagged = [];
+
+  @override
+  Stream<List<CalendarEvent>> watchEvents(
+    CalendarSource source,
+    Set<String> calendarIds,
+  ) async* {
+    final gate = streamGate;
+    if (gate != null) await gate.future;
+    yield* super.watchEvents(source, calendarIds);
+  }
+
+  @override
+  Future<SyncOutcome> refresh(
+    CalendarSource source,
+    Set<String> calendarIds, {
+    required DateTime nowUtc,
+  }) async {
+    final gate = refreshGate;
+    if (gate != null) await gate.future;
+    final scripted = failuresByCalendar;
+    if (scripted != null) {
+      refreshes.add((source: source, calendarIds: Set.of(calendarIds)));
+      return SyncOutcome(
+        failures: scripted,
+        anySucceeded: false,
+        lastSuccessAt: null,
+      );
+    }
+    return super.refresh(source, calendarIds, nowUtc: nowUtc);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteEvent(CalendarEvent event) async {
+    deleteCalls.add(event);
+    final gate = deleteGate;
+    if (gate != null) await gate.future;
+    final error = deleteError;
+    if (error != null) throw error;
+    if (writeFailure != null) return super.deleteEvent(event);
+    if (lagDeletes) {
+      _lagged.add(event);
+      return const Ok<void, AppFailure>(null);
+    }
+    return super.deleteEvent(event);
+  }
+
+  /// Drops the events whose delete was answered under [lagDeletes] from the
+  /// cache, so the stream emits without them.
+  Future<void> applyDeletes() async {
+    final lagged = List<CalendarEvent>.of(_lagged);
+    _lagged.clear();
+    for (final event in lagged) {
+      await super.deleteEvent(event);
+    }
+  }
+}
+
+/// `MaterialApp` for [EventsPage] over [container], as the shell mounts it:
+/// the root navigator key (sheets and the delete-flow announcements use it),
+/// the app's `ToastHost` over the toast controller of [container], and an
+/// optional [NavPillClearance].
+///
+/// [persistentToasts] is the "Always show navigation" setting (V-SYS-6).
+Widget eventsApp(
+  ProviderContainer container, {
+  double textScale = 1.0,
+  ThemeData? theme,
+  double clearance = 0,
+  bool persistentToasts = false,
+  Widget page = const EventsPage(),
+}) {
+  Widget body = page;
+  if (clearance > 0) {
+    body = NavPillClearance(extent: clearance, child: body);
+  }
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      navigatorKey: rootNavigatorKey,
+      theme: theme ?? AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: ToastHost(
+          controller: container.read(toastControllerProvider),
+          bottomClearance: clearance,
+          persistentTasks: persistentToasts,
+          child: child!,
+        ),
+      ),
+      home: Scaffold(body: body),
+    ),
+  );
+}
+
+/// Pumps [eventsApp] on a phone-sized surface and settles (or pumps one
+/// second when [settle] is false, for a page that never settles).
+Future<void> pumpEventsPage(
+  WidgetTester tester,
+  ProviderContainer container, {
+  double textScale = 1.0,
+  ThemeData? theme,
+  Size size = const Size(800, 1400),
+  double clearance = 0,
+  bool persistentToasts = false,
+  bool settle = true,
+  Widget page = const EventsPage(),
+}) async {
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  // Unmount any earlier tree first (a test may pump several).
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(
+    eventsApp(
+      container,
+      textScale: textScale,
+      theme: theme,
+      clearance: clearance,
+      persistentToasts: persistentToasts,
+      page: page,
+    ),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+}
+
+/// Ends a test that showed toasts or announcements: drops the toast queue and
+/// the announcer's dedupe timers so no timer is pending.
+Future<void> drainEventsTimers(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  container.read(toastControllerProvider).clear();
+  await tester.pump(const Duration(seconds: 2));
+  A11yAnnouncer.reset();
+}

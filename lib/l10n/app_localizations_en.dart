@@ -1054,6 +1054,248 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get eventsAddEventLabel => 'Add event';
+
+  @override
+  String get eventsRefreshing => 'Updating events…';
+
+  @override
+  String get eventsRefreshAction => 'Refresh';
+
+  @override
+  String get eventsRefreshingAnnouncement => 'Updating events';
+
+  @override
+  String get eventsRefreshedAnnouncement => 'Events updated';
+
+  @override
+  String get eventsLoadingLabel => 'Loading events';
+
+  @override
+  String get eventsUndoDeleteAction => 'Undo delete';
+
+  @override
+  String get eventsSyncNeedsReauth =>
+      'Sign in again to keep your calendar up to date.';
+
+  @override
+  String get eventsSyncAdminConsent =>
+      'Your organization\'s admin needs to approve calendar access.';
+
+  @override
+  String get eventsSyncDenied => 'Calendar access was denied. Try again later.';
+
+  @override
+  String get eventsSyncFailed =>
+      'Couldn\'t update events. Showing saved events.';
+
+  @override
+  String get eventsSyncRetry => 'Retry';
+
+  @override
+  String get eventsOfflineAnnouncement =>
+      'You are offline. Showing saved data.';
+
+  @override
+  String get eventsOnlineAnnouncement => 'Back online';
+
+  @override
+  String get eventModeByDrive => 'by car';
+
+  @override
+  String get eventModeByTransit => 'by transit';
+
+  @override
+  String get eventModeByWalk => 'on foot';
+
+  @override
+  String get eventModeByBike => 'by bike';
+
+  @override
+  String eventEtaMinutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String eventEtaSpoken(int minutes, String modePhrase) {
+    return '$minutes minutes $modePhrase';
+  }
+
+  @override
+  String get eventRowGroupBadge => 'Group';
+
+  @override
+  String eventTravelLeaveBySpoken(String eta, String time) {
+    return '$eta, leave by $time';
+  }
+
+  @override
+  String eventTravelLeaveNowSpoken(String eta) {
+    return '$eta, leave now';
+  }
+
+  @override
+  String get eventDetailModeTitle => 'Travel mode for this event';
+
+  @override
+  String eventDetailModeCaption(String mode) {
+    return 'Default is $mode. Pick another mode to override it here.';
+  }
+
+  @override
+  String get eventDetailResetMode => 'Reset to default';
+
+  @override
+  String get eventDetailReadOnlyNote => 'Read-only calendar';
+
+  @override
+  String get eventDetailNoLocationHint => 'Add a location to get directions';
+
+  @override
+  String get eventDetailRemovedAnnouncement => 'This event was removed';
+
+  @override
+  String get eventsDeleteConfirmAction => 'Delete event';
+
+  @override
+  String get eventDeletedToast => 'Event deleted';
+
+  @override
+  String get eventDeletedAnnouncement => 'Event deleted. Undo is available.';
+
+  @override
+  String get eventUndoAction => 'Undo';
+
+  @override
+  String eventRestoredAnnouncement(String title) {
+    return '$title restored';
+  }
+
+  @override
+  String get eventEditorNewTitle => 'New event';
+
+  @override
+  String get eventEditorEditTitle => 'Edit event';
+
+  @override
+  String get eventEditorTitleLabel => 'Title';
+
+  @override
+  String get eventEditorLocationLabel => 'Location';
+
+  @override
+  String get eventEditorStartsLabel => 'Starts';
+
+  @override
+  String get eventEditorEndsLabel => 'Ends';
+
+  @override
+  String get eventEditorCalendarLabel => 'Calendar';
+
+  @override
+  String get eventEditorTravelModeLabel => 'Travel mode';
+
+  @override
+  String get eventEditorSaveHint => 'Add a title to save';
+
+  @override
+  String eventEditorStartDateLabel(String date) {
+    return 'Start date, $date';
+  }
+
+  @override
+  String eventEditorStartTimeLabel(String time) {
+    return 'Start time, $time';
+  }
+
+  @override
+  String eventEditorEndDateLabel(String date) {
+    return 'End date, $date';
+  }
+
+  @override
+  String eventEditorEndTimeLabel(String time) {
+    return 'End time, $time';
+  }
+
+  @override
+  String eventEditorCalendarSpoken(String name) {
+    return 'Calendar, $name';
+  }
+
+  @override
+  String get eventPickerDone => 'Done';
+
+  @override
+  String get eventEditorSaveError => 'Couldn\'t save this event. Try again.';
+
+  @override
+  String get eventAddedToast => 'Event added';
+
+  @override
+  String get eventEditorDiscardTitle => 'Discard changes?';
+
+  @override
+  String get eventEditorDiscardBody =>
+      'Your changes to this event will be lost.';
+
+  @override
+  String get eventEditorDiscardAction => 'Discard';
+
+  @override
+  String get eventEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get eventsEmptyTitle => 'No events scheduled';
+
+  @override
+  String get eventsEmptyBody =>
+      'Your upcoming appointments for the next 30 days will appear here.';
+
+  @override
+  String get eventsAllDay => 'All day';
+
+  @override
+  String eventsDayToday(String date) {
+    return 'Today · $date';
+  }
+
+  @override
+  String eventsDayTomorrow(String date) {
+    return 'Tomorrow · $date';
+  }
+
+  @override
+  String get eventModeDrive => 'Drive';
+
+  @override
+  String get eventModeTransit => 'Transit';
+
+  @override
+  String get eventModeWalk => 'Walk';
+
+  @override
+  String get eventModeBike => 'Bike';
+
+  @override
+  String get eventDetailEdit => 'Edit';
+
+  @override
+  String get eventDetailDelete => 'Delete';
+
+  @override
+  String get eventDetailDirections => 'Directions';
+
+  @override
+  String get eventEditorTitleHint => 'Event title';
+
+  @override
+  String get eventEditorLocationHint => 'Add a location';
+
+  @override
+  String get eventEditorPrimaryCalendar => 'Primary calendar';
+
+  @override
   String homeLeaveBy(String time) {
     return 'Leave by $time';
   }

@@ -132,7 +132,7 @@ void main() {
         source: CalendarSource.microsoft,
         connection: CalendarConnection.signedOut,
       );
-      expect(find.text('Microsoft'), findsOneWidget); // the source badge
+      expect(find.text('Microsoft'), findsNothing, reason: 'no source badge');
       await tester.tap(find.text('Connect Microsoft'));
       await tester.pumpAndSettle();
       expect(calendar.accounts.connectCalls, [CalendarSource.microsoft]);

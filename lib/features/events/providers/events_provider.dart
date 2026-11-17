@@ -18,6 +18,7 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
+import 'package:navigatemyday/features/events/models/events_sync_status.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
@@ -119,6 +120,31 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   bool _rerun = false;
   SyncOutcome? _lastOutcome;
   DateTime? _lastSuccessAt;
+  bool _isRefreshing = false;
+
+  /// The undoable pending delete (V-EV-19/20): hidden from the published
+  /// state until it is committed or undone. At most one.
+  ///
+  /// It lives only in this auto-dispose notifier: disposing the notifier drops
+  /// a pending delete without committing it (the event reappears, as after
+  /// Undo or a killed app).
+  CalendarEvent? _pending;
+
+  /// Ids whose delete is in flight (V-EV-20), each with the [_key] of the
+  /// source and choice it was deleted from. Hidden from the published state
+  /// until the merged list of that same key no longer holds them; the list of
+  /// another source or choice (which never held the id) says nothing.
+  final Map<String, String> _committing = <String, String>{};
+
+  /// For each id in [_committing], the refresh pass that must end before it
+  /// may leave [_committing]; null while its delete is in flight. A pass that
+  /// started before the delete may have read the provider before it and put
+  /// the event back into the cache, so only a pass started after it counts.
+  final Map<String, int?> _committingUntilPass = <String, int?>{};
+
+  /// Refresh passes started and ended so far; passes run one at a time.
+  int _passesStarted = 0;
+  int _passesEnded = 0;
 
   @override
   List<CalendarEvent> build() {
@@ -201,6 +227,10 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       _providerEvents = const <CalendarEvent>[];
       _lastOutcome = null;
       _lastSuccessAt = null;
+      // A source or calendar switch drops the undoable pending delete (treated
+      // as an Undo: the event simply reappears, V-EV-20). In-flight commits
+      // stay hidden until the new cache no longer holds them.
+      _pending = null;
     }
     unawaited(_subscription?.cancel());
     _subscription = null;
@@ -244,14 +274,35 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     _publish();
   }
 
-  /// The calendar events plus the local group events, as a new list.
+  /// The calendar events plus the local group events, as a new list, without
+  /// the events of a pending or committing delete (V-EV-19/20). Also prunes
+  /// [_committing]: an id deleted from the subscribed source and choice that
+  /// its loaded merged list no longer holds is done, once a refresh pass that
+  /// started after its delete has ended ([_committingUntilPass]).
   List<CalendarEvent> _merge() {
     final local = _local!.loadEvents();
     final localIds = {for (final event in local) event.id};
-    return List<CalendarEvent>.unmodifiable([
+    final source = <CalendarEvent>[
       for (final event in _providerEvents)
         if (!localIds.contains(event.id)) event,
       ...local,
+    ];
+    if (_committing.isNotEmpty && _hasLoadedCache) {
+      final current = _subscribedKey;
+      final sourceIds = {for (final event in source) event.id};
+      _committing.removeWhere((id, key) {
+        final pass = _committingUntilPass[id];
+        return key == current &&
+            !sourceIds.contains(id) &&
+            pass != null &&
+            _passesEnded >= pass;
+      });
+      _committingUntilPass.removeWhere((id, _) => !_committing.containsKey(id));
+    }
+    final pendingId = _pending?.id;
+    return List<CalendarEvent>.unmodifiable([
+      for (final event in source)
+        if (event.id != pendingId && !_committing.containsKey(event.id)) event,
     ]);
   }
 
@@ -277,7 +328,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// chosen, or the call threw.
   ///
   /// Single flight: a call while one runs joins it, unless the active source
-  /// or choice changed meanwhile, in which case one more run follows. The
+  /// or choice changed meanwhile or a write succeeded meanwhile
+  /// ([_refreshAfterWrite]), in which case one more run follows. The
   /// state is republished when it finishes, so [lastOutcome] and
   /// [lastSuccessAt] changes reach listeners.
   ///
@@ -307,9 +359,21 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     SyncOutcome? outcome;
     do {
       _rerun = false;
+      _passesStarted++;
       outcome = await _refreshOnce();
+      _passesEnded++;
+      // A committed delete waiting for this pass may leave [_committing].
+      if (_committingUntilPass.isNotEmpty) _publish();
     } while (_rerun && _alive);
     return outcome;
+  }
+
+  /// The refresh after a successful write. A refresh already in flight may
+  /// have read the provider before the write, so one more pass follows it
+  /// instead of only joining it.
+  void _refreshAfterWrite() {
+    if (_refreshing != null) _rerun = true;
+    unawaited(refresh());
   }
 
   Future<SyncOutcome?> _refreshOnce() async {
@@ -323,25 +387,94 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
 
     final key = _key(settings);
     _refreshingKey = key;
+    // Published when a refresh starts, so watchers see `isRefreshing` (Y3).
+    _isRefreshing = true;
+    _publish();
     final nowUtc = ref.read(clockProvider).now().toUtc();
     final SyncOutcome outcome;
     try {
       outcome = await _repository.refresh(source, ids, nowUtc: nowUtc);
     } on Object catch (error) {
       debugPrint('Calendar refresh failed: $error');
+      _endRefreshing();
       return null;
     }
     // Another source or choice is shown now: this outcome is not about it.
-    if (!_alive || key != _subscribedKey) return outcome;
+    if (!_alive) return outcome;
+    if (key != _subscribedKey) {
+      _endRefreshing();
+      return outcome;
+    }
     _lastOutcome = outcome;
     _lastSuccessAt = outcome.lastSuccessAt ?? _lastSuccessAt;
     // Stale, not removed: the next read still serves the old value while a
     // background re-estimate runs (no flicker to null).
     final stale = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     _etaMemo.updateAll((_, e) => (minutes: e.minutes, storedAt: stale));
-    _publish();
+    _endRefreshing();
     return outcome;
   }
+
+  /// Clears [isRefreshing] and republishes (the end of a refresh run).
+  void _endRefreshing() {
+    _isRefreshing = false;
+    _publish();
+  }
+
+  /// Whether [refresh] is fetching from the provider right now (Y3). The
+  /// state is republished when a run starts and when it ends, so
+  /// `ref.watch(eventsProvider)` widgets rebuild. A refresh that returns at
+  /// once (source not connected, no calendar chosen) never sets it.
+  bool get isRefreshing => _isRefreshing;
+
+  /// Whether a refresh has finished for the current source and calendar
+  /// choice, or a successful sync of it is known (Y3, V-EV-5).
+  bool get hasSyncedOnce => _lastOutcome != null || _lastSuccessAt != null;
+
+  /// The skeleton predicate (Y3, V-EV-5): nothing to show yet and still
+  /// waiting, either for the cache stream's first event or for the first
+  /// refresh of this source and choice.
+  bool get isFirstLoad =>
+      state.isEmpty && (!hasLoadedCache || (isRefreshing && !hasSyncedOnce));
+
+  /// What the last refresh says about the cached events, for the sync banners
+  /// (Y6, V-EV-21, V-SYS-4/5/11). [EventsSyncStatus.ok] before a refresh
+  /// finished or when it synced every calendar; a successful refresh clears
+  /// an earlier failure. [EventsSyncStatus.offline] means every failure was
+  /// offline or a timeout.
+  ///
+  /// With mixed failures the highest-priority non-offline kind wins:
+  /// needsReauth > adminConsent > denied > failed (V-SYS-4).
+  EventsSyncStatus get syncStatus {
+    final outcome = _lastOutcome;
+    if (outcome == null || outcome.failures.isEmpty) {
+      return EventsSyncStatus.ok;
+    }
+    final kinds = <EventsSyncStatus>{
+      for (final failure in outcome.failures.values) _classify(failure),
+    };
+    for (final kind in const [
+      EventsSyncStatus.needsReauth,
+      EventsSyncStatus.adminConsent,
+      EventsSyncStatus.denied,
+      EventsSyncStatus.failed,
+    ]) {
+      if (kinds.contains(kind)) return kind;
+    }
+    return EventsSyncStatus.offline;
+  }
+
+  static EventsSyncStatus _classify(AppFailure failure) => switch (failure) {
+    OfflineFailure() || TimeoutFailure() => EventsSyncStatus.offline,
+    NeedsReauthFailure() ||
+    UnauthorizedFailure() ||
+    SignedOutFailure() => EventsSyncStatus.needsReauth,
+    ForbiddenFailure(:final serverCode) =>
+      serverCode == 'admin_consent_required'
+          ? EventsSyncStatus.adminConsent
+          : EventsSyncStatus.denied,
+    _ => EventsSyncStatus.failed,
+  };
 
   // -- reads ------------------------------------------------------------------
 
@@ -643,7 +776,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return Ok<CalendarEvent, AppFailure>(event);
     }
     final result = await _repository.createEvent(_settings.activeSource, event);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
     return result;
   }
 
@@ -663,7 +796,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return const Err<CalendarEvent, AppFailure>(AppFailure.notFound());
     }
     final result = await _repository.updateEvent(updated);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
     return result;
   }
 
@@ -685,7 +818,111 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return const Ok<void, AppFailure>(null);
     }
     final result = await _repository.deleteEvent(event);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
+    return result;
+  }
+
+  // -- pending delete (V-EV-19, V-EV-20) ---------------------------------------
+
+  /// Id of the undoable pending delete, or null (V-EV-19/20).
+  String? get pendingDeleteId => _pending?.id;
+
+  /// The hidden event of the pending delete (all its fields, so Undo can show
+  /// it again), or null (V-EV-19/20).
+  CalendarEvent? get pendingDeleteEvent => _pending;
+
+  /// Hides [id] at once: the published state (and so every reader of
+  /// [eventsProvider]: the list, Home, reminders, Siri) no longer has it
+  /// (V-EV-19/20). Nothing is persisted; a killed app keeps the event.
+  ///
+  /// `Err(notFound)` for an id not in the current visible state and
+  /// `Err(forbidden)` for a read-only event; then nothing changes.
+  ///
+  /// Callers commit an earlier pending delete first ([commitPendingDelete]).
+  /// If one still exists this asserts in debug and commits it (unawaited)
+  /// before taking the new one, so at most one delete is pending.
+  Result<void, AppFailure> beginPendingDelete(String id) {
+    final matches = state.where((e) => e.id == id);
+    if (matches.isEmpty) {
+      return const Err<void, AppFailure>(AppFailure.notFound());
+    }
+    final event = matches.first;
+    if (!event.isWritable) {
+      return const Err<void, AppFailure>(AppFailure.forbidden());
+    }
+    assert(
+      _pending == null,
+      'Call commitPendingDelete() before beginPendingDelete() (V-EV-20).',
+    );
+    if (_pending != null) unawaited(commitPendingDelete());
+    _pending = event;
+    _publish();
+    return const Ok<void, AppFailure>(null);
+  }
+
+  /// Undo (V-EV-20): shows the event again and returns true when [id] is the
+  /// pending delete; false when it is not (already committed, or unknown).
+  bool undoPendingDelete(String id) {
+    if (_pending?.id != id) return false;
+    _pending = null;
+    _publish();
+    return true;
+  }
+
+  /// Commits the pending delete (V-EV-20): `Ok(null)` at once when none is
+  /// pending.
+  ///
+  /// Before the first await it moves the id from the pending slot to the
+  /// in-flight set, so [beginPendingDelete] works again right away. Then it
+  /// deletes like [deleteEvent]: a local group event from the local list, any
+  /// other at its provider, followed by a refresh.
+  ///
+  /// On `Err` the event reappears and the failure is returned (the caller
+  /// shows the error toast). On `Ok` the event stays hidden until the merged
+  /// list of the source and choice it was deleted from no longer holds it
+  /// (also after switching away and back) and a refresh pass that started
+  /// after the delete has ended, so the row never flashes back before that
+  /// cache drops it, nor when an older refresh writes it back; a local
+  /// deletion is final at once.
+  Future<Result<void, AppFailure>> commitPendingDelete() async {
+    final event = _pending;
+    if (event == null) return const Ok<void, AppFailure>(null);
+    final id = event.id;
+    _pending = null;
+    // The pending delete never outlives a switch, so it belongs to the
+    // subscribed source and choice.
+    _committing[id] = _subscribedKey ?? _key(_settings);
+    _committingUntilPass[id] = null;
+    if (_isLocal(id)) {
+      _local!.deleteEvent(id);
+      _committing.remove(id);
+      _committingUntilPass.remove(id);
+      _publish();
+      return const Ok<void, AppFailure>(null);
+    }
+    // Published before the network call: the page rebuilds without the
+    // pending delete, so its "Undo delete" action is gone while it runs.
+    _publish();
+    Result<void, AppFailure> result;
+    try {
+      result = await _repository.deleteEvent(event);
+    } on Object catch (error) {
+      debugPrint('Calendar event delete failed: $error');
+      result = const Err<void, AppFailure>(AppFailure.unknown());
+    }
+    if (!_alive) return result;
+    if (result.isOk) {
+      // Kept hidden until a refresh pass that starts after the delete ends:
+      // the next one ([_refreshAfterWrite] starts or queues it).
+      if (_committing.containsKey(id)) {
+        _committingUntilPass[id] = _passesStarted + 1;
+      }
+      _refreshAfterWrite();
+    } else {
+      _committing.remove(id);
+      _committingUntilPass.remove(id);
+    }
+    _publish();
     return result;
   }
 
