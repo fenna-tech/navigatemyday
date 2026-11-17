@@ -43,6 +43,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Connect Google Calendar, Microsoft Outlook/365 (personal and work/school accounts) and Apple Calendar (iOS) to see and edit your real events. Create, edit and delete sync back to your calendar; editing a recurring event changes only that occurrence.
 - Events stay available offline, with an "Offline · Last updated …" notice; pull down on Events to refresh.
 - Connect, Disconnect and Sign in again controls in the calendar picker (temporary until the UI redesign).
+- Settings redesigned: a root with seven rows (Navigation, Reminders, Calendars, Groups, Assisted Care, Appearance, About & support), each opening its own page.
+- Reminders: lead-time chips (5–30 min) that wrap on small screens, a notification permission status or banner, and a confirmation before turning leave-by alerts off.
+- Calendars: account state on each source, "Default for new events", disconnect Google or Microsoft with a confirmation, and a checkbox calendar picker. The official Microsoft logo is on the Microsoft row.
+- Assisted Care page: "Show navigation pill" moved here, shown only while Assisted Care is on.
+- Appearance: theme cards, Light/Dark/System, 24-hour time, "Always show navigation".
+- About & support: Replay onboarding, Privacy policy link, app version.
 
 ### Changed
 
