@@ -383,8 +383,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 ### R0: v2 specs
 - **Goal:** turn the v2 Figma flows into checkable specs before any build.
 - **Subtasks:**
-  - [ ] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
-        Done:
+  - [x] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
+        Done: `feasibility.md`: 94 rows (55 OK, 17 NEEDS MODEL, 3 NEEDS API, 15 CONFLICT, 2 new component, 2 PD), 13 PDs, 13 FIGMA CHANGE items
   - [ ] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
         Done:
   - [ ] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
