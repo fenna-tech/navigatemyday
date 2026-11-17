@@ -1246,6 +1246,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventEditorKeepEditing => 'Keep editing';
 
   @override
+  String get eventsEmptyTitle => 'No events scheduled';
+
+  @override
+  String get eventsEmptyBody =>
+      'Your upcoming appointments for the next 30 days will appear here.';
+
+  @override
+  String get eventsAllDay => 'All day';
+
+  @override
+  String eventsDayToday(String date) {
+    return 'Today · $date';
+  }
+
+  @override
+  String eventsDayTomorrow(String date) {
+    return 'Tomorrow · $date';
+  }
+
+  @override
+  String get eventModeDrive => 'Drive';
+
+  @override
+  String get eventModeTransit => 'Transit';
+
+  @override
+  String get eventModeWalk => 'Walk';
+
+  @override
+  String get eventModeBike => 'Bike';
+
+  @override
+  String get eventDetailEdit => 'Edit';
+
+  @override
+  String get eventDetailDelete => 'Delete';
+
+  @override
+  String get eventDetailDirections => 'Directions';
+
+  @override
+  String get eventEditorTitleHint => 'Event title';
+
+  @override
+  String get eventEditorLocationHint => 'Add a location';
+
+  @override
+  String get eventEditorPrimaryCalendar => 'Primary calendar';
+
+  @override
   String homeLeaveBy(String time) {
     return 'Leave by $time';
   }

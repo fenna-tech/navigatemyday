@@ -1652,6 +1652,76 @@
   "@eventEditorKeepEditing": {
     "description": "Event editor: cancel button of the discard confirmation."
   },
+  "eventsEmptyTitle": "No events scheduled",
+  "@eventsEmptyTitle": {
+    "description": "Events list: title shown when there are no upcoming events."
+  },
+  "eventsEmptyBody": "Your upcoming appointments for the next 30 days will appear here.",
+  "@eventsEmptyBody": {
+    "description": "Events list: body text shown when there are no upcoming events."
+  },
+  "eventsAllDay": "All day",
+  "@eventsAllDay": {
+    "description": "Events list: label for an all-day event instead of a time."
+  },
+  "eventsDayToday": "Today · {date}",
+  "@eventsDayToday": {
+    "description": "Events list: day header for today.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsDayTomorrow": "Tomorrow · {date}",
+  "@eventsDayTomorrow": {
+    "description": "Events list: day header for tomorrow.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "eventModeDrive": "Drive",
+  "@eventModeDrive": {
+    "description": "Travel mode label: driving."
+  },
+  "eventModeTransit": "Transit",
+  "@eventModeTransit": {
+    "description": "Travel mode label: public transit."
+  },
+  "eventModeWalk": "Walk",
+  "@eventModeWalk": {
+    "description": "Travel mode label: walking."
+  },
+  "eventModeBike": "Bike",
+  "@eventModeBike": {
+    "description": "Travel mode label: cycling."
+  },
+  "eventDetailEdit": "Edit",
+  "@eventDetailEdit": {
+    "description": "Event detail: edit button."
+  },
+  "eventDetailDelete": "Delete",
+  "@eventDetailDelete": {
+    "description": "Event detail: delete button."
+  },
+  "eventDetailDirections": "Directions",
+  "@eventDetailDirections": {
+    "description": "Event detail: button that opens directions to the event location."
+  },
+  "eventEditorTitleHint": "Event title",
+  "@eventEditorTitleHint": {
+    "description": "Event editor: hint text of the title field."
+  },
+  "eventEditorLocationHint": "Add a location",
+  "@eventEditorLocationHint": {
+    "description": "Event editor: hint text of the location field."
+  },
+  "eventEditorPrimaryCalendar": "Primary calendar",
+  "@eventEditorPrimaryCalendar": {
+    "description": "Event editor: label for the primary calendar choice."
+  },
   "homeLeaveBy": "Leave by {time}",
   "@homeLeaveBy": {
     "description": "Hero line telling when to leave.",

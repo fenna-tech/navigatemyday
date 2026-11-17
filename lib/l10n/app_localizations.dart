@@ -2206,6 +2206,96 @@ abstract class AppLocalizations {
   /// **'Keep editing'**
   String get eventEditorKeepEditing;
 
+  /// Events list: title shown when there are no upcoming events.
+  ///
+  /// In en, this message translates to:
+  /// **'No events scheduled'**
+  String get eventsEmptyTitle;
+
+  /// Events list: body text shown when there are no upcoming events.
+  ///
+  /// In en, this message translates to:
+  /// **'Your upcoming appointments for the next 30 days will appear here.'**
+  String get eventsEmptyBody;
+
+  /// Events list: label for an all-day event instead of a time.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get eventsAllDay;
+
+  /// Events list: day header for today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {date}'**
+  String eventsDayToday(String date);
+
+  /// Events list: day header for tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow · {date}'**
+  String eventsDayTomorrow(String date);
+
+  /// Travel mode label: driving.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get eventModeDrive;
+
+  /// Travel mode label: public transit.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get eventModeTransit;
+
+  /// Travel mode label: walking.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk'**
+  String get eventModeWalk;
+
+  /// Travel mode label: cycling.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get eventModeBike;
+
+  /// Event detail: edit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get eventDetailEdit;
+
+  /// Event detail: delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get eventDetailDelete;
+
+  /// Event detail: button that opens directions to the event location.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get eventDetailDirections;
+
+  /// Event editor: hint text of the title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Event title'**
+  String get eventEditorTitleHint;
+
+  /// Event editor: hint text of the location field.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a location'**
+  String get eventEditorLocationHint;
+
+  /// Event editor: label for the primary calendar choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary calendar'**
+  String get eventEditorPrimaryCalendar;
+
   /// Hero line telling when to leave.
   ///
   /// In en, this message translates to:
