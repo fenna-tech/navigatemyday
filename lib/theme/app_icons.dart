@@ -1,5 +1,17 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
+
+/// Phosphor glyph fonts are vendored from phosphor_flutter 2.1.0 (MIT,
+/// `assets/fonts/phosphor/LICENSE`) because the package's `IconData` subclass
+/// does not compile on Flutter 3.47.
+void registerPhosphorLicense() {
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(<String>[
+      'Phosphor Icons',
+    ], await rootBundle.loadString('assets/fonts/phosphor/LICENSE'));
+  });
+}
 
 /// One icon use: Phosphor Regular by default, Fill for selected or active.
 @immutable
@@ -17,482 +29,564 @@ class AppIcon {
 
 /// Semantic icon map (V-GLB-10). One name per use, not per glyph.
 abstract final class AppIcons {
+  static const String _regular = 'PhosphorRegular';
+  static const String _fill = 'PhosphorFill';
+
   /// Back / previous navigation.
   static const AppIcon back = AppIcon(
-    PhosphorIconsRegular.caretLeft,
-    PhosphorIconsFill.caretLeft,
+    // Phosphor 'caretLeft'
+    IconData(0xe138, fontFamily: _regular, matchTextDirection: true),
+    IconData(0xe138, fontFamily: _fill, matchTextDirection: true),
     mirrorInRtl: true,
   );
 
   /// Forward chevron on drill-in rows.
   static const AppIcon chevronForward = AppIcon(
-    PhosphorIconsRegular.caretRight,
-    PhosphorIconsFill.caretRight,
+    // Phosphor 'caretRight'
+    IconData(0xe13a, fontFamily: _regular, matchTextDirection: true),
+    IconData(0xe13a, fontFamily: _fill, matchTextDirection: true),
     mirrorInRtl: true,
   );
 
   /// Close a sheet or dialog.
   static const AppIcon close = AppIcon(
-    PhosphorIconsRegular.x,
-    PhosphorIconsFill.x,
+    // Phosphor 'x'
+    IconData(0xe4f6, fontFamily: _regular),
+    IconData(0xe4f6, fontFamily: _fill),
   );
 
   /// Add / create.
   static const AppIcon add = AppIcon(
-    PhosphorIconsRegular.plus,
-    PhosphorIconsFill.plus,
+    // Phosphor 'plus'
+    IconData(0xe3d4, fontFamily: _regular),
+    IconData(0xe3d4, fontFamily: _fill),
   );
 
   /// Settings.
   static const AppIcon settings = AppIcon(
-    PhosphorIconsRegular.gear,
-    PhosphorIconsFill.gear,
+    // Phosphor 'gear'
+    IconData(0xe270, fontFamily: _regular),
+    IconData(0xe270, fontFamily: _fill),
   );
 
   /// Overflow menu.
   static const AppIcon more = AppIcon(
-    PhosphorIconsRegular.dotsThree,
-    PhosphorIconsFill.dotsThree,
+    // Phosphor 'dotsThree'
+    IconData(0xe1fe, fontFamily: _regular),
+    IconData(0xe1fe, fontFamily: _fill),
   );
 
   /// Search field.
   static const AppIcon search = AppIcon(
-    PhosphorIconsRegular.magnifyingGlass,
-    PhosphorIconsFill.magnifyingGlass,
+    // Phosphor 'magnifyingGlass'
+    IconData(0xe30c, fontFamily: _regular),
+    IconData(0xe30c, fontFamily: _fill),
   );
 
   /// Clear a text field or remove a chip.
   static const AppIcon clear = AppIcon(
-    PhosphorIconsRegular.xCircle,
-    PhosphorIconsFill.xCircle,
+    // Phosphor 'xCircle'
+    IconData(0xe4f8, fontFamily: _regular),
+    IconData(0xe4f8, fontFamily: _fill),
   );
 
   /// Selected-option checkmark.
   static const AppIcon check = AppIcon(
-    PhosphorIconsRegular.check,
-    PhosphorIconsFill.check,
+    // Phosphor 'check'
+    IconData(0xe182, fontFamily: _regular),
+    IconData(0xe182, fontFamily: _fill),
   );
 
   /// Share.
   static const AppIcon share = AppIcon(
-    PhosphorIconsRegular.export,
-    PhosphorIconsFill.export,
+    // Phosphor 'export'
+    IconData(0xeaf0, fontFamily: _regular),
+    IconData(0xeaf0, fontFamily: _fill),
   );
 
   /// Copy to clipboard.
   static const AppIcon copy = AppIcon(
-    PhosphorIconsRegular.copy,
-    PhosphorIconsFill.copy,
+    // Phosphor 'copy'
+    IconData(0xe1ca, fontFamily: _regular),
+    IconData(0xe1ca, fontFamily: _fill),
   );
 
   /// Delete.
   static const AppIcon delete = AppIcon(
-    PhosphorIconsRegular.trash,
-    PhosphorIconsFill.trash,
+    // Phosphor 'trash'
+    IconData(0xe4a6, fontFamily: _regular),
+    IconData(0xe4a6, fontFamily: _fill),
   );
 
   /// Refresh or regenerate.
   static const AppIcon refresh = AppIcon(
-    PhosphorIconsRegular.arrowsClockwise,
-    PhosphorIconsFill.arrowsClockwise,
+    // Phosphor 'arrowsClockwise'
+    IconData(0xe094, fontFamily: _regular),
+    IconData(0xe094, fontFamily: _fill),
   );
 
   /// Undo / reset to defaults.
   static const AppIcon undo = AppIcon(
-    PhosphorIconsRegular.arrowCounterClockwise,
-    PhosphorIconsFill.arrowCounterClockwise,
+    // Phosphor 'arrowCounterClockwise'
+    IconData(0xe038, fontFamily: _regular),
+    IconData(0xe038, fontFamily: _fill),
   );
 
   /// Edit.
   static const AppIcon edit = AppIcon(
-    PhosphorIconsRegular.pencilSimple,
-    PhosphorIconsFill.pencilSimple,
+    // Phosphor 'pencilSimple'
+    IconData(0xe3b4, fontFamily: _regular),
+    IconData(0xe3b4, fontFamily: _fill),
   );
 
   /// Informational notice.
   static const AppIcon info = AppIcon(
-    PhosphorIconsRegular.info,
-    PhosphorIconsFill.info,
+    // Phosphor 'info'
+    IconData(0xe2ce, fontFamily: _regular),
+    IconData(0xe2ce, fontFamily: _fill),
   );
 
   /// Success status.
   static const AppIcon success = AppIcon(
-    PhosphorIconsRegular.checkCircle,
-    PhosphorIconsFill.checkCircle,
+    // Phosphor 'checkCircle'
+    IconData(0xe184, fontFamily: _regular),
+    IconData(0xe184, fontFamily: _fill),
   );
 
   /// Warning status.
   static const AppIcon warning = AppIcon(
-    PhosphorIconsRegular.warning,
-    PhosphorIconsFill.warning,
+    // Phosphor 'warning'
+    IconData(0xe4e0, fontFamily: _regular),
+    IconData(0xe4e0, fontFamily: _fill),
   );
 
   /// Error status.
   static const AppIcon error = AppIcon(
-    PhosphorIconsRegular.warningCircle,
-    PhosphorIconsFill.warningCircle,
+    // Phosphor 'warningCircle'
+    IconData(0xe4e2, fontFamily: _regular),
+    IconData(0xe4e2, fontFamily: _fill),
   );
 
   /// Locked item.
   static const AppIcon lock = AppIcon(
-    PhosphorIconsRegular.lock,
-    PhosphorIconsFill.lock,
+    // Phosphor 'lock'
+    IconData(0xe2fa, fontFamily: _regular),
+    IconData(0xe2fa, fontFamily: _fill),
   );
 
   /// Read-only item or calendar.
   static const AppIcon readOnly = AppIcon(
-    PhosphorIconsRegular.lock,
-    PhosphorIconsFill.lock,
+    // Phosphor 'lock'
+    IconData(0xe2fa, fontFamily: _regular),
+    IconData(0xe2fa, fontFamily: _fill),
   );
 
   /// Place; the default place icon.
   static const AppIcon place = AppIcon(
-    PhosphorIconsRegular.mapPin,
-    PhosphorIconsFill.mapPin,
+    // Phosphor 'mapPin'
+    IconData(0xe316, fontFamily: _regular),
+    IconData(0xe316, fontFamily: _fill),
   );
 
   /// No places / location unavailable (closest to Cupertino map_pin_slash; the package has no slash variant).
   static const AppIcon placeOff = AppIcon(
-    PhosphorIconsRegular.mapPinLine,
-    PhosphorIconsFill.mapPinLine,
+    // Phosphor 'mapPinLine'
+    IconData(0xe318, fontFamily: _regular),
+    IconData(0xe318, fontFamily: _fill),
   );
 
   /// Pinned item.
   static const AppIcon pin = AppIcon(
-    PhosphorIconsRegular.pushPin,
-    PhosphorIconsFill.pushPin,
+    // Phosphor 'pushPin'
+    IconData(0xe3e2, fontFamily: _regular),
+    IconData(0xe3e2, fontFamily: _fill),
   );
 
   /// Home.
   static const AppIcon home = AppIcon(
-    PhosphorIconsRegular.house,
-    PhosphorIconsFill.house,
+    // Phosphor 'house'
+    IconData(0xe2c2, fontFamily: _regular),
+    IconData(0xe2c2, fontFamily: _fill),
   );
 
   /// Calendar.
   static const AppIcon calendar = AppIcon(
-    PhosphorIconsRegular.calendarBlank,
-    PhosphorIconsFill.calendarBlank,
+    // Phosphor 'calendarBlank'
+    IconData(0xe10a, fontFamily: _regular),
+    IconData(0xe10a, fontFamily: _fill),
   );
 
   /// Today in the calendar.
   static const AppIcon calendarToday = AppIcon(
-    PhosphorIconsRegular.calendarDot,
-    PhosphorIconsFill.calendarDot,
+    // Phosphor 'calendarDot'
+    IconData(0xe7b2, fontFamily: _regular),
+    IconData(0xe7b2, fontFamily: _fill),
   );
 
   /// Add a calendar or event.
   static const AppIcon calendarAdd = AppIcon(
-    PhosphorIconsRegular.calendarPlus,
-    PhosphorIconsFill.calendarPlus,
+    // Phosphor 'calendarPlus'
+    IconData(0xe714, fontFamily: _regular),
+    IconData(0xe714, fontFamily: _fill),
   );
 
   /// Time.
   static const AppIcon clock = AppIcon(
-    PhosphorIconsRegular.clock,
-    PhosphorIconsFill.clock,
+    // Phosphor 'clock'
+    IconData(0xe19a, fontFamily: _regular),
+    IconData(0xe19a, fontFamily: _fill),
   );
 
   /// Timer or duration.
   static const AppIcon timer = AppIcon(
-    PhosphorIconsRegular.timer,
-    PhosphorIconsFill.timer,
+    // Phosphor 'timer'
+    IconData(0xe492, fontFamily: _regular),
+    IconData(0xe492, fontFamily: _fill),
   );
 
   /// Current location / start navigation.
   static const AppIcon navigation = AppIcon(
-    PhosphorIconsRegular.navigationArrow,
-    PhosphorIconsFill.navigationArrow,
+    // Phosphor 'navigationArrow'
+    IconData(0xeade, fontFamily: _regular),
+    IconData(0xeade, fontFamily: _fill),
   );
 
   /// Directions and the generic travel mode.
   static const AppIcon directions = AppIcon(
-    PhosphorIconsRegular.navigationArrow,
-    PhosphorIconsFill.navigationArrow,
+    // Phosphor 'navigationArrow'
+    IconData(0xeade, fontFamily: _regular),
+    IconData(0xeade, fontFamily: _fill),
   );
 
   /// Compass; app mark and Today.
   static const AppIcon compass = AppIcon(
-    PhosphorIconsRegular.compass,
-    PhosphorIconsFill.compass,
+    // Phosphor 'compass'
+    IconData(0xe1c8, fontFamily: _regular),
+    IconData(0xe1c8, fontFamily: _fill),
   );
 
   /// Drive travel mode.
   static const AppIcon car = AppIcon(
-    PhosphorIconsRegular.car,
-    PhosphorIconsFill.car,
+    // Phosphor 'car'
+    IconData(0xe112, fontFamily: _regular),
+    IconData(0xe112, fontFamily: _fill),
   );
 
   /// Transit travel mode.
   static const AppIcon transit = AppIcon(
-    PhosphorIconsRegular.train,
-    PhosphorIconsFill.train,
+    // Phosphor 'train'
+    IconData(0xe496, fontFamily: _regular),
+    IconData(0xe496, fontFamily: _fill),
   );
 
   /// Walk travel mode.
   static const AppIcon walk = AppIcon(
-    PhosphorIconsRegular.personSimpleWalk,
-    PhosphorIconsFill.personSimpleWalk,
+    // Phosphor 'personSimpleWalk'
+    IconData(0xe73a, fontFamily: _regular),
+    IconData(0xe73a, fontFamily: _fill),
   );
 
   /// Bike travel mode.
   static const AppIcon bike = AppIcon(
-    PhosphorIconsRegular.bicycle,
-    PhosphorIconsFill.bicycle,
+    // Phosphor 'bicycle'
+    IconData(0xe0d6, fontFamily: _regular),
+    IconData(0xe0d6, fontFamily: _fill),
   );
 
   /// One person.
   static const AppIcon user = AppIcon(
-    PhosphorIconsRegular.user,
-    PhosphorIconsFill.user,
+    // Phosphor 'user'
+    IconData(0xe4c2, fontFamily: _regular),
+    IconData(0xe4c2, fontFamily: _fill),
   );
 
   /// A few people.
   static const AppIcon users = AppIcon(
-    PhosphorIconsRegular.users,
-    PhosphorIconsFill.users,
+    // Phosphor 'users'
+    IconData(0xe4d6, fontFamily: _regular),
+    IconData(0xe4d6, fontFamily: _fill),
   );
 
   /// Groups.
   static const AppIcon groups = AppIcon(
-    PhosphorIconsRegular.usersThree,
-    PhosphorIconsFill.usersThree,
+    // Phosphor 'usersThree'
+    IconData(0xe68e, fontFamily: _regular),
+    IconData(0xe68e, fontFamily: _fill),
   );
 
   /// Group owner role.
   static const AppIcon owner = AppIcon(
-    PhosphorIconsRegular.crown,
-    PhosphorIconsFill.crown,
+    // Phosphor 'crown'
+    IconData(0xe614, fontFamily: _regular),
+    IconData(0xe614, fontFamily: _fill),
   );
 
   /// Group editor role.
   static const AppIcon editor = AppIcon(
-    PhosphorIconsRegular.pencilSimple,
-    PhosphorIconsFill.pencilSimple,
+    // Phosphor 'pencilSimple'
+    IconData(0xe3b4, fontFamily: _regular),
+    IconData(0xe3b4, fontFamily: _fill),
   );
 
   /// Group viewer role.
   static const AppIcon viewer = AppIcon(
-    PhosphorIconsRegular.eye,
-    PhosphorIconsFill.eye,
+    // Phosphor 'eye'
+    IconData(0xe220, fontFamily: _regular),
+    IconData(0xe220, fontFamily: _fill),
   );
 
   /// Notifications.
   static const AppIcon bell = AppIcon(
-    PhosphorIconsRegular.bell,
-    PhosphorIconsFill.bell,
+    // Phosphor 'bell'
+    IconData(0xe0ce, fontFamily: _regular),
+    IconData(0xe0ce, fontFamily: _fill),
   );
 
   /// Reminder.
   static const AppIcon reminder = AppIcon(
-    PhosphorIconsRegular.alarm,
-    PhosphorIconsFill.alarm,
+    // Phosphor 'alarm'
+    IconData(0xe006, fontFamily: _regular),
+    IconData(0xe006, fontFamily: _fill),
   );
 
   /// Voice input.
   static const AppIcon microphone = AppIcon(
-    PhosphorIconsRegular.microphone,
-    PhosphorIconsFill.microphone,
+    // Phosphor 'microphone'
+    IconData(0xe326, fontFamily: _regular),
+    IconData(0xe326, fontFamily: _fill),
   );
 
   /// Spoken announcements.
   static const AppIcon speaker = AppIcon(
-    PhosphorIconsRegular.speakerHigh,
-    PhosphorIconsFill.speakerHigh,
+    // Phosphor 'speakerHigh'
+    IconData(0xe44a, fontFamily: _regular),
+    IconData(0xe44a, fontFamily: _fill),
   );
 
   /// Mail; Microsoft calendar source.
   static const AppIcon mail = AppIcon(
-    PhosphorIconsRegular.envelope,
-    PhosphorIconsFill.envelope,
+    // Phosphor 'envelope'
+    IconData(0xe214, fontFamily: _regular),
+    IconData(0xe214, fontFamily: _fill),
   );
 
   /// Privacy and data protection.
   static const AppIcon privacy = AppIcon(
-    PhosphorIconsRegular.shieldCheck,
-    PhosphorIconsFill.shieldCheck,
+    // Phosphor 'shieldCheck'
+    IconData(0xe40c, fontFamily: _regular),
+    IconData(0xe40c, fontFamily: _fill),
   );
 
   /// Appearance settings.
   static const AppIcon appearance = AppIcon(
-    PhosphorIconsRegular.paintBrush,
-    PhosphorIconsFill.paintBrush,
+    // Phosphor 'paintBrush'
+    IconData(0xe6f0, fontFamily: _regular),
+    IconData(0xe6f0, fontFamily: _fill),
   );
 
   /// Assisted care mode.
   static const AppIcon assistedCare = AppIcon(
-    PhosphorIconsRegular.heart,
-    PhosphorIconsFill.heart,
+    // Phosphor 'heart'
+    IconData(0xe2a8, fontFamily: _regular),
+    IconData(0xe2a8, fontFamily: _fill),
   );
 
   /// Scan a QR code.
   static const AppIcon qrScan = AppIcon(
-    PhosphorIconsRegular.scan,
-    PhosphorIconsFill.scan,
+    // Phosphor 'scan'
+    IconData(0xebb6, fontFamily: _regular),
+    IconData(0xebb6, fontFamily: _fill),
   );
 
   /// Show a QR code.
   static const AppIcon qr = AppIcon(
-    PhosphorIconsRegular.qrCode,
-    PhosphorIconsFill.qrCode,
+    // Phosphor 'qrCode'
+    IconData(0xe3e6, fontFamily: _regular),
+    IconData(0xe3e6, fontFamily: _fill),
   );
 
   /// Camera.
   static const AppIcon camera = AppIcon(
-    PhosphorIconsRegular.camera,
-    PhosphorIconsFill.camera,
+    // Phosphor 'camera'
+    IconData(0xe10e, fontFamily: _regular),
+    IconData(0xe10e, fontFamily: _fill),
   );
 
   /// Scanner torch.
   static const AppIcon flashlight = AppIcon(
-    PhosphorIconsRegular.flashlight,
-    PhosphorIconsFill.flashlight,
+    // Phosphor 'flashlight'
+    IconData(0xe246, fontFamily: _regular),
+    IconData(0xe246, fontFamily: _fill),
   );
 
   /// Lightning bolt (energy, fitness).
   static const AppIcon flash = AppIcon(
-    PhosphorIconsRegular.lightning,
-    PhosphorIconsFill.lightning,
+    // Phosphor 'lightning'
+    IconData(0xe2de, fontFamily: _regular),
+    IconData(0xe2de, fontFamily: _fill),
   );
 
   /// Sparkle; automatic or default choice.
   static const AppIcon sparkle = AppIcon(
-    PhosphorIconsRegular.sparkle,
-    PhosphorIconsFill.sparkle,
+    // Phosphor 'sparkle'
+    IconData(0xe6a2, fontFamily: _regular),
+    IconData(0xe6a2, fontFamily: _fill),
   );
 
   /// Flame (fitness category).
   static const AppIcon flame = AppIcon(
-    PhosphorIconsRegular.flame,
-    PhosphorIconsFill.flame,
+    // Phosphor 'flame'
+    IconData(0xe624, fontFamily: _regular),
+    IconData(0xe624, fontFamily: _fill),
   );
 
   /// Care and clinic.
   static const AppIcon bandage = AppIcon(
-    PhosphorIconsRegular.bandaids,
-    PhosphorIconsFill.bandaids,
+    // Phosphor 'bandaids'
+    IconData(0xe0b2, fontFamily: _regular),
+    IconData(0xe0b2, fontFamily: _fill),
   );
 
   /// Work.
   static const AppIcon briefcase = AppIcon(
-    PhosphorIconsRegular.briefcase,
-    PhosphorIconsFill.briefcase,
+    // Phosphor 'briefcase'
+    IconData(0xe0ee, fontFamily: _regular),
+    IconData(0xe0ee, fontFamily: _fill),
   );
 
   /// Verified or all done.
   static const AppIcon verified = AppIcon(
-    PhosphorIconsRegular.sealCheck,
-    PhosphorIconsFill.sealCheck,
+    // Phosphor 'sealCheck'
+    IconData(0xe606, fontFamily: _regular),
+    IconData(0xe606, fontFamily: _fill),
   );
 
   /// Radio option, unselected; use fill for a solid dot.
   static const AppIcon radioOff = AppIcon(
-    PhosphorIconsRegular.circle,
-    PhosphorIconsFill.circle,
+    // Phosphor 'circle'
+    IconData(0xe18a, fontFamily: _regular),
+    IconData(0xe18a, fontFamily: _fill),
   );
 
   /// Radio option, selected (use fill).
   static const AppIcon radioOn = AppIcon(
-    PhosphorIconsRegular.checkCircle,
-    PhosphorIconsFill.checkCircle,
+    // Phosphor 'checkCircle'
+    IconData(0xe184, fontFamily: _regular),
+    IconData(0xe184, fontFamily: _fill),
   );
 
   // Place picker (V-PL-12).
 
   /// Place picker: house.
   static const AppIcon placeHouse = AppIcon(
-    PhosphorIconsRegular.house,
-    PhosphorIconsFill.house,
+    // Phosphor 'house'
+    IconData(0xe2c2, fontFamily: _regular),
+    IconData(0xe2c2, fontFamily: _fill),
   );
 
   /// Place picker: briefcase.
   static const AppIcon placeBriefcase = AppIcon(
-    PhosphorIconsRegular.briefcase,
-    PhosphorIconsFill.briefcase,
+    // Phosphor 'briefcase'
+    IconData(0xe0ee, fontFamily: _regular),
+    IconData(0xe0ee, fontFamily: _fill),
   );
 
   /// Place picker: graduation-cap.
   static const AppIcon placeGraduationCap = AppIcon(
-    PhosphorIconsRegular.graduationCap,
-    PhosphorIconsFill.graduationCap,
+    // Phosphor 'graduationCap'
+    IconData(0xe62c, fontFamily: _regular),
+    IconData(0xe62c, fontFamily: _fill),
   );
 
   /// Place picker: barbell.
   static const AppIcon placeBarbell = AppIcon(
-    PhosphorIconsRegular.barbell,
-    PhosphorIconsFill.barbell,
+    // Phosphor 'barbell'
+    IconData(0xe0b6, fontFamily: _regular),
+    IconData(0xe0b6, fontFamily: _fill),
   );
 
   /// Place picker: coffee.
   static const AppIcon placeCoffee = AppIcon(
-    PhosphorIconsRegular.coffee,
-    PhosphorIconsFill.coffee,
+    // Phosphor 'coffee'
+    IconData(0xe1c2, fontFamily: _regular),
+    IconData(0xe1c2, fontFamily: _fill),
   );
 
   /// Place picker: first-aid.
   static const AppIcon placeFirstAid = AppIcon(
-    PhosphorIconsRegular.firstAid,
-    PhosphorIconsFill.firstAid,
+    // Phosphor 'firstAid'
+    IconData(0xe56e, fontFamily: _regular),
+    IconData(0xe56e, fontFamily: _fill),
   );
 
   /// Place picker: shopping-cart.
   static const AppIcon placeShoppingCart = AppIcon(
-    PhosphorIconsRegular.shoppingCart,
-    PhosphorIconsFill.shoppingCart,
+    // Phosphor 'shoppingCart'
+    IconData(0xe41e, fontFamily: _regular),
+    IconData(0xe41e, fontFamily: _fill),
   );
 
   /// Place picker: tree.
   static const AppIcon placeTree = AppIcon(
-    PhosphorIconsRegular.tree,
-    PhosphorIconsFill.tree,
+    // Phosphor 'tree'
+    IconData(0xe6da, fontFamily: _regular),
+    IconData(0xe6da, fontFamily: _fill),
   );
 
   /// Place picker: airplane.
   static const AppIcon placeAirplane = AppIcon(
-    PhosphorIconsRegular.airplane,
-    PhosphorIconsFill.airplane,
+    // Phosphor 'airplane'
+    IconData(0xe002, fontFamily: _regular),
+    IconData(0xe002, fontFamily: _fill),
   );
 
   /// Place picker: fork-knife.
   static const AppIcon placeForkKnife = AppIcon(
-    PhosphorIconsRegular.forkKnife,
-    PhosphorIconsFill.forkKnife,
+    // Phosphor 'forkKnife'
+    IconData(0xe262, fontFamily: _regular),
+    IconData(0xe262, fontFamily: _fill),
   );
 
   /// Place picker: heart.
   static const AppIcon placeHeart = AppIcon(
-    PhosphorIconsRegular.heart,
-    PhosphorIconsFill.heart,
+    // Phosphor 'heart'
+    IconData(0xe2a8, fontFamily: _regular),
+    IconData(0xe2a8, fontFamily: _fill),
   );
 
   /// Place picker: star.
   static const AppIcon placeStar = AppIcon(
-    PhosphorIconsRegular.star,
-    PhosphorIconsFill.star,
+    // Phosphor 'star'
+    IconData(0xe46a, fontFamily: _regular),
+    IconData(0xe46a, fontFamily: _fill),
   );
 
   /// Place picker: church.
   static const AppIcon placeChurch = AppIcon(
-    PhosphorIconsRegular.church,
-    PhosphorIconsFill.church,
+    // Phosphor 'church'
+    IconData(0xecea, fontFamily: _regular),
+    IconData(0xecea, fontFamily: _fill),
   );
 
   /// Place picker: book-open.
   static const AppIcon placeBookOpen = AppIcon(
-    PhosphorIconsRegular.bookOpen,
-    PhosphorIconsFill.bookOpen,
+    // Phosphor 'bookOpen'
+    IconData(0xe0e6, fontFamily: _regular),
+    IconData(0xe0e6, fontFamily: _fill),
   );
 
   /// Place picker: baby.
   static const AppIcon placeBaby = AppIcon(
-    PhosphorIconsRegular.baby,
-    PhosphorIconsFill.baby,
+    // Phosphor 'baby'
+    IconData(0xe774, fontFamily: _regular),
+    IconData(0xe774, fontFamily: _fill),
   );
 
   /// Place picker: dog.
   static const AppIcon placeDog = AppIcon(
-    PhosphorIconsRegular.dog,
-    PhosphorIconsFill.dog,
+    // Phosphor 'dog'
+    IconData(0xe74a, fontFamily: _regular),
+    IconData(0xe74a, fontFamily: _fill),
   );
 
   /// Picker keys in V-PL-12 order.

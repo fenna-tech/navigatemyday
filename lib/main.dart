@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/app/app_shell.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/background/background_refresh.dart';
@@ -65,6 +66,7 @@ Future<void> main() async {
     SiriSnapshotSync(container).start();
   }
 
+  registerPhosphorLicense();
   runApp(
     UncontrolledProviderScope(
       container: container,
