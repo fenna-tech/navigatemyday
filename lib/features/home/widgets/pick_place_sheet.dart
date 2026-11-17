@@ -10,7 +10,9 @@ import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/theme/app_type_scale.dart';
 import 'package:navigatemyday/ui/app_button.dart';
@@ -71,10 +73,10 @@ class _PickPlaceSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
-    final unpinned = ref.watch(unpinnedPlacesProvider).valueOrNull;
-    final places = <PlaceEntry>[...?unpinned]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    final isEmpty = unpinned != null && places.isEmpty;
+    final async = ref.watch(unpinnedPlacesProvider);
+    // Already sorted by name then id (V-HOME-16).
+    final places = async.valueOrNull ?? const <PlaceEntry>[];
+    final isEmpty = async.hasValue && places.isEmpty;
 
     return SheetContainer(
       semanticTitle: l10n.homePinSheetTitle,
@@ -105,6 +107,32 @@ class _PickPlaceSheet extends ConsumerWidget {
               label: l10n.placesAddAPlace,
               onPressed: () => _addPlace(context, ref),
             ),
+          ] else if (!async.hasValue) ...[
+            const SizedBox(height: AppSpacing.lg),
+            if (async.hasError)
+              Text(
+                l10n.placesLoadFailed,
+                style: TextStyle(
+                  fontSize: AppFontSize.body,
+                  color: palette.mutedForeground,
+                ),
+              )
+            else
+              Center(
+                child: Semantics(
+                  label: l10n.uiLoading,
+                  excludeSemantics: true,
+                  child: SizedBox(
+                    width: AppSizes.iconMd,
+                    height: AppSizes.iconMd,
+                    child: CircularProgressIndicator(
+                      strokeWidth: AppStroke.selected,
+                      color: palette.primary,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: AppSpacing.lg),
           ] else ...[
             const SizedBox(height: AppSpacing.md),
             for (final entry in places)
