@@ -378,7 +378,17 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - Save is **disabled until there is a title** (replaces R29's error).
   - A last group owner sees **"Delete the group instead"** (with confirmation) rather than an owner-transfer screen.
   - Group roles (Owner/Editor/Viewer) **are shown** to users.
-- **Still to ask Marcus (gate for R3):** the routing model (CLAUDE.md "Current vs target" Routing row). Options: a custom shell with `IndexedStack` and the pill (no router), or `go_router` with `StatefulShellRoute`. Deep links (reminder tap, join links) must work either way.
+- **Decided (Marcus, 2026-11-16, R0 feasibility, `docs/design/v2/feasibility.md` PD-1..PD-13):**
+  - **Routing:** `go_router` with `StatefulShellRoute` (dependency approved; adopted in R3).
+  - **Places:** shared places can be pinned (local pin table). Places keeps search and the shared section; the Siri phrase and "Move to group" stay in the editor. "+ Pin" opens a pick-a-place sheet; the default icon is a map pin.
+  - **Groups:** non-owners see their role only (no member list or count). Join keeps prefill + tap Join and the viewer choice.
+  - **Events:** end-before-start keeps the silent fix (R31/R32). Delete uses a delayed delete with Undo. The Notes field is dropped.
+  - **Leave-by:** Home and event detail show "Leave by", hidden when there is no ETA (reverses H-R16).
+  - **Assisted Care:** the no-bar mode stays one screen. "Show page bar" becomes "Show navigation pill". A reminder tap opens the event sheet there. The unused simple-display toggle is dropped.
+  - **Onboarding:** keeps "Join a shared group" and asks for notification permission as a step. The coach mark shows on fresh installs only.
+  - **Starting directions:** the sheet always shows. The mock map is dropped and real Maps opens.
+  - **About and logos:** `package_info_plus` is approved for the version number. Use official Apple/Google/Microsoft logos as assets. The privacy row stays hidden until Marcus gives a URL.
+- **Schema versions:** each task that adds drift columns bumps the schema in merge order (R1 → v6, then R5-1, then the coach-mark flag). Rebase onto the latest schema before bumping.
 
 ### R0: v2 specs
 - **Goal:** turn the v2 Figma flows into checkable specs before any build.
@@ -510,3 +520,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
 | 2026-11-16 | R0 | Started on `feature/redesign-storyboard` (stacked on unmerged D1 PR #28 at Marcus's request); runs locally because it needs Figma | |
+| 2026-11-16 | R0 | R0-1 feasibility done; PD-1..PD-13 decided (go_router, accept recommendations, package_info_plus + real logos) | |
