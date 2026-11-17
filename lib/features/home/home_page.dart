@@ -53,8 +53,11 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   /// The last body inputs that were not loading, so a reload (source or
   /// calendar choice change) keeps the hero until the skeleton takes over
-  /// (V-SYS-10).
+  /// (V-SYS-10). Assigned in `build` on purpose: a plain cache that needs no
+  /// `setState`. Cleared when the active source changes, so another
+  /// account's stops never show while the new source loads.
   ({HomeStopsState state, CalendarPermissionState permission})? _lastLoaded;
+  CalendarSource? _lastSource;
 
   void _showSnackBar(String message) {
     final palette = context.palette;
@@ -347,6 +350,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final settings = ref.watch(settingsNotifierProvider);
+    if (_lastSource != settings.activeSource) {
+      _lastSource = settings.activeSource;
+      _lastLoaded = null;
+    }
     // Null until the OS status is read: no body yet, so the "Allow" empty
     // state never flashes before the real one. For Google and Microsoft it
     // follows the account of the active source.
