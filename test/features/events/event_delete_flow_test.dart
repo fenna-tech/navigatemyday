@@ -1,7 +1,8 @@
 // The delete-with-Undo flow (V-EV-19, V-EV-20, V-SYS-6, A11Y-EV-12,
 // A11Y-SYS-4/5): `startEventDelete`, `undoEventDelete`, `commitEventDeleteNow`
 // and the Undo toast of `eventUndoToastProvider`, driven through the app's
-// `ToastHost` in fake time.
+// `ToastHost` in fake time; plus `EventDeleteLifecycle` (pause, branch change,
+// stale toast) for a delete started outside the Events list.
 //
 // The list page (custom actions, focus, pause and leave) is in
 // events_page_test.dart; the state is in events_pending_delete_test.dart.
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
@@ -20,6 +22,8 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/event_restore_focus.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/widgets/event_delete_lifecycle.dart';
+import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
@@ -29,6 +33,7 @@ import 'package:navigatemyday/ui/app_toast.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../../ui/support/semantics_probe.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
@@ -441,7 +446,8 @@ void main() {
 
     testWidgets('Undo on the stale toast of A never restores a later delete '
         'of B', (tester) async {
-      // No EventsPage: the stale toast of A stays up, B's queues behind it.
+      // No EventDeleteLifecycle: the stale toast of A stays up, B's queues
+      // behind it.
       final f = await _mount(tester);
       f.start(_a);
       await f.settleToast(tester);
@@ -465,9 +471,12 @@ void main() {
       await drainEventsTimers(tester, f.container);
     });
 
-    testWidgets('the Events page dismisses A\'s Undo toast on the switch and '
-        'nothing is committed', (tester) async {
-      final f = await _mount(tester, page: const EventsPage());
+    testWidgets('the delete lifecycle dismisses A\'s Undo toast on the switch '
+        'and nothing is committed', (tester) async {
+      final f = await _mount(
+        tester,
+        page: const EventDeleteLifecycle(branchIndex: 2, child: EventsPage()),
+      );
       f.start(_a);
       await f.settleToast(tester);
       final toastA = f.container.read(eventUndoToastProvider)!.toast;
@@ -487,6 +496,103 @@ void main() {
 
       await tester.pump(const Duration(seconds: 10));
       expect(f.deletedIds, ['pd-b'], reason: 'A is never deleted');
+      await drainEventsTimers(tester, f.container);
+    });
+  });
+
+  group('V-EV-20 the shell commits a delete started outside Events', () {
+    /// The whole app on Home with the detail sheet of [_a] opened over it by
+    /// its reminder link (the Events branch is never built), then the delete
+    /// confirmed in the sheet.
+    Future<_Flow> deleteFromHomeSheet(WidgetTester tester) async {
+      A11yAnnouncer.reset();
+      final repo = ScriptedCalendarSyncRepository(events: [_a, _b]);
+      final h = HomeHarness(
+        events: [_a, _b],
+        overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+      );
+      final log = AnnouncementLog(tester);
+      await pumpAppAt(tester, h.container);
+      await goTo(tester, h.container, AppRoutes.homeEventReminder('pd-a'));
+      await tester.pumpAndSettle();
+      expect(currentLocation(h.container), AppRoutes.home);
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+      expect(find.byType(EventsPage, skipOffstage: false), findsNothing);
+
+      await tester.ensureVisible(_button(_l10n.eventDetailDelete));
+      await tester.pumpAndSettle();
+      await tester.tap(_button(_l10n.eventDetailDelete));
+      await tester.pumpAndSettle();
+      await tester.tap(_button(_l10n.eventsDeleteConfirmAction));
+      await tester.pumpAndSettle();
+
+      final f = _Flow._(h, repo, log);
+      expect(find.byType(EventDetailSheet), findsNothing);
+      expect(f.events.pendingDeleteId, 'pd-a');
+      expect(f.container.read(eventUndoToastProvider)?.eventId, 'pd-a');
+      expect(f.deletedIds, isEmpty, reason: 'closing the sheet is no commit');
+      return f;
+    }
+
+    /// paused -> resumed through the states the OS reports.
+    void resumeApp(WidgetTester tester) {
+      for (final state in const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    testWidgets('the app being paused commits it and dismisses its toast', (
+      tester,
+    ) async {
+      final f = await deleteFromHomeSheet(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+
+      expect(f.deletedIds, ['pd-a']);
+      expect(f.events.pendingDeleteId, isNull);
+      expect(f.container.read(eventUndoToastProvider), isNull);
+      resumeApp(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.eventDeletedToast), findsNothing);
+      expect(f.inState('pd-a'), isFalse);
+      await drainEventsTimers(tester, f.container);
+    });
+
+    testWidgets('switching tab commits it', (tester) async {
+      final f = await deleteFromHomeSheet(tester);
+
+      await tapPill(tester, 'Places');
+
+      expect(f.deletedIds, ['pd-a']);
+      expect(f.events.pendingDeleteId, isNull);
+      expect(find.text(_l10n.eventDeletedToast), findsNothing);
+      await drainEventsTimers(tester, f.container);
+    });
+
+    testWidgets('a source switch drops it and dismisses its Undo toast; '
+        'nothing is committed', (tester) async {
+      final f = await deleteFromHomeSheet(tester);
+      final toast = f.container.read(eventUndoToastProvider)!.toast;
+
+      f.h.settings.setActiveSource(CalendarSource.apple);
+      await tester.pump();
+      f.h.settings.setActiveSource(CalendarSource.google);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(AppMotion.fast + _ms(50));
+
+      expect(f.events.pendingDeleteId, isNull);
+      expect(f.container.read(eventUndoToastProvider), isNull);
+      expect(f.toasts.current, isNot(same(toast)));
+      expect(find.text(_l10n.eventDeletedToast), findsNothing);
+      expect(f.inState('pd-a'), isTrue);
+      await tester.pump(const Duration(seconds: 10));
+      expect(f.deletedIds, isEmpty);
       await drainEventsTimers(tester, f.container);
     });
   });

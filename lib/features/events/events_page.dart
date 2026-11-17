@@ -3,10 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:navigatemyday/app/app_routes.dart';
-import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/models/sync_outcome.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
@@ -41,7 +38,8 @@ import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 /// V-EV-19..25).
 ///
 /// Rebuilds on [eventsProvider]. `AppShell` mounts `NowRefresher`, which keeps
-/// "now" current (R28).
+/// "now" current (R28), and `EventDeleteLifecycle`, which commits a pending
+/// delete on pause and when the branch is left (V-EV-20).
 class EventsPage extends ConsumerStatefulWidget {
   const EventsPage({super.key});
 
@@ -56,67 +54,9 @@ class _EventsPageState extends ConsumerState<EventsPage> {
   /// Undo (A11Y-EV-12). Each row slot registers and removes its own.
   final Map<String, FocusNode> _rowFocus = <String, FocusNode>{};
 
-  late final AppLifecycleListener _lifecycle;
-  GoRouter? _router;
-  bool _wasOnEvents = false;
-
   /// True while a pull or the "Refresh" action runs, so the "Updating
   /// events..." label shows only for user-initiated refreshes (V-EV-4).
   bool _userRefresh = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // A pending delete is committed when the app is paused (V-EV-20).
-    _lifecycle = AppLifecycleListener(
-      onPause: _commitDelete,
-      onHide: _commitDelete,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final router = GoRouter.maybeOf(context);
-    if (!identical(router, _router)) {
-      _router?.routerDelegate.removeListener(_onRouteChanged);
-      _router = router;
-      router?.routerDelegate.addListener(_onRouteChanged);
-      _wasOnEvents = _isOnEvents();
-    }
-  }
-
-  @override
-  void dispose() {
-    _router?.routerDelegate.removeListener(_onRouteChanged);
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  bool _isOnEvents() {
-    final router = _router;
-    if (router == null) return false;
-    final path = router.routerDelegate.currentConfiguration.uri.path;
-    return path.startsWith(AppRoutes.events);
-  }
-
-  /// Leaving the Events branch commits a pending delete (V-EV-20).
-  void _onRouteChanged() {
-    final onEvents = _isOnEvents();
-    final left = _wasOnEvents && !onEvents;
-    _wasOnEvents = onEvents;
-    if (left) _commitDelete();
-  }
-
-  void _commitDelete() {
-    if (!mounted) return;
-    unawaited(
-      commitEventDeleteNow(
-        ProviderScope.containerOf(context),
-        AppLocalizations.of(context),
-      ),
-    );
-  }
 
   void _undoDelete() {
     undoEventDelete(
@@ -366,16 +306,6 @@ class _EventsPageState extends ConsumerState<EventsPage> {
 
     ref.listen<String?>(eventsRestoredFocusProvider, (_, id) {
       if (id != null) _restoreFocus(id);
-    });
-    // A pending delete dropped without Undo or commit (source or calendar
-    // switch) takes its Undo toast with it (V-EV-20, A11Y-SYS-5). The toast's
-    // onClosed then commits nothing: the pending id is no longer its event.
-    ref.listen<List<CalendarEvent>>(eventsProvider, (_, _) {
-      final pendingId = ref.read(eventsProvider.notifier).pendingDeleteId;
-      final stored = ref.read(eventUndoToastProvider);
-      if (stored == null || stored.eventId == pendingId) return;
-      ref.read(eventUndoToastProvider.notifier).state = null;
-      ref.read(toastControllerProvider).dismiss(stored.toast);
     });
 
     return SafeArea(
