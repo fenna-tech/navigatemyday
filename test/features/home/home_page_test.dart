@@ -9,7 +9,10 @@ import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
@@ -29,7 +32,8 @@ Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
 void main() {
   group('NavigateMyDayApp (default flavor)', () {
     testWidgets(
-      'renders Next Up with the all-clear empty state and no sample stops',
+      'renders the Home header with the all-clear empty state and no sample '
+      'stops (V-HOME-2, V-HOME-10)',
       (tester) async {
         await pumpAppWithOverrides(tester, [
           ...fxSettingsOverrides(
@@ -42,7 +46,7 @@ void main() {
           secureStoreProvider.overrideWithValue(FakeSecureStore()),
         ]);
 
-        expect(find.text('Next Up'), findsWidgets);
+        expect(find.text(_l10nEn.homeHeaderEyebrow), findsOneWidget);
         expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
         expect(find.text('Dentist Appointment'), findsNothing);
         expect(find.textContaining('Route all'), findsNothing);
@@ -94,7 +98,13 @@ void main() {
 
         // Settings is a pushed page from the Home gear, not a pill branch.
         await tapPill(tester, 'Home');
-        await tester.tap(find.byTooltip('Settings'));
+        // V-NAV-7: the v2 gear is a labelled button with no tooltip.
+        await tester.tap(
+          find.ancestor(
+            of: find.byIcon(AppIcons.settings.regular),
+            matching: find.byType(AppPressable),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(currentLocation(h.container), '/home/settings');
         expect(find.byType(SettingsPage), findsOneWidget);
@@ -116,7 +126,8 @@ void main() {
         h.events.addEvent(todayStop('b', 9, 30, title: 'Earlier'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Starts at 9:30 AM'), findsOneWidget);
+        // The fixed estimator gives driving 18 min: 9:30 - 18 min (V-HOME-7).
+        expect(find.text('Leave by 9:12 AM'), findsOneWidget);
         expect(find.text('Earlier'), findsWidgets);
       },
     );
@@ -129,11 +140,11 @@ void main() {
           events: [todayStop('a', 9, 45, title: 'Quick Stop')],
         );
         await _pumpShell(tester, h);
-        expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+        expect(find.text('Leave by 9:27 AM'), findsOneWidget);
 
         await advanceTo(tester, h, fixtureDay(0, 10, 30));
 
-        expect(find.text('Starts at 9:45 AM'), findsNothing);
+        expect(find.text('Leave by 9:27 AM'), findsNothing);
         expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
       },
     );
@@ -247,31 +258,43 @@ void main() {
       });
     }
 
-    testWidgets('hero Start directions and later-row Go are at least 48 dp', (
-      tester,
-    ) async {
-      final h = HomeHarness(events: threeStopsToday());
-      await pumpHome(tester, h);
-      final hero = tester.getSize(
-        find.widgetWithText(ElevatedButton, 'Start directions'),
-      );
-      final go = tester.getSize(find.widgetWithText(FilledButton, 'Go').first);
-      expect(hero.height, greaterThanOrEqualTo(48));
-      expect(go.width, greaterThanOrEqualTo(48));
-      expect(go.height, greaterThanOrEqualTo(48));
-    });
+    testWidgets(
+      'hero Directions is at least 52 dp high, later rows are at least 48 dp '
+      'hit and there is no Go (V-HOME-6, V-HOME-9)',
+      (tester) async {
+        final h = HomeHarness(events: threeStopsToday());
+        await pumpHome(tester, h);
+        final hero = tester.getSize(
+          find.ancestor(
+            of: find.text(_l10nEn.homeDirections),
+            matching: find.byType(AppPressable),
+          ),
+        );
+        expect(hero.height, greaterThanOrEqualTo(52));
+        expect(hero.width, greaterThanOrEqualTo(48));
+        final rows = find.byType(EventRow);
+        expect(rows, findsNWidgets(2));
+        for (final row in rows.evaluate()) {
+          final size = tester.getSize(find.byWidget(row.widget));
+          expect(size.height, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(76));
+        }
+        expect(find.text('Go'), findsNothing);
+      },
+    );
 
-    testWidgets('empty-state buttons are at least 48 dp tall', (tester) async {
+    testWidgets('empty-state buttons are at least 52 dp tall (V-HOME-10, '
+        'A11Y-HOME-9)', (tester) async {
       final h = HomeHarness();
       await pumpHome(tester, h);
       for (final label in [_l10nEn.homeViewEvents, _l10nEn.homeSavedPlaces]) {
         final size = tester.getSize(
           find.ancestor(
             of: find.text(label),
-            matching: find.byType(OutlinedButton),
+            matching: find.byType(AppPressable),
           ),
         );
-        expect(size.height, greaterThanOrEqualTo(48), reason: label);
+        expect(size.height, greaterThanOrEqualTo(52), reason: label);
       }
     });
 

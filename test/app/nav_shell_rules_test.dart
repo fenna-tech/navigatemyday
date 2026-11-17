@@ -31,10 +31,12 @@ import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/app_toast.dart';
 import 'package:navigatemyday/ui/nav_pill.dart';
@@ -47,6 +49,13 @@ import 'support/shell_harness.dart';
 const Size _settingsViewport = Size(520, 852);
 
 final AppLocalizations _l10n = lookupAppLocalizations(const Locale('en'));
+
+/// The Home header gear (V-NAV-7): a 48 dp button labelled "Settings" with no
+/// tooltip, so it is found by its icon's `AppPressable`.
+Finder _homeGear() => find.ancestor(
+  of: find.byIcon(AppIcons.settings.regular),
+  matching: find.byType(AppPressable),
+);
 
 /// A scheduler that counts `initialize`, to prove the reminder coordinator and
 /// tap handling start once.
@@ -514,7 +523,7 @@ void main() {
       final h = ShellHarness();
       await h.pump(tester, size: _settingsViewport);
       await _hidePill(tester);
-      await tester.tap(find.byTooltip(_l10n.settingsTitle));
+      await tester.tap(_homeGear());
       await tester.pumpAndSettle();
       expect(h.location, AppRoutes.settings);
       expect(_shown(tester), isTrue, reason: 'covered: restored and held');
@@ -931,7 +940,7 @@ void main() {
         final h = ShellHarness();
         await h.pump(tester, size: _settingsViewport);
         final platform = _recordPlatformCalls(tester);
-        await tester.tap(find.byTooltip(_l10n.settingsTitle));
+        await tester.tap(_homeGear());
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.settings);
         await tester.binding.handlePopRoute();
@@ -1242,7 +1251,7 @@ void main() {
           .read(toastControllerProvider)
           .show(kind: AppStatusKind.info, text: 'Saved');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(_l10n.settingsTitle));
+      await tester.tap(_homeGear());
       await tester.pumpAndSettle();
       expect(h.location, AppRoutes.settings);
     });
