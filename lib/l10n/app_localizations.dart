@@ -544,6 +544,78 @@ abstract class AppLocalizations {
   /// **'Couldn\'t update the pin. Try again.'**
   String get placesPinFailed;
 
+  /// Toast shown after pinning a place to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned to Home'**
+  String get placesPinnedToast;
+
+  /// Toast shown after a place is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Place saved'**
+  String get placesSavedToast;
+
+  /// Title of the confirmation dialog for unpinning a place from Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from Home?'**
+  String get placesUnpinTitle;
+
+  /// Body of the unpin confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer show on your Home screen.'**
+  String placesUnpinBody(String name);
+
+  /// Confirm button of the unpin dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get placesUnpinConfirm;
+
+  /// Marker on a place row the user cannot edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get placesRowReadOnly;
+
+  /// Title of the empty state when a search matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No places found'**
+  String get placesNoMatchTitle;
+
+  /// Body of the empty state when a search matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search.'**
+  String get placesNoMatchBody;
+
+  /// Count of places matching the search.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No places found} =1{1 place} other{{count} places}}'**
+  String placesSearchResults(int count);
+
+  /// Action that reloads the places list.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get placesRefreshAction;
+
+  /// Spoken status while the places list reloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing'**
+  String get placesRefreshing;
+
+  /// Spoken status after the places list reloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get placesRefreshed;
+
   /// Title of the place editor when adding.
   ///
   /// In en, this message translates to:
@@ -613,8 +685,92 @@ abstract class AppLocalizations {
   /// Title of the pin switch in the place editor.
   ///
   /// In en, this message translates to:
-  /// **'Pin to top'**
+  /// **'Pin to Home'**
   String get placeEditorPinTitle;
+
+  /// Subtitle of the pin switch in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows on your Home screen'**
+  String get placeEditorPinSubtitle;
+
+  /// Label of the icon picker in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get placeEditorIconLabel;
+
+  /// Spoken hint on the selected icon cell to clear it.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to clear and use the map pin'**
+  String get placeEditorIconClearHint;
+
+  /// Spoken status after the icon is cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'No icon, using the map pin'**
+  String get placeEditorIconCleared;
+
+  /// Hint under the save button when name and address are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name and an address to save'**
+  String get placeEditorSaveHintBoth;
+
+  /// Hint under the save button when the name is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name to save'**
+  String get placeEditorSaveHintName;
+
+  /// Hint under the save button when the address is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an address to save'**
+  String get placeEditorSaveHintAddress;
+
+  /// Spoken status while the place is being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get placeEditorSaving;
+
+  /// Spoken hint for the voice phrase field.
+  ///
+  /// In en, this message translates to:
+  /// **'Say Take me to followed by this phrase'**
+  String get placeEditorPhraseSemanticsHint;
+
+  /// Spoken label of the address suggestions list.
+  ///
+  /// In en, this message translates to:
+  /// **'Address suggestions'**
+  String get placeEditorSuggestionsLabel;
+
+  /// Number of address suggestions shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion} other{{count} suggestions}}'**
+  String placeEditorSuggestionsCount(int count);
+
+  /// Title of the discard confirmation in the place editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get placeEditorDiscardTitle;
+
+  /// Destructive button that discards unsaved place edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get placeEditorDiscardAction;
+
+  /// Button that dismisses the discard confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get placeEditorKeepEditing;
 
   /// Hint of the voice phrase field in the place editor.
   ///

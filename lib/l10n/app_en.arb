@@ -330,6 +330,64 @@
   "@placesPinFailed": {
     "description": "Error shown when pinning or unpinning a place failed."
   },
+  "placesPinnedToast": "Pinned to Home",
+  "@placesPinnedToast": {
+    "description": "Toast shown after pinning a place to Home."
+  },
+  "placesSavedToast": "Place saved",
+  "@placesSavedToast": {
+    "description": "Toast shown after a place is saved."
+  },
+  "placesUnpinTitle": "Unpin from Home?",
+  "@placesUnpinTitle": {
+    "description": "Title of the confirmation dialog for unpinning a place from Home."
+  },
+  "placesUnpinBody": "{name} will no longer show on your Home screen.",
+  "@placesUnpinBody": {
+    "description": "Body of the unpin confirmation dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesUnpinConfirm": "Unpin",
+  "@placesUnpinConfirm": {
+    "description": "Confirm button of the unpin dialog."
+  },
+  "placesRowReadOnly": "Read-only",
+  "@placesRowReadOnly": {
+    "description": "Marker on a place row the user cannot edit."
+  },
+  "placesNoMatchTitle": "No places found",
+  "@placesNoMatchTitle": {
+    "description": "Title of the empty state when a search matches nothing."
+  },
+  "placesNoMatchBody": "Try a different search.",
+  "@placesNoMatchBody": {
+    "description": "Body of the empty state when a search matches nothing."
+  },
+  "placesSearchResults": "{count, plural, =0{No places found} =1{1 place} other{{count} places}}",
+  "@placesSearchResults": {
+    "description": "Count of places matching the search.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesRefreshAction": "Refresh",
+  "@placesRefreshAction": {
+    "description": "Action that reloads the places list."
+  },
+  "placesRefreshing": "Refreshing",
+  "@placesRefreshing": {
+    "description": "Spoken status while the places list reloads."
+  },
+  "placesRefreshed": "Updated",
+  "@placesRefreshed": {
+    "description": "Spoken status after the places list reloads."
+  },
   "placeEditorTitleAdd": "Add place",
   "@placeEditorTitleAdd": {
     "description": "Title of the place editor when adding."
@@ -374,9 +432,70 @@
   "@placeEditorGoogleAttribution": {
     "description": "Attribution shown with Google address suggestions."
   },
-  "placeEditorPinTitle": "Pin to top",
+  "placeEditorPinTitle": "Pin to Home",
   "@placeEditorPinTitle": {
     "description": "Title of the pin switch in the place editor."
+  },
+  "placeEditorPinSubtitle": "Shows on your Home screen",
+  "@placeEditorPinSubtitle": {
+    "description": "Subtitle of the pin switch in the place editor."
+  },
+  "placeEditorIconLabel": "Icon",
+  "@placeEditorIconLabel": {
+    "description": "Label of the icon picker in the place editor."
+  },
+  "placeEditorIconClearHint": "Double tap to clear and use the map pin",
+  "@placeEditorIconClearHint": {
+    "description": "Spoken hint on the selected icon cell to clear it."
+  },
+  "placeEditorIconCleared": "No icon, using the map pin",
+  "@placeEditorIconCleared": {
+    "description": "Spoken status after the icon is cleared."
+  },
+  "placeEditorSaveHintBoth": "Add a name and an address to save",
+  "@placeEditorSaveHintBoth": {
+    "description": "Hint under the save button when name and address are missing."
+  },
+  "placeEditorSaveHintName": "Add a name to save",
+  "@placeEditorSaveHintName": {
+    "description": "Hint under the save button when the name is missing."
+  },
+  "placeEditorSaveHintAddress": "Add an address to save",
+  "@placeEditorSaveHintAddress": {
+    "description": "Hint under the save button when the address is missing."
+  },
+  "placeEditorSaving": "Saving",
+  "@placeEditorSaving": {
+    "description": "Spoken status while the place is being saved."
+  },
+  "placeEditorPhraseSemanticsHint": "Say Take me to followed by this phrase",
+  "@placeEditorPhraseSemanticsHint": {
+    "description": "Spoken hint for the voice phrase field."
+  },
+  "placeEditorSuggestionsLabel": "Address suggestions",
+  "@placeEditorSuggestionsLabel": {
+    "description": "Spoken label of the address suggestions list."
+  },
+  "placeEditorSuggestionsCount": "{count, plural, =1{1 suggestion} other{{count} suggestions}}",
+  "@placeEditorSuggestionsCount": {
+    "description": "Number of address suggestions shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placeEditorDiscardTitle": "Discard changes?",
+  "@placeEditorDiscardTitle": {
+    "description": "Title of the discard confirmation in the place editor."
+  },
+  "placeEditorDiscardAction": "Discard",
+  "@placeEditorDiscardAction": {
+    "description": "Destructive button that discards unsaved place edits."
+  },
+  "placeEditorKeepEditing": "Keep editing",
+  "@placeEditorKeepEditing": {
+    "description": "Button that dismisses the discard confirmation."
   },
   "placeEditorPhraseHint": "Take me to ...",
   "@placeEditorPhraseHint": {

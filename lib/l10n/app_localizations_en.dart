@@ -255,6 +255,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placesPinFailed => 'Couldn\'t update the pin. Try again.';
 
   @override
+  String get placesPinnedToast => 'Pinned to Home';
+
+  @override
+  String get placesSavedToast => 'Place saved';
+
+  @override
+  String get placesUnpinTitle => 'Unpin from Home?';
+
+  @override
+  String placesUnpinBody(String name) {
+    return '$name will no longer show on your Home screen.';
+  }
+
+  @override
+  String get placesUnpinConfirm => 'Unpin';
+
+  @override
+  String get placesRowReadOnly => 'Read-only';
+
+  @override
+  String get placesNoMatchTitle => 'No places found';
+
+  @override
+  String get placesNoMatchBody => 'Try a different search.';
+
+  @override
+  String placesSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+      zero: 'No places found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get placesRefreshAction => 'Refresh';
+
+  @override
+  String get placesRefreshing => 'Refreshing';
+
+  @override
+  String get placesRefreshed => 'Updated';
+
+  @override
   String get placeEditorTitleAdd => 'Add place';
 
   @override
@@ -289,7 +336,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeEditorGoogleAttribution => 'Powered by Google';
 
   @override
-  String get placeEditorPinTitle => 'Pin to top';
+  String get placeEditorPinTitle => 'Pin to Home';
+
+  @override
+  String get placeEditorPinSubtitle => 'Shows on your Home screen';
+
+  @override
+  String get placeEditorIconLabel => 'Icon';
+
+  @override
+  String get placeEditorIconClearHint =>
+      'Double tap to clear and use the map pin';
+
+  @override
+  String get placeEditorIconCleared => 'No icon, using the map pin';
+
+  @override
+  String get placeEditorSaveHintBoth => 'Add a name and an address to save';
+
+  @override
+  String get placeEditorSaveHintName => 'Add a name to save';
+
+  @override
+  String get placeEditorSaveHintAddress => 'Add an address to save';
+
+  @override
+  String get placeEditorSaving => 'Saving';
+
+  @override
+  String get placeEditorPhraseSemanticsHint =>
+      'Say Take me to followed by this phrase';
+
+  @override
+  String get placeEditorSuggestionsLabel => 'Address suggestions';
+
+  @override
+  String placeEditorSuggestionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions',
+      one: '1 suggestion',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get placeEditorDiscardTitle => 'Discard changes?';
+
+  @override
+  String get placeEditorDiscardAction => 'Discard';
+
+  @override
+  String get placeEditorKeepEditing => 'Keep editing';
 
   @override
   String get placeEditorPhraseHint => 'Take me to ...';

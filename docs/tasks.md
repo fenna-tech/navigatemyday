@@ -498,8 +498,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **Shared-pin cleanup:** `groups_notifier.dart` is a riverpod_generator input and cannot import the drift providers, so a hand-written keep-alive provider in `lib/features/places/providers/` diffs the Groups state and unpins shared ids that left it (tombstone, leave, delete, revoke). Pins whose place is not loaded yet are hidden, never deleted.
   - Strings are added up front (R5-0) so the UI slices can run in parallel without touching `app_en.arb`.
 - **Subtasks:**
-  - [ ] **R5-0** Strings for R5 (toasts, unpin sheet, editor Required/hints/subtitle, discard sheet, refresh and search announcements) · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
-        Done:
+  - [x] **R5-0** Strings for R5 (toasts, unpin sheet, editor Required/hints/subtitle, discard sheet, refresh and search announcements) · agent: quick-edit · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: 26 Places v2 strings; `placeEditorPinTitle` now "Pin to Home"; pin semantics reuse `uiPinToHome` from `PinButton`
   - [ ] **R5-1** Place model: `icon`, pins table (`pinOrder`), drift v8 migration, `PlacePinsRepository`, `PlaceEntry` pin/icon, `pinnedPlacesProvider`, `unpinnedPlacesProvider`, `PlacesActions.pin/unpin`, shared-pin cleanup · agent: api-integrator (effort high) · files: `lib/data/places/**`, `lib/data/db/**`, `lib/data/fakes/fake_places_repository.dart`, `lib/data/fakes/fake_place_pins_repository.dart`, `lib/data/fakes/sample_places.dart`, `build.yaml`, `lib/features/places/providers/**`, compile-only call sites, `test/data/places/**`, `test/data/db/**` · depends on: —
         Done:
   - [ ] **R5-4** Unpin, delete and discard confirmation sheets (`showUnpinPlaceSheet`, `showDeletePlaceSheet`, `showDiscardPlaceChangesSheet`) · agent: feature-builder · files: `lib/features/places/widgets/place_confirm_sheets.dart` · depends on: R5-0
