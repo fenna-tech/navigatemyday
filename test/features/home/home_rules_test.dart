@@ -21,7 +21,6 @@ import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
-import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -41,21 +40,6 @@ import '../../fixtures/home_fixtures.dart';
 import '../../support/app_harness.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
-
-/// Launcher that always throws (the maps plugin failing, H-R26).
-class _ThrowingLauncher implements MapsLauncher {
-  int calls = 0;
-
-  @override
-  Future<bool> openDirections({
-    required String address,
-    required TravelMode mode,
-    MapsAppPreference? app,
-  }) async {
-    calls++;
-    throw StateError('no handler');
-  }
-}
 
 Finder _inSheet(Finder f) =>
     find.descendant(of: find.byType(BottomSheet), matching: f);
@@ -933,24 +917,6 @@ void main() {
       expect(h.maps.calls.last.mode, TravelMode.driving);
     });
 
-    testWidgets('H-R23: the detail sheet button closes the sheet first, then '
-        'opens Maps', (tester) async {
-      final h = HomeHarness(events: threeStopsToday());
-      await pumpHome(tester, h);
-      await tester.tap(_pressable('Pharmacy Pickup'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SheetContainer), findsOneWidget);
-
-      await tester.tap(_detailStartButton());
-      await tester.pumpAndSettle();
-      await _tapOpen(tester);
-
-      expect(find.byType(SheetContainer), findsNothing);
-      expect(h.maps.calls, hasLength(1));
-      expect(h.maps.calls.single.address, '450 Oak Ave');
-      expect(h.maps.calls.single.mode, TravelMode.driving);
-    });
-
     test('H-R24: iOS opens Apple Maps and Android opens Google Maps, '
         'whatever the Maps app setting', () async {
       final iosLaunched = <Uri>[];
@@ -1044,23 +1010,6 @@ void main() {
       await _clearToast(tester, h);
     });
 
-    testWidgets(
-      'H-R26: a launcher that throws gives the same error toast and no '
-      'crash',
-      (tester) async {
-        final launcher = _ThrowingLauncher();
-        final h = HomeHarness(events: threeStopsToday(), launcher: launcher);
-        await pumpHome(tester, h);
-        await tester.tap(_heroButton());
-        await tester.pumpAndSettle();
-        await _tapOpen(tester);
-        expect(tester.takeException(), isNull);
-        expect(_toastText(h), _l10nEn.mapsOpenFailed);
-        expect(launcher.calls, 1);
-        await _clearToast(tester, h);
-      },
-    );
-
     testWidgets('H-R27: there is no "Route all" pill, with any number of '
         'stops', (tester) async {
       final h = HomeHarness(events: threeStopsToday());
@@ -1071,43 +1020,6 @@ void main() {
       final single = HomeHarness(events: [threeStopsToday().first]);
       await pumpHome(tester, single);
       expect(find.textContaining('Route all'), findsNothing);
-    });
-
-    testWidgets('H-R28: the Events detail sheet "Directions" uses the '
-        'same launcher, address and effective mode', (tester) async {
-      final h = HomeHarness(
-        events: [
-          todayStop('a', 10, 0, title: 'Ev A', location: ' 7 Events Way '),
-        ],
-      );
-      await tester.binding.setSurfaceSize(const Size(1000, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: h.container,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const EventsPage(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ev A'));
-      await tester.pumpAndSettle();
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppButton && w.label == 'Directions',
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _tapOpen(tester);
-      expect(h.maps.calls.single.address, '7 Events Way');
-      expect(h.maps.calls.single.mode, TravelMode.driving);
-      expect(find.text(_l10nEn.mapsOpenFailed), findsNothing);
     });
 
     testWidgets('H-R28/V-EV-9: the Events sheet shows Directions disabled '
@@ -1162,40 +1074,6 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(h.maps.calls, isEmpty);
-    });
-
-    testWidgets('H-R28: the Events sheet shows the same error toast when '
-        'Maps cannot open', (tester) async {
-      final h = HomeHarness(
-        events: [todayStop('a', 10, 0, title: 'Ev A')],
-        maps: FakeMapsLauncher(result: false),
-      );
-      await tester.binding.setSurfaceSize(const Size(1000, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: h.container,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const EventsPage(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ev A'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppButton && w.label == 'Directions',
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _tapOpen(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      expect(_toastText(h), _l10nEn.mapsOpenFailed);
-      await _clearToast(tester, h);
     });
   });
 

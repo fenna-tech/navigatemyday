@@ -58,8 +58,6 @@ SavedPlace _place(String id, String name, {int? pin, String? address}) =>
       updatedAt: fxPlacesNow,
     );
 
-/// Taps "Go" and lets the sheet enter without settling (the sentence spinner
-/// animates for ever).
 /// The spinner of the announce line (the Open button keeps a muted one for
 /// its loading layout).
 Finder _lineSpinner() => find.descendant(
@@ -72,6 +70,8 @@ Finder _lineSpinner() => find.descendant(
   matching: find.byType(CircularProgressIndicator),
 );
 
+/// Taps "Go" and lets the sheet enter without settling (the sentence spinner
+/// animates for ever).
 Future<void> _goWithoutSettling(WidgetTester t) async {
   await t.tap(find.text('Go'));
   await t.pump();
@@ -219,34 +219,37 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: StartDirectionsSheet(
-              title: 'Dentist',
-              address: '1 Main St',
-              modeLabel: 'Driving',
-              modeIcon: homeModeIcon(TravelMode.driving),
-              leaveByTime: '9:27 AM',
-              leaveByNow: true,
-              mapsAppName: 'Apple Maps',
-              onOpen: () {},
-              onCancel: () {},
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: StartDirectionsSheet(
+                title: 'Dentist',
+                address: '1 Main St',
+                modeLabel: 'Driving',
+                modeIcon: homeModeIcon(TravelMode.driving),
+                leaveByTime: '9:27 AM',
+                leaveByNow: true,
+                mapsAppName: 'Apple Maps',
+                onOpen: () {},
+                onCancel: () {},
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('9:27 AM'), findsOneWidget);
-      expect(find.text(_l10n.directionsLeaveByNow), findsNothing);
-      expect(
-        find.bySemanticsLabel('Mode Driving, Leave by 9:27 AM'),
-        findsOneWidget,
-      );
-      handle.dispose();
+        expect(find.text('9:27 AM'), findsOneWidget);
+        expect(find.text(_l10n.directionsLeaveByNow), findsNothing);
+        expect(
+          find.bySemanticsLabel('Mode Driving, Leave by 9:27 AM'),
+          findsOneWidget,
+        );
+      } finally {
+        handle.dispose();
+      }
     });
   });
 

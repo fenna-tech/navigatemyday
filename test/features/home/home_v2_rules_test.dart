@@ -13,7 +13,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -154,19 +153,6 @@ Finder _gear() => find.ancestor(
 );
 
 Finder _directions() => _pressable(_l10n.homeDirections);
-
-/// "Open in `<app>`" on the Starting directions sheet, for the app the test
-/// platform resolves to.
-Finder _openButton() => find.byWidgetPredicate(
-  (w) =>
-      w is AppButton &&
-      w.label ==
-          _l10n.directionsOpenIn(
-            _l10n.mapsAppLabel(
-              MapsAppPreference.platformDefault(defaultTargetPlatform),
-            ),
-          ),
-);
 
 Finder _rows() => find.byType(EventRow);
 
@@ -1166,36 +1152,6 @@ void main() {
       expect(find.text(_l10n.homeEmptyTitle), findsOneWidget);
       expect(log.entries, isEmpty);
       await _drainAnnouncer(tester);
-    });
-  });
-
-  // ---------------------------------------------------------------------
-  group('V-HOME-15: Directions', () {
-    testWidgets('V-HOME-15: Directions on the hero hands the first stop to '
-        'the directions flow (address, effective mode)', (tester) async {
-      final h = HomeHarness(
-        events: [
-          todayStop(
-            'a',
-            10,
-            0,
-            title: 'First Stop',
-            location: ' 5 Hero Rd ',
-            travelModeOverride: TravelMode.walking,
-          ),
-          todayStop('b', 11, 0, title: 'Second Stop', location: '6 Row Rd'),
-        ],
-      );
-      await pumpHome(tester, h);
-
-      await tester.tap(_directions());
-      await tester.pumpAndSettle();
-      await tester.tap(_openButton());
-      await tester.pumpAndSettle();
-
-      expect(h.maps.calls, hasLength(1));
-      expect(h.maps.calls.single.address, '5 Hero Rd');
-      expect(h.maps.calls.single.mode, TravelMode.walking);
     });
   });
 

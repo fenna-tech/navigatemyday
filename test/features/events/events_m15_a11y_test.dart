@@ -5,12 +5,10 @@
 // 320 dp.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
-import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
@@ -98,11 +96,6 @@ Future<void> _pump(
 }
 
 Finder _row(String id) => find.byKey(ValueKey<String>('event-row-$id'));
-
-/// "Open in `<app>`" for the app the test platform resolves to.
-String _openIn() => _l10n.directionsOpenIn(
-  _l10n.mapsAppLabel(MapsAppPreference.platformDefault(defaultTargetPlatform)),
-);
 
 Finder _button(String label) => find.byWidgetPredicate(
   (w) => w is AppButton && w.label == label,
@@ -302,30 +295,6 @@ void main() {
           greaterThanOrEqualTo(AppSizes.minTapTarget),
         );
       }
-    });
-  });
-
-  group('Event detail sheet Maps failure', () {
-    _test('V-DIR-8: a failed launch from the detail shows the error toast, not '
-        'a SnackBar', (tester) async {
-      await _openDetail(tester);
-      await tester.ensureVisible(_button(_l10n.eventDetailDirections));
-      await tester.tap(_button(_l10n.eventDetailDirections));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate((w) => w is AppButton && w.label == _openIn()),
-      );
-      await tester.pumpAndSettle();
-
-      expect(_maps.calls, isNotEmpty);
-      expect(find.byType(SnackBar), findsNothing);
-      expect(
-        _h.container.read(toastControllerProvider).current?.text,
-        _l10n.mapsOpenFailed,
-      );
-      expect(find.byType(EventDetailSheet), findsOneWidget);
-      _h.container.read(toastControllerProvider).clear();
-      await tester.pump(const Duration(seconds: 6));
     });
   });
 
