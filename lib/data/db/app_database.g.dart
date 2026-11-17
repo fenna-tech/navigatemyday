@@ -5263,16 +5263,18 @@ typedef $$CalendarCacheOwnersTableProcessedTableManager =
       CalendarCacheOwnerRow,
       PrefetchHooks Function()
     >;
-typedef $$PlacePinsTableCreateCompanionBuilder = PlacePinsCompanion Function({
-  required String placeId,
-  required int pinOrder,
-  Value<int> rowid,
-});
-typedef $$PlacePinsTableUpdateCompanionBuilder = PlacePinsCompanion Function({
-  Value<String> placeId,
-  Value<int> pinOrder,
-  Value<int> rowid,
-});
+typedef $$PlacePinsTableCreateCompanionBuilder =
+    PlacePinsCompanion Function({
+      required String placeId,
+      required int pinOrder,
+      Value<int> rowid,
+    });
+typedef $$PlacePinsTableUpdateCompanionBuilder =
+    PlacePinsCompanion Function({
+      Value<String> placeId,
+      Value<int> pinOrder,
+      Value<int> rowid,
+    });
 
 class $$PlacePinsTableFilterComposer
     extends Composer<_$AppDatabase, $PlacePinsTable> {
