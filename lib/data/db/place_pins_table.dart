@@ -12,8 +12,9 @@ import 'package:drift/drift.dart';
 /// one, so a shared pin is removed only on positive evidence about its group
 /// or place (a tombstone, leaving the group, or a complete sync), never
 /// because the in-memory Groups state is empty. `missing_since` marks a
-/// shared pin whose place was absent from its still-present group in one
-/// complete sync; a second such sync removes the pin.
+/// shared pin whose place or group was missing from a complete sync; it is
+/// removed only by a later complete sync that still misses it at least
+/// `kPinMissingGrace` (24 h) after the mark.
 @DataClassName('PlacePinRow')
 class PlacePins extends Table {
   @override
@@ -28,8 +29,8 @@ class PlacePins extends Table {
   /// Group of a shared place's pin; null for a private place's pin.
   TextColumn get groupId => text().nullable()();
 
-  /// When a complete sync first found this shared pin's place missing from
-  /// its still-present group (UTC); null when it was not missing.
+  /// When a complete sync first found this shared pin's place or group
+  /// missing (UTC); null when it was not missing.
   DateTimeColumn get missingSince => dateTime().nullable()();
 
   @override

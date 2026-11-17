@@ -3530,8 +3530,8 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
   /// Group of a shared place's pin; null for a private place's pin.
   final String? groupId;
 
-  /// When a complete sync first found this shared pin's place missing from
-  /// its still-present group (UTC); null when it was not missing.
+  /// When a complete sync first found this shared pin's place or group
+  /// missing (UTC); null when it was not missing.
   final DateTime? missingSince;
   const PlacePinRow({
     required this.placeId,
@@ -5378,20 +5378,22 @@ typedef $$CalendarCacheOwnersTableProcessedTableManager =
       CalendarCacheOwnerRow,
       PrefetchHooks Function()
     >;
-typedef $$PlacePinsTableCreateCompanionBuilder = PlacePinsCompanion Function({
-  required String placeId,
-  required int pinOrder,
-  Value<String?> groupId,
-  Value<DateTime?> missingSince,
-  Value<int> rowid,
-});
-typedef $$PlacePinsTableUpdateCompanionBuilder = PlacePinsCompanion Function({
-  Value<String> placeId,
-  Value<int> pinOrder,
-  Value<String?> groupId,
-  Value<DateTime?> missingSince,
-  Value<int> rowid,
-});
+typedef $$PlacePinsTableCreateCompanionBuilder =
+    PlacePinsCompanion Function({
+      required String placeId,
+      required int pinOrder,
+      Value<String?> groupId,
+      Value<DateTime?> missingSince,
+      Value<int> rowid,
+    });
+typedef $$PlacePinsTableUpdateCompanionBuilder =
+    PlacePinsCompanion Function({
+      Value<String> placeId,
+      Value<int> pinOrder,
+      Value<String?> groupId,
+      Value<DateTime?> missingSince,
+      Value<int> rowid,
+    });
 
 class $$PlacePinsTableFilterComposer
     extends Composer<_$AppDatabase, $PlacePinsTable> {

@@ -199,14 +199,16 @@ class FakePlacePinsRepository implements PlacePinsRepository {
       }
       final group = _groups[id];
       if (group == null) continue;
-      if (!snapshot.groupIds.contains(group)) {
+      final missing =
+          !snapshot.groupIds.contains(group) ||
+          snapshot.placeIdsByGroup.containsKey(group);
+      final since = _missing[id];
+      if (!missing) {
+        _missing.remove(id);
+      } else if (since == null) {
+        _missing[id] = now.toUtc();
+      } else if (now.difference(since) >= kPinMissingGrace) {
         gone.add(id);
-      } else if (snapshot.placeIdsByGroup.containsKey(group)) {
-        if (_missing.containsKey(id)) {
-          gone.add(id);
-        } else {
-          _missing[id] = now.toUtc();
-        }
       }
     }
     await _drop(gone);

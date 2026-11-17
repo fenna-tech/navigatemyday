@@ -172,12 +172,13 @@ final unpinnedPlacesProvider =
 ///   deleted ([GroupsRemovedSignal]): its pins go at once;
 /// - a complete sync ([GroupsCompleteSyncSignal]; a failed, partial or empty
 ///   sync never is one): a shared pin whose group is not among the user's
-///   groups goes, and one whose place is absent from its still-present group
-///   is marked missing in the database; a second complete sync that still
-///   misses it removes it (`PlacePinsRepository.reconcileShared`). Each cold
-///   start begins with a full sync, so orphans from earlier sessions (a group
-///   left or a place deleted while the app was closed, or a removal that
-///   failed) are cleared by the same rules;
+///   groups, or whose place is absent from its group's snapshot, is marked
+///   missing in the database; a later complete sync that still misses it at
+///   least `kPinMissingGrace` (24 h) after the mark removes it, and one that
+///   sees it clears the mark (`PlacePinsRepository.reconcileShared`). Each
+///   cold start begins with a full sync, so orphans from earlier sessions (a
+///   group left or a place deleted while the app was closed, or a removal
+///   that failed) are cleared by the same rules;
 /// - private pins whose saved place is gone, checked once
 ///   [savedPlacesProvider] has loaded.
 ///

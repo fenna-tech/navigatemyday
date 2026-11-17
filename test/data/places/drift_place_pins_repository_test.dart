@@ -158,30 +158,77 @@ void main() {
       expect((await pins.removeShared()).isOk, isTrue);
     });
 
+    test('removeShared with places only leaves the groups alone', () async {
+      await pins.pin('s-1', groupId: 'g1');
+      await pins.pin('s-2', groupId: 'g1');
+      expect((await pins.removeShared(placeIds: ['s-1'])).isOk, isTrue);
+      expect(await current(), {'s-2': 2});
+    });
+
+    test('removeShared with groups only leaves other groups alone', () async {
+      await pins.pin('s-1', groupId: 'g1');
+      await pins.pin('s-2', groupId: 'g2');
+      await savePrivate('p');
+      await pins.pin('p');
+      expect((await pins.removeShared(groupIds: ['g1'])).isOk, isTrue);
+      expect(await current(), {'s-2': 2, 'p': 3});
+    });
+
     group('reconcileShared', () {
       final t1 = DateTime.utc(2026, 11, 16, 8);
-      final t2 = DateTime.utc(2026, 11, 17, 8);
+      // Exactly kPinMissingGrace later: the earliest a second miss removes.
+      final t2 = t1.add(kPinMissingGrace);
+      final justBefore = t2.subtract(const Duration(seconds: 1));
 
-      test('a group missing from a complete sync loses its pins', () async {
+      const withoutG2 = SharedPinsSnapshot(
+        groupIds: {'g1'},
+        placeIdsByGroup: {
+          'g1': {'s-1'},
+        },
+      );
+
+      test('a group missing once only marks its pins', () async {
         await pins.pin('s-1', groupId: 'g1');
         await pins.pin('s-2', groupId: 'g2');
         await savePrivate('p');
         await pins.pin('p');
-        final result = await pins.reconcileShared(
-          const SharedPinsSnapshot(
-            groupIds: {'g1'},
-            placeIdsByGroup: {
-              'g1': {'s-1'},
-            },
-          ),
-          now: t1,
-        );
+        final result = await pins.reconcileShared(withoutG2, now: t1);
         expect(result.isOk, isTrue);
-        expect(await current(), {'s-1': 1, 'p': 3});
+        expect(await current(), {'s-1': 1, 's-2': 2, 'p': 3});
+        expect((await row('s-2'))!.missingSince?.toUtc(), t1);
+        expect((await row('s-1'))!.missingSince, isNull);
+      });
+
+      test('a group missing twice 24 h apart loses its pins; less than 24 h '
+          'apart keeps them', () async {
+        await pins.pin('s-1', groupId: 'g1');
+        await pins.pin('s-2', groupId: 'g2');
+        await pins.reconcileShared(withoutG2, now: t1);
+        await pins.reconcileShared(withoutG2, now: justBefore);
+        expect(await current(), {'s-1': 1, 's-2': 2});
+        expect(
+          (await row('s-2'))!.missingSince?.toUtc(),
+          t1,
+          reason: 'a younger miss does not move the mark',
+        );
+        await pins.reconcileShared(withoutG2, now: t2);
+        expect(await current(), {'s-1': 1});
+      });
+
+      test('a group seen again clears the mark', () async {
+        await pins.pin('s-2', groupId: 'g2');
+        await pins.reconcileShared(withoutG2, now: t1);
+        await pins.reconcileShared(
+          const SharedPinsSnapshot(groupIds: {'g1', 'g2'}, placeIdsByGroup: {}),
+          now: t1.add(const Duration(hours: 1)),
+        );
+        expect((await row('s-2'))!.missingSince, isNull);
+        await pins.reconcileShared(withoutG2, now: t2);
+        expect(await current(), {'s-2': 1}, reason: 'one fresh miss only');
       });
 
       test('a place absent from its present group is removed only after '
-          'two complete syncs', () async {
+          'two complete syncs 24 h apart', () async {
         await pins.pin('s-1', groupId: 'g1');
         await pins.pin('s-2', groupId: 'g1');
         const missing = SharedPinsSnapshot(
@@ -193,6 +240,13 @@ void main() {
         await pins.reconcileShared(missing, now: t1);
         expect(await current(), {'s-1': 1, 's-2': 2});
         expect((await row('s-1'))!.missingSince?.toUtc(), t1);
+
+        // A 410 reset minutes later is a second complete sync: kept.
+        await pins.reconcileShared(
+          missing,
+          now: t1.add(const Duration(minutes: 5)),
+        );
+        expect(await current(), {'s-1': 1, 's-2': 2});
 
         await pins.reconcileShared(missing, now: t2);
         expect(await current(), {'s-2': 2});

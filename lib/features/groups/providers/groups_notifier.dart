@@ -61,7 +61,11 @@ class GroupsSignals {
       StreamController<GroupsSignal>.broadcast();
   List<GroupsSignal>? _backlog = <GroupsSignal>[];
 
-  /// The signals; the first listener also gets the backlog.
+  /// The signals. Only the first listener ever gets the backlog; a later
+  /// listener (for example a pin cleanup rebuilt after the first one was
+  /// disposed) misses what came before it. That is safe for the pins: every
+  /// cold start begins with a full sync, so they self-heal on the next
+  /// cold-start sync.
   Stream<GroupsSignal> get stream => Stream<GroupsSignal>.multi((sink) {
     final backlog = _backlog;
     _backlog = null;

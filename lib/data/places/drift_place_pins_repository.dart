@@ -170,17 +170,26 @@ class DriftPlacePinsRepository implements PlacePinsRepository {
           }
           final group = row.groupId;
           if (group == null) continue; // Private: reconciled locally.
-          if (!snapshot.groupIds.contains(group)) {
-            gone.add(row); // (c) Not among the user's groups.
-          } else if (snapshot.placeIdsByGroup.containsKey(group)) {
-            if (row.missingSince == null) {
+          // Missing: its group is not among the user's groups (c), or its
+          // place is absent from its group's full snapshot.
+          final missing =
+              !snapshot.groupIds.contains(group) ||
+              snapshot.placeIdsByGroup.containsKey(group);
+          final since = row.missingSince;
+          if (!missing) {
+            if (since != null) {
               await _updatePin(
                 row.placeId,
-                PlacePinsCompanion(missingSince: Value(now.toUtc())),
+                const PlacePinsCompanion(missingSince: Value(null)),
               );
-            } else {
-              gone.add(row); // Absent in two complete syncs.
             }
+          } else if (since == null) {
+            await _updatePin(
+              row.placeId,
+              PlacePinsCompanion(missingSince: Value(now.toUtc())),
+            );
+          } else if (now.difference(since) >= kPinMissingGrace) {
+            gone.add(row); // Missing in two complete syncs 24 h apart.
           }
         }
         await _drop(gone);

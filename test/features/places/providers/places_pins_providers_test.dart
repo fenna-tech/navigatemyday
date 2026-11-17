@@ -4,6 +4,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
@@ -17,6 +18,7 @@ import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/places/drift_place_pins_repository.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/place_pins_repository.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
@@ -89,6 +91,18 @@ Result<SyncOutcome, AppFailure> _answer(
   ),
 );
 
+/// A [Clock] the test moves forward.
+class _MutableClock implements Clock {
+  _MutableClock(this.current);
+
+  DateTime current;
+
+  void advance(Duration by) => current = current.add(by);
+
+  @override
+  DateTime now() => current;
+}
+
 class _Setup {
   _Setup({
     List<SavedPlace> places = const [],
@@ -105,7 +119,7 @@ class _Setup {
         placesRepositoryProvider.overrideWithValue(repo),
         groupsRepositoryProvider.overrideWithValue(groups),
         addressSearchProvider.overrideWithValue(FakeAddressSearch()),
-        clockProvider.overrideWithValue(FixedClock(fxPlacesNow)),
+        clockProvider.overrideWithValue(clock),
       ],
     );
     addTearDown(container.dispose);
@@ -122,6 +136,9 @@ class _Setup {
 
   final FakePlacesRepository repo;
   final _ScriptedGroups groups;
+
+  /// The app clock (what the pin cleanup reads as "now").
+  final _MutableClock clock = _MutableClock(fxPlacesNow);
   late final ProviderContainer container;
 
   GroupsNotifier get notifier =>
@@ -296,10 +313,20 @@ void main() {
       await s.settle();
       expect(await s.pins(), {'s-1': 1});
 
-      // The first complete sync does not list g-old: now it goes.
-      await s.addGroup(
+      // The first complete sync does not list g-old: only marked.
+      final group = await s.addGroup(
         'Family',
         places: [(id: 's-2', name: 'Gym', address: '4 D St')],
+      );
+      expect(await s.pins(), {'s-1': 1});
+      expect(s.repo.pins.missingSinceOf('s-1'), isNotNull);
+
+      // A complete sync 24 h later still without g-old: now it goes.
+      s.clock.advance(kPinMissingGrace);
+      await s.sync(
+        _answer({
+          group.id: ['s-2'],
+        }, reset: true),
       );
       expect(await s.pins(), isEmpty);
     });
@@ -398,6 +425,52 @@ void main() {
       expect(s.repo.pins.missingSinceOf('s-1'), isNull);
     });
 
+    test('two complete syncs minutes apart (a double 410 reset) that list '
+        'the group with no places keep the pins', () async {
+      final (s, groupId) = await pinnedFamily();
+      final noPlaces = _answer({groupId: <String>[]}, reset: true);
+      await s.sync(noPlaces);
+      s.clock.advance(const Duration(minutes: 5));
+      await s.sync(noPlaces);
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+
+      // The places come back: the marks are cleared.
+      await s.sync(
+        _answer({
+          groupId: ['s-1', 's-2'],
+        }, reset: true),
+      );
+      expect(s.repo.pins.missingSinceOf('s-1'), isNull);
+      s.clock.advance(kPinMissingGrace);
+      await s.sync(noPlaces);
+      expect(await s.pins(), {'s-1': 1, 's-2': 2}, reason: 'one fresh miss');
+    });
+
+    test('a group missing from one complete sync keeps its pins', () async {
+      final (s, _) = await pinnedFamily();
+      await s.sync(
+        _answer({
+          'g-other': ['o-1'],
+        }, reset: true),
+      );
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+    });
+
+    test('a group missing from two complete syncs 24 h apart loses its '
+        'pins', () async {
+      final (s, _) = await pinnedFamily();
+      final withoutFamily = _answer({
+        'g-other': ['o-1'],
+      }, reset: true);
+      await s.sync(withoutFamily);
+      s.clock.advance(const Duration(hours: 23));
+      await s.sync(withoutFamily);
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+      s.clock.advance(const Duration(hours: 1));
+      await s.sync(withoutFamily);
+      expect(await s.pins(), isEmpty);
+    });
+
     test('a failed sync keeps the pins', () async {
       final (s, _) = await pinnedFamily();
       await s.sync(const Err(AppFailure.offline()));
@@ -494,14 +567,16 @@ void main() {
     });
     tearDown(() => db.close());
 
-    /// One app session on [db]: the next syncs answer [answers]. With
-    /// [syncFirst] the startup sync finishes before Places is read.
+    /// One app session on [db], [after] the first one: the next syncs answer
+    /// [answers]. With [syncFirst] the startup sync finishes before Places is
+    /// read.
     Future<ProviderContainer> session(
       List<Result<SyncOutcome, AppFailure>> answers, {
       bool syncFirst = false,
+      Duration after = Duration.zero,
     }) async {
       final groups = _ScriptedGroups()..next.addAll(answers);
-      final clock = FixedClock(fxPlacesNow);
+      final clock = FixedClock(fxPlacesNow.add(after));
       final container = ProviderContainer(
         overrides: [
           placesRepositoryProvider.overrideWithValue(
@@ -543,21 +618,33 @@ void main() {
       c.dispose();
     }
 
-    test('a group missing after a complete sync unpins its places', () async {
+    test('a group missing after complete syncs 24 h apart unpins its '
+        'places', () async {
       await pinBoth();
       // g2 was left on another device while the app was closed; the startup
-      // sync answers without it and without a tombstone.
-      final c = await session([
-        _answer({
-          'g1': ['s-1'],
-        }),
-      ], syncFirst: true);
+      // syncs answer without it and without a tombstone.
+      final withoutG2 = _answer({
+        'g1': ['s-1'],
+      });
+      var c = await session(
+        [withoutG2],
+        syncFirst: true,
+        after: const Duration(hours: 1),
+      );
+      expect(await pins(), {'s-1': 1, 's-2': 2}, reason: 'missing once');
+      c.dispose();
+
+      c = await session(
+        [withoutG2],
+        syncFirst: true,
+        after: const Duration(hours: 1) + kPinMissingGrace,
+      );
       expect(await pins(), {'s-1': 1});
       c.dispose();
     });
 
     test('a place deleted server-side while closed goes after two complete '
-        'syncs, never on an empty answer', () async {
+        'syncs 24 h apart, never on an empty answer', () async {
       await pinBoth();
       final withoutS1 = _answer({
         'g1': <String>[],
@@ -570,16 +657,22 @@ void main() {
       c.dispose();
 
       // First complete sync without s-1: marked missing, still pinned.
-      c = await session([withoutS1]);
+      const first = Duration(hours: 1);
+      c = await session([withoutS1], after: first);
       expect(await pins(), {'s-1': 1, 's-2': 2});
       final row = await (db.select(
         db.placePins,
       )..where((t) => t.placeId.equals('s-1'))).getSingle();
-      expect(row.missingSince, isNotNull);
+      expect(row.missingSince?.toUtc(), fxPlacesNow.add(first).toUtc());
       c.dispose();
 
-      // Second complete sync (next launch) still without it: removed.
-      c = await session([withoutS1]);
+      // A relaunch two hours later still without it: too soon, kept.
+      c = await session([withoutS1], after: first + const Duration(hours: 2));
+      expect(await pins(), {'s-1': 1, 's-2': 2});
+      c.dispose();
+
+      // A launch 24 h after the first miss, still without it: removed.
+      c = await session([withoutS1], after: first + kPinMissingGrace);
       expect(await pins(), {'s-2': 2});
       c.dispose();
     });

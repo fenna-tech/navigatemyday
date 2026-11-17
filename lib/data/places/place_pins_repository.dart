@@ -1,6 +1,14 @@
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 
+/// How long a shared pin must stay missing before a complete sync may remove
+/// it for absence: its place missing from its group, or its group missing from
+/// the user's groups (`PlacePinsRepository.reconcileShared`). Two misses at
+/// least this far apart are needed, so two complete syncs in one session (a
+/// 410 reset minutes after the startup sync) never remove a pin, nor does a
+/// server that briefly answers a group without its places.
+const Duration kPinMissingGrace = Duration(hours: 24);
+
 /// What a complete Groups sync (a full sync that finished and returned at
 /// least one group) says about shared places, for
 /// [PlacePinsRepository.reconcileShared].
@@ -69,13 +77,17 @@ abstract interface class PlacePinsRepository {
   /// Applies a complete sync to the shared pins, in one transaction:
   /// - a pin whose place is in the answer takes that place's group and is no
   ///   longer missing;
-  /// - a shared pin whose group is not in [SharedPinsSnapshot.groupIds] is
-  ///   removed;
-  /// - a shared pin whose place is absent from its group's full snapshot is
-  ///   marked missing at [now] (UTC) the first time, and removed when it was
-  ///   already marked by an earlier complete sync.
+  /// - a shared pin whose group is present but not in
+  ///   [SharedPinsSnapshot.placeIdsByGroup] says nothing about its place; its
+  ///   group was seen, so its missing mark is cleared;
+  /// - a shared pin that is missing (its group is not in
+  ///   [SharedPinsSnapshot.groupIds], or its place is absent from its group's
+  ///   full snapshot) is marked missing at [now] (UTC) the first time. It is
+  ///   removed only when the mark is at least [kPinMissingGrace] older than
+  ///   [now]; a younger mark is left as it is.
   ///
-  /// Removal follows [removeShared] (a saved private place keeps the pin).
+  /// Explicit evidence ([removeShared]) still removes at once. Removal follows
+  /// [removeShared] (a saved private place keeps the pin).
   Future<Result<void, AppFailure>> reconcileShared(
     SharedPinsSnapshot snapshot, {
     required DateTime now,
