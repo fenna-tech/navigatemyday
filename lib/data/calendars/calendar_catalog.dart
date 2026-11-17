@@ -73,3 +73,39 @@ Map<CalendarSource, CalendarChoice> pruneCalendarChoices(
   }
   return changed ? result : choices;
 }
+
+/// The calendars the "Default for new events" sheet offers (V-SET-10): the
+/// checked ones (the primary or an extra of [choice]) that are writable, in
+/// [catalog] order.
+List<CalendarInfo> defaultCalendarCandidates({
+  required CalendarChoice choice,
+  required List<CalendarInfo> catalog,
+}) => [
+  for (final calendar in catalog)
+    if (calendar.isWritable &&
+        (calendar.id == choice.primaryId ||
+            choice.extraIds.contains(calendar.id)))
+      calendar,
+];
+
+/// The calendar id a new event is created in (V-SET-10), applying the prune
+/// fallback to the stored default.
+///
+/// Returns [storedId] when it is one of [defaultCalendarCandidates] (checked,
+/// in [catalog] and writable). Otherwise the first candidate in catalog order,
+/// else `''` (the row reads "None"). Pure: nothing is written back, so the UI
+/// reads through this on every build.
+String resolveDefaultCalendarId({
+  required CalendarChoice choice,
+  required List<CalendarInfo> catalog,
+  required String? storedId,
+}) {
+  final candidates = defaultCalendarCandidates(
+    choice: choice,
+    catalog: catalog,
+  );
+  if (storedId != null && candidates.any((c) => c.id == storedId)) {
+    return storedId;
+  }
+  return candidates.isEmpty ? '' : candidates.first.id;
+}

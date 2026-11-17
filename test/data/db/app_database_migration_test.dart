@@ -1,7 +1,10 @@
 // Migration v1 -> v2 (Settings S-R43): the settings table is added and the
 // saved places of a v1 database survive. Migration v2 -> v3: the calendar
 // cache tables are added and places and settings survive. Migration v7 -> v8
-// (V-PL-21): place_pins and saved_places.icon.
+// (V-PL-21): place_pins and saved_places.icon. Migration v8 -> v9 (V-SET-10):
+// app_settings.default_calendar_ids, backfilled from the primary calendars.
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +166,32 @@ const _savedPlacesDdl = '''
   )
 ''';
 
+/// `app_settings` as it was at schemas 7 and 8 (no `default_calendar_ids`).
+const _appSettingsV8Ddl = '''
+          CREATE TABLE app_settings (
+            id INTEGER NOT NULL,
+            default_travel_mode TEXT NOT NULL DEFAULT 'driving',
+            maps_app TEXT NOT NULL,
+            announce_destination INTEGER NOT NULL DEFAULT 0,
+            leave_by_reminders INTEGER NOT NULL DEFAULT 1,
+            leave_by_lead_minutes INTEGER NOT NULL DEFAULT 10,
+            active_source TEXT NOT NULL,
+            calendar_choices TEXT NOT NULL DEFAULT '{}',
+            assisted_care_enabled INTEGER NOT NULL DEFAULT 0,
+            simple_display INTEGER NOT NULL DEFAULT 1,
+            show_later_today INTEGER NOT NULL DEFAULT 1,
+            assisted_group_id TEXT NULL,
+            theme_preference TEXT NOT NULL DEFAULT 'system',
+            color_scheme TEXT NOT NULL DEFAULT 'earth',
+            use24_hour_time INTEGER NOT NULL,
+            show_page_bar INTEGER NOT NULL DEFAULT 0,
+            always_show_navigation INTEGER NOT NULL DEFAULT 0,
+            has_onboarded INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id),
+            CHECK (id = 1)
+          )
+        ''';
+
 /// Places at schema 7: mixed pins and categories. Pin order by name
 /// (case-insensitive), then created_at, then id: Bravo (b-1, created 5),
 /// bravo (b-2, created 9), Charlie, delta.
@@ -190,6 +219,7 @@ AppDatabase _openV7() {
     NativeDatabase.memory(
       setup: (raw) {
         raw.execute(_savedPlacesDdl);
+        raw.execute(_appSettingsV8Ddl);
         _insertV7Places(raw);
         raw.execute('PRAGMA user_version = 7');
       },
@@ -230,7 +260,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 8);
+    expect(version.read<int>('user_version'), 9);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -282,7 +312,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all six tables at version 8', () async {
+  test('a new database has all six tables at version 9', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -292,7 +322,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 8);
+      expect(version.read<int>('user_version'), 9);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -380,11 +410,11 @@ void main() {
     expect(settings.themePreference, 'dark');
   });
 
-  group('v5 -> v8 (color_scheme, always_show_navigation)', () {
-    test('a new database is at version 8', () async {
+  group('v5 -> v9 (color_scheme, always_show_navigation)', () {
+    test('a new database is at version 9', () async {
       db = AppDatabase.inMemory();
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 8);
+      expect(version.read<int>('user_version'), 9);
     });
 
     test('the row survives and colorScheme reads earth', () async {
@@ -398,7 +428,7 @@ void main() {
       expect(row.use24HourTime, isTrue);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 8);
+      expect(version.read<int>('user_version'), 9);
     });
 
     test('the upgraded table has the same columns as a new one', () async {
@@ -431,7 +461,7 @@ void main() {
       expect(row.leaveByLeadMinutes, 20);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 8);
+      expect(version.read<int>('user_version'), 9);
     });
   });
 
@@ -529,7 +559,7 @@ void main() {
       expect((await repo.pin('u')).valueOrNull, 5);
     });
 
-    test('v5 -> v8: places and settings migrate through every step', () async {
+    test('v5 -> v9: places and settings migrate through every step', () async {
       db = _openV5(withPlaces: true);
       expect(await _pins(db), {'b-1': 1, 'b-2': 2, 'c': 3, 'd': 4});
       expect(await db.select(db.savedPlaces).get(), hasLength(6));
@@ -538,7 +568,117 @@ void main() {
       expect(row.alwaysShowNavigation, isFalse);
       expect(row.leaveByLeadMinutes, 20);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 8);
+      expect(version.read<int>('user_version'), 9);
+    });
+  });
+
+  group('v8 -> v9 (default_calendar_ids)', () {
+    const bothSources =
+        '{"google": {"primaryId": "g-main", "extraIds": ["g-2"]},'
+        ' "microsoft": {"primaryId": "ms-main", "extraIds": []}}';
+
+    test('the column is added with the same shape as a new database', () async {
+      db = _openV8(bothSources);
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
+      Future<List<String>> describe(AppDatabase d) async {
+        final rows = await d
+            .customSelect('PRAGMA table_info(app_settings)')
+            .get();
+        return [
+          for (final r in rows)
+            '${r.read<String>('name')} ${r.read<String>('type')} '
+                'notnull=${r.read<int>('notnull')} '
+                'dflt=${r.read<String?>('dflt_value')} pk=${r.read<int>('pk')}',
+        ]..sort();
+      }
+
+      expect(await describe(db), await describe(fresh));
+      expect(
+        await describe(db),
+        contains("default_calendar_ids TEXT notnull=1 dflt='{}' pk=0"),
+      );
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 9);
+    });
+
+    test('each source primary becomes its default', () async {
+      db = _openV8(bothSources);
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(jsonDecode(row.defaultCalendarIds), {
+        'google': 'g-main',
+        'microsoft': 'ms-main',
+      });
+    });
+
+    test(
+      'a source with an empty primary or no choice gets no default',
+      () async {
+        db = _openV8(
+          '{"google": {"primaryId": "", "extraIds": ["g-2"]},'
+          ' "apple": {"primaryId": "a-1", "extraIds": []}}',
+        );
+        final row = await db.select(db.storedSettings).getSingle();
+        expect(jsonDecode(row.defaultCalendarIds), {'apple': 'a-1'});
+      },
+    );
+
+    test('an unknown source and a malformed entry are skipped', () async {
+      db = _openV8(
+        '{"yahoo": {"primaryId": "x", "extraIds": []},'
+        ' "google": {"primaryId": 7},'
+        ' "microsoft": {"primaryId": "ms-main", "extraIds": []}}',
+      );
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(jsonDecode(row.defaultCalendarIds), {'microsoft': 'ms-main'});
+    });
+
+    for (final bad in ['{not json', '[1, 2]', '', 'null']) {
+      test('unreadable choices ($bad) give an empty object', () async {
+        db = _openV8(bad);
+        final row = await db.select(db.storedSettings).getSingle();
+        expect(row.defaultCalendarIds, '{}');
+      });
+    }
+
+    test('empty choices give an empty object', () async {
+      db = _openV8('{}');
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.defaultCalendarIds, '{}');
+    });
+
+    test('every other value is intact and the choices are unchanged', () async {
+      db = _openV8(bothSources);
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.id, 1);
+      expect(row.mapsApp, 'googleMaps');
+      expect(row.activeSource, 'google');
+      expect(row.themePreference, 'dark');
+      expect(row.colorScheme, 'dusk');
+      expect(row.leaveByLeadMinutes, 20);
+      expect(row.alwaysShowNavigation, isTrue);
+      expect(row.use24HourTime, isTrue);
+      expect(row.hasOnboarded, isTrue);
+      expect(row.calendarChoices, bothSources);
+    });
+
+    test('v5 -> v9: the backfill runs after the earlier steps', () async {
+      db = _openV5();
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.defaultCalendarIds, '{}');
+      expect(row.colorScheme, 'earth');
+    });
+
+    test('v1 -> v9: a fresh settings table has the default', () async {
+      db = _openV1();
+      expect(await db.select(db.storedSettings).get(), isEmpty);
+      await db.customStatement(
+        'INSERT INTO app_settings (id, maps_app, active_source, '
+        'use24_hour_time) VALUES (1, ?, ?, 0)',
+        ['appleMaps', 'apple'],
+      );
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.defaultCalendarIds, '{}');
     });
   });
 
@@ -567,6 +707,7 @@ void main() {
       expect(row.leaveByLeadMinutes, 10);
       expect(row.colorScheme, 'earth');
       expect(row.alwaysShowNavigation, isFalse);
+      expect(row.defaultCalendarIds, '{}');
       // S-R2: onboarding has not been completed.
       expect(row.hasOnboarded, isFalse);
     });
@@ -617,6 +758,28 @@ AppDatabase _openV6() {
           "VALUES (1, 'googleMaps', 'google', 1, 'dark', 'dusk', 20, 1)",
         );
         raw.execute('PRAGMA user_version = 6');
+      },
+    ),
+  );
+}
+
+/// The v8 schema: `app_settings` as it was at `user_version = 8` (no
+/// `default_calendar_ids`), one row with [calendarChoices]. Only the settings
+/// table is created; the v9 step touches nothing else.
+AppDatabase _openV8(String calendarChoices) {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute(_appSettingsV8Ddl);
+        raw.execute(
+          'INSERT INTO app_settings (id, maps_app, active_source, '
+          'use24_hour_time, theme_preference, color_scheme, '
+          'always_show_navigation, leave_by_lead_minutes, has_onboarded, '
+          "calendar_choices) VALUES (1, 'googleMaps', 'google', 1, 'dark', "
+          "'dusk', 1, 20, 1, ?)",
+          [calendarChoices],
+        );
+        raw.execute('PRAGMA user_version = 8');
       },
     ),
   );
