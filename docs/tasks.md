@@ -499,8 +499,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: Home v2 strings (header, leave-by, ETA lines, updating, Later today, banners with Figma copy, announcement)
   - [x] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
         Done: `AppScrollReveal` (render proxy inflates `showOnScreen` by pill clearance + visible toast; focus path), `ToastController.visibleHeight`/`visibleBottomOffset`
-  - [ ] **R4-1a** `HomeHeader` (eyebrow, date heading, gear 48) · agent: feature-builder · files: `lib/ui/home_header.dart` · depends on: R4-0b
-        Done:
+  - [x] **R4-1a** `HomeHeader` (eyebrow, date heading, gear 48) · agent: feature-builder · files: `lib/ui/home_header.dart` · depends on: R4-0b
+        Done: `HomeHeader` in `lib/ui/`: one header node (spoken date), 48 dp Settings gear
   - [ ] **R4-3a** `HeroNextStop` (default / updating / empty; leave-by headline helper) · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/home_headline.dart` · depends on: R4-0b
         Done:
   - [ ] **R4-1/3/4** Home page rewrite: header + gear to `AppRoutes.settings`, banner slot, pinned-row slot, hero, Later today with `EventRow`, skeleton timing, banners, auto-advance announcement, `AppScrollReveal`; remove the old cards · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/home/widgets/**`, `lib/ui/ui.dart` · depends on: R4-0, R4-0c, R4-1a, R4-3a
