@@ -82,6 +82,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Preview and debug controls are hidden in release builds.
 - Saving or deleting an event now waits for your calendar and shows an error inside the sheet if it fails.
 - New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
+- Theme changes apply instantly, with no fade.
+- The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
 
 ### Fixed
 
@@ -90,3 +92,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Android release builds can reach the network (missing INTERNET permission).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
+- A Google or Microsoft calendar account that needs sign-in can now be disconnected.
