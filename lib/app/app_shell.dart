@@ -44,6 +44,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   late final PillVisibilityController _pill;
   late final ToastController _toasts;
+  late final StateController<String?> _pendingReminder;
   late final ToastClearanceNotifier _toastClearance;
   AppLifecycleListener? _lifecycle;
 
@@ -60,6 +61,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     _toasts = ref.read(toastControllerProvider);
+    _pendingReminder = ref.read(pendingReminderEventProvider.notifier);
     _toastClearance = ref.read(toastBottomClearanceProvider);
     _pill = PillVisibilityController(
       holdVisible: ref.read(pillHoldVisibleProvider),
@@ -127,8 +129,18 @@ class _AppShellState extends ConsumerState<AppShell> {
   void dispose() {
     // A request still waiting for its refresh is dropped (V-NAV-18), so a later
     // shell does not replay it.
+    // `ref` is gone here and Riverpod forbids provider writes in `dispose`, so
+    // the notifier captured in `initState` is cleared in a microtask. It may
+    // be disposed with its scope by then.
     if (_openingReminder) {
-      ref.read(pendingReminderEventProvider.notifier).state = null;
+      final pending = _pendingReminder;
+      Future<void>.microtask(() {
+        try {
+          pending.state = null;
+        } on Object catch (e) {
+          debugPrint('Dropping the pending reminder failed: $e');
+        }
+      });
     }
     _reminders?.stop();
     _toasts.removeListener(_onToastChanged);
@@ -223,7 +235,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_openingReminder) return;
     _openingReminder = true;
     try {
-      final pending = ref.read(pendingReminderEventProvider.notifier);
+      final pending = _pendingReminder;
       final requested = pending.state;
       if (requested == null) return;
       if (!_hasEvent(requested)) {
