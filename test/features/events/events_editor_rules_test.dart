@@ -178,12 +178,8 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-/// Opens the create editor from the "+" button. The editor only reads the
-/// saved places, which the app keeps loaded elsewhere (Home pins), so the test
-/// keeps them loaded too.
+/// Opens the create editor from the "+" button.
 Future<void> _openCreate(WidgetTester tester, HomeHarness h) async {
-  final keepAlive = h.container.listen(placeEntriesProvider, (_, _) {});
-  addTearDown(keepAlive.close);
   await tester.tap(find.byIcon(AppIcons.add.regular));
   await tester.pumpAndSettle();
   expect(find.byType(EventEditorSheet), findsOneWidget);
@@ -191,8 +187,6 @@ Future<void> _openCreate(WidgetTester tester, HomeHarness h) async {
 
 /// Opens the edit editor of [title] through its detail sheet.
 Future<void> _openEdit(WidgetTester tester, HomeHarness h, String title) async {
-  final keepAlive = h.container.listen(placeEntriesProvider, (_, _) {});
-  addTearDown(keepAlive.close);
   await tester.tap(
     find.ancestor(of: find.text(title), matching: find.byType(EventRow)).first,
   );
@@ -201,8 +195,7 @@ Future<void> _openEdit(WidgetTester tester, HomeHarness h, String title) async {
   expect(find.byType(EventEditorSheet), findsOneWidget);
 }
 
-/// Closes the detail sheet by tapping the scrim above it (its Close button
-/// scrolls away with the content once a lower button was scrolled into view).
+/// Closes the detail sheet by tapping the scrim above it.
 Future<void> _dismissDetail(WidgetTester tester) async {
   await tester.tapAt(const Offset(195, 8));
   await tester.pumpAndSettle();
@@ -1214,6 +1207,33 @@ void main() {
         reason: 'only the location text changes',
       );
       expect(find.byType(SuggestionRow), findsNothing);
+      // Let the suggestion timers end.
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    _widgets('V-EV-16: saved-place suggestions appear without another '
+        'listener keeping places alive', (tester) async {
+      final h = _harness(events: const []);
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      // The editor alone keeps the saved places loaded while it is open.
+      expect(h.container.exists(placeEntriesProvider), isTrue);
+      expect(
+        h.container.read(placeEntriesProvider).valueOrNull,
+        isNotNull,
+        reason: 'the saved places finished loading while the editor was open',
+      );
+
+      await tester.enterText(_locationField, 'Oak');
+      await tester.pump();
+      // Saved places match at once, before the provider debounce.
+      expect(find.text('450 Oak Ave'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(_locationField).controller!.text,
+        'Oak',
+        reason: 'the field keeps its text',
+      );
       // Let the suggestion timers end.
       await tester.pump(const Duration(seconds: 2));
     });

@@ -896,6 +896,10 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackScale;
     final title = _isNew ? l10n.eventEditorNewTitle : l10n.eventEditorEditTitle;
 
+    // Keeps the saved places loaded while the editor is open and rebuilds
+    // the suggestions when they arrive (V-EV-16, R41). State (controllers,
+    // focus) survives the rebuild.
+    ref.watch(placeEntriesProvider);
     final suggestions = _locationFocused && !_suggestionsHidden
         ? _suggestionsFor(_savedPlaces)
         : const <String>[];

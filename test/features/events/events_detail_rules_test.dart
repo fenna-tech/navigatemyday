@@ -328,6 +328,62 @@ void main() {
       expect(find.byType(EventDetailSheet), findsNothing);
       expect(find.text('Dentist Appointment'), findsNothing);
     });
+
+    _a11y('V-EV-6: Close stays visible after scrolling the sheet at text '
+        'scale 2.0', (tester) async {
+      final h = _harness();
+      await _pump(tester, h, textScale: 2.0);
+      await _openDetail(tester, 'Dentist Appointment');
+
+      // Traversal order stays title, Close, then the info rows (A11Y-EV-5).
+      final ordered =
+          semanticsNodesWhere(tester, (_, d) {
+            final name = d.label.isEmpty ? d.tooltip : d.label;
+            return name == 'Dentist Appointment' ||
+                name == 'Close' ||
+                name == 'Sun, Nov 15, 2026 · 9:45 – 10:30 AM';
+          }).map((n) {
+            final d = n.getSemanticsData();
+            return d.label.isEmpty ? d.tooltip : d.label;
+          }).toList();
+      final title = ordered.lastIndexOf('Dentist Appointment');
+      expect(ordered.indexOf('Close'), greaterThan(title));
+      expect(
+        ordered.indexOf('Sun, Nov 15, 2026 · 9:45 – 10:30 AM'),
+        greaterThan(ordered.indexOf('Close')),
+      );
+
+      // Scroll the body to the bottom so Edit and Delete are in view.
+      await tester.ensureVisible(_button('Delete'));
+      await tester.pumpAndSettle();
+      final scrollable = tester.state<ScrollableState>(
+        _inDetail(find.byType(Scrollable)).first,
+      );
+      expect(
+        scrollable.position.pixels,
+        greaterThan(0),
+        reason: 'the body must scroll at 2.0 for this test to mean anything',
+      );
+
+      // Close is still on screen and inside the sheet's visible area.
+      final screen = Offset.zero & tester.view.physicalSize;
+      final closeRect = tester.getRect(_close);
+      final viewport = tester.getRect(_inDetail(find.byType(Scrollable)).first);
+      expect(screen.contains(closeRect.center), isTrue);
+      expect(
+        closeRect.bottom,
+        lessThanOrEqualTo(viewport.top),
+        reason: 'Close sits in the pinned header above the scrolling body',
+      );
+      expect(
+        tester.getRect(_t('Dentist Appointment')).bottom,
+        lessThanOrEqualTo(viewport.top),
+      );
+
+      await tester.tap(_close);
+      await tester.pumpAndSettle();
+      expect(find.byType(EventDetailSheet), findsNothing);
+    });
   });
 
   // ---------------------------------------------------------------------
@@ -953,6 +1009,9 @@ void main() {
       final h = _harness();
       await _pump(tester, h, textScale: 2.0);
       await _openDetail(tester, 'Dentist Appointment');
+      // Checked before scrolling: a target the pinned header half-covers
+      // reports its clipped sliver to the tap-target guideline.
+      await _checkGuidelines(tester);
 
       for (final label in ['Directions', 'Edit', 'Delete']) {
         await tester.ensureVisible(_button(label));
@@ -966,7 +1025,6 @@ void main() {
         expect(_t(mode), findsOneWidget, reason: mode);
       }
       expect(tester.takeException(), isNull);
-      await _checkGuidelines(tester);
     });
   });
 

@@ -309,40 +309,42 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
     final readOnly = !event.isWritable;
     final sheet = SheetContainer(
       semanticTitle: event.title,
+      // Pinned so Close stays reachable while the body scrolls (V-EV-6,
+      // A11Y-EV-5).
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  event.title,
+                  style: AppTextStyles.sheetTitle(palette),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.commonClose,
+            constraints: const BoxConstraints.tightFor(
+              width: AppSizes.minTapTarget,
+              height: AppSizes.minTapTarget,
+            ),
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: Icon(
+              AppIcons.close.regular,
+              size: AppSizes.iconLg,
+              color: palette.foreground,
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.md),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      event.title,
-                      style: AppTextStyles.sheetTitle(palette),
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.commonClose,
-                constraints: const BoxConstraints.tightFor(
-                  width: AppSizes.minTapTarget,
-                  height: AppSizes.minTapTarget,
-                ),
-                padding: EdgeInsets.zero,
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(
-                  AppIcons.close.regular,
-                  size: AppSizes.iconLg,
-                  color: palette.foreground,
-                ),
-              ),
-            ],
-          ),
           infoRow(
             AppIcons.calendar.regular,
             Text(dateText, style: AppTextStyles.tabular(bodyStyle)),
