@@ -2307,6 +2307,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}, {address}'**
   String homePinRowSemantics(String name, String address);
+
+  /// Settings root row and subpage large title: navigation settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get settingsRowNavigation;
+
+  /// Settings root row and subpage large title: leave-by reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get settingsRowReminders;
+
+  /// Settings root row and subpage large title: calendar source and calendars.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendars'**
+  String get settingsRowCalendars;
+
+  /// Settings root row title: opens the groups hub.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get settingsRowGroups;
+
+  /// Settings root row and subpage large title: Assisted Care.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted Care'**
+  String get settingsRowAssistedCare;
+
+  /// Settings root row and subpage large title: appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsRowAppearance;
+
+  /// Settings root row and subpage large title: about and support.
+  ///
+  /// In en, this message translates to:
+  /// **'About & support'**
+  String get settingsRowAbout;
+
+  /// Settings root row value for an enabled feature.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsValueOn;
+
+  /// Settings root row value for a disabled feature.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsValueOff;
+
+  /// Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.
+  ///
+  /// In en, this message translates to:
+  /// **'On, {minutes} min'**
+  String settingsRemindersValueOn(int minutes);
+
+  /// Settings root Groups row value; count is the number of groups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No groups} =1{1 group} other{{count} groups}}'**
+  String settingsGroupsCount(int count);
+
+  /// Screen reader label of a settings root row.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {value}'**
+  String settingsRowSemanticLabel(String title, String value);
+
+  /// Section label above the travel mode segmented control.
+  ///
+  /// In en, this message translates to:
+  /// **'Default travel mode'**
+  String get settingsDefaultTravelModeSection;
+
+  /// Short travel mode segment label: driving.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get settingsTravelSegmentDrive;
+
+  /// Short travel mode segment label: public transit.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get settingsTravelSegmentTransit;
+
+  /// Short travel mode segment label: walking.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk'**
+  String get settingsTravelSegmentWalk;
+
+  /// Short travel mode segment label: cycling.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get settingsTravelSegmentBike;
+
+  /// Visible label of a leave-by lead time chip; minutes is the lead time.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String settingsLeadChip(int minutes);
+
+  /// Screen reader label of a lead time chip; minutes is the lead time.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes before leave-by'**
+  String settingsLeadChipSemantic(int minutes);
+
+  /// Screen reader hint on the lead time chips while leave-by alerts are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on leave-by alerts to change this'**
+  String get settingsLeadChipsDisabledHint;
+
+  /// Title of the notification permission status row on the Reminders page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotificationsRowTitle;
+
+  /// Value of the notification status row when permission is granted.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get settingsNotificationsAllowed;
+
+  /// Warning banner on the Reminders page when notification permission is denied; paired with an Open settings action.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off. Turn them on in Settings to get leave-by alerts.'**
+  String get settingsNotificationsDeniedBanner;
+
+  /// Banner on the Reminders page when notification permission has not been asked; paired with an Allow action.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications to get leave-by alerts'**
+  String get settingsNotificationsNotAskedBanner;
+
+  /// Polite screen reader announcement after the user allows notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications allowed'**
+  String get settingsNotificationsAllowedAnnouncement;
+
+  /// Polite screen reader announcement after the user does not allow notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get settingsNotificationsOffAnnouncement;
+
+  /// Title of the confirmation sheet shown when turning off leave-by alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off reminders?'**
+  String get settingsTurnOffRemindersTitle;
+
+  /// Body of the turn off reminders confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get leave-by alerts, and any scheduled reminders will be cancelled.'**
+  String get settingsTurnOffRemindersBody;
+
+  /// Confirm button of the turn off reminders sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get settingsTurnOffRemindersConfirm;
+
+  /// Calendar source row text when the account is not connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get settingsAccountNotConnected;
+
+  /// Calendar source row text when the account needs to sign in again.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sign-in'**
+  String get settingsAccountNeedsSignIn;
+
+  /// Calendar source row text while the account state is being refreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get settingsAccountChecking;
+
+  /// Screen reader label of a calendar source row; state is the account label or connection state.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}, {state}'**
+  String settingsSourceRowSemantic(String source, String state);
+
+  /// Calendars page row: the calendar new events are added to.
+  ///
+  /// In en, this message translates to:
+  /// **'Default for new events'**
+  String get settingsDefaultCalendarTitle;
+
+  /// Value of the default calendar row when no default is set.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get settingsDefaultCalendarNone;
+
+  /// Note under the disabled default calendar row when no checked calendar is writable.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a calendar you can edit to choose a default'**
+  String get settingsDefaultCalendarDisabledNote;
+
+  /// Calendars page row: opens the calendar picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose calendars'**
+  String get settingsChooseCalendarsTitle;
+
+  /// Value of the Choose calendars row; count is the number of checked calendars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None selected} other{{count} selected}}'**
+  String settingsChooseCalendarsValue(int count);
+
+  /// Screen reader label of a calendar picker row.
+  ///
+  /// In en, this message translates to:
+  /// **'{calendar}, {account}'**
+  String settingsCalendarRowSemantic(String calendar, String account);
+
+  /// Text button that removes a calendar account; source is the provider name.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {source}'**
+  String settingsDisconnectSource(String source);
+
+  /// Text button that opens the iOS settings for Apple calendar access.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in iOS Settings'**
+  String get settingsManageInIosSettings;
+
+  /// Banner on the Calendars page when Apple calendar access is restricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access is restricted'**
+  String get settingsCalendarAccessRestricted;
+
+  /// Title of the remove calendar account confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove calendar account?'**
+  String get settingsRemoveAccountTitle;
+
+  /// Body of the remove calendar account sheet; source is the provider name.
+  ///
+  /// In en, this message translates to:
+  /// **'Events from {source} will disappear from NavigateMyDay. Nothing is deleted from your calendar.'**
+  String settingsRemoveAccountBody(String source);
+
+  /// Confirm button of the remove calendar account sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get settingsRemoveAccountConfirm;
+
+  /// Polite screen reader announcement after the Assisted Care toggle is switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'Show later today, Show navigation pill and Assisted group are now available'**
+  String get settingsAssistedCareRowsAvailableAnnouncement;
+
+  /// Section label above the color theme cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Color theme'**
+  String get settingsColorThemeSection;
+
+  /// Section label above the Light, Dark, System segmented control.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get settingsModeSection;
+
+  /// Screen reader label of a color theme card.
+  ///
+  /// In en, this message translates to:
+  /// **'{scheme}, {description}'**
+  String settingsThemeCardSemantic(String scheme, String description);
+
+  /// Description read for the default color theme card.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get settingsThemeDescriptionDefault;
+
+  /// About page row: opens the privacy page in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get settingsPrivacy;
+
+  /// About page static row; version is the app version, build is the build number.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({build})'**
+  String settingsVersion(String version, String build);
+
+  /// Screen reader label of the About version row.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}, build {build}'**
+  String settingsVersionSemantic(String version, String build);
+
+  /// About page section label for debug rows (dev and demo only).
+  ///
+  /// In en, this message translates to:
+  /// **'Debug'**
+  String get settingsDebugSection;
 }
 
 class _AppLocalizationsDelegate
