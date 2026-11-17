@@ -8,6 +8,7 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_radio_group.dart';
 
 /// Localized name of a place icon [key] (V-PL-12); unknown keys return [key].
 String placeIconLabel(AppLocalizations l10n, String key) => switch (key) {
@@ -54,6 +55,7 @@ class IconPickerCell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      inMutuallyExclusiveGroup: true,
       enabled: enabled,
       label: placeIconLabel(AppLocalizations.of(context), iconKey),
       onTap: onTap,
@@ -68,7 +70,7 @@ class IconPickerCell extends StatelessWidget {
                 color: selected ? palette.primarySoft : palette.surface,
                 borderRadius: radius,
                 border: Border.all(
-                  color: selected ? palette.primary : palette.border,
+                  color: selected ? palette.primary : palette.borderStrong,
                   width: selected ? AppStroke.selected : AppStroke.hairline,
                 ),
               ),
@@ -78,6 +80,7 @@ class IconPickerCell extends StatelessWidget {
                   minWidth: AppSizes.minTapTarget,
                 ),
                 child: Center(
+                  heightFactor: 1,
                   child: Icon(
                     icon.resolve(active: selected),
                     size: AppSizes.iconLg,
@@ -100,8 +103,11 @@ class IconPickerGrid extends StatelessWidget {
     super.key,
     required this.selectedKey,
     required this.onChanged,
+    required this.groupLabel,
   });
 
+  /// Accessible name of the group (e.g. "Icon").
+  final String groupLabel;
   final String? selectedKey;
   final ValueChanged<String?> onChanged;
 
@@ -134,6 +140,9 @@ class IconPickerGrid extends StatelessWidget {
       }
       rows.add(Row(children: cells));
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    return AppRadioGroup(
+      label: groupLabel,
+      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+    );
   }
 }

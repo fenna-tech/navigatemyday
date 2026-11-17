@@ -37,7 +37,7 @@ class ThemeCard extends StatelessWidget {
         color: palette.surface,
         borderRadius: radius,
         border: Border.all(
-          color: selected ? palette.primary : palette.border,
+          color: selected ? palette.primary : palette.borderStrong,
           width: selected ? AppStroke.selected : AppStroke.hairline,
         ),
       ),
@@ -128,6 +128,7 @@ class ThemeCard extends StatelessWidget {
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
+      enabled: onTap != null,
       label: label,
       onTap: onTap,
       child: AppPressable(onPressed: onTap, borderRadius: radius, child: card),
