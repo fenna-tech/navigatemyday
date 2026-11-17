@@ -340,6 +340,35 @@ void main() {
       },
     );
 
+    test('becomes true and publishes when the stream errors first', () async {
+      final repository = _ManualWatchRepository();
+      final h = _Harness(repository: repository);
+      await h.start();
+      expect(h.events.hasLoadedCache, isFalse);
+      final before = h.notifications;
+
+      repository.latest.addError(StateError('cache down'));
+      await _settle();
+      expect(h.events.hasLoadedCache, isTrue);
+      expect(h.notifications, greaterThan(before), reason: 'published');
+    });
+
+    test('ignores an error from a replaced subscription', () async {
+      final repository = _ManualWatchRepository();
+      final h = _Harness(repository: repository);
+      await h.start();
+      final stale = repository.latest;
+
+      h.settings.setPrimaryCalendar('google_work');
+      await _settle();
+      expect(repository.streams.length, 2);
+      expect(h.events.hasLoadedCache, isFalse);
+
+      stale.addError(StateError('late'));
+      await _settle();
+      expect(h.events.hasLoadedCache, isFalse);
+    });
+
     test(
       'is true when no calendar is chosen (no stream to wait for)',
       () async {

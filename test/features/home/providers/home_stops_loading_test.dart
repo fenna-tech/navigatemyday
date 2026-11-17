@@ -118,6 +118,18 @@ void main() {
       },
     );
 
+    test('is not loading after the cache stream errors first', () async {
+      final repository = _ManualWatchRepository();
+      final container = _container(repository: repository);
+      await _settle();
+      expect(container.read(homeStopsProvider).isLoading, isTrue);
+      repository.streams.last.addError(StateError('cache down'));
+      await _settle();
+      final state = container.read(homeStopsProvider);
+      expect(state.isLoading, isFalse);
+      expect(state.stops, isEmpty);
+    });
+
     test('shows the stops after the cache emits', () async {
       final repository = _ManualWatchRepository();
       final container = _container(repository: repository);

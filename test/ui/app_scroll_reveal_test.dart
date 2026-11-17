@@ -49,6 +49,48 @@ Future<void> _tabTo(WidgetTester tester, int count) async {
 
 double _bottom(WidgetTester tester, int i) => tester.getBottomLeft(_row(i)).dy;
 
+Widget _group(ScrollController controller, FocusNode above, FocusNode a) =>
+    NavPillClearance(
+      extent: _clearance,
+      child: Column(
+        children: [
+          TextButton(
+            key: const ValueKey('above'),
+            focusNode: above,
+            onPressed: () {},
+            child: const Text('Above'),
+          ),
+          Expanded(
+            child: ListView(
+              controller: controller,
+              padding: const EdgeInsets.only(bottom: 400),
+              children: [
+                const SizedBox(height: 300),
+                AppScrollReveal(
+                  child: Column(
+                    children: [
+                      TextButton(
+                        key: const ValueKey('a'),
+                        focusNode: a,
+                        onPressed: () {},
+                        child: const Text('A'),
+                      ),
+                      const SizedBox(height: 60),
+                      TextButton(
+                        key: const ValueKey('b'),
+                        onPressed: () {},
+                        child: const Text('B'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
 void main() {
   setUpAll(loadUiFonts);
 
@@ -140,6 +182,69 @@ void main() {
       wrapped.length,
       reason: 'six distinct stops',
     );
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'Tab between two controls in one wrapper reveals the second above the '
+      'clearance at text scale $scale',
+      (tester) async {
+        final controller = ScrollController();
+        final above = FocusNode();
+        final a = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(above.dispose);
+        addTearDown(a.dispose);
+        await pumpUi(
+          tester,
+          _group(controller, above, a),
+          size: _viewport,
+          textScale: scale,
+          center: false,
+        );
+        a.requestFocus();
+        await tester.pumpAndSettle();
+        final b = find.byKey(const ValueKey('b'));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          tester.binding.focusManager.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<TextButton>()
+              ?.key,
+          const ValueKey('b'),
+        );
+        expect(
+          tester.getBottomLeft(b).dy,
+          lessThanOrEqualTo(_viewport.height - _clearance + 0.5),
+        );
+      },
+    );
+  }
+
+  testWidgets('focus moving to a control outside the reveal does not scroll', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final above = FocusNode();
+    final a = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(above.dispose);
+    addTearDown(a.dispose);
+    await pumpUi(
+      tester,
+      _group(controller, above, a),
+      size: _viewport,
+      center: false,
+    );
+    controller.jumpTo(10);
+    await tester.pump();
+    a.requestFocus();
+    await tester.pumpAndSettle();
+    final offset = controller.offset;
+    above.requestFocus();
+    await tester.pumpAndSettle();
+    expect(above.hasPrimaryFocus, isTrue);
+    expect(controller.offset, offset);
   });
 
   testWidgets('adds no semantics node of its own', (tester) async {
