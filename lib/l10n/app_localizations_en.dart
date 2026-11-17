@@ -1005,6 +1005,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSavedPlaces => 'Saved Places';
 
   @override
+  String get homeHeaderEyebrow => 'Today';
+
+  @override
+  String homeHeaderDateSemantics(String date) {
+    return 'Today, $date';
+  }
+
+  @override
+  String homeLeaveBy(String time) {
+    return 'Leave by $time';
+  }
+
+  @override
+  String get homeLeaveNow => 'Leave now';
+
+  @override
+  String homeEtaLive(int minutes) {
+    return 'Live ETA $minutes min';
+  }
+
+  @override
+  String homeEtaPlain(int minutes) {
+    return 'ETA $minutes min';
+  }
+
+  @override
+  String homeEtaLiveSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Live ETA $_temp0';
+  }
+
+  @override
+  String homeEtaPlainSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'ETA $_temp0';
+  }
+
+  @override
+  String homeEtaMinutesSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeHeroOverlineSpoken(String mode) {
+    return 'Next stop, $mode';
+  }
+
+  @override
+  String get homeEtaUpdating => 'Updating travel time…';
+
+  @override
+  String get homeEtaUpdatingLabel => 'Updating travel time';
+
+  @override
+  String get homeDirections => 'Directions';
+
+  @override
+  String homeDirectionsTo(String title) {
+    return 'Directions to $title';
+  }
+
+  @override
+  String get homeLaterTodayHeading => 'Later today';
+
+  @override
+  String homeLaterSubtitle(String time, String location) {
+    return '$time · $location';
+  }
+
+  @override
+  String homeLaterSubtitleWithEta(String time, String location, int minutes) {
+    return '$time · $location · $minutes min';
+  }
+
+  @override
+  String homeNextStopAnnouncement(String title) {
+    return 'Next stop: $title';
+  }
+
+  @override
+  String get homeOfflineBannerTitle => 'You\'re offline';
+
+  @override
+  String get homeOfflineBanner => 'Showing saved events and places.';
+
+  @override
+  String get homeLocationOffBannerTitle => 'Location is off';
+
+  @override
+  String get homeLocationOffBanner => 'Turn it on for live travel time.';
+
+  @override
+  String get homeOpenSettings => 'Open settings';
+
+  @override
   String groupsRemovedNotice(String name) {
     return 'You\'re no longer in \"$name\".';
   }

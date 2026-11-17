@@ -1804,6 +1804,144 @@ abstract class AppLocalizations {
   /// **'Saved Places'**
   String get homeSavedPlaces;
 
+  /// Home header eyebrow above the date.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeHeaderEyebrow;
+
+  /// Screen reader label for the Home header; date is the full spoken date.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {date}'**
+  String homeHeaderDateSemantics(String date);
+
+  /// Hero line telling when to leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave by {time}'**
+  String homeLeaveBy(String time);
+
+  /// Hero line when it is time to leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave now'**
+  String get homeLeaveNow;
+
+  /// Hero ETA chip with live traffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Live ETA {minutes} min'**
+  String homeEtaLive(int minutes);
+
+  /// Hero ETA chip without live traffic.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {minutes} min'**
+  String homeEtaPlain(int minutes);
+
+  /// Spoken label for the live ETA chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Live ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaLiveSpoken(int minutes);
+
+  /// Spoken label for the plain ETA chip.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaPlainSpoken(int minutes);
+
+  /// Spoken duration in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaMinutesSpoken(int minutes);
+
+  /// Spoken hero overline with the travel mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop, {mode}'**
+  String homeHeroOverlineSpoken(String mode);
+
+  /// Visible text while the ETA refreshes.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating travel time…'**
+  String get homeEtaUpdating;
+
+  /// Spoken label while the ETA refreshes.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating travel time'**
+  String get homeEtaUpdatingLabel;
+
+  /// Directions button label.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get homeDirections;
+
+  /// Spoken directions button label for a stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to {title}'**
+  String homeDirectionsTo(String title);
+
+  /// Heading of the later stops list.
+  ///
+  /// In en, this message translates to:
+  /// **'Later today'**
+  String get homeLaterTodayHeading;
+
+  /// Later row subtitle: start time and location.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {location}'**
+  String homeLaterSubtitle(String time, String location);
+
+  /// Later row subtitle: start time, location and ETA.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {location} · {minutes} min'**
+  String homeLaterSubtitleWithEta(String time, String location, int minutes);
+
+  /// Screen reader announcement when the next stop changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop: {title}'**
+  String homeNextStopAnnouncement(String title);
+
+  /// Title of Home's offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get homeOfflineBannerTitle;
+
+  /// Offline banner body text on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved events and places.'**
+  String get homeOfflineBanner;
+
+  /// Title of Home's location-off banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off'**
+  String get homeLocationOffBannerTitle;
+
+  /// Location-off banner body text on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on for live travel time.'**
+  String get homeLocationOffBanner;
+
+  /// Banner action that opens system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get homeOpenSettings;
+
   /// One-time notice when a group disappears.
   ///
   /// In en, this message translates to:
