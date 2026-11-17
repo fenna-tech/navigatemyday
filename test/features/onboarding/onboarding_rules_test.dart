@@ -12,6 +12,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -473,6 +474,47 @@ void main() {
       expect(find.textContaining("Couldn't connect"), findsNothing);
     });
 
+    onbTest('V-ONB-4: a cancelled or failed connect leaves the stored calendar '
+        'source unchanged', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxOnboardingFreshSettings().copyWith(
+          activeSource: CalendarSource.google,
+        ),
+      );
+      h.accounts.connectResult = fxConnectCancelled;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 2);
+      expect(h.settings.activeSource, CalendarSource.google);
+      expect(h.stored?.activeSource, CalendarSource.google);
+
+      h.accounts.connectResult = fxConnectFailed;
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 2);
+      expect(h.settings.activeSource, CalendarSource.google);
+
+      await tapButton(tester, l10n.onbSkip);
+      expectStep(tester, 3);
+      expect(h.settings.activeSource, CalendarSource.google);
+    });
+
+    onbTest('V-ONB-4: Ok on another source sets it as the active source', (
+      tester,
+    ) async {
+      final h = OnboardingHarness(
+        settings: fxOnboardingFreshSettings().copyWith(
+          activeSource: CalendarSource.google,
+        ),
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await _tapRow(tester, l10n.onboardingCalendarMicrosoft);
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.settings.activeSource, CalendarSource.microsoft);
+    });
+
     onbTest('V-ONB-4: Skip advances without connecting', (tester) async {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
@@ -759,6 +801,83 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
+  group('V-ONB-2 double tap guard', () {
+    onbTest('V-ONB-2: a fast double tap does not reach the next step\'s '
+        'action', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      final finder = buttonLabelled(l10n.onboardingContinue);
+      await tester.tap(finder);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(finder, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.accounts.connectCalls, isEmpty);
+      await tester.pump(kDoubleTapTimeout);
+      await settleStep(tester);
+      expectStep(tester, 2);
+      // Taps work again once the window has passed.
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.accounts.connectCalls, hasLength(1));
+    });
+
+    onbTest('V-ONB-2: a fast double tap on Maps Continue shows Theme and '
+        'does not complete onboarding', (tester) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 5);
+      final point = tester.getCenter(buttonLabelled(l10n.onboardingContinue));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(kDoubleTapTimeout);
+      await settleStep(tester);
+      expectStep(tester, 6);
+      expect(h.settings.hasOnboarded, isFalse);
+    });
+  });
+
+  group('V-ONB-10 Back while busy', () {
+    onbTest('V-ONB-10: Back is ignored while a connect is pending', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      final gate = Completer<void>();
+      h.accounts.connectGate = gate;
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.back.regular), warnIfMissed: false);
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expectStep(tester, 2);
+      gate.complete();
+      await settleStep(tester);
+      expectStep(tester, 3);
+    });
+
+    onbTest('V-ONB-10: Back is ignored while a location request is pending', (
+      tester,
+    ) async {
+      final permissions = GatedPermissionService();
+      final h = OnboardingHarness(permissions: permissions);
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 3);
+      await tester.tap(buttonLabelled(l10n.onbAllowLocation));
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.back.regular), warnIfMissed: false);
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expectStep(tester, 3);
+      permissions.gate.complete();
+      await settleStep(tester);
+      expectStep(tester, 4);
+    });
+  });
+
   group('V-ONB-10 Back', () {
     onbTest(
       'V-ONB-10: the chevron goes to the previous step with choices kept',
@@ -1032,9 +1151,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(OnboardingEntrance),
-          matching: find.byWidgetPredicate(
-            (w) => w is Transform && w.transform.getTranslation().y != 0,
-          ),
+          matching: find.byType(Transform),
         ),
         findsNothing,
         reason: 'no rise',
