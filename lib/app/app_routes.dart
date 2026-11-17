@@ -14,6 +14,7 @@ abstract final class AppRoutes {
   static const String settingsAssistedCare = '/home/settings/assisted-care';
   static const String settingsAppearance = '/home/settings/appearance';
   static const String settingsAbout = '/home/settings/about';
+  static String groupDetail(String groupId) => '$groups/$groupId';
   static String eventReminder(String id) => '/events/$id';
   static String homeEventReminder(String id) => '/home/event/$id';
   static String join(String code) => '/join/$code';

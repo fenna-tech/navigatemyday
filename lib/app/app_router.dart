@@ -7,6 +7,7 @@ import 'package:navigatemyday/app/pending_reminder_event.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
@@ -235,6 +236,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: rootNavigatorKey,
                         pageBuilder: (context, state) =>
                             page(state, const GroupsHubPage()),
+                        routes: [
+                          GoRoute(
+                            path: ':groupId',
+                            parentNavigatorKey: rootNavigatorKey,
+                            pageBuilder: (context, state) => page(
+                              state,
+                              GroupDetailPage(
+                                groupId: state.pathParameters['groupId']!,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

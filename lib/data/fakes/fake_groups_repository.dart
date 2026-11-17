@@ -161,7 +161,7 @@ class FakeGroupsRepository implements GroupsRepository {
       ),
       GroupMember(
         id: 'member_you',
-        displayName: 'You (${role.label})',
+        displayName: 'You (${_roleName(role)})',
         role: role,
         isMe: true,
       ),
@@ -393,6 +393,13 @@ class FakeGroupsRepository implements GroupsRepository {
   @override
   Future<bool> checkHealth() async => true;
 }
+
+/// English role name for fake member names (the fake is not user-facing l10n).
+String _roleName(GroupRole role) => switch (role) {
+  GroupRole.owner => 'Owner',
+  GroupRole.editor => 'Editor',
+  GroupRole.viewer => 'Viewer',
+};
 
 class _Missing implements Exception {
   const _Missing();
