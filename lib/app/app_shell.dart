@@ -247,7 +247,11 @@ class _AppShellState extends ConsumerState<AppShell> {
             pillHeight: _pillHeight,
             bottomInset: bottomInset,
           );
-    _publishToastClearance(_covered ? 0 : clearance);
+    // ToastHost adds the safe inset and its own margin, so toasts get only the
+    // pill part: its height plus the gap above the inset.
+    _publishToastClearance(
+      acNoPill || _covered ? 0 : _pillHeight + AppSizes.navPillBottomGap,
+    );
 
     final home = NavPillDestination.home.index;
     // Refreshers are mounted once here so "now" stays current (resume,
