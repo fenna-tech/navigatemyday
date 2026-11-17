@@ -49,7 +49,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
-| R4 | Home v2: header, hero, later today, loading states (pinned pills split to R4-2) | `feature/redesign-home` | R3 | IN PROGRESS |
+| R4 | Home v2: header, hero, later today, loading states (pinned pills split to R4-2) | `feature/redesign-home` | R3 | PR OPEN |
 | R4-2 | Home pinned place pills row and "+ Pin" (follow-up to R4) | `feature/redesign-home-pins` | R4, R5 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
@@ -494,19 +494,19 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - Hero and Later-today Directions keep today's hand-off until R10-1 builds the Starting directions sheet (V-DIR); the Home detail sheet (H-R29) is kept as is.
 - **Subtasks:**
   - [x] **R4-0** ETA tri-state, cache-loaded flag, `HomeStop.etaPending`, `HomeStopsState.isLoading` · agent: feature-builder · files: `lib/features/events/providers/events_provider.dart`, `lib/data/eta/eta_reading.dart`, `lib/features/home/models/**`, `lib/features/home/providers/**` · depends on: —
-        Done: `EtaReading` (pending/known/unavailable) via `Events.etaReadingFor`, `Events.hasLoadedCache` (true also with no calendars chosen), `HomeStop.etaPending`, `HomeStopsState.isLoading`
+        Done: `EtaReading` (pending/known/unavailable) via `Events.etaReadingFor`, `Events.hasLoadedCache` (true also with no calendars chosen), `HomeStop.etaPending`, `HomeStopsState.isLoading` (8f85078)
   - [x] **R4-0b** Home v2 strings · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
-        Done: Home v2 strings (header, leave-by, ETA lines, updating, Later today, banners with Figma copy, announcement)
+        Done: Home v2 strings (header, leave-by, ETA lines, updating, Later today, banners with Figma copy, announcement) (66b08eb)
   - [x] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
-        Done: `AppScrollReveal` (render proxy inflates `showOnScreen` by pill clearance + visible toast; focus path), `ToastController.visibleHeight`/`visibleBottomOffset`
+        Done: `AppScrollReveal` (render proxy inflates `showOnScreen` by pill clearance + visible toast; focus path), `ToastController.visibleHeight`/`visibleBottomOffset` (e6f968a, ad904ef)
   - [x] **R4-1a** `HomeHeader` (eyebrow, date heading, gear 48) · agent: feature-builder · files: `lib/ui/home_header.dart` · depends on: R4-0b
-        Done: `HomeHeader` in `lib/ui/`: one header node (spoken date), 48 dp Settings gear
+        Done: `HomeHeader` in `lib/ui/`: one header node (spoken date), 48 dp Settings gear (b1deeb9)
   - [x] **R4-3a** `HeroNextStop` (default / updating / empty; leave-by headline helper) · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/home_headline.dart` · depends on: R4-0b
-        Done: `HeroNextStop.stop`/`.empty` in `lib/ui/` (merged text node, own Directions and spinner nodes, scrim 0.20 chip) and `homeHeadline`/`isLiveEta` in `lib/features/home/home_headline.dart`
+        Done: `HeroNextStop.stop`/`.empty` in `lib/ui/` (merged text node, own Directions and spinner nodes, scrim 0.20 chip) and `homeHeadline`/`isLiveEta` in `lib/features/home/home_headline.dart` (c02edb3)
   - [x] **R4-1/3/4** Home page rewrite: header + gear to `AppRoutes.settings`, banner slot, pinned-row slot, hero, Later today with `EventRow`, skeleton timing, banners, auto-advance announcement, `AppScrollReveal`; remove the old cards · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/home/widgets/**`, `lib/ui/ui.dart` · depends on: R4-0, R4-0c, R4-1a, R4-3a
-        Done: `HomePage` rebuilt on `HomeHeader`, `HeroNextStop`, `EventRow` Later today, banners, `AppLoadingSwitcher` skeleton, auto-advance announcement and `AppScrollReveal`; pinned row slot left for R4-2; v1 cards and unused `homeGo`/`homeLaterSubtitleEta` removed
-  - [ ] **R4-5** Tests (V-HOME rules, A11Y-HOME, goldens for header and hero) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/home_header*`, `test/ui/hero_next_stop*`, `test/ui/app_scroll_reveal*`, `test/features/events/**` (ETA tri-state only), tests broken by the rewrite · depends on: R4-1/3/4
-        Done:
+        Done: `HomePage` rebuilt on `HomeHeader`, `HeroNextStop`, `EventRow` Later today, banners, `AppLoadingSwitcher` skeleton, auto-advance announcement and `AppScrollReveal`; pinned row slot left for R4-2; v1 cards and unused `homeGo`/`homeLaterSubtitleEta` removed (c927831, b3534e4, ad904ef)
+  - [x] **R4-5** Tests (V-HOME rules, A11Y-HOME, goldens for header and hero) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/home_header*`, `test/ui/hero_next_stop*`, `test/ui/app_scroll_reveal*`, `test/features/events/**` (ETA tri-state only), tests broken by the rewrite · depends on: R4-1/3/4
+        Done: v2 rule tests (V-HOME-3..5 skipped for R4-2), widget/golden tests for `HomeHeader`/`HeroNextStop`, `AppScrollReveal`, ETA tri-state and loading tests, existing suites moved to v2 finders (3545b9c, 0cdd64c, c1f13fc, 56827bd, 366b79a); tester 4890 pass / 12 skips; review A APPROVE, review B fixed (ad904ef) and re-review APPROVE
   - R4-2 moved to its own queue row (see Queue): pinned pills row in the slot R4 leaves, "+ Pin" and the pick-a-place sheet (V-HOME-3..5, A11Y-HOME-3, 4, 11), after R5 merges.
 
 ### R5: Places v2
@@ -610,3 +610,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R3 | Merged (PR #34); set DONE | https://github.com/mfan88/nmd/pull/34 |
 | 2026-11-17 | R4 | Started in parallel with R5 (Marcus); depends on R3 only; R4-2 pinned pills split to a follow-up after R5 | |
 | 2026-11-17 | R4-2 | Queued: pinned pills + "+ Pin", depends on R4 and R5 (needs R5-1 place model) | |
+| 2026-11-17 | R4 | Ready for review: Home v2 header, hero (leave-by, ETA tri-state), Later today, skeleton, banners, AppScrollReveal; reviews APPROVE; analyze clean; 4890 tests pass, 12 skips | |
