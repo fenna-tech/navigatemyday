@@ -1283,25 +1283,9 @@
       }
     }
   },
-  "homeLaterSubtitleEta": "{time} · {minutes}m",
-  "@homeLaterSubtitleEta": {
-    "description": "Later row subtitle: start time and ETA in minutes.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "homeStartDirections": "Start directions",
   "@homeStartDirections": {
     "description": "Directions button on the hero card and the detail sheet."
-  },
-  "homeGo": "Go",
-  "@homeGo": {
-    "description": "Later row directions button."
   },
   "homeDetailModeEta": "{mode} · {minutes} min ETA",
   "@homeDetailModeEta": {

@@ -976,15 +976,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeLaterSubtitleEta(String time, int minutes) {
-    return '$time · ${minutes}m';
-  }
-
-  @override
   String get homeStartDirections => 'Start directions';
-
-  @override
-  String get homeGo => 'Go';
 
   @override
   String homeDetailModeEta(String mode, int minutes) {

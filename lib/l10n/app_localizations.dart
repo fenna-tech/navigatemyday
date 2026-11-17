@@ -1756,23 +1756,11 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String homeEtaPill(int minutes);
 
-  /// Later row subtitle: start time and ETA in minutes.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} · {minutes}m'**
-  String homeLaterSubtitleEta(String time, int minutes);
-
   /// Directions button on the hero card and the detail sheet.
   ///
   /// In en, this message translates to:
   /// **'Start directions'**
   String get homeStartDirections;
-
-  /// Later row directions button.
-  ///
-  /// In en, this message translates to:
-  /// **'Go'**
-  String get homeGo;
 
   /// Detail sheet compass row: travel mode label and ETA in minutes.
   ///

@@ -19,6 +19,8 @@ export 'package:navigatemyday/ui/app_toast.dart';
 export 'package:navigatemyday/ui/avatar_initial.dart';
 export 'package:navigatemyday/ui/color_dot.dart';
 export 'package:navigatemyday/ui/event_row.dart';
+export 'package:navigatemyday/ui/hero_next_stop.dart';
+export 'package:navigatemyday/ui/home_header.dart';
 export 'package:navigatemyday/ui/icon_picker_cell.dart';
 export 'package:navigatemyday/ui/invite_qr.dart';
 export 'package:navigatemyday/ui/large_title_bar.dart';
