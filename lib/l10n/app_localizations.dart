@@ -3214,6 +3214,18 @@ abstract class AppLocalizations {
   /// **'Finish'**
   String get onbFinish;
 
+  /// Text button on the onboarding calendar step that moves on without connecting a calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// Text button on the onboarding location and notifications steps that moves on without asking for the permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get onbNotNow;
+
   /// Screen reader announcement when an onboarding step appears.
   ///
   /// In en, this message translates to:

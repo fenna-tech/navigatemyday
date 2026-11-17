@@ -1869,6 +1869,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbFinish => 'Finish';
 
   @override
+  String get onbSkip => 'Skip';
+
+  @override
+  String get onbNotNow => 'Not now';
+
+  @override
   String onbStepAnnouncement(int step, int total, String heading) {
     return 'Step $step of $total: $heading';
   }
