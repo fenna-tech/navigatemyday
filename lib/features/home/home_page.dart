@@ -284,10 +284,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!state.isLoading) {
       // Not loading with no permission reading: the read failed, so treat
       // it as no access (V-HOME-12).
-      _lastLoaded = (
-        state: state,
-        permission: permission ?? CalendarPermissionState.denied,
-      );
+      permission ??= CalendarPermissionState.denied;
+      _lastLoaded = (state: state, permission: permission);
     } else if (_lastLoaded != null) {
       state = _lastLoaded!.state;
       permission = _lastLoaded!.permission;
