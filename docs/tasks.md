@@ -55,7 +55,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
-| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | IN PROGRESS |
+| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -707,7 +707,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `signIn` checks `authorizationForScopes` silently first; `authorizeScopes` only for a missing scope (at most twice), then `needsReauth`; google.md flow updated; google tests +77 pass (c99c65c)
   - [x] **B1-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B1-2
         Done: one `Fixed` bullet under Unreleased (4b0b01d)
-  - [ ] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
+  - [x] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
+        Done: tester @ afa9f43 analyze clean, 5842 pass / 0 fail / 16 skip; integration-verifier B1 READY (Android signing SHA-1s pre-existing); code-reviewer and qa-reviewer APPROVE; final-reviewer READY; PR #43
 
 ## Log
 
@@ -807,3 +808,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R10 | Ready for review: Starting directions sheet (4 entry points, cancellable hand-off, screen-reader path), error toasts, branch-leave toast clear, a11y audit fixed; reviews APPROVE; 5847 tests pass | https://github.com/mfan88/nmd/pull/42 |
 | 2026-11-17 | R10 | Merged (PR #42); set DONE | https://github.com/mfan88/nmd/pull/42 |
 | 2026-11-17 | B1 | Started; cause confirmed (redundant `authorizeScopes` round trips on iOS), silent check first, no timeouts; beta 1 = minor (v0.3.0) after merge | |
+| 2026-11-17 | B1 | Ready for review: silent scope check before `authorizeScopes`; reviews APPROVE, final-reviewer READY; 5842 tests pass | https://github.com/mfan88/nmd/pull/43 |
