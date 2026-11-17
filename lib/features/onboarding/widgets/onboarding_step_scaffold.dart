@@ -32,6 +32,7 @@ class OnboardingStepScaffold extends StatefulWidget {
     this.secondaryAction,
     this.onBack,
     this.animate = true,
+    this.reverse = false,
   });
 
   final int step;
@@ -45,6 +46,9 @@ class OnboardingStepScaffold extends StatefulWidget {
   final Widget? secondaryAction;
   final VoidCallback? onBack;
   final bool animate;
+
+  /// Back navigation: the entrance fades only, without the rise (V-ONB-14).
+  final bool reverse;
 
   @override
   State<OnboardingStepScaffold> createState() => _OnboardingStepScaffoldState();
@@ -130,7 +134,7 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
   Widget build(BuildContext context) {
     final blocks = _blocks(context);
     final content = widget.animate
-        ? OnboardingEntrance(children: blocks)
+        ? OnboardingEntrance(reverse: widget.reverse, children: blocks)
         : Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
