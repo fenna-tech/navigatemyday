@@ -1710,5 +1710,42 @@
   "uiPlaceIconDog": "Dog",
   "@uiPlaceIconDog": {
     "description": "Place picker icon name: dog."
+  },
+  "homePinnedPillSemantics": "{name}, directions",
+  "@homePinnedPillSemantics": {
+    "description": "Spoken label of a pinned place pill on Home; tapping it starts directions.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePinAddSemantics": "Pin a place to Home",
+  "@homePinAddSemantics": {
+    "description": "Spoken label of the + Pin pill on Home."
+  },
+  "homePinSheetTitle": "Pin a place",
+  "@homePinSheetTitle": {
+    "description": "Title of the sheet that lists places to pin to Home."
+  },
+  "homePinEmptyTitle": "Nothing left to pin",
+  "@homePinEmptyTitle": {
+    "description": "Heading of the pin sheet when every place is already pinned or none exist."
+  },
+  "homePinEmptyBody": "Add a place to pin it to Home.",
+  "@homePinEmptyBody": {
+    "description": "Line under the heading of the pin sheet when there is nothing to pin."
+  },
+  "homePinRowSemantics": "{name}, {address}",
+  "@homePinRowSemantics": {
+    "description": "Spoken label of a place row in the pin sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
   }
 }

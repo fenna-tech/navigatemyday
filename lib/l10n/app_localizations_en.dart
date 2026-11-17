@@ -1304,4 +1304,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiPlaceIconDog => 'Dog';
+
+  @override
+  String homePinnedPillSemantics(String name) {
+    return '$name, directions';
+  }
+
+  @override
+  String get homePinAddSemantics => 'Pin a place to Home';
+
+  @override
+  String get homePinSheetTitle => 'Pin a place';
+
+  @override
+  String get homePinEmptyTitle => 'Nothing left to pin';
+
+  @override
+  String get homePinEmptyBody => 'Add a place to pin it to Home.';
+
+  @override
+  String homePinRowSemantics(String name, String address) {
+    return '$name, $address';
+  }
 }

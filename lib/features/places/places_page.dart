@@ -7,6 +7,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/places_selection.dart';
+import 'package:navigatemyday/features/places/providers/places_add_request.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/places/widgets/place_confirm_sheets.dart';
@@ -160,6 +161,11 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final entries = ref.watch(placeEntriesProvider);
+    ref.listen<int>(placesAddRequestProvider, (_, _) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openEditor(null));
+      });
+    });
 
     return SafeArea(
       child: RefreshIndicator(

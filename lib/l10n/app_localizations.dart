@@ -2271,6 +2271,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dog'**
   String get uiPlaceIconDog;
+
+  /// Spoken label of a pinned place pill on Home; tapping it starts directions.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, directions'**
+  String homePinnedPillSemantics(String name);
+
+  /// Spoken label of the + Pin pill on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a place to Home'**
+  String get homePinAddSemantics;
+
+  /// Title of the sheet that lists places to pin to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a place'**
+  String get homePinSheetTitle;
+
+  /// Heading of the pin sheet when every place is already pinned or none exist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to pin'**
+  String get homePinEmptyTitle;
+
+  /// Line under the heading of the pin sheet when there is nothing to pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a place to pin it to Home.'**
+  String get homePinEmptyBody;
+
+  /// Spoken label of a place row in the pin sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {address}'**
+  String homePinRowSemantics(String name, String address);
 }
 
 class _AppLocalizationsDelegate

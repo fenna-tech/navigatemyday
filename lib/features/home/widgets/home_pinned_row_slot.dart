@@ -1,15 +1,114 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
 
-/// Reserved place of the pinned places row between the header (and banner)
-/// and the hero (V-HOME-3).
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/features/home/widgets/pick_place_sheet.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
+import 'package:navigatemyday/features/places/providers/places_providers.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
+import 'package:navigatemyday/ui/place_pill.dart';
+
+/// The pinned places row between the header (and banner) and the hero
+/// (V-HOME-3..5): one pill per pinned place in pin order, then "+ Pin".
 ///
-/// Renders nothing and adds no spacing today. R4-2 fills it from
-/// `pinnedPlacesProvider` (V-HOME-3..5) and owns its 16 dp gap to the hero.
-/// The page keeps it in the tree in every state (default, empty, permission,
-/// loading) because the row stays above the hero and the skeleton.
-class HomePinnedRowSlot extends StatelessWidget {
+/// While loading, on error, or with no pins it shows only "+ Pin" (V-HOME-5).
+/// At text scale >= 2.0 the pills wrap onto several lines so all stay visible
+/// (A11Y-HOME-4). Owns its 16 dp gap to the hero.
+class HomePinnedRowSlot extends ConsumerStatefulWidget {
   const HomePinnedRowSlot({super.key});
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  ConsumerState<HomePinnedRowSlot> createState() => _HomePinnedRowSlotState();
+}
+
+class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
+  static const double _wrapTextScale = 2.0;
+
+  final FocusNode _addPinFocus = FocusNode(debugLabel: 'HomeAddPin');
+
+  @override
+  void dispose() {
+    _addPinFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go(PlaceEntry entry) async {
+    final toast = ref.read(toastControllerProvider);
+    final failureText = AppLocalizations.of(context).mapsOpenFailed;
+    final result = await ref.read(placesActionsProvider.notifier).go(entry);
+    if (result.errorOrNull != null) {
+      toast.show(kind: AppStatusKind.error, text: failureText);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final pinned =
+        ref.watch(pinnedPlacesProvider).valueOrNull ?? const <PlaceEntry>[];
+    final maxPillWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.lg;
+
+    Widget limited(Widget pill) => ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxPillWidth),
+      child: pill,
+    );
+
+    final pills = <Widget>[
+      for (final entry in pinned)
+        limited(
+          PlacePill(
+            key: ValueKey<String>(entry.id),
+            icon: AppIcons.placeIcon(entry.icon),
+            label: entry.name,
+            semanticLabel: l10n.homePinnedPillSemantics(entry.name),
+            onTap: () => unawaited(_go(entry)),
+          ),
+        ),
+      limited(
+        AddPinPill(
+          focusNode: _addPinFocus,
+          semanticLabel: l10n.homePinAddSemantics,
+          onTap: () =>
+              unawaited(showPickPlaceSheet(context, ref, _addPinFocus)),
+        ),
+      ),
+    ];
+
+    final wrap = MediaQuery.textScalerOf(context).scale(1) >= _wrapTextScale;
+    final Widget content = wrap
+        ? Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.lg,
+            ),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: pills,
+            ),
+          )
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.lg,
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < pills.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.sm),
+                  pills[i],
+                ],
+              ],
+            ),
+          );
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.lg),
+      child: content,
+    );
+  }
 }
