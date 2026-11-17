@@ -47,6 +47,7 @@ class SettingRow extends StatelessWidget {
     if (value == null) {
       textArea = Align(
         alignment: AlignmentDirectional.centerStart,
+        heightFactor: 1,
         child: titleText,
       );
     } else if (stacked) {

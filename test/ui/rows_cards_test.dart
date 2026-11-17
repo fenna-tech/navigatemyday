@@ -887,11 +887,8 @@ void main() {
       );
     });
 
-    // Observed: the no-value branch wraps the title in an Align, which
-    // expands to the full available height under loose bounded constraints
-    // (Center, Align, a fixed-height box). Natural height is 56.
     testWidgets(
-      'BUG: row without a value keeps its natural height in a bounded parent',
+      'row without a value keeps its natural height in a bounded parent',
       (tester) async {
         await pumpUi(tester, row(onTap: () {}));
         expect(
@@ -899,7 +896,6 @@ void main() {
           AppSizes.rowSetting,
         );
       },
-      skip: true,
     );
 
     testWidgets('without a value only the title shows', (tester) async {
