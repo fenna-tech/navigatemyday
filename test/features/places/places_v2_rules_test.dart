@@ -1173,8 +1173,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsOneWidget);
     },
-    skip: 'BUG: swipe-down on a dirty editor does nothing; spec V-PL-16 and A11Y-PL-12 say it opens the discard sheet (place_editor_sheet.dart:88 enableDrag: false)',
   );
+
+  placesWidgets('V-PL-16: swipe-down on a clean editor closes it at once', (
+    tester,
+  ) async {
+    final h = PlacesHarness(places: [fxGym]);
+    await pumpPlacesPage(tester, h);
+    await openRow(tester, 'Gym');
+    await tester.fling(
+      find.byType(PlaceEditorSheet),
+      const Offset(0, 800),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.byType(PlaceEditorSheet), findsNothing);
+  });
 
   placesWidgets(
     'V-PL-17: Delete place asks first; a shared place adds "removes it for everyone in <group>"; on confirm the place and its pin go and both sheets close',

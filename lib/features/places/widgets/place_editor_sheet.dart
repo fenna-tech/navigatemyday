@@ -69,9 +69,10 @@ class PlaceEditorSheet extends ConsumerStatefulWidget {
 
   /// Shows the editor. Completes with how it closed, or null when cancelled.
   ///
-  /// Swipe-down is disabled: it pops the route without a PopScope check, so a
-  /// dirty editor could be lost (V-PL-16). The scrim, back and Escape go
-  /// through the dirty guard instead.
+  /// The built-in drag is disabled: it pops the route without a PopScope
+  /// check, so a dirty editor could be lost (V-PL-16). The sheet handles
+  /// swipe-down itself, and it, the scrim, back and Escape all go through the
+  /// dirty guard.
   static Future<PlaceEditorResult?> show(
     BuildContext context, {
     PlaceEntry? entry,
@@ -735,134 +736,218 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onClose();
       },
-      child: SheetContainer(
-        semanticTitle: title,
-        onDismiss: _onClose,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Semantics(
-              header: true,
-              child: Text(title, style: AppTextStyles.sheetTitle(palette)),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppField(
-              label: l10n.placeEditorNameLabel,
-              required: !readOnly,
-              maxLength: kMaxPlaceNameLength,
-              controller: _name,
-              readOnly: fieldsLocked,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppField(
-              label: l10n.placeEditorAddressLabel,
-              hint: l10n.placeEditorAddressHint,
-              required: !readOnly,
-              maxLength: kMaxPlaceAddressLength,
-              controller: _address,
-              focusNode: _addressFocus,
-              readOnly: fieldsLocked,
-              onChanged: _onAddressChanged,
-            ),
-            if (showSuggestions) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              _SuggestionsList(
-                label: l10n.placeEditorSuggestionsLabel,
-                suggestions: _suggestions,
-                onPick: _pick,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.placeEditorGoogleAttribution,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: AppFontSize.caption,
-                  color: palette.mutedForeground,
-                ),
-              ),
-            ],
-            if (!readOnly && _suggestionsFailed) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.placeEditorSuggestionsFailed,
-                style: TextStyle(
-                  fontSize: AppFontSize.subhead,
-                  color: palette.mutedForeground,
-                ),
-              ),
-            ],
-            if (_isPrivate) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
+      child: _SwipeDownToClose(
+        onSwipe: _onClose,
+        child: SheetContainer(
+          semanticTitle: title,
+          onDismiss: _onClose,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
               Semantics(
-                hint: l10n.placeEditorPhraseSemanticsHint,
-                child: AppField(
-                  label: l10n.placeEditorPhraseLabel,
-                  hint: l10n.placeEditorPhraseHint,
-                  controller: _phrase,
-                  readOnly: fieldsLocked,
-                ),
+                header: true,
+                child: Text(title, style: AppTextStyles.sheetTitle(palette)),
               ),
               const SizedBox(height: AppSpacing.lg),
-              ExcludeSemantics(
-                child: Text(
-                  l10n.placeEditorIconLabel,
+              AppField(
+                label: l10n.placeEditorNameLabel,
+                required: !readOnly,
+                maxLength: kMaxPlaceNameLength,
+                controller: _name,
+                readOnly: fieldsLocked,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppField(
+                label: l10n.placeEditorAddressLabel,
+                hint: l10n.placeEditorAddressHint,
+                required: !readOnly,
+                maxLength: kMaxPlaceAddressLength,
+                controller: _address,
+                focusNode: _addressFocus,
+                readOnly: fieldsLocked,
+                onChanged: _onAddressChanged,
+              ),
+              if (showSuggestions) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                _SuggestionsList(
+                  label: l10n.placeEditorSuggestionsLabel,
+                  suggestions: _suggestions,
+                  onPick: _pick,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.placeEditorGoogleAttribution,
+                  textAlign: TextAlign.end,
                   style: TextStyle(
-                    fontSize: AppFontSize.subhead,
-                    fontWeight: FontWeight.w600,
-                    color: palette.foreground,
+                    fontSize: AppFontSize.caption,
+                    color: palette.mutedForeground,
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              IconPickerGrid(
-                groupLabel: l10n.placeEditorIconLabel,
-                selectedKey: _icon,
-                clearHint: l10n.placeEditorIconClearHint,
-                onChanged: fieldsLocked ? (_) {} : _onIconChanged,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            _RowCard(
-              child: SettingsToggleRow(
-                icon: AppIcons.pin,
-                badgeColor: palette.badgeBlue,
-                title: l10n.placeEditorPinTitle,
-                subtitle: l10n.placeEditorPinSubtitle,
-                value: _isPinned,
-                onChanged: readOnly
-                    ? (_pinning ? null : _setPinNow)
-                    : (_busy ? null : (v) => setState(() => _isPinned = v)),
-              ),
-            ),
-            if (canMove) ...<Widget>[
+              ],
+              if (!readOnly && _suggestionsFailed) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.placeEditorSuggestionsFailed,
+                  style: TextStyle(
+                    fontSize: AppFontSize.subhead,
+                    color: palette.mutedForeground,
+                  ),
+                ),
+              ],
+              if (_isPrivate) ...<Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                Semantics(
+                  hint: l10n.placeEditorPhraseSemanticsHint,
+                  child: AppField(
+                    label: l10n.placeEditorPhraseLabel,
+                    hint: l10n.placeEditorPhraseHint,
+                    controller: _phrase,
+                    readOnly: fieldsLocked,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                ExcludeSemantics(
+                  child: Text(
+                    l10n.placeEditorIconLabel,
+                    style: TextStyle(
+                      fontSize: AppFontSize.subhead,
+                      fontWeight: FontWeight.w600,
+                      color: palette.foreground,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                IconPickerGrid(
+                  groupLabel: l10n.placeEditorIconLabel,
+                  selectedKey: _icon,
+                  clearHint: l10n.placeEditorIconClearHint,
+                  onChanged: fieldsLocked ? (_) {} : _onIconChanged,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               _RowCard(
-                child: SettingRow(
-                  icon: AppIcons.users,
-                  badgeColor: palette.badgeIndigo,
-                  title: l10n.placeEditorMoveAction,
-                  onTap: _busy || !valid ? null : _move,
+                child: SettingsToggleRow(
+                  icon: AppIcons.pin,
+                  badgeColor: palette.badgeBlue,
+                  title: l10n.placeEditorPinTitle,
+                  subtitle: l10n.placeEditorPinSubtitle,
+                  value: _isPinned,
+                  onChanged: readOnly
+                      ? (_pinning ? null : _setPinNow)
+                      : (_busy ? null : (v) => setState(() => _isPinned = v)),
                 ),
               ),
+              if (canMove) ...<Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                _RowCard(
+                  child: SettingRow(
+                    icon: AppIcons.users,
+                    badgeColor: palette.badgeIndigo,
+                    title: l10n.placeEditorMoveAction,
+                    onTap: _busy || !valid ? null : _move,
+                  ),
+                ),
+              ],
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                _InlineMessage(message: _error!),
+              ],
+              const SizedBox(height: AppSpacing.xxl),
+              actions,
+              if (!readOnly && entry != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                _DeleteTextButton(
+                  label: l10n.placeEditorDeleteAction,
+                  onPressed: _busy ? null : _delete,
+                ),
+              ],
             ],
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              _InlineMessage(message: _error!),
-            ],
-            const SizedBox(height: AppSpacing.xxl),
-            actions,
-            if (!readOnly && entry != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              _DeleteTextButton(
-                label: l10n.placeEditorDeleteAction,
-                onPressed: _busy ? null : _delete,
-              ),
-            ],
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Calls [onSwipe] on a downward swipe over the sheet (V-PL-16, A11Y-PL-12):
+/// a drag past [_distance] or a downward fling. Works whether or not the
+/// sheet content scrolls: a drag the scroll view does not claim is caught by
+/// the gesture detector; when it scrolls, an overscroll past the top of a drag
+/// that started at the top counts.
+class _SwipeDownToClose extends StatefulWidget {
+  const _SwipeDownToClose({required this.onSwipe, required this.child});
+
+  final VoidCallback onSwipe;
+  final Widget child;
+
+  /// Downward drag distance that closes the sheet. No token covers it; about a
+  /// fifth of a phone sheet, like the platform sheet's close threshold.
+  static const double _distance = 64;
+
+  /// Downward fling velocity (px/s) that closes the sheet regardless of
+  /// distance; matches Flutter's bottom-sheet fling velocity.
+  static const double _flingVelocity = 700;
+
+  @override
+  State<_SwipeDownToClose> createState() => _SwipeDownToCloseState();
+}
+
+class _SwipeDownToCloseState extends State<_SwipeDownToClose> {
+  double _dragged = 0;
+
+  /// The current scroll drag started with the content at its top.
+  bool _scrollStartedAtTop = false;
+
+  void _end(double velocity) {
+    final close =
+        _dragged >= _SwipeDownToClose._distance ||
+        velocity >= _SwipeDownToClose._flingVelocity;
+    _dragged = 0;
+    if (close) widget.onSwipe();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification) {
+      _dragged = 0;
+      _scrollStartedAtTop =
+          n.dragDetails != null &&
+          n.metrics.pixels <= n.metrics.minScrollExtent;
+    } else if (n is OverscrollNotification) {
+      // Clamping physics: pulling down at the top reports overscroll.
+      if (_scrollStartedAtTop && n.dragDetails != null && n.overscroll < 0) {
+        _dragged -= n.overscroll;
+      }
+    } else if (n is ScrollUpdateNotification) {
+      // Bouncing physics: pulling down at the top scrolls past the minimum.
+      if (_scrollStartedAtTop &&
+          n.dragDetails != null &&
+          n.metrics.pixels < n.metrics.minScrollExtent) {
+        _dragged -= n.scrollDelta ?? 0;
+      }
+    } else if (n is ScrollEndNotification) {
+      if (_scrollStartedAtTop) {
+        _end(n.dragDetails?.primaryVelocity ?? 0);
+      }
+      _scrollStartedAtTop = false;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragStart: (_) => _dragged = 0,
+      onVerticalDragUpdate: (d) => _dragged += d.primaryDelta ?? 0,
+      onVerticalDragEnd: (d) => _end(d.primaryVelocity ?? 0),
+      onVerticalDragCancel: () => _dragged = 0,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: widget.child,
       ),
     );
   }
