@@ -675,6 +675,136 @@ void main() {
     });
   });
 
+  group('A11Y-GLB-10 Escape before any Tab', () {
+    for (final reduceMotion in [false, true]) {
+      final suffix = reduceMotion ? ' (Reduce Motion)' : '';
+
+      testWidgets('SheetWithActions resolves false on Escape with no Tab'
+          '$suffix', (tester) async {
+        final opened = await _open(tester, disableAnimations: reduceMotion);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _settle(tester);
+        expect(opened.result, isFalse);
+        expect(find.byType(SheetWithActions), findsNothing);
+      });
+
+      testWidgets('showAppSheet closes on Escape with no Tab$suffix', (
+        tester,
+      ) async {
+        var closed = false;
+        await pumpUi(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                await showAppSheet<void>(
+                  context,
+                  builder: (_) => SheetContainer(
+                    semanticTitle: 'Plain sheet',
+                    child: TextButton(
+                      onPressed: () {},
+                      child: const Text('Ok'),
+                    ),
+                  ),
+                );
+                closed = true;
+              },
+              child: const Text('Open'),
+            ),
+          ),
+          disableAnimations: reduceMotion,
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pump();
+        await tester.pump(AppMotion.slow + const Duration(milliseconds: 50));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _settle(tester);
+        expect(closed, isTrue);
+        expect(find.text('Ok'), findsNothing);
+      });
+
+      testWidgets('Escape with no Tab calls the sheet onDismiss$suffix', (
+        tester,
+      ) async {
+        var dismissed = 0;
+        await pumpUi(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppSheet<void>(
+                context,
+                isDismissible: false,
+                builder: (_) => SheetContainer(
+                  semanticTitle: 'Edit place',
+                  onDismiss: () => dismissed++,
+                  child: TextButton(onPressed: () {}, child: const Text('Ok')),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+          disableAnimations: reduceMotion,
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pump();
+        await tester.pump(AppMotion.slow + const Duration(milliseconds: 50));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(dismissed, 1);
+      });
+
+      testWidgets('a field with autofocus inside the sheet still gets focus'
+          '$suffix', (tester) async {
+        await pumpUi(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppSheet<void>(
+                context,
+                builder: (_) => const SheetContainer(
+                  semanticTitle: 'Edit place',
+                  child: TextField(autofocus: true),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+          disableAnimations: reduceMotion,
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pump();
+        await tester.pump(AppMotion.slow + const Duration(milliseconds: 50));
+        final editable = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        expect(editable.widget.focusNode.hasPrimaryFocus, isTrue);
+      });
+
+      testWidgets('the autofocus holder shows no ring and focuses no button'
+          '$suffix', (tester) async {
+        await _open(tester, disableAnimations: reduceMotion);
+        final primary = FocusManager.instance.primaryFocus;
+        for (final label in [_action, 'Cancel']) {
+          expect(
+            _isInside(primary?.context, tester.element(_button(label))),
+            isFalse,
+          );
+        }
+        expect(primary?.skipTraversal, isTrue);
+        expect(primary?.descendantsAreFocusable, isTrue);
+        // The first Tab still lands on a control in the sheet.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final next = FocusManager.instance.primaryFocus?.context;
+        expect(
+          _isInside(next, tester.element(_button(_action))) ||
+              _isInside(next, tester.element(_button('Cancel'))),
+          isTrue,
+        );
+      });
+    }
+  });
+
   group('A11Y-GLB-5 returnFocusTo', () {
     // How the sheet is closed, per case.
     final closers = <String, Future<void> Function(WidgetTester tester)>{

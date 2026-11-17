@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -46,54 +47,60 @@ class SheetContainer extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): dismiss},
-        child: Semantics(
-          scopesRoute: true,
-          namesRoute: true,
-          explicitChildNodes: true,
-          label: semanticTitle,
-          onDismiss: dismiss,
-          child: FocusTraversalGroup(
-            policy: ReadingOrderTraversalPolicy(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: const BorderRadiusDirectional.vertical(
-                    top: Radius.circular(AppRadius.sheet),
+        // Holds focus inside the sheet from the first frame so Escape reaches
+        // the shortcut above without a Tab first.
+        child: _SheetFocusHolder(
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: true,
+            explicitChildNodes: true,
+            label: semanticTitle,
+            onDismiss: dismiss,
+            child: FocusTraversalGroup(
+              policy: ReadingOrderTraversalPolicy(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: const BorderRadiusDirectional.vertical(
+                      top: Radius.circular(AppRadius.sheet),
+                    ),
                   ),
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (showGrabber)
-                        ExcludeSemantics(
-                          child: Center(
-                            child: Container(
-                              width: AppSizes.grabberWidth,
-                              height: AppSizes.grabberHeight,
-                              margin: const EdgeInsets.only(top: AppSpacing.sm),
-                              decoration: BoxDecoration(
-                                color: palette.borderStrong,
-                                borderRadius: BorderRadius.circular(
-                                  AppSizes.grabberHeight,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (showGrabber)
+                          ExcludeSemantics(
+                            child: Center(
+                              child: Container(
+                                width: AppSizes.grabberWidth,
+                                height: AppSizes.grabberHeight,
+                                margin: const EdgeInsets.only(
+                                  top: AppSpacing.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: palette.borderStrong,
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.grabberHeight,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
+                        Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            AppSpacing.xl,
+                            AppSpacing.xl,
+                            AppSpacing.xl,
+                            AppSpacing.xl + bottomInset,
+                          ),
+                          child: child,
                         ),
-                      Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          AppSpacing.xl,
-                          AppSpacing.xl,
-                          AppSpacing.xl,
-                          AppSpacing.xl + bottomInset,
-                        ),
-                        child: child,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -103,6 +110,48 @@ class SheetContainer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Takes focus for the sheet once it is built, unless something inside it
+/// already took it (e.g. an autofocus field), so key events such as Escape
+/// reach the sheet's shortcuts without a Tab. The node is not traversable,
+/// adds no semantics and draws nothing, so no control gets focus or a ring.
+class _SheetFocusHolder extends StatefulWidget {
+  const _SheetFocusHolder({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SheetFocusHolder> createState() => _SheetFocusHolderState();
+}
+
+class _SheetFocusHolderState extends State<_SheetFocusHolder> {
+  final FocusNode _node = FocusNode(
+    debugLabel: 'SheetContainer',
+    skipTraversal: true,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Descendant autofocus requests are applied in a microtask queued during
+    // the first build; queue ours after them so they win.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(() {
+        if (mounted && !_node.hasFocus) _node.requestFocus();
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Focus(focusNode: _node, includeSemantics: false, child: widget.child);
 }
 
 /// Shows a v2 sheet. The [builder] should return a [SheetContainer].
