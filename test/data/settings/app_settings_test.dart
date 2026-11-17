@@ -37,6 +37,7 @@ void main() {
       expect(s.showLaterToday, isTrue);
       expect(s.assistedGroupId, isNull);
       expect(s.themePreference, AppThemePreference.system);
+      expect(s.colorScheme, AppColorScheme.earth);
       expect(s.showPageBar, isFalse);
     });
 

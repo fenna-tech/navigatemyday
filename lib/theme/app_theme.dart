@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 import 'package:navigatemyday/theme/app_palette.dart';
+import 'package:navigatemyday/theme/app_type_scale.dart';
 
 export 'package:navigatemyday/theme/app_palette.dart';
 
@@ -20,6 +22,15 @@ abstract final class AppTextStyles {
       ],
     );
   }
+
+  /// v2 `text/section-label`: 13 semibold, 6% tracking, muted. The caller
+  /// uppercases the (sentence-case) string.
+  static TextStyle sectionLabel(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.footnote,
+    fontWeight: FontWeight.w600,
+    letterSpacing: AppFontSize.footnote * 0.06,
+    color: palette.mutedForeground,
+  );
 }
 
 /// NavigateMyDay theme definitions for Light and Dark modes.
@@ -108,63 +119,53 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData get light {
-    const palette = AppPalette.light;
+  static ThemeData get light => build(AppColorScheme.earth, Brightness.light);
+
+  static ThemeData get dark => build(AppColorScheme.earth, Brightness.dark);
+
+  /// Builds the theme for [scheme] in [brightness].
+  static ThemeData build(AppColorScheme scheme, Brightness brightness) {
+    final palette = AppPalette.of(scheme, brightness);
+    final isDark = brightness == Brightness.dark;
+    final colors = isDark
+        ? ColorScheme.dark(
+            primary: palette.primaryFill,
+            onPrimary: palette.primaryForeground,
+            primaryContainer: palette.primarySoft,
+            onPrimaryContainer: palette.primarySoftForeground,
+            surface: palette.surface,
+            onSurface: palette.foreground,
+            onSurfaceVariant: palette.mutedForeground,
+            outline: palette.borderStrong,
+            outlineVariant: palette.border,
+            error: palette.error,
+            onError: palette.errorForeground,
+            scrim: palette.scrim,
+            shadow: palette.shadow,
+          )
+        : ColorScheme.light(
+            primary: palette.primaryFill,
+            onPrimary: palette.primaryForeground,
+            primaryContainer: palette.primarySoft,
+            onPrimaryContainer: palette.primarySoftForeground,
+            surface: palette.surface,
+            onSurface: palette.foreground,
+            onSurfaceVariant: palette.mutedForeground,
+            outline: palette.borderStrong,
+            outlineVariant: palette.border,
+            error: palette.error,
+            onError: palette.errorForeground,
+            scrim: palette.scrim,
+            shadow: palette.shadow,
+          );
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: brightness,
       scaffoldBackgroundColor: palette.background,
-      colorScheme: ColorScheme.light(
-        primary: palette.primaryFill,
-        onPrimary: palette.primaryForeground,
-        primaryContainer: palette.primarySoft,
-        onPrimaryContainer: palette.primarySoftForeground,
-        surface: palette.surface,
-        onSurface: palette.foreground,
-        onSurfaceVariant: palette.mutedForeground,
-        outline: palette.borderStrong,
-        outlineVariant: palette.border,
-        error: palette.error,
-        onError: palette.errorForeground,
-        scrim: palette.scrim,
-        shadow: palette.shadow,
-      ),
+      colorScheme: colors,
       dividerColor: palette.border,
       pageTransitionsTheme: _pageTransitionsTheme,
-      extensions: const <ThemeExtension<dynamic>>[palette],
-    );
-
-    return base.copyWith(
-      textTheme: _textTheme(
-        base.textTheme,
-      ).apply(bodyColor: palette.foreground, displayColor: palette.foreground),
-    );
-  }
-
-  static ThemeData get dark {
-    const palette = AppPalette.dark;
-    final base = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: palette.background,
-      colorScheme: ColorScheme.dark(
-        primary: palette.primaryFill,
-        onPrimary: palette.primaryForeground,
-        primaryContainer: palette.primarySoft,
-        onPrimaryContainer: palette.primarySoftForeground,
-        surface: palette.surface,
-        onSurface: palette.foreground,
-        onSurfaceVariant: palette.mutedForeground,
-        outline: palette.borderStrong,
-        outlineVariant: palette.border,
-        error: palette.error,
-        onError: palette.errorForeground,
-        scrim: palette.scrim,
-        shadow: palette.shadow,
-      ),
-      dividerColor: palette.border,
-      pageTransitionsTheme: _pageTransitionsTheme,
-      extensions: const <ThemeExtension<dynamic>>[palette],
+      extensions: <ThemeExtension<dynamic>>[palette],
     );
 
     return base.copyWith(

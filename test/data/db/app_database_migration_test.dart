@@ -101,6 +101,45 @@ AppDatabase _openV2() {
   );
 }
 
+/// The v5 schema: `saved_places` is not needed here, only `app_settings` as it
+/// was at `user_version = 5` (no `color_scheme`), with one row.
+AppDatabase _openV5() {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute('''
+          CREATE TABLE app_settings (
+            id INTEGER NOT NULL,
+            default_travel_mode TEXT NOT NULL DEFAULT 'driving',
+            maps_app TEXT NOT NULL,
+            announce_destination INTEGER NOT NULL DEFAULT 0,
+            leave_by_reminders INTEGER NOT NULL DEFAULT 1,
+            leave_by_lead_minutes INTEGER NOT NULL DEFAULT 10,
+            active_source TEXT NOT NULL,
+            calendar_choices TEXT NOT NULL DEFAULT '{}',
+            assisted_care_enabled INTEGER NOT NULL DEFAULT 0,
+            simple_display INTEGER NOT NULL DEFAULT 1,
+            show_later_today INTEGER NOT NULL DEFAULT 1,
+            assisted_group_id TEXT NULL,
+            theme_preference TEXT NOT NULL DEFAULT 'system',
+            use24_hour_time INTEGER NOT NULL,
+            show_page_bar INTEGER NOT NULL DEFAULT 0,
+            has_onboarded INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id),
+            CHECK (id = 1)
+          )
+        ''');
+        raw.execute(
+          "INSERT INTO app_settings (id, maps_app, active_source, "
+          "use24_hour_time, theme_preference, leave_by_lead_minutes, "
+          "has_onboarded) VALUES (1, 'googleMaps', 'google', 1, 'dark', 20, 1)",
+        );
+        raw.execute('PRAGMA user_version = 5');
+      },
+    ),
+  );
+}
+
 Future<List<String>> _tables(AppDatabase db) async {
   final rows = await db
       .customSelect(
@@ -129,7 +168,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 5);
+    expect(version.read<int>('user_version'), 6);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -180,7 +219,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all five tables at version 4', () async {
+  test('a new database has all five tables at version 6', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -190,7 +229,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 5);
+      expect(version.read<int>('user_version'), 6);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -278,6 +317,46 @@ void main() {
     expect(settings.themePreference, 'dark');
   });
 
+  group('v5 -> v6 (color_scheme)', () {
+    test('a new database is at version 6', () async {
+      db = AppDatabase.inMemory();
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 6);
+    });
+
+    test('the row survives and colorScheme reads earth', () async {
+      db = _openV5();
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.colorScheme, 'earth');
+      expect(row.mapsApp, 'googleMaps');
+      expect(row.activeSource, 'google');
+      expect(row.themePreference, 'dark');
+      expect(row.leaveByLeadMinutes, 20);
+      expect(row.use24HourTime, isTrue);
+      expect(row.hasOnboarded, isTrue);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 6);
+    });
+
+    test('the upgraded table has the same columns as a new one', () async {
+      db = _openV5();
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
+      Future<List<String>> describe(AppDatabase d) async {
+        final rows = await d
+            .customSelect('PRAGMA table_info(app_settings)')
+            .get();
+        return [
+          for (final r in rows)
+            '${r.read<String>('name')} ${r.read<String>('type')} '
+                'notnull=${r.read<int>('notnull')} pk=${r.read<int>('pk')}',
+        ]..sort();
+      }
+
+      expect(await describe(db), await describe(fresh));
+    });
+  });
+
   group('app_settings table', () {
     setUp(() => db = AppDatabase.inMemory());
 
@@ -301,6 +380,7 @@ void main() {
       expect(row.showPageBar, isFalse);
       expect(row.announceDestination, isFalse);
       expect(row.leaveByLeadMinutes, 10);
+      expect(row.colorScheme, 'earth');
       // S-R2: onboarding has not been completed.
       expect(row.hasOnboarded, isFalse);
     });

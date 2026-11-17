@@ -89,6 +89,14 @@ void main() {
       expect((await repo().load()).valueOrNull, custom);
     });
 
+    test('the colour scheme round-trips for every value', () async {
+      final r = repo();
+      for (final scheme in AppColorScheme.values) {
+        await r.save(fxFreshSettings().copyWith(colorScheme: scheme));
+        expect((await r.load()).valueOrNull!.colorScheme, scheme);
+      }
+    });
+
     test('a second save replaces the first (one row)', () async {
       final r = repo();
       await r.save(fxFreshSettings());
@@ -150,12 +158,13 @@ void main() {
       String activeSource = 'google',
       String travel = 'driving',
       String theme = 'system',
+      String scheme = 'earth',
       String choices = '{}',
     }) => db.customStatement(
       'INSERT INTO app_settings (maps_app, active_source, '
-      'default_travel_mode, theme_preference, calendar_choices, '
-      'use24_hour_time) VALUES (?, ?, ?, ?, ?, 0)',
-      [mapsApp, activeSource, travel, theme, choices],
+      'default_travel_mode, theme_preference, color_scheme, '
+      'calendar_choices, use24_hour_time) VALUES (?, ?, ?, ?, ?, ?, 0)',
+      [mapsApp, activeSource, travel, theme, scheme, choices],
     );
 
     test('unknown enum names read as the default for that field', () async {
@@ -164,12 +173,14 @@ void main() {
         activeSource: 'yahoo',
         travel: 'teleport',
         theme: 'neon',
+        scheme: 'neon',
       );
       final loaded = (await repo().load()).valueOrNull!;
       expect(loaded.mapsApp, MapsAppPreference.appleMaps);
       expect(loaded.activeSource, CalendarSource.apple);
       expect(loaded.defaultTravelMode, TravelMode.driving);
       expect(loaded.themePreference, AppThemePreference.system);
+      expect(loaded.colorScheme, AppColorScheme.earth);
     });
 
     test(
