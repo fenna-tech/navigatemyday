@@ -51,7 +51,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
 | R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | DONE |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
-| R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | IN PROGRESS |
+| R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
@@ -565,7 +565,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: detail v2: info rows, travel card + leave-by (`event_leave_by.dart`), mode segmented, Directions/Edit/Delete with disabled reasons, delete via sheet + Undo flow, removed-event close (396ddee)
   - [x] **R6-3** Editor: field order, no all-day/Notes, Save disabled until titled, native pickers, saving/error, "Event added" toast, discard guard · agent: feature-builder (effort high) · files: `lib/features/events/widgets/event_editor_sheet.dart`, `lib/features/events/widgets/event_date_time_pickers.dart` · depends on: R6-0, R6-S
         Done: editor v2: no all-day/Notes, Save disabled until titled, native pickers (`event_date_time_pickers.dart`), calendar field, saving/error, Event added toast, discard guard (fd48dc4)
-  - [ ] **R6-5** Tests (V-EV, A11Y-EV, V-SYS for Events; existing suites moved to v2) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/events/**`, `test/ui/app_toast*`, tests broken by the rewrite · depends on: R6-1, R6-2, R6-3, R6-4
+  - [x] **R6-5** Tests (V-EV, A11Y-EV, V-SYS for Events; existing suites moved to v2) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/events/**`, `test/ui/app_toast*`, tests broken by the rewrite · depends on: R6-1, R6-2, R6-3, R6-4
+        Done: v2 list/state/Undo suites (694fb73), detail/editor suites + cross-feature labels (ac4abc9), shared-widget tests (437f162); fixes found by tests and review (a2bf17f, 572fe92, 6db6b5d, 7bbcc3c, 1e4fcae, 8ae5164); analyze clean, 5335 pass, 13 skips (3 Events: V-EV-9 until R10-1, offline announcement wording, LargeTitleBar order); reviews A and B APPROVE after fixes
 
 ### R7: Settings v2
 - **Carried from R3:** move the "Show navigation pill" row from Appearance to the Assisted Care page, shown only while Assisted Care is on (V-NAV-23, V-SET-13); restyle the temporary "Always show navigation" row (V-SET-21); route the Settings subpages and the calendar picker (still `Navigator.push`); fix the Leave-by "Remind me" row overflow at 390 dp (found in R3 tests).
@@ -667,3 +668,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R4 | Ready for review again: R4-2 pinned pills + PM-review fixes on top of main (R5); reviews APPROVE; 5097 tests pass | |
 | 2026-11-17 | R4 | Merged (PR #35); set DONE | https://github.com/mfan88/nmd/pull/35 |
 | 2026-11-17 | R6 | Started overnight in parallel with R7; pending delete in `Events` driven by the toast close callback, sync-status model, no schema change | |
+| 2026-11-17 | R6 | Ready for review: Events v2 list, detail, editor, delete with Undo (pending delete in `Events`), skeleton and sync banners; reviews APPROVE; analyze clean; 5335 tests pass, 13 skips | |
