@@ -1371,6 +1371,287 @@
       }
     }
   },
+  "eventsAddEventLabel": "Add event",
+  "@eventsAddEventLabel": {
+    "description": "Events list: label of the add-event action."
+  },
+  "eventsRefreshing": "Updating events…",
+  "@eventsRefreshing": {
+    "description": "Events list: shown while events are refreshing."
+  },
+  "eventsRefreshAction": "Refresh",
+  "@eventsRefreshAction": {
+    "description": "Events list: manual refresh action."
+  },
+  "eventsRefreshingAnnouncement": "Updating events",
+  "@eventsRefreshingAnnouncement": {
+    "description": "Screen reader announcement when a refresh starts."
+  },
+  "eventsRefreshedAnnouncement": "Events updated",
+  "@eventsRefreshedAnnouncement": {
+    "description": "Screen reader announcement when a refresh finishes."
+  },
+  "eventsLoadingLabel": "Loading events",
+  "@eventsLoadingLabel": {
+    "description": "Screen reader label while events load."
+  },
+  "eventsUndoDeleteAction": "Undo delete",
+  "@eventsUndoDeleteAction": {
+    "description": "Events list: undo action in the delete snackbar."
+  },
+  "eventsSyncNeedsReauth": "Sign in again to keep your calendar up to date.",
+  "@eventsSyncNeedsReauth": {
+    "description": "Events list: calendar sync needs the user to sign in again."
+  },
+  "eventsSyncAdminConsent": "Your organization's admin needs to approve calendar access.",
+  "@eventsSyncAdminConsent": {
+    "description": "Events list: calendar sync blocked until an admin consents."
+  },
+  "eventsSyncDenied": "Calendar access was denied. Try again later.",
+  "@eventsSyncDenied": {
+    "description": "Events list: calendar sync failed because access was denied."
+  },
+  "eventsSyncFailed": "Couldn't update events. Showing saved events.",
+  "@eventsSyncFailed": {
+    "description": "Events list: calendar sync failed; cached events are shown."
+  },
+  "eventsSyncRetry": "Retry",
+  "@eventsSyncRetry": {
+    "description": "Events list: retry calendar sync action."
+  },
+  "eventsOfflineAnnouncement": "You are offline. Showing saved data.",
+  "@eventsOfflineAnnouncement": {
+    "description": "Screen reader announcement when the device goes offline."
+  },
+  "eventsOnlineAnnouncement": "Back online",
+  "@eventsOnlineAnnouncement": {
+    "description": "Screen reader announcement when the device comes back online."
+  },
+  "eventModeByDrive": "by car",
+  "@eventModeByDrive": {
+    "description": "Event row: travel mode phrase for driving. Appended after a duration, e.g. '12 min by car'."
+  },
+  "eventModeByTransit": "by transit",
+  "@eventModeByTransit": {
+    "description": "Event row: travel mode phrase for transit."
+  },
+  "eventModeByWalk": "on foot",
+  "@eventModeByWalk": {
+    "description": "Event row: travel mode phrase for walking."
+  },
+  "eventModeByBike": "by bike",
+  "@eventModeByBike": {
+    "description": "Event row: travel mode phrase for cycling."
+  },
+  "eventEtaMinutesShort": "{minutes} min",
+  "@eventEtaMinutesShort": {
+    "description": "Event row: short travel time, in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEtaSpoken": "{minutes} minutes {modePhrase}",
+  "@eventEtaSpoken": {
+    "description": "Screen reader travel time, e.g. '12 minutes by car'. modePhrase is one of the eventMode* strings.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "modePhrase": {
+        "type": "String"
+      }
+    }
+  },
+  "eventRowGroupBadge": "Group",
+  "@eventRowGroupBadge": {
+    "description": "Event row: badge marking an event from a shared group."
+  },
+  "eventTravelLeaveBySpoken": "{eta}, leave by {time}",
+  "@eventTravelLeaveBySpoken": {
+    "description": "Screen reader travel summary with a leave-by time. eta is the output of eventEtaSpoken.",
+    "placeholders": {
+      "eta": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eventTravelLeaveNowSpoken": "{eta}, leave now",
+  "@eventTravelLeaveNowSpoken": {
+    "description": "Screen reader travel summary when it is time to leave. eta is the output of eventEtaSpoken.",
+    "placeholders": {
+      "eta": {
+        "type": "String"
+      }
+    }
+  },
+  "eventDetailModeTitle": "Travel mode for this event",
+  "@eventDetailModeTitle": {
+    "description": "Event detail sheet: heading of the per-event travel mode picker."
+  },
+  "eventDetailModeCaption": "Default is {mode}. Pick another mode to override it here.",
+  "@eventDetailModeCaption": {
+    "description": "Event detail sheet: explains the default travel mode. mode is the default mode phrase.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "eventDetailResetMode": "Reset to default",
+  "@eventDetailResetMode": {
+    "description": "Event detail sheet: clears the per-event travel mode override."
+  },
+  "eventDetailReadOnlyNote": "Read-only calendar",
+  "@eventDetailReadOnlyNote": {
+    "description": "Event detail sheet: note that the event's calendar cannot be edited."
+  },
+  "eventDetailNoLocationHint": "Add a location to get directions",
+  "@eventDetailNoLocationHint": {
+    "description": "Event detail sheet: hint shown when the event has no location."
+  },
+  "eventDetailRemovedAnnouncement": "This event was removed",
+  "@eventDetailRemovedAnnouncement": {
+    "description": "Screen reader announcement when the open event is removed."
+  },
+  "eventsDeleteConfirmAction": "Delete event",
+  "@eventsDeleteConfirmAction": {
+    "description": "Delete event confirmation: destructive confirm button."
+  },
+  "eventDeletedToast": "Event deleted",
+  "@eventDeletedToast": {
+    "description": "Toast shown after an event is deleted."
+  },
+  "eventDeletedAnnouncement": "Event deleted. Undo is available.",
+  "@eventDeletedAnnouncement": {
+    "description": "Screen reader announcement after an event is deleted."
+  },
+  "eventUndoAction": "Undo",
+  "@eventUndoAction": {
+    "description": "Snackbar action to restore a deleted event."
+  },
+  "eventRestoredAnnouncement": "{title} restored",
+  "@eventRestoredAnnouncement": {
+    "description": "Screen reader announcement after a deleted event is restored.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "eventEditorNewTitle": "New event",
+  "@eventEditorNewTitle": {
+    "description": "Event editor: title when creating an event."
+  },
+  "eventEditorEditTitle": "Edit event",
+  "@eventEditorEditTitle": {
+    "description": "Event editor: title when editing an event."
+  },
+  "eventEditorTitleLabel": "Title",
+  "@eventEditorTitleLabel": {
+    "description": "Event editor: title field label."
+  },
+  "eventEditorLocationLabel": "Location",
+  "@eventEditorLocationLabel": {
+    "description": "Event editor: location field label."
+  },
+  "eventEditorStartsLabel": "Starts",
+  "@eventEditorStartsLabel": {
+    "description": "Event editor: start row label."
+  },
+  "eventEditorEndsLabel": "Ends",
+  "@eventEditorEndsLabel": {
+    "description": "Event editor: end row label."
+  },
+  "eventEditorCalendarLabel": "Calendar",
+  "@eventEditorCalendarLabel": {
+    "description": "Event editor: calendar row label."
+  },
+  "eventEditorTravelModeLabel": "Travel mode",
+  "@eventEditorTravelModeLabel": {
+    "description": "Event editor: travel mode row label."
+  },
+  "eventEditorSaveHint": "Add a title to save",
+  "@eventEditorSaveHint": {
+    "description": "Event editor: hint shown when Save is disabled because the title is empty."
+  },
+  "eventEditorStartDateLabel": "Start date, {date}",
+  "@eventEditorStartDateLabel": {
+    "description": "Screen reader label for the start date control.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "eventEditorStartTimeLabel": "Start time, {time}",
+  "@eventEditorStartTimeLabel": {
+    "description": "Screen reader label for the start time control.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eventEditorEndDateLabel": "End date, {date}",
+  "@eventEditorEndDateLabel": {
+    "description": "Screen reader label for the end date control.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "eventEditorEndTimeLabel": "End time, {time}",
+  "@eventEditorEndTimeLabel": {
+    "description": "Screen reader label for the end time control.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eventEditorCalendarSpoken": "Calendar, {name}",
+  "@eventEditorCalendarSpoken": {
+    "description": "Screen reader label for the calendar row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventPickerDone": "Done",
+  "@eventPickerDone": {
+    "description": "Event editor: dismiss button on the date and time pickers."
+  },
+  "eventEditorSaveError": "Couldn't save this event. Try again.",
+  "@eventEditorSaveError": {
+    "description": "Event editor: shown when saving fails."
+  },
+  "eventAddedToast": "Event added",
+  "@eventAddedToast": {
+    "description": "Toast shown after an event is added."
+  },
+  "eventEditorDiscardTitle": "Discard changes?",
+  "@eventEditorDiscardTitle": {
+    "description": "Event editor: title of the discard confirmation."
+  },
+  "eventEditorDiscardBody": "Your changes to this event will be lost.",
+  "@eventEditorDiscardBody": {
+    "description": "Event editor: body of the discard confirmation."
+  },
+  "eventEditorDiscardAction": "Discard",
+  "@eventEditorDiscardAction": {
+    "description": "Event editor: destructive discard button."
+  },
+  "eventEditorKeepEditing": "Keep editing",
+  "@eventEditorKeepEditing": {
+    "description": "Event editor: cancel button of the discard confirmation."
+  },
   "homeLeaveBy": "Leave by {time}",
   "@homeLeaveBy": {
     "description": "Hero line telling when to leave.",
