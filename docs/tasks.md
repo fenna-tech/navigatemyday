@@ -47,7 +47,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | TODO |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | PR OPEN |
-| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
+| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | IN PROGRESS |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
@@ -413,8 +413,16 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 
 ### R2: Icons and shared components
 - **Goal:** Phosphor everywhere, plus the v2 component library as Flutter widgets mapped to the Figma components.
+- **Decided (Marcus, D1 / R2 brief, 2026-11-17):** `phosphor_flutter` approved; Regular by default, Fill for selected or active. Shared widgets live in `lib/ui/`. Out of scope: the nav pill and auto-hide (R3), feature screen restyles (R4–R9), converting existing widgets beyond the icon swap, the official Apple/Google/Microsoft logos (R7/R9 assets). The R0 a11y audit isn't pushed yet, so spec.md (R0 branch, section 12 and V-SYS) is the contract; Marcus runs a follow-up if `a11y.md` changes anything.
+- **Decided (PM, 2026-11-17):**
+  - `AppIcons` (`lib/theme/app_icons.dart`): one semantic `AppIcon` per use with `regular` + `fill` Phosphor constants (`PhosphorIconsRegular`/`PhosphorIconsFill`, const for icon tree-shaking), a `mirrorInRtl` flag for directional glyphs, and `AppIcons.placeIcon(key)` for the 16 V-PL-12 picker keys (unknown/null → map pin). Status glyphs (success, warning, error) and selected/on states use `fill`; everything else `regular`. `cupertino_icons` is removed from `pubspec.yaml` once unused.
+  - Section 12 components built in R2: `AppButton`, `AppSwitch`, `AppSegmented`, `AppRadioRow`, `AppCheckboxRow`, `AppChip`, `AppField`, `StepProgress`, `LargeTitleBar`, `SheetContainer`, `SheetWithActions`, `AppBanner`, `AppToast`/`ToastHost`/`ToastController`, `AppSkeleton`, `PlacePill`/`AddPinPill`, `PinButton`, `EventRow`, `PlaceRow`, `SettingRow`, `SettingsToggleRow`, `ThemeCard`, `IconPickerCell`, `SuggestionRow`, `InviteQr`, `TorchButton`, `RoleChip`, `AvatarInitial`. Deferred: `NavPill` and `CoachMark` (R3, anchored to the pill), `HomeHeader` and `HeroNextStop` (R4, need Home's ETA states), `DateTimeChip` (R6, events-local per spec), `StartDirectionsSheet` (R10-1).
+  - New tokens only where these widgets need them: `AppRadius.xxl`/`sheet`, `AppSizes` component sizes, `AppMotion` durations/curves/timers/press scale, `AppOpacity`, `AppTextStyles.largeTitle`/`rowTitle`/`sheetTitle`/`buttonLabel`. Widget strings in `app_en.arb` under the `ui` prefix.
+  - Icon-finder updates in existing tests go to `test-writer` (R2-1b) so `feature-builder` never edits tests.
 - **Subtasks:**
   - [ ] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
+        Done:
+  - [ ] **R2-1b** Update existing tests that find icons by `CupertinoIcons` to the `AppIcons` glyphs · agent: test-writer · files: `test/features/**` (icon finders only) · depends on: R2-1
         Done:
   - [ ] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1
         Done:
@@ -514,3 +522,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
 | 2026-11-16 | R1 | Started, stacked on `feature/redesign-storyboard` (approved by Marcus); runs in parallel with R0; added R1-6 (white-on-`primaryFill` call sites) | |
 | 2026-11-16 | R1 | Ready for review (code-reviewer APPROVE; analyze clean; 3829 tests, 9 skips); PR against `feature/redesign-storyboard` | |
+| 2026-11-17 | R2 | Started from main (R1 merged in #30); no open decisions; component scope and deferrals recorded in R2 | |
