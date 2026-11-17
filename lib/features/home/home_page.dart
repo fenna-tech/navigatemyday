@@ -255,7 +255,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         text: l10n.homeOfflineBanner,
       );
     }
-    final permissions = ref.watch(permissionStatusNotifierProvider).value;
+    final permissions = ref.watch(permissionStatusNotifierProvider).valueOrNull;
     if (permissions?.location == AppPermissionStatus.denied) {
       return AppBanner(
         kind: AppStatusKind.warning,
