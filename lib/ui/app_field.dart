@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
@@ -8,6 +9,7 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/theme/app_type_scale.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 
 /// v2 `field` (Figma 119:70). Text field with states empty / focused /
@@ -30,7 +32,16 @@ class AppField extends StatefulWidget {
     this.keyboardType,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
-  });
+    this.semanticLabel,
+    this.required = false,
+    this.readOnly = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.inputFormatters,
+  }) : assert(
+         label != null || semanticLabel != null,
+         'AppField needs a label or a semanticLabel (never placeholder-only).',
+       );
 
   final String? label;
   final String? hint;
@@ -48,6 +59,20 @@ class AppField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
 
+  /// Spoken label when it differs from the visible [label], or when there is
+  /// no visible label.
+  final String? semanticLabel;
+
+  /// Shows a visible "Required" word in the label line and speaks
+  /// ", required" after the label.
+  final bool required;
+
+  /// Focusable but not editable.
+  final bool readOnly;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final List<TextInputFormatter>? inputFormatters;
+
   @override
   State<AppField> createState() => _AppFieldState();
 }
@@ -55,6 +80,7 @@ class AppField extends StatefulWidget {
 class _AppFieldState extends State<AppField> {
   TextEditingController? _ownedController;
   FocusNode? _ownedFocus;
+  bool _atLimit = false;
 
   TextEditingController get _controller =>
       widget.controller ?? (_ownedController ??= TextEditingController());
@@ -65,11 +91,21 @@ class _AppFieldState extends State<AppField> {
     super.initState();
     _controller.addListener(_rebuild);
     _focus.addListener(_rebuild);
+    _atLimit = _isAtLimit();
+  }
+
+  bool _isAtLimit() {
+    final max = widget.maxLength;
+    return max != null && _controller.text.characters.length >= max;
   }
 
   @override
   void didUpdateWidget(AppField old) {
     super.didUpdateWidget(old);
+    final error = widget.errorText;
+    if (error != null && error != old.errorText) {
+      A11yAnnouncer.announce(context, error, assertive: true);
+    }
     if (old.controller != widget.controller) {
       (old.controller ?? _ownedController)?.removeListener(_rebuild);
       _controller.addListener(_rebuild);
@@ -90,7 +126,16 @@ class _AppFieldState extends State<AppField> {
   }
 
   void _rebuild() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final atLimit = _isAtLimit();
+    if (atLimit && !_atLimit) {
+      A11yAnnouncer.announce(
+        context,
+        AppLocalizations.of(context).uiCharacterLimitReached,
+      );
+    }
+    _atLimit = atLimit;
+    setState(() {});
   }
 
   void _clear() {
@@ -107,7 +152,8 @@ class _AppFieldState extends State<AppField> {
   Widget? _trailing(BuildContext context) {
     final palette = context.palette;
     if (widget.loading) {
-      return ExcludeSemantics(
+      return Semantics(
+        label: AppLocalizations.of(context).uiLoading,
         child: Center(
           widthFactor: 1,
           child: SizedBox(
@@ -161,18 +207,29 @@ class _AppFieldState extends State<AppField> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final hasError = widget.errorText != null;
+    final l10n = AppLocalizations.of(context);
     final label = widget.label;
     final trailing = _trailing(context);
+    final baseLabel = widget.semanticLabel ?? label!;
+    final spokenLabel = widget.required
+        ? l10n.uiRequiredLabel(baseLabel)
+        : baseLabel;
 
+    // The label and error merge into the TextField's own node (which already
+    // appends the decoration hint to its label), so the field exposes exactly
+    // one text-field node.
     final field = Semantics(
-      label: label ?? widget.hint,
-      textField: true,
-      excludeSemantics: false,
+      label: spokenLabel,
+      hint: widget.errorText,
       child: TextField(
         controller: _controller,
         focusNode: _focus,
         enabled: widget.enabled,
         autofocus: widget.autofocus,
+        readOnly: widget.readOnly,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.enableSuggestions,
+        inputFormatters: widget.inputFormatters,
         maxLength: widget.maxLength,
         keyboardType: widget.keyboardType,
         textInputAction: widget.textInputAction,
@@ -202,14 +259,14 @@ class _AppFieldState extends State<AppField> {
             minHeight: AppSizes.minTapTarget,
           ),
           border: _border(
-            hasError ? palette.error : palette.border,
+            hasError ? palette.error : palette.borderStrong,
             hasError ? AppStroke.selected : AppStroke.hairline,
           ),
           enabledBorder: _border(
-            hasError ? palette.error : palette.border,
+            hasError ? palette.error : palette.borderStrong,
             hasError ? AppStroke.selected : AppStroke.hairline,
           ),
-          disabledBorder: _border(palette.border, AppStroke.hairline),
+          disabledBorder: _border(palette.borderStrong, AppStroke.hairline),
           focusedBorder: _border(
             hasError ? palette.error : palette.primary,
             AppStroke.selected,
@@ -226,13 +283,31 @@ class _AppFieldState extends State<AppField> {
         children: [
           if (label != null) ...[
             ExcludeSemantics(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: AppFontSize.subhead,
-                  fontWeight: FontWeight.w600,
-                  color: palette.foreground,
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: AppFontSize.subhead,
+                        fontWeight: FontWeight.w600,
+                        color: palette.foreground,
+                      ),
+                    ),
+                  ),
+                  if (widget.required) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      l10n.uiRequired,
+                      style: TextStyle(
+                        fontSize: AppFontSize.caption,
+                        color: palette.mutedForeground,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -240,18 +315,14 @@ class _AppFieldState extends State<AppField> {
           field,
           if (hasError) ...[
             const SizedBox(height: AppSpacing.xs),
-            Semantics(
-              liveRegion: true,
-              container: true,
+            ExcludeSemantics(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      AppIcons.error.fill,
-                      size: AppSizes.iconSm,
-                      color: palette.error,
-                    ),
+                  Icon(
+                    AppIcons.error.fill,
+                    size: AppSizes.iconSm,
+                    color: palette.error,
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
