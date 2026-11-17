@@ -48,7 +48,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | DONE |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
-| R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | IN PROGRESS |
+| R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | PR OPEN |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
@@ -479,8 +479,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `GoRouter` (`StatefulShellRoute.indexedStack`, redirects for onboarding/AC/entry routes), `AppShell` with pill auto-hide (`PillVisibilityController`), shell-level services, app-wide `ToastHost`, Android back, reminder/link entry via `goDismissingOverlays`; covered state from `ModalRoute.isCurrent` instead of an observer; A11Y-NAV-11 initial focus deferred to R6 (event sheet) and R8 (hub) (dec7b4a)
   - [x] **R3-3** Call sites: Home gear + empty-state branch links, AC gear, Settings Groups row, remove `pendingEventIdProvider`, `NavPillClearance` on branch roots, `useRootNavigator: true` on sheets, temporary "Always show navigation" row, "Show navigation pill" copy · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/events_page.dart`, `lib/features/events/providers/pending_event_provider.dart` (delete), `lib/features/places/places_page.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/features/settings/appearance_page.dart`, files under `lib/features/**` and `lib/ui/sheet_container.dart` that call `showModalBottomSheet` (that argument only), `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: R3-1
         Done: Home gear + empty-state `goBranch`, AC gear and Settings Groups row via `context.go`, `pendingEventIdProvider` removed, `NavPillClearance` on branch roots, `useRootNavigator: true` on all 10 sheets, temporary "Always show navigation" row, "Show navigation pill" copy (64707f2)
-  - [ ] **R3-4** Tests for V-NAV/V-AC rules and A11Y-NAV, plus fixing existing tests broken by the shell change → tester → integration-verifier (deep links, reminder payload) → code-reviewer → PR · agent: test-writer, then PM · files: `test/app/**`, `test/ui/nav_pill*`, existing tests that pump `AppShell`, `HomePage(onSwitchTab:)` or `pendingEventIdProvider` · depends on: R3-2, R3-3
-        Done:
+  - [x] **R3-4** Tests for V-NAV/V-AC rules and A11Y-NAV, plus fixing existing tests broken by the shell change → tester → integration-verifier (deep links, reminder payload) → code-reviewer → PR · agent: test-writer, then PM · files: `test/app/**`, `test/ui/nav_pill*`, existing tests that pump `AppShell`, `HomePage(onSwitchTab:)` or `pendingEventIdProvider` · depends on: R3-2, R3-3
+        Done: existing suite adapted (d4f67a3); pill/shell/router rule tests (d17029b) and review-fix regressions (737e9e0, a4b2100); tests found 4 shell bugs, fixed (84f4df0, 28a90c6, 3685e94); integration-verifier READY; code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 4733 pass, 17 skips (goldens on macOS + older known bugs)
 - **Open (device checks, Marcus):** `a11y.md` section 8 items 1 and 2: which assistive tools set `accessibleNavigation` (VoiceOver, Switch Control, TalkBack, Switch Access) and the spoken pill label.
 
 ### R4: Home v2
@@ -583,3 +583,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | R2 | Merged (PR #33); set DONE | https://github.com/mfan88/nmd/pull/33 |
 | 2026-11-16 | R3 | Started; coach mark moved to R9, `alwaysShowNavigation` + temp row in R3 (schema v7), entry-route scope decided | |
 | 2026-11-16 | B1 | Queued after R10 at Marcus's request (slow Google connect, build 414) | |
+| 2026-11-17 | R3 | Ready for review: go_router shell, auto-hiding NavPill, alwaysShowNavigation (schema v7); verifier READY; reviews APPROVE; 4733 tests pass | |
