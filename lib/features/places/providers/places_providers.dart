@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:riverpod/riverpod.dart';
 
@@ -167,25 +168,75 @@ final unpinnedPlacesProvider =
 /// revoked membership. The Groups state only drops places for those reasons
 /// (a failed sync keeps it, `GroupsNotifier._runSync`); a full resync replaces
 /// it with the server's answer. Ids whose place is now private (a failed move,
-/// P-R38) keep their pin. The first value never unpins. Kept alive; started by
-/// [savedPlacesProvider], which lives for the session.
+/// P-R38) keep their pin. The first value never unpins.
+///
+/// Removed ids wait in a pending set until the unpin succeeds: a failed
+/// `unpinAll` keeps them for the next Groups change, and ids are only checked
+/// against the private places once [savedPlacesProvider] has a value (an
+/// unloaded list is not an empty one). An id that comes back into the Groups
+/// state leaves the set. Kept alive; started by [savedPlacesProvider], which
+/// lives for the session.
 final Provider<void> sharedPinsCleanupProvider = Provider<void>((ref) {
   Set<String> sharedIds(GroupsState s) => {
     for (final list in s.places.values)
       for (final place in list) place.id,
   };
   var previous = sharedIds(ref.read(groupsNotifierProvider));
+  final pending = <String>{};
+  var disposed = false;
+  var running = false;
+  var rerun = false;
+  ref.onDispose(() => disposed = true);
+
+  Future<void> flush() async {
+    if (running) {
+      rerun = true;
+      return;
+    }
+    running = true;
+    try {
+      do {
+        rerun = false;
+        if (pending.isEmpty) break;
+        final List<SavedPlace> saved;
+        try {
+          saved =
+              ref.read(savedPlacesProvider).valueOrNull ??
+              await ref.read(savedPlacesProvider.future);
+        } catch (_) {
+          return; // Saved places failed to load: keep the ids pending.
+        }
+        if (disposed) return;
+        pending.removeAll({for (final place in saved) place.id});
+        if (pending.isEmpty) break;
+        final batch = {...pending};
+        final result = await ref
+            .read(placePinsRepositoryProvider)
+            .unpinAll(batch);
+        if (disposed) return;
+        switch (result) {
+          case Ok<void, AppFailure>():
+            pending.removeAll(batch);
+          case Err<void, AppFailure>(:final error):
+            developer.log(
+              'Shared pin cleanup failed (${error.runtimeType}); '
+              '${batch.length} id(s) kept for retry',
+              name: 'places',
+            );
+        }
+      } while (rerun && !disposed);
+    } finally {
+      running = false;
+    }
+  }
+
   ref.listen(groupsNotifierProvider.select(sharedIds), (_, next) {
     final gone = previous.difference(next);
     previous = next;
-    if (gone.isEmpty) return;
-    final privateIds = {
-      for (final place in ref.read(savedPlacesProvider).valueOrNull ?? const [])
-        place.id,
-    };
-    final toUnpin = gone.difference(privateIds);
-    if (toUnpin.isEmpty) return;
-    unawaited(ref.read(placePinsRepositoryProvider).unpinAll(toUnpin));
+    pending.removeAll(next);
+    pending.addAll(gone);
+    if (pending.isEmpty) return;
+    unawaited(flush());
   });
 });
 

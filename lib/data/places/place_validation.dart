@@ -1,7 +1,7 @@
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/place_icon_keys.dart';
 import 'package:navigatemyday/data/result.dart';
-import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Longest place name; the server's shared-place limit, so any private place
 /// can later be moved to a group (P-R19).
@@ -86,11 +86,11 @@ Result<String?, AppFailure> validateRequestedId(String? requested) {
 }
 
 /// [icon] when it is null (the default map pin) or one of
-/// `AppIcons.placeIconKeys` (V-PL-12, V-PL-21); otherwise a
+/// `kPlaceIconKeys` (V-PL-12, V-PL-21); otherwise a
 /// [AppFailure.badRequest] with [kPlaceIconInvalid]. The key is not trimmed:
 /// the picker only produces exact keys.
 Result<String?, AppFailure> validatePlaceIcon(String? icon) {
-  if (icon == null || AppIcons.placeIconKeys.contains(icon)) return Ok(icon);
+  if (icon == null || kPlaceIconKeys.contains(icon)) return Ok(icon);
   return Err(_bad(kPlaceIconInvalid, 'icon is not one of the place icons'));
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:navigatemyday/data/places/place_icon_keys.dart';
 
 /// Phosphor glyph fonts are vendored from phosphor_flutter 2.1.0 (MIT,
 /// `assets/fonts/phosphor/LICENSE`) because the package's `IconData` subclass
@@ -597,24 +598,7 @@ abstract final class AppIcons {
   );
 
   /// Picker keys in V-PL-12 order.
-  static const List<String> placeIconKeys = <String>[
-    'house',
-    'briefcase',
-    'graduation-cap',
-    'barbell',
-    'coffee',
-    'first-aid',
-    'shopping-cart',
-    'tree',
-    'airplane',
-    'fork-knife',
-    'heart',
-    'star',
-    'church',
-    'book-open',
-    'baby',
-    'dog',
-  ];
+  static const List<String> placeIconKeys = kPlaceIconKeys;
 
   /// Icon for a stored place key; null or unknown falls back to [place] (map pin).
   static AppIcon placeIcon(String? key) => switch (key) {

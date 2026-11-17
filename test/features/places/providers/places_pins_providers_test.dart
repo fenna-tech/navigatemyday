@@ -18,7 +18,7 @@ import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import '../../../fixtures/places_fixtures.dart';
 
 class _Setup {
-  _Setup({List<SavedPlace> places = const []})
+  _Setup({List<SavedPlace> places = const [], bool startSaved = true})
     : repo = FakePlacesRepository(seed: places, clock: FixedClock(fxPlacesNow)),
       groups = FakeGroupsRepository.empty() {
     container = ProviderContainer(
@@ -31,6 +31,11 @@ class _Setup {
     );
     addTearDown(container.dispose);
     // The session-long providers: saved places (which starts the cleanup).
+    if (!startSaved) {
+      // Only the cleanup runs; saved places load on first read.
+      container.read(sharedPinsCleanupProvider);
+      return;
+    }
     container.listen(savedPlacesProvider, (_, _) {});
     container.listen(pinnedPlacesProvider, (_, _) {});
     container.listen(unpinnedPlacesProvider, (_, _) {});
@@ -226,6 +231,46 @@ void main() {
       expect(await s.notifier.leaveGroup(group.id), isNull);
       expect(await s.pins(), {'same': 1});
       expect(s.pinned(), ['same']);
+    });
+
+    test('a failed unpinAll is retried on the next Groups change', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [
+          (id: 's-1', name: 'Clinic', address: '3 C St'),
+          (id: 's-2', name: 'Gym', address: '4 D St'),
+        ],
+      );
+      await s.repo.pins.pin('s-1');
+      await s.repo.pins.pin('s-2');
+      await s.settle();
+
+      s.repo.pins.writeFailure = const AppFailure.server();
+      expect((await s.notifier.deletePlace(group.id, 's-1')), isNull);
+      await s.settle();
+      expect(s.repo.pins.current.keys, containsAll(['s-1', 's-2']));
+
+      s.repo.pins.writeFailure = null;
+      expect((await s.notifier.deletePlace(group.id, 's-2')), isNull);
+      expect(await s.pins(), isEmpty);
+    });
+
+    test('a removed id with a private copy keeps its pin while saved '
+        'places are loading', () async {
+      final s = _Setup(
+        places: [fxSaved('same', name: 'Same')],
+        startSaved: false,
+      );
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'same', name: 'Same', address: '1 Test St')],
+      );
+      await s.repo.pins.pin('same');
+      await s.settle();
+      expect(await s.notifier.leaveGroup(group.id), isNull);
+      await s.settle();
+      expect(s.repo.pins.current, {'same': 1});
     });
   });
 
