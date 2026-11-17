@@ -26,6 +26,7 @@ import 'package:navigatemyday/features/groups/group_time_format.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 import '../../fixtures/groups_fixtures.dart';
 import 'support/fake_nmd_server.dart';
@@ -300,7 +301,7 @@ void main() {
       (tester) async {
         final repo = FakeGroupsRepository();
         await pumpHub(tester, repo);
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.tap(find.byIcon(AppIcons.add.regular));
         await tester.pumpAndSettle();
         await tester.enterText(_createField, '   ');
         await tester.tap(find.text('Create'));
@@ -315,7 +316,7 @@ void main() {
     ) async {
       final repo = FakeGroupsRepository();
       await pumpHub(tester, repo);
-      await tester.tap(find.byIcon(CupertinoIcons.add));
+      await tester.tap(find.byIcon(AppIcons.add.regular));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -328,7 +329,7 @@ void main() {
       (tester) async {
         final repo = FakeGroupsRepository();
         await pumpHub(tester, repo);
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.tap(find.byIcon(AppIcons.add.regular));
         await tester.pumpAndSettle();
         await tester.enterText(_createField, '  Trip  ');
         await tester.tap(find.text('Create'));
@@ -351,7 +352,7 @@ void main() {
             debugMessage: 'Exception: boom',
           ),
         );
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.tap(find.byIcon(AppIcons.add.regular));
         await tester.pumpAndSettle();
         await tester.enterText(_createField, 'X');
         await tester.tap(find.text('Create'));
@@ -460,7 +461,7 @@ void main() {
       tester,
     ) async {
       await pumpHub(tester, FakeGroupsRepository());
-      await tester.tap(find.byIcon(CupertinoIcons.add));
+      await tester.tap(find.byIcon(AppIcons.add.regular));
       await tester.pumpAndSettle();
       await tester.enterText(_createField, 'n' * 130);
       await tester.pump();

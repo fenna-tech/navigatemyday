@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
@@ -330,19 +330,16 @@ void main() {
               ],
             ),
           );
-          expect(iconIn('Nest', CupertinoIcons.house_fill), findsOneWidget);
+          expect(iconIn('Nest', AppIcons.home.regular), findsOneWidget);
           expect(
-            iconIn('Oak Clinic', CupertinoIcons.bandage_fill),
+            iconIn('Oak Clinic', AppIcons.bandage.regular),
             findsOneWidget,
           );
           expect(
-            iconIn('Downtown Gym', CupertinoIcons.bolt_fill),
+            iconIn('Downtown Gym', AppIcons.flash.regular),
             findsOneWidget,
           );
-          expect(
-            iconIn('Office', CupertinoIcons.briefcase_fill),
-            findsOneWidget,
-          );
+          expect(iconIn('Office', AppIcons.briefcase.regular), findsOneWidget);
         },
       );
 

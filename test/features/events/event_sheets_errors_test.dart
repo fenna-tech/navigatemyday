@@ -18,6 +18,7 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/events_fixtures.dart';
@@ -120,7 +121,7 @@ Future<void> _openNewEvent(
   WidgetTester tester, {
   String title = 'New one',
 }) async {
-  await _tap(tester, find.byIcon(CupertinoIcons.add));
+  await _tap(tester, find.byIcon(AppIcons.add.regular));
   await tester.enterText(find.byType(TextField).first, title);
   await tester.pumpAndSettle();
 }
@@ -265,7 +266,7 @@ void main() {
       'a blank title makes no provider call and shows no save failure',
       (tester) async {
         await _pumpPage(tester);
-        await _tap(tester, find.byIcon(CupertinoIcons.add));
+        await _tap(tester, find.byIcon(AppIcons.add.regular));
         await _tapText(tester, 'Save');
 
         expect(find.text(_saveFailed), findsNothing);
@@ -324,7 +325,7 @@ void main() {
       tester,
     ) async {
       await _pumpPage(tester);
-      await _tap(tester, find.byIcon(CupertinoIcons.add));
+      await _tap(tester, find.byIcon(AppIcons.add.regular));
       await tester.enterText(find.byType(TextField).first, 'Care visit');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Destination');

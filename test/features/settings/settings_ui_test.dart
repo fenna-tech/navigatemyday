@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
@@ -146,7 +147,7 @@ void main() {
         expect(find.text('Personal'), findsOneWidget);
         expect(find.text('US Holidays'), findsWidgets);
         // Non-writable calendar has lock icon
-        expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
+        expect(find.byIcon(AppIcons.lock.regular), findsOneWidget);
       },
     );
 

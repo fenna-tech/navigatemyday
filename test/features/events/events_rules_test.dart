@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -223,7 +224,7 @@ Future<void> _createViaUi(
   String? destination,
   String? mode,
 }) async {
-  await _tapIcon(tester, CupertinoIcons.add);
+  await _tapIcon(tester, AppIcons.add.regular);
   await tester.enterText(find.byType(TextField).first, title);
   if (location != null) {
     await tester.enterText(find.byType(TextField).at(1), location);
@@ -436,7 +437,7 @@ void main() {
         final h = _Harness(initial: const []);
         expect(h.events.groupedEvents, isEmpty);
         await _pumpPage(tester, h);
-        expect(find.byIcon(CupertinoIcons.calendar), findsOneWidget);
+        expect(find.byIcon(AppIcons.calendar.regular), findsOneWidget);
         expect(find.text('No events scheduled'), findsOneWidget);
         expect(
           find.text(
@@ -600,7 +601,7 @@ void main() {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h, wide: true);
 
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
         expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
         await _tapText(tester, 'Starts');
@@ -615,7 +616,7 @@ void main() {
 
         h.settings.setUse24HourTime(true);
         await tester.pumpAndSettle();
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(find.text('Nov 15, 10:00'), findsOneWidget);
         expect(find.text('Nov 15, 10:45'), findsOneWidget);
         await _tapText(tester, 'Ends');
@@ -951,7 +952,7 @@ void main() {
       'R22: row badge priority is read-only, then group, then ETA, else none',
       (tester) async {
         await _pumpRow(tester, readOnlyLocatedEvent, etaMinutes: 18);
-        expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
+        expect(find.byIcon(AppIcons.lock.regular), findsOneWidget);
         expect(find.text('Read-only'), findsOneWidget);
         expect(find.text('18m'), findsNothing);
         expect(find.text('Group'), findsNothing);
@@ -968,16 +969,16 @@ void main() {
           etaMinutes: 18,
         );
         expect(find.text('18m'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
+        expect(find.byIcon(AppIcons.walk.regular), findsOneWidget);
         expect(find.text('Group'), findsNothing);
         await _pumpRow(tester, locatedEvent, etaMinutes: 18);
-        expect(find.byIcon(CupertinoIcons.car), findsOneWidget);
+        expect(find.byIcon(AppIcons.car.regular), findsOneWidget);
 
         await _pumpRow(tester, noLocationEvent);
         expect(find.text('Read-only'), findsNothing);
         expect(find.text('Group'), findsNothing);
         expect(find.textContaining(RegExp(r'^\d+m$')), findsNothing);
-        expect(find.byIcon(CupertinoIcons.lock), findsNothing);
+        expect(find.byIcon(AppIcons.lock.regular), findsNothing);
       },
     );
 
@@ -1168,7 +1169,7 @@ void main() {
       (tester) async {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(find.text('Nov 15, 10:00 AM'), findsOneWidget);
         expect(find.text('Nov 15, 10:45 AM'), findsOneWidget);
 
@@ -1178,7 +1179,7 @@ void main() {
           now: DateTime(2026, 11, 15, 23, 30),
         );
         await _pumpPage(tester, late);
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(find.text('Nov 16, 12:00 AM'), findsOneWidget);
         expect(find.text('Nov 16, 12:45 AM'), findsOneWidget);
 
@@ -1194,7 +1195,7 @@ void main() {
       (tester) async {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
 
         Color titleBorder() {
           final container = tester.widget<Container>(
@@ -1272,7 +1273,7 @@ void main() {
       (tester) async {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h, wide: true);
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         await _tapText(tester, 'Starts');
         tester
             .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
@@ -1420,7 +1421,7 @@ void main() {
         await expectDestination('Unlisted Event', 'Holidays');
 
         // New event: first destination.
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(_inEditor(find.text('Primary')), findsOneWidget);
       },
     );
@@ -1634,7 +1635,7 @@ void main() {
       (tester) async {
         final h = _Harness(initial: const []);
         await _pumpPage(tester, h);
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
 
         await _tapText(tester, 'Saved places');
         expect(_chipBorderColor(tester, 'Home'), _palette.border);
@@ -1649,7 +1650,7 @@ void main() {
 
         await tester.enterText(find.byType(TextField).at(1), 'o');
         await tester.pump();
-        expect(find.byIcon(CupertinoIcons.placemark), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsNothing);
         await tester.enterText(find.byType(TextField).at(1), 'Oak');
         await tester.pump();
         // The saved address matches at once; provider suggestions follow the
@@ -1676,7 +1677,7 @@ void main() {
   group('Events Search tab attribution', () {
     Future<void> openSearch(WidgetTester tester, _Harness h, String q) async {
       await _pumpPage(tester, h);
-      await _tapIcon(tester, CupertinoIcons.add);
+      await _tapIcon(tester, AppIcons.add.regular);
       await _tapText(tester, 'Search');
       await tester.enterText(find.byType(TextField).at(1), q);
       await tester.pump();
@@ -1770,7 +1771,7 @@ void main() {
         h.events.setTravelModeOverride('a', TravelMode.walking);
         await tester.pumpAndSettle();
         expect(find.text('9m'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
+        expect(find.byIcon(AppIcons.walk.regular), findsOneWidget);
 
         h.events.setTravelModeOverride('a', null);
         await tester.pumpAndSettle();
@@ -1801,7 +1802,7 @@ void main() {
         expect(find.text('9m'), findsOneWidget); // follows the new default
         expect(find.text('7m'), findsNothing);
         expect(find.text('13m'), findsOneWidget); // override unchanged
-        expect(find.byIcon(CupertinoIcons.person), findsOneWidget);
+        expect(find.byIcon(AppIcons.walk.regular), findsOneWidget);
       },
     );
 
@@ -1895,7 +1896,7 @@ void main() {
         expect(find.text('Tomorrow · Tue, Nov 17'), findsOneWidget);
         expect(find.text('Today ev'), findsNothing); // before the new window
 
-        await _tapIcon(tester, CupertinoIcons.add);
+        await _tapIcon(tester, AppIcons.add.regular);
         expect(find.text('Nov 16, 10:00 AM'), findsOneWidget);
       },
     );

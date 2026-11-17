@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
@@ -1127,7 +1128,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_inSheet(find.text('No Calendar')), findsOneWidget);
       expect(_inSheet(find.text('nocal Street')), findsOneWidget);
-      expect(_inSheet(find.byIcon(CupertinoIcons.calendar)), findsNothing);
+      expect(_inSheet(find.byIcon(AppIcons.calendar.regular)), findsNothing);
       expect(_inSheet(find.text('Dentist Appointment')), findsNothing);
     });
 
@@ -1284,10 +1285,7 @@ void main() {
             find.text(_l10nEn.eventsPermissionNotDeterminedBody),
             findsOneWidget,
           );
-          expect(
-            find.text(_l10nEn.eventsPermissionDenied),
-            findsNothing,
-          );
+          expect(find.text(_l10nEn.eventsPermissionDenied), findsNothing);
         });
       },
     );
@@ -1381,7 +1379,7 @@ void main() {
           findsOneWidget,
           reason: entry.key,
         );
-        expect(find.byIcon(CupertinoIcons.checkmark_seal), findsOneWidget);
+        expect(find.byIcon(AppIcons.verified.regular), findsOneWidget);
         expect(find.byType(PermissionEmptyState), findsNothing);
       }
     });
@@ -1423,10 +1421,7 @@ void main() {
       await pumpHome(tester, h);
       expect(find.byType(MaterialBanner), findsNothing);
       expect(find.text('Dismiss'), findsNothing);
-      expect(
-        find.byIcon(CupertinoIcons.exclamationmark_triangle),
-        findsNothing,
-      );
+      expect(find.byIcon(AppIcons.warning.fill), findsNothing);
       // Title, then the hero: nothing sits between them.
       final titleY = tester.getBottomLeft(find.text('Next Up')).dy;
       final heroY = tester.getTopLeft(find.text('NEXT STOP · DRIVING')).dy;

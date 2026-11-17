@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
@@ -155,7 +155,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap + button
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.tap(find.byIcon(AppIcons.add.regular));
         await tester.pumpAndSettle();
 
         expect(find.byType(EventEditorSheet), findsOneWidget);
@@ -221,10 +221,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Dentist Appointment'), findsNothing);
-        expect(
-          find.text(_l10nEn.eventsPermissionWriteOnly),
-          findsOneWidget,
-        );
+        expect(find.text(_l10nEn.eventsPermissionWriteOnly), findsOneWidget);
         expect(
           find.text(_l10nEn.eventsPermissionNotDeterminedTitle),
           findsNothing,
