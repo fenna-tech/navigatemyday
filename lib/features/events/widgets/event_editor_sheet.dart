@@ -911,11 +911,11 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         child: SheetContainer(
           semanticTitle: title,
           onDismiss: _onClose,
+          header: _header(l10n, title, stacked: stacked),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _header(l10n, title, stacked: stacked),
               if (_saveError case final saveError?) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 _InlineMessage(message: saveError),
