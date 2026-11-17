@@ -1,6 +1,7 @@
 import 'package:riverpod/riverpod.dart';
 
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/eta/eta_reading.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
@@ -29,9 +30,17 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
   final eventsNotifier = ref.read(eventsProvider.notifier);
   final now = ref.watch(currentNowProvider);
 
-  // Not full access, or not read yet: no stops (H-R31).
+  // Not read yet: loading (V-HOME-12).
+  if (calendarAccess == null) {
+    return const HomeStopsState(hasCalendarAccess: false, isLoading: true);
+  }
+  // Not full access: no stops (H-R31).
   if (calendarAccess != CalendarPermissionState.fullAccess) {
     return const HomeStopsState(hasCalendarAccess: false);
+  }
+  // Full access, but the events cache has not emitted yet (V-HOME-12).
+  if (!eventsNotifier.hasLoadedCache) {
+    return const HomeStopsState(hasCalendarAccess: true, isLoading: true);
   }
 
   final choice = settings.activeChoice;
@@ -54,6 +63,11 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
       () {
         final address = event.location!.trim();
         final mode = eventsNotifier.effectiveTravelMode(event);
+        final reading = eventsNotifier.etaReadingFor(
+          location: address,
+          mode: mode,
+          eventStart: event.startsAt,
+        );
         return HomeStop(
           eventId: event.id,
           title: event.title,
@@ -61,11 +75,8 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
           startsAt: event.startsAt,
           endsAt: event.endsAt,
           travelMode: mode,
-          etaMinutes: eventsNotifier.etaMinutesFor(
-            location: address,
-            mode: mode,
-            eventStart: event.startsAt,
-          ),
+          etaMinutes: reading.minutes,
+          etaPending: reading is EtaPending,
           calendarName: event.calendarName,
         );
       }(),

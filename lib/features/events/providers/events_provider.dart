@@ -9,6 +9,7 @@ import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart'
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
+import 'package:navigatemyday/data/eta/eta_reading.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
 import 'package:navigatemyday/data/events/in_memory_events_repository.dart';
@@ -101,6 +102,12 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   String? _subscribedKey;
 
   bool _alive = false;
+  bool _hasLoadedCache = false;
+
+  /// Whether the events cache stream has emitted once for the current
+  /// subscription (M-8, V-HOME-12). False from (re)subscribe until then; a
+  /// source with no chosen calendar has no stream and counts as loaded.
+  bool get hasLoadedCache => _hasLoadedCache;
 
   /// ETAs by (trimmed destination, mode), filled by [_eta]; the synchronous
   /// reads ([etaMinutesFor]) serve from it. Cleared when the estimator or the
@@ -197,15 +204,21 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     }
     unawaited(_subscription?.cancel());
     _subscription = null;
+    _hasLoadedCache = false;
 
     final ids = _calendarIds(settings);
-    if (ids.isEmpty) return;
+    if (ids.isEmpty) {
+      // No stream to wait for.
+      _hasLoadedCache = true;
+      return;
+    }
     _subscription = _repository
         .watchEvents(settings.activeSource, ids)
         .listen(
           (events) {
             if (!_alive) return;
             _providerEvents = events;
+            _hasLoadedCache = true;
             _publish();
           },
           onError: (Object error) {
@@ -329,8 +342,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
 
   /// ETA in minutes to [location] using [mode] from [etaEstimatorProvider];
   /// null when the location is missing or blank, or when the estimator has no
-  /// estimate yet or at all (R19, R43). While an estimate is pending nothing
-  /// is shown, the same as unknown (no spinner or placeholder).
+  /// estimate yet or at all (R19, R43). Pending and unavailable both give
+  /// null; use [etaReadingFor] to tell them apart.
   ///
   /// Synchronous: it serves from a memo of the estimator's answers. An
   /// estimator that answers in the same frame (`SynchronousFuture`, as the
@@ -350,21 +363,49 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     required String? location,
     required TravelMode mode,
     DateTime? eventStart,
+  }) => etaReadingFor(
+    location: location,
+    mode: mode,
+    eventStart: eventStart,
+  ).minutes;
+
+  /// The ETA to [location] using [mode] as a tri-state (M-7, V-HOME-8), with
+  /// the side effects and freshness rules of [etaMinutesFor]; reads never
+  /// publish.
+  ///
+  /// - [EtaKnown] when the memo holds a minute value for (destination, mode),
+  ///   including a stale one while a re-estimate runs (no flicker).
+  /// - [EtaPending] when there is no memo entry and the lookup is in flight.
+  /// - [EtaUnavailable] otherwise: a missing or blank location, or a memo entry
+  ///   without minutes (the estimate failed or was empty), also while a
+  ///   re-estimate runs, so an unavailable ETA never flashes a spinner.
+  EtaReading etaReadingFor({
+    required String? location,
+    required TravelMode mode,
+    DateTime? eventStart,
   }) {
-    if (location == null) return null;
+    if (location == null) return const EtaUnavailable();
     final destination = location.trim();
-    if (destination.isEmpty) return null;
+    if (destination.isEmpty) return const EtaUnavailable();
     final key = (destination, mode);
     final entry = _etaMemo[key];
     if (entry == null) {
       if (_etaPending.add(key)) _lookUpEta(key, eventStart);
-      return _etaMemo[key]?.minutes;
+    } else {
+      final age = ref.read(clockProvider).now().difference(entry.storedAt);
+      if (age > _etaFreshFor && _etaPending.add(key)) {
+        _lookUpEta(key, eventStart);
+      }
     }
-    final age = ref.read(clockProvider).now().difference(entry.storedAt);
-    if (age > _etaFreshFor && _etaPending.add(key)) {
-      _lookUpEta(key, eventStart);
+    // Re-read: an estimator that answers in the same frame has stored by now.
+    final current = _etaMemo[key];
+    if (current == null) {
+      return _etaPending.contains(key)
+          ? const EtaPending()
+          : const EtaUnavailable();
     }
-    return _etaMemo[key]?.minutes;
+    final minutes = current.minutes;
+    return minutes == null ? const EtaUnavailable() : EtaKnown(minutes);
   }
 
   /// Asks the estimator for [key] and memoizes the answer. Never publishes

@@ -493,8 +493,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - Location-off banner shows when the location status is `denied`. Visual order header then banner (frames `141:5713`/`141:5805`); traversal reads the banner first (V-HOME-1) via semantic sort keys.
   - Hero and Later-today Directions keep today's hand-off until R10-1 builds the Starting directions sheet (V-DIR); the Home detail sheet (H-R29) is kept as is.
 - **Subtasks:**
-  - [ ] **R4-0** ETA tri-state, cache-loaded flag, `HomeStop.etaPending`, `HomeStopsState.isLoading` · agent: feature-builder · files: `lib/features/events/providers/events_provider.dart`, `lib/data/eta/eta_reading.dart`, `lib/features/home/models/**`, `lib/features/home/providers/**` · depends on: —
-        Done:
+  - [x] **R4-0** ETA tri-state, cache-loaded flag, `HomeStop.etaPending`, `HomeStopsState.isLoading` · agent: feature-builder · files: `lib/features/events/providers/events_provider.dart`, `lib/data/eta/eta_reading.dart`, `lib/features/home/models/**`, `lib/features/home/providers/**` · depends on: —
+        Done: `EtaReading` (pending/known/unavailable) via `Events.etaReadingFor`, `Events.hasLoadedCache` (true also with no calendars chosen), `HomeStop.etaPending`, `HomeStopsState.isLoading`
   - [ ] **R4-0b** Home v2 strings · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
         Done:
   - [ ] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
