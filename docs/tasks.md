@@ -56,6 +56,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
+| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -506,6 +507,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 ### R10: Start directions, system states and final pass
 - **Subtasks:** R10-1 the "Starting directions" sheet (announce line, maps app) before hand-off; R10-2 banner/toast/confirmation-sheet usage sweep across features; R10-3 a11y-designer audit of the built app against `a11y.md`; R10-4 full tester run + integration-verifier + code-reviewer → PR; then a beta release.
 
+### B1: Slow Google calendar connect on iOS
+- **Report (Marcus, 2026-11-16, TestFlight build 414, iPhone):** after the Google consent screen the app shows "Connecting" for an unreasonably long time, then connects and loads calendars. Latency, not a hard failure. Marcus: fix after the redesign (before the beta release).
+- **Suspects (PM read, unverified):** `GoogleAuth.signIn` (`lib/data/calendars/google/google_auth.dart`) always calls `authorizeScopes` after `authenticate(scopeHint:)` before checking `authorizationForScopes` (a second round trip on iOS); no timeout on the non-interactive connect steps (`GoogleAuth.signIn`, `CalendarAccounts._connect`, first catalog/events fetch); check whether the first fetch runs before the status turns `connected`.
+- **Flow:** bug-fixer (effort high) → tester → integration-verifier → code-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -575,3 +581,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R2 | Review fix: goldens compared on Linux only; merged main (R0) | |
 | 2026-11-16 | R2 | Merged (PR #33); set DONE | https://github.com/mfan88/nmd/pull/33 |
 | 2026-11-16 | R3 | Started; coach mark moved to R9, `alwaysShowNavigation` + temp row in R3 (schema v7), entry-route scope decided | |
+| 2026-11-16 | B1 | Queued after R10 at Marcus's request (slow Google connect, build 414) | |
