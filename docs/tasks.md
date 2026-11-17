@@ -53,7 +53,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
-| R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | IN PROGRESS |
+| R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | PR OPEN |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
@@ -630,7 +630,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: join sheet (code formatter, viewer switch, Code not found, prefill/link replace, Joined step) and scanner on a 0.6 scrim with Enter code instead first (765ec0f)
   - [x] **R8-4** Detail (owner members card + remove, Invite row, shared places/events, Leave / Delete group sheets, auto-pop), detail route, `GroupRole.label` removal (V-GR-10..15, 17; A11Y-GR-9, 10) · agent: feature-builder (effort high) · files: `lib/features/groups/group_detail_page.dart`, `lib/features/groups/widgets/group_members_card.dart`, `lib/features/groups/widgets/group_shared_sections.dart`, `lib/features/groups/widgets/group_invite_members_sheet.dart` (delete), `lib/app/app_router.dart`, `lib/app/app_routes.dart`, `lib/data/groups/models/group_models.dart`, `lib/data/fakes/fake_groups_repository.dart` · depends on: R8-0
         Done: owner/non-owner detail, members card with remove, shared sections, Leave/Delete sheets, auto-pop, `/home/settings/groups/:groupId`, `GroupRole.label` removed, old invite/members sheet deleted (41de076)
-  - [ ] **R8-5** Tests (V-GR rule suite, A11Y-GR, existing groups tests moved to v2) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/groups/**`, `test/app/**`, tests broken by the rewrite · depends on: R8-1..R8-4
+  - [x] **R8-5** Tests (V-GR rule suite, A11Y-GR, existing groups tests moved to v2) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/groups/**`, `test/app/**`, tests broken by the rewrite · depends on: R8-1..R8-4
+        Done: V-GR-1..21 rule suite (bb06d45), A11Y-GR-1..10 checks (34a3bdf), existing suites moved to v2 (be299ee); tests found 4 bugs, fixed (36de89e, 72e1bc7, 76023d1); review A + B APPROVE, minors fixed (1e0d612), re-review APPROVE; analyze clean, 5972 pass, 9 skips (1 R8 open item + 8 older known)
 
 ### R9: Onboarding v2 and app icon
 - **Subtasks:** R9-1 splash/launch with F1 (legibility-tuned version from `v2` `122:118`); R9-2 the 6 steps (welcome, calendar, location, maps + mode, theme pick) and the coach mark (moved from R3: `CoachMark` widget, `coachMarkSeen` drift flag after R5-1, held-visible pill hook from R3); R9-3 F1 app icon assets (iOS light/dark/tinted, Android adaptive): **Needs Marcus first** for the exported artwork; R9-4 tests → review → PR. Files: `lib/features/onboarding/**`, `ios/Runner/Assets.xcassets/**`, `android/app/src/main/res/**`.
@@ -731,3 +732,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R7 | Merged (PR #37); set DONE | https://github.com/mfan88/nmd/pull/37 |
 | 2026-11-17 | R6 | Second review fixes (6ec064e, acfb1c8); merged main after R7 | |
 | 2026-11-17 | R8 | Started from main (parallel with R9); G10 delete endpoint confirmed, no API change; strings first, then hub/create/join/detail slices in parallel | |
+| 2026-11-17 | R8 | Ready for review: Groups v2 hub, create/invite, join/scan, detail with leave/delete (owner deletes, never leaves), detail route; reviews APPROVE; 5972 tests pass | |
