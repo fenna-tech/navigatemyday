@@ -51,6 +51,11 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  /// The last body inputs that were not loading, so a reload (source or
+  /// calendar choice change) keeps the hero until the skeleton takes over
+  /// (V-SYS-10).
+  ({HomeStopsState state, CalendarPermissionState permission})? _lastLoaded;
+
   void _showSnackBar(String message) {
     final palette = context.palette;
     ScaffoldMessenger.of(context)
@@ -276,6 +281,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     required DateTime now,
     required EventTimeFormat timeFormat,
   }) {
+    if (!state.isLoading) {
+      // Not loading with no permission reading: the read failed, so treat
+      // it as no access (V-HOME-12).
+      _lastLoaded = (
+        state: state,
+        permission: permission ?? CalendarPermissionState.denied,
+      );
+    } else if (_lastLoaded != null) {
+      state = _lastLoaded!.state;
+      permission = _lastLoaded!.permission;
+    }
     if (state.isLoading || permission == null) return const SizedBox.shrink();
     if (!state.hasCalendarAccess) {
       return AppScrollReveal(child: _buildPermissionEmptyState(permission));

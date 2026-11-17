@@ -52,9 +52,8 @@ class HomeHero extends StatelessWidget {
       stop.title,
       metadata,
       if (eta != null)
-        live ? l10n.homeEtaLiveSpoken(eta) : l10n.homeEtaPlainSpoken(eta)
-      else if (stop.etaPending)
-        l10n.homeEtaUpdatingLabel,
+        live ? l10n.homeEtaLiveSpoken(eta) : l10n.homeEtaPlainSpoken(eta),
+      // Pending: the spinner node speaks "Updating travel time" (A11Y-HOME-6).
     ];
 
     return HeroNextStop.stop(
