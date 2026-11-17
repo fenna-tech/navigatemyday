@@ -36,10 +36,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentLocation(container), '/home/settings');
 
-      expect(find.text('Shared groups'), findsOneWidget);
-      expect(find.text('0 active groups'), findsOneWidget);
+      // V-SET-1, V-SET-2: the root row is "Groups" with an ICU plural value.
+      expect(find.text('Groups'), findsOneWidget);
+      expect(find.text('No groups'), findsOneWidget);
 
-      await tester.tap(find.text('Shared groups'));
+      await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
       expect(currentLocation(container), '/home/settings/groups');
       expect(find.text('YOUR GROUPS'), findsOneWidget);
@@ -49,7 +50,7 @@ void main() {
 
       await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('1 active group'), findsOneWidget);
+      expect(find.text('1 group'), findsOneWidget);
     });
 
     testWidgets('hub creates a group and lands on its detail page', (

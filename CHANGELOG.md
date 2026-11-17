@@ -43,6 +43,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Connect Google Calendar, Microsoft Outlook/365 (personal and work/school accounts) and Apple Calendar (iOS) to see and edit your real events. Create, edit and delete sync back to your calendar; editing a recurring event changes only that occurrence.
 - Events stay available offline, with an "Offline · Last updated …" notice; pull down on Events to refresh.
 - Connect, Disconnect and Sign in again controls in the calendar picker (temporary until the UI redesign).
+- Settings redesigned: a root with seven rows (Navigation, Reminders, Calendars, Groups, Assisted Care, Appearance, About & support), each opening its own page.
+- Reminders: lead-time chips (5–30 min) that wrap on small screens, a notification permission status or banner, and a confirmation before turning leave-by alerts off.
+- Calendars: account state on each source, "Default for new events", disconnect Google or Microsoft with a confirmation, and a checkbox calendar picker. The official Microsoft logo is on the Microsoft row.
+- Assisted Care page: "Show navigation pill" moved here, shown only while Assisted Care is on.
+- Appearance: theme cards, Light/Dark/System, 24-hour time, "Always show navigation".
+- About & support: Replay onboarding, Privacy policy link, app version.
 
 ### Changed
 
@@ -76,6 +82,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Preview and debug controls are hidden in release builds.
 - Saving or deleting an event now waits for your calendar and shows an error inside the sheet if it fails.
 - New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
+- Theme changes apply instantly, with no fade.
+- The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
 
 ### Fixed
 
@@ -84,3 +92,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Android release builds can reach the network (missing INTERNET permission).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
+- A Google or Microsoft calendar account that needs sign-in can now be disconnected.

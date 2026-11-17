@@ -1326,4 +1326,217 @@ class AppLocalizationsEn extends AppLocalizations {
   String homePinRowSemantics(String name, String address) {
     return '$name, $address';
   }
+
+  @override
+  String get settingsRowNavigation => 'Navigation';
+
+  @override
+  String get settingsRowReminders => 'Reminders';
+
+  @override
+  String get settingsRowCalendars => 'Calendars';
+
+  @override
+  String get settingsRowGroups => 'Groups';
+
+  @override
+  String get settingsRowAssistedCare => 'Assisted Care';
+
+  @override
+  String get settingsRowAppearance => 'Appearance';
+
+  @override
+  String get settingsRowAbout => 'About & support';
+
+  @override
+  String get settingsValueOn => 'On';
+
+  @override
+  String get settingsValueOff => 'Off';
+
+  @override
+  String settingsRemindersValueOn(int minutes) {
+    return 'On, $minutes min';
+  }
+
+  @override
+  String settingsGroupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count groups',
+      one: '1 group',
+      zero: 'No groups',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsRowSemanticLabel(String title, String value) {
+    return '$title, $value';
+  }
+
+  @override
+  String get settingsDefaultTravelModeSection => 'Default travel mode';
+
+  @override
+  String get settingsTravelSegmentDrive => 'Drive';
+
+  @override
+  String get settingsTravelSegmentTransit => 'Transit';
+
+  @override
+  String get settingsTravelSegmentWalk => 'Walk';
+
+  @override
+  String get settingsTravelSegmentBike => 'Bike';
+
+  @override
+  String settingsLeadChip(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String settingsLeadChipSemantic(int minutes) {
+    return '$minutes minutes before leave-by';
+  }
+
+  @override
+  String get settingsLeadChipsDisabledHint =>
+      'Turn on leave-by alerts to change this';
+
+  @override
+  String get settingsNotificationsRowTitle => 'Notifications';
+
+  @override
+  String get settingsNotificationsAllowed => 'Allowed';
+
+  @override
+  String get settingsNotificationsDeniedBanner =>
+      'Notifications are off. Turn them on in Settings to get leave-by alerts.';
+
+  @override
+  String get settingsNotificationsNotAskedBanner =>
+      'Allow notifications to get leave-by alerts';
+
+  @override
+  String get settingsNotificationsAllowedAnnouncement =>
+      'Notifications allowed';
+
+  @override
+  String get settingsNotificationsOffAnnouncement => 'Notifications are off';
+
+  @override
+  String get settingsTurnOffRemindersTitle => 'Turn off reminders?';
+
+  @override
+  String get settingsTurnOffRemindersBody =>
+      'You won\'t get leave-by alerts, and any scheduled reminders will be cancelled.';
+
+  @override
+  String get settingsTurnOffRemindersConfirm => 'Turn off';
+
+  @override
+  String get settingsAccountNotConnected => 'Not connected';
+
+  @override
+  String get settingsAccountNeedsSignIn => 'Needs sign-in';
+
+  @override
+  String get settingsAccountChecking => 'Checking…';
+
+  @override
+  String settingsSourceRowSemantic(String source, String state) {
+    return '$source, $state';
+  }
+
+  @override
+  String get settingsDefaultCalendarTitle => 'Default for new events';
+
+  @override
+  String get settingsDefaultCalendarNone => 'None';
+
+  @override
+  String get settingsDefaultCalendarDisabledNote =>
+      'Check a calendar you can edit to choose a default';
+
+  @override
+  String get settingsChooseCalendarsTitle => 'Choose calendars';
+
+  @override
+  String settingsChooseCalendarsValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      zero: 'None selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsCalendarRowSemantic(String calendar, String account) {
+    return '$calendar, $account';
+  }
+
+  @override
+  String settingsDisconnectSource(String source) {
+    return 'Disconnect $source';
+  }
+
+  @override
+  String get settingsManageInIosSettings => 'Manage in iOS Settings';
+
+  @override
+  String get settingsCalendarAccessRestricted =>
+      'Calendar access is restricted';
+
+  @override
+  String get settingsRemoveAccountTitle => 'Remove calendar account?';
+
+  @override
+  String settingsRemoveAccountBody(String source) {
+    return 'Events from $source will disappear from NavigateMyDay. Nothing is deleted from your calendar.';
+  }
+
+  @override
+  String get settingsRemoveAccountConfirm => 'Remove';
+
+  @override
+  String get settingsAssistedCareRowsAvailableAnnouncement =>
+      'Show later today, Show navigation pill and Assisted group are now available';
+
+  @override
+  String get settingsAssistedCareRowsAvailableNoGroupAnnouncement =>
+      'Show later today and Show navigation pill are now available';
+
+  @override
+  String get settingsColorThemeSection => 'Color theme';
+
+  @override
+  String get settingsModeSection => 'Mode';
+
+  @override
+  String settingsThemeCardSemantic(String scheme, String description) {
+    return '$scheme, $description';
+  }
+
+  @override
+  String get settingsThemeDescriptionDefault => 'Default';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String settingsVersion(String version, String build) {
+    return 'Version $version ($build)';
+  }
+
+  @override
+  String settingsVersionSemantic(String version, String build) {
+    return 'Version $version, build $build';
+  }
+
+  @override
+  String get settingsDebugSection => 'Debug';
 }

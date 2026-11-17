@@ -6,6 +6,7 @@ import 'package:navigatemyday/data/db/calendar_cache_tables.dart';
 import 'package:navigatemyday/data/db/place_pins_table.dart';
 import 'package:navigatemyday/data/db/saved_places_table.dart';
 import 'package:navigatemyday/data/places/models/place_category.dart';
+import 'package:navigatemyday/data/settings/calendar_choice_codec.dart';
 
 part 'app_database.g.dart';
 
@@ -13,7 +14,8 @@ part 'app_database.g.dart';
 ///
 /// Holds the private saved places (v1), the user's settings (v2) and the
 /// calendar event cache with its sync state and account marker (v3), and the
-/// Home pins of private and shared places (v8). The
+/// Home pins of private and shared places (v8), and the default calendar for
+/// new events in the settings (v9). The
 /// on-device file is opened by `openAppDatabaseConnection`
 /// (`app_database_connection.dart`), which is kept out of this file because it
 /// imports Flutter; tests use [AppDatabase.inMemory].
@@ -36,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -112,6 +114,29 @@ class AppDatabase extends _$AppDatabase {
         );
         // ignore: experimental_member_use
         await m.alterTable(TableMigration(savedPlaces));
+      }
+      // v8 -> v9 (V-SET-10): settings gain `default_calendar_ids` (the default
+      // calendar for new events, per source). Each source's `primaryId` is
+      // carried over as its default, decoded in Dart so a malformed
+      // `calendar_choices` gives `'{}'` instead of failing the upgrade. From v1
+      // the settings table is created above with the column already (and is
+      // empty), so only add it to a table that predates it.
+      if (from >= 2 && from < 9) {
+        await m.addColumn(storedSettings, storedSettings.defaultCalendarIds);
+      }
+      if (from < 9) {
+        final rows = await customSelect(
+          'SELECT id, calendar_choices FROM app_settings',
+        ).get();
+        for (final row in rows) {
+          await customStatement(
+            'UPDATE app_settings SET default_calendar_ids = ? WHERE id = ?',
+            [
+              backfillDefaultCalendarIds(row.read<String>('calendar_choices')),
+              row.read<int>('id'),
+            ],
+          );
+        }
       }
     },
   );

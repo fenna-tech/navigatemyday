@@ -13,8 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+
+import '../support/back_button_finder.dart';
+
 import 'package:navigatemyday/app/pending_reminder_event.dart';
-import 'package:navigatemyday/app/settings_route_page.dart';
+import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
@@ -168,16 +171,16 @@ void main() {
         await tester.tap(gear);
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.settings);
-        expect(find.byType(SettingsRoutePage), findsOneWidget);
+        expect(find.byType(SettingsPage), findsOneWidget);
         expect(_stack(h), [AppRoutes.home, AppRoutes.settings]);
 
-        final back = find.byTooltip(_l10n.commonBackTooltip);
+        final back = largeTitleBackButton();
         expect(tester.getSize(back).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(back).height, greaterThanOrEqualTo(48));
         await tester.tap(back);
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
-        expect(find.byType(SettingsRoutePage), findsNothing);
+        expect(find.byType(SettingsPage), findsNothing);
         expect(_scrollableOf(tester, HomePage).position.pixels, offset);
       },
     );
@@ -197,8 +200,8 @@ void main() {
         // Pushing from the route table keeps the Home branch under the page.
         h.router.go(AppRoutes.settings);
         await tester.pumpAndSettle();
-        expect(find.byType(SettingsRoutePage), findsOneWidget);
-        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
+        expect(find.byType(SettingsPage), findsOneWidget);
+        await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(_scrollableOf(tester, HomePage).position.pixels, offset);
@@ -216,7 +219,7 @@ void main() {
         h.router.go(AppRoutes.settings);
         await tester.pumpAndSettle();
         expect(_stack(h), [AppRoutes.home, AppRoutes.settings]);
-        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
+        await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(find.byType(HomePage), findsOneWidget);
@@ -254,7 +257,7 @@ void main() {
         await h.pump(tester, size: _wide);
         h.router.go(AppRoutes.settings);
         await tester.pumpAndSettle();
-        final row = find.text(_l10n.settingsSharedGroupsTitle);
+        final row = find.text(_l10n.settingsRowGroups);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
         await tester.tap(row);
@@ -326,7 +329,7 @@ void main() {
         await tester.pumpAndSettle();
 
         _expectOverlaysGone();
-        expect(find.byType(SettingsRoutePage), findsNothing);
+        expect(find.byType(SettingsPage), findsNothing);
         expect(h.location, AppRoutes.events);
         expect(find.byType(EventsPage), findsOneWidget);
         final sheet = find.byType(EventDetailSheet);
@@ -751,7 +754,7 @@ void main() {
         h.scheduler.simulateTap('shell-event-1');
         await tester.pumpAndSettle();
         _expectOverlaysGone();
-        expect(find.byType(SettingsRoutePage), findsNothing);
+        expect(find.byType(SettingsPage), findsNothing);
         expect(h.location, AppRoutes.home);
         expect(find.byType(EventDetailSheet), findsOneWidget);
       },
@@ -972,14 +975,15 @@ void main() {
       },
     );
 
-    shellTest('V-NAV-7: the Settings back chevron tooltip is "Back" '
-        '(commonBackTooltip)', (tester) async {
-      expect(_l10n.commonBackTooltip, 'Back');
+    shellTest('V-NAV-7: the Settings back chevron is one 48 dp button labelled '
+        '"Back" (uiBack)', (tester) async {
+      expect(_l10n.uiBack, 'Back');
       final h = ShellHarness();
       await h.pump(tester, size: _wide);
       h.router.go(AppRoutes.settings);
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(largeTitleBackButton(), findsOneWidget);
+      expect(find.bySemanticsLabel('Back'), findsOneWidget);
     });
   });
 }

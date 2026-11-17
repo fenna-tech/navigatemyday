@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,11 +84,23 @@ void main() {
       expect(repo.saved.last.colorScheme, AppColorScheme.dusk);
     });
 
-    testWidgets('has the semantics label "Color scheme"', (tester) async {
+    // V-SET-14 / A11Y-SET-3: the old "Color scheme" segmented label became
+    // the "Color theme" radio group of four theme cards.
+    testWidgets('the four cards are one radio group labelled "Color theme"', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await _pumpPage(tester, t);
 
-      expect(find.bySemanticsLabel('Color scheme'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == 'Color theme' &&
+              w.properties.role == SemanticsRole.radioGroup,
+        ),
+        findsOneWidget,
+      );
       handle.dispose();
     });
 

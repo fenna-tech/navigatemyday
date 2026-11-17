@@ -19,6 +19,8 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/main.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/settings_toggle_row.dart';
 
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
@@ -76,6 +78,10 @@ void testWidgetsOn(
     debugDefaultTargetPlatformOverride = platform;
     try {
       await body(tester);
+      // Unmount and let timers that outlive the tree run (the announcer's 1 s
+      // de-duplication after a banner or an Assisted Care announcement).
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -206,4 +212,31 @@ class TestSettings {
   /// did; `false` only has an effect once onboarding is done).
   void setHasOnboarded(bool value) =>
       value ? notifier.completeOnboarding() : notifier.replayOnboarding();
+}
+
+/// Taps [finder] inside a v2 `SettingsToggleRow`. The row lays a full-size
+/// pressable over its content (the whole row toggles, V-SET-17), so the
+/// tapped child never receives the hit itself: the miss warning is expected.
+Future<void> tapToggleRow(WidgetTester tester, Finder finder) =>
+    tester.tap(finder, warnIfMissed: false);
+
+/// Taps a segment label of an `AppSegmented`: its pressable overlay takes the
+/// hit, not the text, so the miss warning is expected.
+Future<void> tapSegment(WidgetTester tester, String label) =>
+    tester.tap(find.text(label), warnIfMissed: false);
+
+/// The v2 `SettingsToggleRow` titled [title] (page titles repeat some row
+/// titles, so a text finder alone can match twice).
+Finder toggleRowTitled(String title) =>
+    find.widgetWithText(SettingsToggleRow, title);
+
+/// The current value of the toggle row titled [title].
+bool toggleValue(WidgetTester tester, String title) =>
+    tester.widget<SettingsToggleRow>(toggleRowTitled(title)).value;
+
+/// Taps the sheet or page `AppButton` labelled [label] (the label can be
+/// built twice by the button, so a plain text finder is ambiguous).
+Future<void> tapAppButton(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(AppButton, label).first);
+  await tester.pumpAndSettle();
 }

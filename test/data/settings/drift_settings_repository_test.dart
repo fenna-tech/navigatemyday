@@ -104,6 +104,35 @@ void main() {
       expect((await r.load()).valueOrNull!.alwaysShowNavigation, isTrue);
     });
 
+    test('V-SET-10: defaultCalendarIds round-trips per source', () async {
+      final r = repo();
+      expect((await r.load()).valueOrNull!.defaultCalendarIds, isEmpty);
+      const ids = {
+        CalendarSource.google: 'g-main',
+        CalendarSource.microsoft: 'ms-2',
+      };
+      await r.save(fxFreshSettings().copyWith(defaultCalendarIds: ids));
+      expect((await repo().load()).valueOrNull!.defaultCalendarIds, ids);
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.defaultCalendarIds, '{"google":"g-main","microsoft":"ms-2"}');
+      await r.save(fxFreshSettings());
+      expect((await r.load()).valueOrNull!.defaultCalendarIds, isEmpty);
+    });
+
+    test('V-SET-10: the choices and the default are stored apart', () async {
+      final r = repo();
+      final settings = fxFreshSettings().copyWith(
+        choicesBySource: fxDemoChoices(),
+        defaultCalendarIds: {CalendarSource.google: 'google_family'},
+      );
+      await r.save(settings);
+      final loaded = (await r.load()).valueOrNull!;
+      expect(loaded.choicesBySource, fxDemoChoices());
+      expect(loaded.defaultCalendarIds, {
+        CalendarSource.google: 'google_family',
+      });
+    });
+
     test('a second save replaces the first (one row)', () async {
       final r = repo();
       await r.save(fxFreshSettings());
@@ -216,6 +245,32 @@ void main() {
       ).load()).valueOrNull!;
       expect(loaded.activeSource, CalendarSource.google);
     });
+
+    test('V-SET-10: malformed default ids read as none', () async {
+      for (final bad in ['{not json', '[1, 2]', '', 'null']) {
+        await insertRaw();
+        await db.customStatement(
+          'UPDATE app_settings SET default_calendar_ids = ?',
+          [bad],
+        );
+        final loaded = (await repo().load()).valueOrNull!;
+        expect(loaded.defaultCalendarIds, isEmpty, reason: bad);
+        await db.customStatement('DELETE FROM app_settings');
+      }
+    });
+
+    test(
+      'V-SET-10: unknown sources, non-strings and empty ids are dropped',
+      () async {
+        await insertRaw();
+        await db.customStatement(
+          'UPDATE app_settings SET default_calendar_ids = ?',
+          ['{"yahoo": "x", "google": 7, "apple": "", "microsoft": "ms-1"}'],
+        );
+        final loaded = (await repo().load()).valueOrNull!;
+        expect(loaded.defaultCalendarIds, {CalendarSource.microsoft: 'ms-1'});
+      },
+    );
 
     test('S-R43: malformed choices JSON reads as no choices', () async {
       await insertRaw(choices: '{not json');

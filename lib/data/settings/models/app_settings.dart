@@ -52,6 +52,12 @@ abstract class AppSettings with _$AppSettings {
     @Default(<CalendarSource, CalendarChoice>{})
     Map<CalendarSource, CalendarChoice> choicesBySource,
 
+    /// The calendar id new events are created in, per source (V-SET-10). May be
+    /// stale (unchecked, removed, read-only): read it through
+    /// `resolveDefaultCalendarId`. A source with no entry has none stored.
+    @Default(<CalendarSource, String>{})
+    Map<CalendarSource, String> defaultCalendarIds,
+
     // Assisted care
     @Default(false) bool assistedCareEnabled,
     @Default(true) bool simpleDisplay,
@@ -82,6 +88,11 @@ abstract class AppSettings with _$AppSettings {
     activeSource: CalendarSource.platformDefault(platform),
     use24HourTime: use24HourTime,
   );
+
+  /// The stored default calendar id of [source], or `''` when none is stored.
+  /// Not resolved against the catalog: see `resolveDefaultCalendarId`.
+  String storedDefaultCalendarId(CalendarSource source) =>
+      defaultCalendarIds[source] ?? '';
 
   /// The choice for [activeSource], or an empty one when none is stored.
   CalendarChoice get activeChoice =>
