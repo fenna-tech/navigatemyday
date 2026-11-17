@@ -701,7 +701,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **No timeouts added:** the connect does finish; a timeout would turn a slow success into a failure.
   - **Test seam:** tests fake `GoogleSignInPlatform.instance` (`google_sign_in_platform_interface` 3.1.0, `MockPlatformInterfaceMixin`) and count `clientAuthorizationTokensForScopes` calls with `promptIfUnauthorized: true`.
 - **Subtasks:**
-  - [ ] **B1-1** Failing repro tests for `PluginGoogleAuth.signIn` call counts · agent: test-writer (sonnet: platform-interface fake) · files: `test/data/calendars/google/google_auth_sign_in_test.dart` · depends on: —
+  - [x] **B1-1** Failing repro tests for `PluginGoogleAuth.signIn` call counts · agent: test-writer (sonnet: platform-interface fake) · files: `test/data/calendars/google/google_auth_sign_in_test.dart` · depends on: —
+        Done: `_FakeGoogleSignInPlatform` scripts silent vs prompting token calls; case 1 fails (1 prompting call, expected 0), cases 2–3 pass; transitive `google_sign_in_platform_interface` import with `depend_on_referenced_packages` ignore (d26fd5a)
   - [ ] **B1-2** Silent-check-first `signIn`; note in `docs/integrations/google.md` · agent: api-integrator (effort high) · files: `lib/data/calendars/google/google_auth.dart`, `docs/integrations/google.md` · depends on: B1-1
   - [ ] **B1-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B1-2
   - [ ] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
