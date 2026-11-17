@@ -63,6 +63,7 @@ abstract class AppSettings with _$AppSettings {
     @Default(AppColorScheme.earth) AppColorScheme colorScheme,
     required bool use24HourTime,
     @Default(false) bool showPageBar,
+    @Default(false) bool alwaysShowNavigation,
 
     // Onboarding: false until onboarding is completed (S-R2).
     @Default(false) bool hasOnboarded,

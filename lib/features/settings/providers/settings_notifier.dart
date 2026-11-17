@@ -184,6 +184,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setShowPageBar(bool value) =>
       _update(state.copyWith(showPageBar: value));
 
+  /// V-NAV-28: the nav pill never auto-hides and action/error toasts stay open.
+  void setAlwaysShowNavigation(bool value) =>
+      _update(state.copyWith(alwaysShowNavigation: value));
+
   // Onboarding
 
   /// Marks onboarding as done and stores it (S-R2).

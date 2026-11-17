@@ -97,6 +97,13 @@ void main() {
       }
     });
 
+    test('alwaysShowNavigation round-trips (V-NAV-28)', () async {
+      final r = repo();
+      expect((await r.load()).valueOrNull!.alwaysShowNavigation, isFalse);
+      await r.save(fxFreshSettings().copyWith(alwaysShowNavigation: true));
+      expect((await r.load()).valueOrNull!.alwaysShowNavigation, isTrue);
+    });
+
     test('a second save replaces the first (one row)', () async {
       final r = repo();
       await r.save(fxFreshSettings());

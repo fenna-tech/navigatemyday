@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,7 +69,13 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 6) {
         await m.addColumn(storedSettings, storedSettings.colorScheme);
       }
-      // Add `if (from < 7) { ... }` steps here.
+      // v6 -> v7: settings gain `always_show_navigation` (default false, so
+      // existing rows read false). From v1 the settings table is created above
+      // with the column already, so only add it to a table that predates it.
+      if (from >= 2 && from < 7) {
+        await m.addColumn(storedSettings, storedSettings.alwaysShowNavigation);
+      }
+      // Add `if (from < 8) { ... }` steps here.
     },
   );
 }

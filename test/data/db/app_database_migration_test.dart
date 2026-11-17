@@ -168,7 +168,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 6);
+    expect(version.read<int>('user_version'), 7);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -229,7 +229,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 6);
+      expect(version.read<int>('user_version'), 7);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -317,11 +317,11 @@ void main() {
     expect(settings.themePreference, 'dark');
   });
 
-  group('v5 -> v6 (color_scheme)', () {
-    test('a new database is at version 6', () async {
+  group('v5 -> v7 (color_scheme, always_show_navigation)', () {
+    test('a new database is at version 7', () async {
       db = AppDatabase.inMemory();
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 6);
+      expect(version.read<int>('user_version'), 7);
     });
 
     test('the row survives and colorScheme reads earth', () async {
@@ -335,7 +335,7 @@ void main() {
       expect(row.use24HourTime, isTrue);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 6);
+      expect(version.read<int>('user_version'), 7);
     });
 
     test('the upgraded table has the same columns as a new one', () async {
@@ -354,6 +354,21 @@ void main() {
       }
 
       expect(await describe(db), await describe(fresh));
+    });
+  });
+
+  group('v6 -> v7 (always_show_navigation)', () {
+    test('the row survives and alwaysShowNavigation reads false', () async {
+      db = _openV6();
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.alwaysShowNavigation, isFalse);
+      expect(row.colorScheme, 'dusk');
+      expect(row.mapsApp, 'googleMaps');
+      expect(row.themePreference, 'dark');
+      expect(row.leaveByLeadMinutes, 20);
+      expect(row.hasOnboarded, isTrue);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 7);
     });
   });
 
@@ -381,6 +396,7 @@ void main() {
       expect(row.announceDestination, isFalse);
       expect(row.leaveByLeadMinutes, 10);
       expect(row.colorScheme, 'earth');
+      expect(row.alwaysShowNavigation, isFalse);
       // S-R2: onboarding has not been completed.
       expect(row.hasOnboarded, isFalse);
     });
@@ -392,4 +408,45 @@ void main() {
       expect(await db.select(db.storedSettings).get(), hasLength(1));
     });
   });
+}
+
+/// The v6 schema: `app_settings` with `color_scheme` but no
+/// `always_show_navigation`, with one row.
+AppDatabase _openV6() {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute('''
+          CREATE TABLE app_settings (
+            id INTEGER NOT NULL,
+            default_travel_mode TEXT NOT NULL DEFAULT 'driving',
+            maps_app TEXT NOT NULL,
+            announce_destination INTEGER NOT NULL DEFAULT 0,
+            leave_by_reminders INTEGER NOT NULL DEFAULT 1,
+            leave_by_lead_minutes INTEGER NOT NULL DEFAULT 10,
+            active_source TEXT NOT NULL,
+            calendar_choices TEXT NOT NULL DEFAULT '{}',
+            assisted_care_enabled INTEGER NOT NULL DEFAULT 0,
+            simple_display INTEGER NOT NULL DEFAULT 1,
+            show_later_today INTEGER NOT NULL DEFAULT 1,
+            assisted_group_id TEXT NULL,
+            theme_preference TEXT NOT NULL DEFAULT 'system',
+            color_scheme TEXT NOT NULL DEFAULT 'earth',
+            use24_hour_time INTEGER NOT NULL,
+            show_page_bar INTEGER NOT NULL DEFAULT 0,
+            has_onboarded INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id),
+            CHECK (id = 1)
+          )
+        ''');
+        raw.execute(
+          "INSERT INTO app_settings (id, maps_app, active_source, "
+          "use24_hour_time, theme_preference, color_scheme, "
+          "leave_by_lead_minutes, has_onboarded) "
+          "VALUES (1, 'googleMaps', 'google', 1, 'dark', 'dusk', 20, 1)",
+        );
+        raw.execute('PRAGMA user_version = 6');
+      },
+    ),
+  );
 }
