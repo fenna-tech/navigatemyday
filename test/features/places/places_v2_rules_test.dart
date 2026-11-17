@@ -1480,7 +1480,6 @@ void main() {
       expect(data.flagsCollection.isHeader, isFalse);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
     },
-    skip: 'BUG: LargeTitleBar and its "+" action merge into one node labelled "Add place, Places" (button and header) inside the list; lib/ui/large_title_bar.dart (LargeTitleBarAction Semantics, around line 108) needs container: true',
   );
 
   _a11y(

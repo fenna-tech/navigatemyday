@@ -493,7 +493,6 @@ void main() {
         expect(add.id, isNot(title.id));
         expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       },
-      skip: 'BUG: LargeTitleBar and its action merge into one node "Add place, Places" (button + header) inside a list; lib/ui/large_title_bar.dart needs container: true on the action',
     );
 
     _a11yTest(
