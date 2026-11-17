@@ -477,7 +477,7 @@ void main() {
       final nodes = semanticsNodesLabelled(tester, 'Standup');
       expect(nodes, hasLength(1));
       final data = nodes.single.getSemanticsData();
-      expect(data.label, '09:00\nStandup\nRoom 4\nRead-only');
+      expect(data.label, 'Standup, 09:00, Room 4, Read-only');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(nodes.single.childrenCount, 0);

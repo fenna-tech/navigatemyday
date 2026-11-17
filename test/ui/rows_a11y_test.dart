@@ -144,7 +144,7 @@ void main() {
         ),
       );
       final data = _data(tester, find.byType(EventRow));
-      expect(data.label, '9:45 to 10:30 AM\nDentist');
+      expect(data.label, 'Dentist, 9:45 to 10:30 AM');
       expect(data.label, isNot(contains('9:45–10:30')));
       handle.dispose();
     });
@@ -157,7 +157,7 @@ void main() {
         tester,
         EventRow(title: 'Dentist', time: '9:45', onTap: () {}),
       );
-      expect(_data(tester, find.byType(EventRow)).label, '9:45\nDentist');
+      expect(_data(tester, find.byType(EventRow)).label, 'Dentist, 9:45');
       handle.dispose();
     });
 
@@ -228,7 +228,7 @@ void main() {
       );
       expect(
         _data(tester, find.byType(EventRow)).label,
-        '9:45\nDentist\nFamily',
+        'Dentist, 9:45, Family',
       );
       handle.dispose();
     });
