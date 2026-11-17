@@ -850,56 +850,56 @@ void main() {
   });
 
   group('R3 review regressions', () {
-    // BUG: AppShell.dispose calls `ref.read` while `_openingReminder` is true,
-    // but `ConsumerStatefulElement.unmount` has already disposed `ref`, so it
-    // throws "Cannot use ref after the widget was disposed" and the stale
-    // request is not dropped.
-    shellTest(
-      'V-NAV-18 (BUG, skipped): a reminder still waiting for its refresh when '
-      'the shell unmounts is not replayed when the shell mounts again',
-      (tester) async {
-        final repo = _GatedRepository(events: const []);
-        final h = ShellHarness(
-          events: const [],
-          overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
-        );
-        await h.pump(tester, size: _wide);
-        repo.gate = Completer<void>();
-        final before = repo.refreshes.length;
+    shellTest('V-NAV-18: a reminder still waiting for its refresh when '
+        'the shell unmounts is not replayed when the shell mounts again', (
+      tester,
+    ) async {
+      final repo = _GatedRepository(events: const []);
+      final h = ShellHarness(
+        events: const [],
+        overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+      );
+      await h.pump(tester, size: _wide);
+      repo.gate = Completer<void>();
+      final before = repo.refreshes.length;
 
-        h.scheduler.simulateTap('late-event');
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(repo.refreshes.length - before, 1, reason: 'refresh running');
+      h.scheduler.simulateTap('late-event');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(repo.refreshes.length - before, 1, reason: 'refresh running');
 
-        // The shell unmounts mid-refresh.
-        h.settings.replayOnboarding();
-        await tester.pumpAndSettle();
-        expect(h.location, AppRoutes.onboarding);
-        expect(
-          h.container.read(pendingReminderEventProvider),
-          isNull,
-          reason: 'dispose drops the waiting request',
-        );
+      // The shell unmounts mid-refresh.
+      h.settings.replayOnboarding();
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.onboarding);
+      expect(
+        h.container.read(pendingReminderEventProvider),
+        isNull,
+        reason: 'dispose drops the waiting request',
+      );
 
-        // The refresh ends and the shell mounts again.
-        repo.gate!.complete();
-        repo.gate = null;
-        await tester.pump();
-        final afterUnmount = repo.refreshes.length;
-        h.settings.completeOnboarding();
-        await tester.pumpAndSettle();
-        expect(h.location, AppRoutes.home, reason: 'not Events: no replay');
-        expect(find.byType(EventDetailSheet), findsNothing);
-        expect(h.container.read(pendingReminderEventProvider), isNull);
-        expect(
-          repo.refreshes.length,
-          afterUnmount,
-          reason: 'the stale request triggered no new refresh',
-        );
-      },
-      skip: true,
-    );
+      // The refresh ends and the shell mounts again.
+      repo.gate!.complete();
+      repo.gate = null;
+      await tester.pump();
+      final afterUnmount = repo.refreshes.length;
+      h.settings.completeOnboarding();
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.home, reason: 'not Events: no replay');
+      expect(find.byType(EventDetailSheet), findsNothing);
+      expect(h.container.read(pendingReminderEventProvider), isNull);
+      // The remounted shell builds a fresh (autoDispose) Events, which
+      // refreshes once; the stale request adds nothing on top of that.
+      final afterRemount = repo.refreshes.length;
+      expect(
+        afterRemount - afterUnmount,
+        1,
+        reason: 'only the Events rebuild refreshes, not the stale request',
+      );
+      await tester.pump(const Duration(seconds: 10));
+      expect(repo.refreshes.length, afterRemount);
+      expect(find.byType(EventDetailSheet), findsNothing);
+    });
 
     shellTest(
       'V-NAV-18: two reminder taps in a row open exactly one sheet, for the '
