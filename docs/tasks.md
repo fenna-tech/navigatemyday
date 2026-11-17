@@ -502,11 +502,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done:
   - [ ] **R5-1** Place model: `icon`, pins table (`pinOrder`), drift v8 migration, `PlacePinsRepository`, `PlaceEntry` pin/icon, `pinnedPlacesProvider`, `unpinnedPlacesProvider`, `PlacesActions.pin/unpin`, shared-pin cleanup · agent: api-integrator (effort high) · files: `lib/data/places/**`, `lib/data/db/**`, `lib/data/fakes/fake_places_repository.dart`, `lib/data/fakes/fake_place_pins_repository.dart`, `lib/data/fakes/sample_places.dart`, `build.yaml`, `lib/features/places/providers/**`, compile-only call sites, `test/data/places/**`, `test/data/db/**` · depends on: —
         Done:
-  - [ ] **R5-4** Unpin and delete confirmation sheets (`showUnpinPlaceSheet`, `showDeletePlaceSheet`) · agent: feature-builder · files: `lib/features/places/widgets/place_confirm_sheets.dart` · depends on: R5-0
+  - [ ] **R5-4** Unpin, delete and discard confirmation sheets (`showUnpinPlaceSheet`, `showDeletePlaceSheet`, `showDiscardPlaceChangesSheet`) · agent: feature-builder · files: `lib/features/places/widgets/place_confirm_sheets.dart` · depends on: R5-0
         Done:
   - [ ] **R5-2** List: large title with "+", search, `PlaceRow` rows with pin button, sections, empty / no match / loading / error, refresh action; remove filter chips and `PlaceRowCard` · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/places/places_selection.dart`, `lib/features/places/widgets/place_row_card.dart` (delete) · depends on: R5-0, R5-1
         Done:
-  - [ ] **R5-3** Editor: field order, icon picker, Pin to Home row, Save disabled until valid, saving state, toast, dirty guard, delete via R5-4 sheet · agent: feature-builder (effort high) · files: `lib/features/places/widgets/place_editor_sheet.dart`, `lib/features/places/widgets/place_discard_sheet.dart` · depends on: R5-0, R5-1
+  - [ ] **R5-3** Editor: field order, icon picker, Pin to Home row, Save disabled until valid, saving state, toast, dirty guard, delete via R5-4 sheet · agent: feature-builder (effort high) · files: `lib/features/places/widgets/place_editor_sheet.dart`, `lib/ui/icon_picker_cell.dart` (clear hint only) · depends on: R5-0, R5-1
         Done:
   - [ ] **R5-5** Rule tests for V-PL/A11Y-PL and fixing existing places tests → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/places/**`, existing tests that break · depends on: R5-2, R5-3, R5-4
         Done:
