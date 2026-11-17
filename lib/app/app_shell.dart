@@ -112,7 +112,14 @@ class _AppShellState extends ConsumerState<AppShell> {
         widget.navigationShell.currentIndex) {
       final current = _toasts.current;
       if (current != null && _toasts.persistTasks && current.isTaskRelevant) {
-        _toasts.clear();
+        // Clearing notifies listeners, which is illegal during build.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final now = _toasts.current;
+          if (now != null && _toasts.persistTasks && now.isTaskRelevant) {
+            _toasts.clear();
+          }
+        });
       }
     }
   }
