@@ -6,6 +6,7 @@ import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
 import 'package:navigatemyday/theme/app_palette.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 
 import 'support/ui_harness.dart';
@@ -82,23 +83,63 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
       });
 
-      testWidgets('V-SYS-10: loading keeps the same size', (tester) async {
-        await pumpUi(
+      if (kind != AppButtonKind.text) {
+        testWidgets('V-SYS-10: loading keeps the same size', (tester) async {
+          await pumpUi(
+            tester,
+            AppButton(label: 'Save changes', kind: kind, onPressed: () {}),
+          );
+          final normal = tester.getSize(find.byType(AppButton));
+          await pumpUi(
+            tester,
+            AppButton(
+              label: 'Save changes',
+              kind: kind,
+              loading: true,
+              onPressed: () {},
+            ),
+          );
+          expect(tester.getSize(find.byType(AppButton)), normal);
+        });
+      } else {
+        testWidgets('V-SYS-10: text buttons size to their current content', (
           tester,
-          AppButton(label: 'Save changes', kind: kind, onPressed: () {}),
-        );
-        final normal = tester.getSize(find.byType(AppButton));
-        await pumpUi(
-          tester,
-          AppButton(
-            label: 'Save changes',
-            kind: kind,
-            loading: true,
-            onPressed: () {},
-          ),
-        );
-        expect(tester.getSize(find.byType(AppButton)), normal);
-      });
+        ) async {
+          await pumpUi(
+            tester,
+            AppButton(label: 'Retry', kind: kind, onPressed: () {}),
+          );
+          final labelWidth = tester.getSize(find.text('Retry')).width;
+          final width = tester.getSize(find.byType(AppButton)).width;
+          final expected = labelWidth + 2 * AppSpacing.md;
+          expect(
+            width,
+            closeTo(
+              expected < AppSizes.minTapTarget
+                  ? AppSizes.minTapTarget
+                  : expected,
+              1,
+            ),
+          );
+          expect(find.byType(CircularProgressIndicator), findsNothing);
+          await pumpUi(
+            tester,
+            AppButton(
+              label: 'Retry',
+              kind: kind,
+              loading: true,
+              onPressed: () {},
+            ),
+          );
+          expect(
+            tester.getSize(find.byType(AppButton)).width,
+            closeTo(
+              labelWidth + AppSizes.spinner + AppSpacing.sm + 2 * AppSpacing.md,
+              1,
+            ),
+          );
+        });
+      }
 
       testWidgets('V-GLB-8: pressed scales to pressScale', (tester) async {
         await pumpUi(

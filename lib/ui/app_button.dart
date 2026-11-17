@@ -12,7 +12,13 @@ import 'package:navigatemyday/ui/app_pressable.dart';
 enum AppButtonKind { primary, secondary, destructive, text }
 
 /// v2 `btn` (Figma 117:88). Primary, secondary, destructive and text buttons
-/// with an optional leading icon and a loading state of identical size.
+/// with an optional leading icon and a loading state.
+///
+/// Filled kinds (primary, secondary, destructive) lay out both the normal and
+/// the loading content so the button keeps an identical size between states
+/// (V-SYS-10). [AppButtonKind.text] sizes to its current state's content only
+/// (label, or spinner + label while loading), so inline actions such as
+/// "Retry" or "Undo" don't reserve space for the spinner.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -92,10 +98,15 @@ class AppButton extends StatelessWidget {
       child: TickerMode(enabled: visible, child: child),
     );
 
-    final content = Stack(
-      alignment: Alignment.center,
-      children: [hidden(normal, !loading), hidden(loadingContent, loading)],
-    );
+    final Widget content = isText
+        ? (loading ? loadingContent : normal)
+        : Stack(
+            alignment: Alignment.center,
+            children: [
+              hidden(normal, !loading),
+              hidden(loadingContent, loading),
+            ],
+          );
 
     Widget button = AppPressable(
       onPressed: enabled ? onPressed : null,
