@@ -924,33 +924,23 @@ void main() {
       expect(find.byType(HeroNextStop), findsNothing);
     });
 
-    // BUG: `HomePage._buildBody` stores `permission ?? denied` in `_lastLoaded`
-    // but keeps using the local null `permission`, so it returns an empty
-    // `SizedBox` instead of the permission empty state ("treat as no access").
-    testWidgets(
-      'V-HOME-12: BUG on Apple, a failed calendar-permission read shows the '
-      'permission empty state',
-      (tester) async {
-        final h = HomeHarness(
-          events: threeStopsToday(),
-          activeSource: CalendarSource.apple,
-          overrides: [
-            permissionStatusNotifierProvider.overrideWith(
-              _FailingPermissionStatus.new,
-            ),
-          ],
-        );
-        await pumpHome(tester, h);
+    testWidgets('V-HOME-12: on Apple, a failed calendar-permission read '
+        'shows the permission empty state', (tester) async {
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        activeSource: CalendarSource.apple,
+        overrides: [
+          permissionStatusNotifierProvider.overrideWith(
+            _FailingPermissionStatus.new,
+          ),
+        ],
+      );
+      await pumpHome(tester, h);
 
-        expect(h.state.isLoading, isFalse);
-        expect(find.byType(HomeSkeleton), findsNothing);
-        expect(find.byType(HomeHeader), findsOneWidget);
-        expect(find.byType(HomePinnedRowSlot), findsOneWidget);
-        await pumpHome(tester, h);
-        expect(find.byType(PermissionEmptyState), findsOneWidget);
-      },
-      skip: true,
-    );
+      expect(find.byType(PermissionEmptyState), findsOneWidget);
+      expect(find.byType(HomeSkeleton), findsNothing);
+      expect(find.byType(HeroNextStop), findsNothing);
+    });
   });
 
   // ---------------------------------------------------------------------

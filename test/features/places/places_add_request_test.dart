@@ -62,4 +62,18 @@ void main() {
     expect(find.byType(PlaceEditorSheet), findsOneWidget);
     expect(h.container.read(placesAddRequestProvider), isFalse);
   });
+
+  placesWidgets('PlacesPage opens one editor when a second request arrives '
+      'while the first is open', (tester) async {
+    final h = PlacesHarness(places: fxDefaultPlaces());
+    await pumpPlacesPage(tester, h);
+    final request = h.container.read(placesAddRequestProvider.notifier);
+
+    request.request();
+    await tester.pumpAndSettle();
+    request.request();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PlaceEditorSheet), findsOneWidget);
+  });
 }
