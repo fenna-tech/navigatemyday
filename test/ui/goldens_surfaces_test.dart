@@ -16,6 +16,7 @@ import 'package:navigatemyday/ui/setting_row.dart';
 import 'package:navigatemyday/ui/sheet_with_actions.dart';
 import 'package:navigatemyday/ui/theme_card.dart';
 
+import 'support/golden_skip.dart';
 import 'support/ui_harness.dart';
 
 const _gap = SizedBox(height: 16);
@@ -241,12 +242,14 @@ void _golden(String name, Size surface, Widget Function() gallery) {
         expect(scrollable.position.maxScrollExtent, 0);
         expectNoOverflow(tester);
         A11yAnnouncer.reset();
-        await expectLater(
-          find.byType(Scaffold),
-          matchesGoldenFile(
-            'goldens/${name}_${brightness.name}_${scale.toStringAsFixed(1)}.png',
-          ),
-        );
+        if (isGoldenPlatform) {
+          await expectLater(
+            find.byType(Scaffold),
+            matchesGoldenFile(
+              'goldens/${name}_${brightness.name}_${scale.toStringAsFixed(1)}.png',
+            ),
+          );
+        }
       }, tags: ['golden']);
     }
   }

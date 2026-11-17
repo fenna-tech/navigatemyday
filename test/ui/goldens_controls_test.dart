@@ -17,6 +17,7 @@ import 'package:navigatemyday/ui/step_progress.dart';
 import 'package:navigatemyday/ui/suggestion_row.dart';
 import 'package:navigatemyday/ui/torch_button.dart';
 
+import 'support/golden_skip.dart';
 import 'support/ui_harness.dart';
 
 Widget _gallery() => Builder(
@@ -122,24 +123,27 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final scale in [1.0, 1.3]) {
-      testWidgets('controls gallery ${brightness.name} $scale matches golden', (
-        tester,
-      ) async {
-        await pumpUi(
-          tester,
-          _gallery(),
-          brightness: brightness,
-          textScale: scale,
-          size: const Size(393, 1560),
-          center: false,
-        );
-        await expectLater(
-          find.byType(Scaffold),
-          matchesGoldenFile(
-            'goldens/controls_${brightness.name}_${scale.toStringAsFixed(1)}.png',
-          ),
-        );
-      }, tags: ['golden']);
+      testWidgets(
+        'controls gallery ${brightness.name} $scale matches golden',
+        (tester) async {
+          await pumpUi(
+            tester,
+            _gallery(),
+            brightness: brightness,
+            textScale: scale,
+            size: const Size(393, 1560),
+            center: false,
+          );
+          await expectLater(
+            find.byType(Scaffold),
+            matchesGoldenFile(
+              'goldens/controls_${brightness.name}_${scale.toStringAsFixed(1)}.png',
+            ),
+          );
+        },
+        tags: ['golden'],
+        skip: !isGoldenPlatform,
+      );
     }
   }
 }

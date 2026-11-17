@@ -8,6 +8,7 @@ import 'package:navigatemyday/ui/color_dot.dart';
 import 'package:navigatemyday/ui/pin_button.dart';
 import 'package:navigatemyday/ui/setting_badge.dart';
 
+import 'support/golden_skip.dart';
 import 'support/ui_harness.dart';
 
 Widget _gallery() => Builder(
@@ -54,23 +55,26 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final scale in [1.0, 1.3]) {
-      testWidgets('buttons gallery ${brightness.name} $scale matches golden', (
-        tester,
-      ) async {
-        await pumpUi(
-          tester,
-          _gallery(),
-          brightness: brightness,
-          textScale: scale,
-          center: false,
-        );
-        await expectLater(
-          find.byType(Scaffold),
-          matchesGoldenFile(
-            'goldens/buttons_${brightness.name}_${scale.toStringAsFixed(1)}.png',
-          ),
-        );
-      }, tags: ['golden']);
+      testWidgets(
+        'buttons gallery ${brightness.name} $scale matches golden',
+        (tester) async {
+          await pumpUi(
+            tester,
+            _gallery(),
+            brightness: brightness,
+            textScale: scale,
+            center: false,
+          );
+          await expectLater(
+            find.byType(Scaffold),
+            matchesGoldenFile(
+              'goldens/buttons_${brightness.name}_${scale.toStringAsFixed(1)}.png',
+            ),
+          );
+        },
+        tags: ['golden'],
+        skip: !isGoldenPlatform,
+      );
     }
   }
 }
