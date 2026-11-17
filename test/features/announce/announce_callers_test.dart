@@ -11,7 +11,6 @@ import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
@@ -33,7 +32,7 @@ const _mapsFailed =
 
 Finder _hero() => find.widgetWithText(AppPressable, 'Directions');
 
-/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
 /// platform resolves to.
 Finder _openButton() => find.byWidgetPredicate(
   (w) =>
@@ -46,7 +45,7 @@ Finder _openButton() => find.byWidgetPredicate(
           ),
 );
 
-/// Taps "Open in <app>" and settles.
+/// Taps "Open in `<app>`" and settles.
 Future<void> _tapOpen(WidgetTester tester) async {
   await tester.tap(_openButton());
   await tester.pumpAndSettle();

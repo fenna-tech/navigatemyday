@@ -18,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
@@ -156,7 +155,7 @@ Finder _gear() => find.ancestor(
 
 Finder _directions() => _pressable(_l10n.homeDirections);
 
-/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
 /// platform resolves to.
 Finder _openButton() => find.byWidgetPredicate(
   (w) =>

@@ -73,7 +73,7 @@ Finder _detailStartButton() => find.descendant(
   ),
 );
 
-/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
 /// platform resolves to.
 Finder _openButton() => find.byWidgetPredicate(
   (w) =>
@@ -86,7 +86,7 @@ Finder _openButton() => find.byWidgetPredicate(
           ),
 );
 
-/// Taps "Open in <app>" and settles.
+/// Taps "Open in `<app>`" and settles.
 Future<void> _tapOpen(WidgetTester tester) async {
   await tester.tap(_openButton());
   await tester.pumpAndSettle();

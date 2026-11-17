@@ -111,7 +111,7 @@ Finder _sheetButton(String label) => find.descendant(
   matching: find.widgetWithText(AppButton, label),
 );
 
-/// "Open in <app>" on the Starting directions sheet, for the app the test
+/// "Open in `<app>`" on the Starting directions sheet, for the app the test
 /// platform resolves to.
 Finder _openButton() => find.byWidgetPredicate(
   (w) =>

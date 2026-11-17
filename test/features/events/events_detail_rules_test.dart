@@ -15,7 +15,6 @@ import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -208,7 +207,7 @@ Future<void> _tapButton(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-/// The "Open in <app>" button of the Starting directions sheet (the app the
+/// The "Open in `<app>`" button of the Starting directions sheet (the app the
 /// test platform resolves to: Apple Maps on iOS, Google Maps elsewhere).
 Finder _openButton() => find.byWidgetPredicate(
   (w) =>
@@ -221,7 +220,7 @@ Finder _openButton() => find.byWidgetPredicate(
           ),
 );
 
-/// Directions on the detail sheet, then "Open in <app>" on the Starting
+/// Directions on the detail sheet, then "Open in `<app>`" on the Starting
 /// directions sheet.
 Future<void> _directionsThenOpen(WidgetTester tester) async {
   await _tapButton(tester, 'Directions');

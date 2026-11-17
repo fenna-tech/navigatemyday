@@ -88,6 +88,14 @@ Future<void> _pumpAppearance(WidgetTester tester, TestSettings controller) =>
 Finder _button(String label) =>
     find.byWidgetPredicate((w) => w is AppButton && w.label == label);
 
+/// "Open in `<app>`" on the Starting directions sheet (V-DIR-3: the label reads
+/// the resolved Maps app preference).
+Finder _openInButton(MapsAppPreference app) => find.byWidgetPredicate(
+  (w) =>
+      w is AppButton &&
+      w.label == _l10nEn.directionsOpenIn(_l10nEn.mapsAppLabel(app)),
+);
+
 TestSettings _controller({
   bool onboarded = true,
   List<Override> overrides = const [],
@@ -803,6 +811,8 @@ void main() {
             await pumpHome(tester, h);
             await tester.tap(find.widgetWithText(AppPressable, 'Directions'));
             await tester.pumpAndSettle();
+            await tester.tap(_openInButton(app));
+            await tester.pumpAndSettle();
 
             expect(h.maps.calls.single.address, '5 Hero Rd');
             expect(h.maps.apps, [app]);
@@ -836,6 +846,8 @@ void main() {
                 (w) => w is AppButton && w.label == 'Directions',
               ),
             );
+            await tester.pumpAndSettle();
+            await tester.tap(_openInButton(app));
             await tester.pumpAndSettle();
 
             expect(h.maps.calls.single.address, '7 Events Way');

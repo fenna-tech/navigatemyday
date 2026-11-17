@@ -9,13 +9,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
@@ -102,7 +99,7 @@ Future<void> _pump(
 
 Finder _row(String id) => find.byKey(ValueKey<String>('event-row-$id'));
 
-/// "Open in <app>" for the app the test platform resolves to.
+/// "Open in `<app>`" for the app the test platform resolves to.
 String _openIn() => _l10n.directionsOpenIn(
   _l10n.mapsAppLabel(MapsAppPreference.platformDefault(defaultTargetPlatform)),
 );
