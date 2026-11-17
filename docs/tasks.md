@@ -669,7 +669,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 ### B1: Slow Google calendar connect on iOS
 - **Report (Marcus, 2026-11-16, TestFlight build 414, iPhone):** after the Google consent screen the app shows "Connecting" for an unreasonably long time, then connects and loads calendars. Latency, not a hard failure. Marcus: fix after the redesign (before the beta release).
 - **Suspects (PM read, unverified):** `GoogleAuth.signIn` (`lib/data/calendars/google/google_auth.dart`) always calls `authorizeScopes` after `authenticate(scopeHint:)` before checking `authorizationForScopes` (a second round trip on iOS); no timeout on the non-interactive connect steps (`GoogleAuth.signIn`, `CalendarAccounts._connect`, first catalog/events fetch); check whether the first fetch runs before the status turns `connected`.
-- **Flow:** bug-fixer (effort high) → tester → integration-verifier → code-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
+- **Flow:** techne bug flow: test-designer → test-writer (failing repro test) → fix by the owning builder (api-integrator for `lib/data/calendars/`, effort high) → tester → integration-verifier → code-reviewer ∥ qa-reviewer → final-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
 
 ## Log
 

@@ -42,8 +42,6 @@ Structure adopted from [techne](https://github.com/mfan88/techne) (`.claude/.tec
 | | logic-builder | sonnet · medium | Riverpod state, async, business logic |
 | | wiring-builder | haiku · low | Routes, provider registration, screen mapping only |
 | | feature-builder | sonnet (claude-sonnet-5-5) · medium | Slices too small to split; on haiku for copy/token changes |
-| | quick-edit | haiku · low | Copy, `.arb` strings, token values, assets (kept from the old roster; see Open items) |
-| | bug-fixer | opus · medium | Repro test, root cause, minimal fix (kept from the old roster; see Open items) |
 | Integrations | api-integrator | sonnet · high | `lib/data/` and auth, from an APPROVED plan; preloads `google-apis`, `microsoft-graph` |
 | | integration-verifier | haiku · medium | Plan checklist with evidence; release check mode for Google/Microsoft |
 | QA | test-designer | sonnet · medium | Minimal test plan within a budget |
@@ -107,8 +105,8 @@ Any `PRODUCT DECISION`, `DECISION NEEDED`, `VETO`, an integration plan to approv
 
 ### Build and QA
 - Building a feature: `test-designer` turns the spec's behavior rules into planned rule tests (`R<n>: <rule>` in `<feature>_rules_test.dart`), which fail until built. Then api-integrator (if the data layer changes) → builders per `.claude/PM-routing.md` → tester → the rest of QA.
-- **Bug fixes:** techne's bug flow (`.claude/PM-routing.md` → Bug flow) is the default. `bug-fixer` stays available for a bug with no clear repro or an unclear cause (it reproduces, fixes and adds the regression test in one run); B1 in `docs/tasks.md` names it.
-- **Copy, `.arb` strings, token values, assets:** `feature-builder` with `model: haiku` (techne) or `quick-edit`; both update `lib/l10n/app_en.arb` and regenerate.
+- **Bug fixes:** techne's bug flow (`.claude/PM-routing.md` → Bug flow): test-designer and test-writer write a failing repro test, then a fix work order goes to the builder that owns the file (logic-builder on opus when the cause is unclear; api-integrator for the data layer).
+- **Copy, `.arb` strings, token values, assets:** `feature-builder` with `model: haiku`; it updates `lib/l10n/app_en.arb` and regenerates the localizations.
 - **Integrations:** new or changed integrations follow techne's integration flow with `docs/integrations/<provider>-plan.md`. The existing living docs (`docs/integrations/google.md`, `microsoft.md`, `google-places.md`, `maps.md`, `calendar-sync.md`, `apple-calendar.md`, `nmd-backend.md`, `fenna-api-structure.md`) are the "as implemented" record. Any change touching auth, scopes, signing, bundle IDs or env config also passes `integration-verifier` (release check mode when there is no plan).
 - **Tester failures:** a test `tester` reports as `FAILED x3` comes to you to diagnose and route (bug flow); never loop it back blindly.
 - **Scoped reviews:** code-reviewer and qa-reviewer get the commit range, the files, the contract, focus areas and what already passed. Re-reviews get the earlier findings and the last reviewed SHA. Split a large diff into several scoped reviews.
