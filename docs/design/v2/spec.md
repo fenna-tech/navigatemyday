@@ -1046,7 +1046,7 @@ None, and no vetoes are open: the three accessibility vetoes (pill semantics, na
 - New persisted setting `alwaysShowNavigation` (bool, default false) joins the shared drift schema counter with `colorScheme` and `coachMarkSeen`.
 - `EtaEstimator` is unchanged: no fetch time is exposed (V-HOME-8); the "updated" age is dropped.
 - The F1 app-icon and mark SVG masters are exported from the Figma Branding card (FIGMA CHANGE 31, R9-3). The privacy URL is decided (V-SET-15).
-- The Android launch screen, `PopScope`/back handling and `go_router` land in R3; `package_info_plus` in R7.
+- `PopScope`/back handling and `go_router` land in R3; the native launch screens (iOS and Android) land in R9; `package_info_plus` in R7.
 
 ### 14.3 Decision trace (conflicts from `feasibility.md`)
 

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- New navigation: a floating pill with Places, Home and Events replaces the bottom tab bar. Home is where the app opens. The pill fades after 5 seconds without activity and comes back on any touch or key; it stays on screen with VoiceOver or TalkBack, and with the new Settings → Appearance → "Always show navigation" switch (which also keeps Undo and Retry messages open until dismissed).
+- Settings now opens from the gear on Home (and on the Assisted Care screen); Groups is under Settings.
+- Android: back from Places or Events returns to Home.
 - Color schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
 - Leave-by reminders: a notification before it's time to leave for each upcoming event with a location (10 minutes before leave-by by default; choose 5, 10, 15, 20 or 30 in Settings → Navigation → Remind me). The Leave-by reminders switch asks for notification permission when you turn it on; tapping a reminder opens the event. Reminders are refreshed in the background about every 30 minutes.
 - Live travel times: Next Up and Events show how long it takes to get to each event from where you are (Apple Maps with traffic on iPhone; on Android, without traffic). Needs location access, which onboarding and Settings now really ask for.
