@@ -292,15 +292,13 @@ void main() {
     });
   });
 
-  testWidgets(
-    'BUG: idle button has no running animations',
-    (tester) async {
-      await pumpUi(tester, AppButton(label: 'Go', onPressed: () {}));
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.hasRunningAnimations, isFalse);
-    },
-    skip: true, // BUG: AppButton keeps the hidden CircularProgressIndicator animating (Visibility maintainAnimation) when not loading
-  );
+  testWidgets('V-SYS-10: idle button has no running animations', (
+    tester,
+  ) async {
+    await pumpUi(tester, AppButton(label: 'Go', onPressed: () {}));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 
   testWidgets('RTL: leading directional icon renders and mirrors', (
     tester,

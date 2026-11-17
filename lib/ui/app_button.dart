@@ -88,7 +88,8 @@ class AppButton extends StatelessWidget {
       maintainSize: true,
       maintainAnimation: true,
       maintainState: true,
-      child: child,
+      // Stop the hidden branch's tickers (e.g. the idle spinner).
+      child: TickerMode(enabled: visible, child: child),
     );
 
     final content = Stack(
