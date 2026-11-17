@@ -29,12 +29,48 @@ import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
+import 'package:navigatemyday/ui/large_title_bar.dart';
+import 'package:navigatemyday/ui/pin_button.dart';
+import 'package:navigatemyday/ui/sheet_with_actions.dart';
 
 import '../../../fixtures/announce_fixtures.dart';
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
+
+final List<PlacesHarness> _liveHarnesses = <PlacesHarness>[];
+
+/// `testWidgets` for tests that use a [PlacesHarness] with the page: after the
+/// body it clears every harness toast queue and the announcer's dedupe timers,
+/// so no timer is pending when the framework checks invariants (before
+/// `addTearDown` callbacks run).
+void placesWidgets(
+  String description,
+  Future<void> Function(WidgetTester tester) body, {
+  String? skip,
+}) {
+  if (skip != null) {
+    // A widget test cannot take a reason, a plain test can: the body is kept
+    // so the skipped expectation still compiles and documents the rule.
+    test(description, () {}, skip: skip);
+    return;
+  }
+  testWidgets(description, (tester) async {
+    try {
+      await body(tester);
+    } finally {
+      for (final h in _liveHarnesses) {
+        h.toasts.clear();
+      }
+      _liveHarnesses.clear();
+      // The announcer's dedupe timers (1 s) would still be pending.
+      A11yAnnouncer.reset();
+    }
+  });
+}
 
 /// Every Places dependency as a fake, behind one [ProviderContainer].
 ///
@@ -80,6 +116,8 @@ class PlacesHarness {
       ],
     );
     addTearDown(container.dispose);
+    addTearDown(toasts.dispose);
+    _liveHarnesses.add(this);
   }
 
   final FakePlacesRepository repo;
@@ -91,6 +129,10 @@ class PlacesHarness {
   final FakeDestinationAnnouncer announcer;
   final FakeAddressGeocoder geocoder;
   late final ProviderContainer container;
+
+  /// The toast queue the page shows through the [ToastHost] of [placesApp]
+  /// (V-SYS-6). Cleared at teardown so no toast timer outlives the test.
+  final ToastController toasts = ToastController();
 
   SettingsNotifier get settings =>
       container.read(settingsNotifierProvider.notifier);
@@ -112,16 +154,27 @@ class PlacesHarness {
   Future<List<SavedPlace>> stored() async => (await repo.getAll()).valueOrNull!;
 }
 
-/// A localized, themed app around [child].
-Widget placesApp(Widget child, {double textScale = 1.0, ThemeData? theme}) {
+/// A localized, themed app around [child]. With [toasts] the app hosts the
+/// toast layer (the page shows "Pinned to Home" and "Place saved" there).
+Widget placesApp(
+  Widget child, {
+  double textScale = 1.0,
+  ThemeData? theme,
+  ToastController? toasts,
+  EdgeInsets viewInsets = EdgeInsets.zero,
+}) {
   return MaterialApp(
     theme: theme ?? AppTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(textScale),
+        viewInsets: viewInsets,
+      ),
+      child: toasts == null
+          ? child!
+          : ToastHost(controller: toasts, child: child!),
     ),
     home: Scaffold(body: child),
   );
@@ -141,7 +194,12 @@ Future<void> pumpPlacesPage(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: h.container,
-      child: placesApp(const PlacesPage(), textScale: textScale, theme: theme),
+      child: placesApp(
+        const PlacesPage(),
+        textScale: textScale,
+        theme: theme,
+        toasts: h.toasts,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -191,19 +249,47 @@ Finder get searchField => find.descendant(
 
 /// Opens the editor of the row named [name] by tapping its name.
 Future<void> openRow(WidgetTester tester, String name) async {
-  await tester.tap(find.text(name));
+  await tester.tap(find.text(name), warnIfMissed: false);
   await tester.pumpAndSettle();
 }
 
+/// The [AppButton] labelled [label]. A primary button builds its label twice
+/// (a hidden loading twin), so `find.text` would match two widgets.
+Finder appButton(String label) => find.byWidgetPredicate(
+  (w) => w is AppButton && w.label == label,
+  description: 'AppButton "$label"',
+);
+
+/// The [label] button of the confirmation sheet on top (unpin, delete, discard,
+/// move), not a same-named button of the editor behind it.
+Finder sheetButton(String label) => find.descendant(
+  of: find.byType(SheetWithActions),
+  matching: appButton(label),
+);
+
+/// The v2 pin button of the row named [name].
+Finder pinButton(String name) => find.byWidgetPredicate(
+  (w) => w is PinButton && w.placeName == name,
+  description: 'PinButton for "$name"',
+);
+
 /// Taps "+" and waits for the sheet.
 Future<void> openAddSheet(WidgetTester tester) async {
-  await tester.tap(find.byIcon(AppIcons.add.regular));
+  await tester.tap(find.byType(LargeTitleBarAction));
   await tester.pumpAndSettle();
 }
 
 /// Taps the Save button of the open editor and settles.
 Future<void> tapSave(WidgetTester tester) async {
-  await tester.tap(find.text('Save'));
+  // Save enables on a rebuild after the last edit (V-PL-14).
+  await tester.pump();
+  await tester.tap(appButton('Save'));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the pin button of the row named [name] and settles.
+Future<void> tapPin(WidgetTester tester, String name) async {
+  await tester.tap(pinButton(name));
   await tester.pumpAndSettle();
 }
 
