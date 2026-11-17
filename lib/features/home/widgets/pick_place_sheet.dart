@@ -64,7 +64,7 @@ class _PickPlaceSheet extends ConsumerWidget {
   void _addPlace(BuildContext context, WidgetRef ref) {
     Navigator.of(context).pop(true);
     shell?.goBranch(NavPillDestination.places.index);
-    ref.read(placesAddRequestProvider.notifier).state++;
+    ref.read(placesAddRequestProvider.notifier).request();
   }
 
   @override

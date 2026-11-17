@@ -68,6 +68,23 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // A request made before this (lazily built) branch existed is pending.
+    if (ref.read(placesAddRequestProvider)) _scheduleAddRequest();
+  }
+
+  /// Opens the add editor once per request, after the frame.
+  void _scheduleAddRequest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(placesAddRequestProvider.notifier).consume()) {
+        unawaited(_openEditor(null));
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _searchTimer?.cancel();
     _search.dispose();
@@ -161,10 +178,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final entries = ref.watch(placeEntriesProvider);
-    ref.listen<int>(placesAddRequestProvider, (_, _) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_openEditor(null));
-      });
+    ref.listen<bool>(placesAddRequestProvider, (_, pending) {
+      if (pending) _scheduleAddRequest();
     });
 
     return SafeArea(
