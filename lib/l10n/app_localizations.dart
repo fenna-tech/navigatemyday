@@ -1888,12 +1888,6 @@ abstract class AppLocalizations {
   /// **'{time} · {location}'**
   String homeLaterSubtitle(String time, String location);
 
-  /// Later row subtitle: start time, location and ETA.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} · {location} · {minutes} min'**
-  String homeLaterSubtitleWithEta(String time, String location, int minutes);
-
   /// Screen reader announcement when the next stop changes.
   ///
   /// In en, this message translates to:

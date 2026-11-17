@@ -1432,21 +1432,6 @@
       }
     }
   },
-  "homeLaterSubtitleWithEta": "{time} · {location} · {minutes} min",
-  "@homeLaterSubtitleWithEta": {
-    "description": "Later row subtitle: start time, location and ETA.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      },
-      "location": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "homeNextStopAnnouncement": "Next stop: {title}",
   "@homeNextStopAnnouncement": {
     "description": "Screen reader announcement when the next stop changes.",

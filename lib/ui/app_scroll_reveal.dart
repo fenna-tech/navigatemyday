@@ -19,44 +19,79 @@ import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 /// Obscured). The clearance is constant, so the result is the same while the
 /// pill is auto-hidden.
 ///
-/// It adds no focus stop, no semantics node and no layout of its own. Do not
-/// nest two of them: the inset would be applied twice. R5/R6 lists (Places,
-/// Events) adopt it with the Home list.
-class AppScrollReveal extends StatelessWidget {
+/// It adds no focus stop, no semantics node and no layout of its own. A group
+/// of controls reveals whichever one takes focus, including moves between two
+/// controls inside the same wrapper. Do not nest two of them: the inset would
+/// be applied twice. R5/R6 lists (Places, Events) adopt it with the Home list.
+///
+/// Limits:
+/// - Do not wrap a list that scrolls inside. A nested scrollable inside one
+///   reveal is handled only by Flutter's default traversal `ensureVisible`
+///   (focus traversal reveals the focused control in its own scrollables);
+///   this widget then only adds the outer inset.
+/// - The inset is added to the focused control's rect in the control's own
+///   coordinate space, which assumes unscaled, unrotated descendants and a
+///   non-reversed vertical viewport.
+/// - The toast math assumes the bottom of the viewport is the bottom of the
+///   `ToastHost` (the Home list runs full height under the pill).
+class AppScrollReveal extends StatefulWidget {
   const AppScrollReveal({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return _RevealBox(
-      clearance: NavPillClearance.of(context),
-      toast: ToastController.maybeOf(context),
-      reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
-      child: Builder(
-        builder: (context) => Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onFocusChange: (hasFocus) {
-            if (hasFocus) _revealAfterFrame(context);
-          },
-          child: child,
-        ),
-      ),
-    );
+  State<AppScrollReveal> createState() => _AppScrollRevealState();
+}
+
+class _AppScrollRevealState extends State<AppScrollReveal> {
+  final FocusNode _node = FocusNode(
+    debugLabel: 'AppScrollReveal',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// The primary focus the last reveal was scheduled for; null while focus is
+  /// outside this wrapper.
+  FocusNode? _lastRevealed;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onPrimaryFocusChanged);
   }
 
-  static void _revealAfterFrame(BuildContext context) {
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onPrimaryFocusChanged);
+    _node.dispose();
+    super.dispose();
+  }
+
+  // The wrapper stays on the focus path while focus moves between its own
+  // controls, so `onFocusChange` would not fire; watch the primary focus.
+  void _onPrimaryFocusChanged() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || identical(primary, _node) || !_node.hasFocus) {
+      _lastRevealed = null;
+      return;
+    }
+    if (identical(primary, _lastRevealed)) return;
+    _lastRevealed = primary;
+    _revealAfterFrame();
+  }
+
+  void _revealAfterFrame() {
     final binding = SchedulerBinding.instance;
     binding.addPostFrameCallback((_) {
-      if (!context.mounted) return;
-      final reveal = context.findAncestorRenderObjectOfType<_RenderReveal>();
+      if (!mounted || !_node.hasFocus) return;
+      final reveal = context.findRenderObject();
       final focused = FocusManager.instance.primaryFocus?.context
           ?.findRenderObject();
-      if (reveal == null ||
+      if (reveal is! _RenderReveal ||
           focused == null ||
           !focused.attached ||
-          (focused is RenderBox && !focused.hasSize)) {
+          (focused is RenderBox && !focused.hasSize) ||
+          !_isInSubtree(focused, reveal)) {
         return;
       }
       reveal.showOnScreen(
@@ -66,6 +101,28 @@ class AppScrollReveal extends StatelessWidget {
       );
     });
     binding.ensureVisualUpdate();
+  }
+
+  static bool _isInSubtree(RenderObject node, RenderObject root) {
+    for (RenderObject? current = node; current != null;) {
+      if (identical(current, root)) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _RevealBox(
+      clearance: NavPillClearance.of(context),
+      toast: ToastController.maybeOf(context),
+      reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+      child: Focus(
+        focusNode: _node,
+        includeSemantics: false,
+        child: widget.child,
+      ),
+    );
   }
 }
 

@@ -212,7 +212,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       _hasLoadedCache = true;
       return;
     }
-    _subscription = _repository
+    late final StreamSubscription<List<CalendarEvent>> current;
+    current = _repository
         .watchEvents(settings.activeSource, ids)
         .listen(
           (events) {
@@ -223,8 +224,15 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
           },
           onError: (Object error) {
             debugPrint('Calendar events stream failed: $error');
+            // Do not leave Home on the skeleton when the cache never loads.
+            if (!_alive || !identical(current, _subscription)) return;
+            if (!_hasLoadedCache) {
+              _hasLoadedCache = true;
+              _publish();
+            }
           },
         );
+    _subscription = current;
   }
 
   void _onSettingsChanged() {

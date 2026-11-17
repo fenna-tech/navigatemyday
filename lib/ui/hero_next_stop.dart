@@ -156,7 +156,6 @@ class HeroNextStop extends StatelessWidget {
     final textBlock = Semantics(
       key: const ValueKey('hero-next-stop-text'),
       container: true,
-      explicitChildNodes: true,
       button: onTap != null,
       label: semanticLabel,
       onTap: onTap,

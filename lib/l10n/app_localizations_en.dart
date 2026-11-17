@@ -1083,11 +1083,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeLaterSubtitleWithEta(String time, String location, int minutes) {
-    return '$time · $location · $minutes min';
-  }
-
-  @override
   String homeNextStopAnnouncement(String title) {
     return 'Next stop: $title';
   }
