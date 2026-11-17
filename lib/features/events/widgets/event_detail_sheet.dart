@@ -1,20 +1,41 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
+import 'package:navigatemyday/features/events/event_delete_flow.dart';
+import 'package:navigatemyday/features/events/event_leave_by.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
+import 'package:navigatemyday/features/events/widgets/event_confirm_sheets.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
-import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_type_scale.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/app_segmented.dart';
+import 'package:navigatemyday/ui/color_dot.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 
-/// Modal bottom sheet displaying detailed event information and route settings (S4).
+/// Opens the event detail sheet for [eventId] (V-EV-6).
+Future<void> showEventDetail(BuildContext context, String eventId) {
+  return showModalBottomSheet<void>(
+    useRootNavigator: true,
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => EventDetailSheet(eventId: eventId),
+  );
+}
+
+/// Modal bottom sheet with an event's details, travel card, mode override,
+/// Directions, Edit and Delete (V-EV-6..10, V-EV-19).
 class EventDetailSheet extends ConsumerStatefulWidget {
   const EventDetailSheet({super.key, required this.eventId});
 
@@ -25,102 +46,68 @@ class EventDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
-  /// Why the last delete failed, shown in the sheet (a SnackBar would sit
-  /// behind the modal sheet).
-  String? _deleteError;
-
-  /// A delete (confirm dialog or request) is in flight; guards double taps.
+  /// The user confirmed a delete; the event vanishing is expected then and
+  /// must not trigger the "removed" announcement (V-EV-19).
   bool _deleting = false;
+
+  /// The removed-while-open handling already ran (announce once, pop once).
+  bool _removalHandled = false;
 
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-  static IconData _getModeIcon(TravelMode mode) {
-    switch (mode) {
-      case TravelMode.driving:
-        return AppIcons.car.regular;
-      case TravelMode.walking:
-        return AppIcons.walk.regular;
-      case TravelMode.transit:
-        return AppIcons.transit.regular;
-      case TravelMode.cycling:
-        return AppIcons.directions.regular;
-    }
+  static AppIcon _modeIcon(TravelMode mode) => switch (mode) {
+    TravelMode.driving => AppIcons.car,
+    TravelMode.walking => AppIcons.walk,
+    TravelMode.transit => AppIcons.transit,
+    TravelMode.cycling => AppIcons.bike,
+  };
+
+  static String _modeLabel(AppLocalizations l10n, TravelMode mode) =>
+      switch (mode) {
+        TravelMode.driving => l10n.eventModeDrive,
+        TravelMode.transit => l10n.eventModeTransit,
+        TravelMode.walking => l10n.eventModeWalk,
+        TravelMode.cycling => l10n.eventModeBike,
+      };
+
+  static String _modePhrase(AppLocalizations l10n, TravelMode mode) =>
+      switch (mode) {
+        TravelMode.driving => l10n.eventModeByDrive,
+        TravelMode.transit => l10n.eventModeByTransit,
+        TravelMode.walking => l10n.eventModeByWalk,
+        TravelMode.cycling => l10n.eventModeByBike,
+      };
+
+  void _handleRemoved() {
+    if (_removalHandled || _deleting) return;
+    _removalHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      A11yAnnouncer.announce(
+        context,
+        AppLocalizations.of(context).eventDetailRemovedAnnouncement,
+      );
+      Navigator.of(context).maybePop();
+    });
   }
 
-  void _openEditor(BuildContext context, CalendarEvent event) {
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => EventEditorSheet(existingEvent: event),
-    );
-  }
-
-  /// Asks for confirmation, then deletes [event] and closes the sheet
-  /// (R38, D7). Cancelling or dismissing keeps the event and the sheet.
-  Future<void> _confirmAndDelete(
-    BuildContext context,
-    Events controller,
-    CalendarEvent event,
-  ) async {
+  Future<void> _confirmAndDelete(CalendarEvent event) async {
     if (_deleting) return;
+    final confirmed = await showDeleteEventSheet(context, title: event.title);
+    if (!confirmed || !mounted) return;
+    final container = ProviderScope.containerOf(context);
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
     setState(() => _deleting = true);
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) {
-        final palette = dialogContext.palette;
-        final l10n = AppLocalizations.of(dialogContext);
-        return CupertinoAlertDialog(
-          title: Text(l10n.eventsDeleteConfirmTitle),
-          content: Text(l10n.eventsDeleteConfirmBody(event.title)),
-          actions: [
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.commonCancel),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              textStyle: TextStyle(color: palette.error),
-              child: Text(l10n.commonDelete),
-            ),
-          ],
-        );
-      },
-    );
-    if (!context.mounted) return;
-    if (confirmed != true) {
-      setState(() => _deleting = false);
-      return;
-    }
-    setState(() => _deleteError = null);
-    final result = await controller.deleteEvent(event.id);
-    if (!context.mounted) return;
-    if (result.isErr) {
-      final l10n = AppLocalizations.of(context);
-      setState(() {
-        _deleting = false;
-        _deleteError = result.errorOrNull is ForbiddenFailure
-            ? l10n.eventReadOnly
-            : l10n.eventDeleteFailed;
-      });
-      return;
-    }
-    Navigator.of(context).pop();
+    navigator.pop();
+    startEventDelete(container, l10n, event);
   }
 
-  /// Opens directions to [event]'s address in [mode] (H-R28, same launcher as
-  /// Home); shows a SnackBar when the maps app cannot be opened (H-R26).
-  Future<void> _startDirections(
-    BuildContext context,
-    WidgetRef ref,
-    CalendarEvent event,
-    TravelMode mode,
-  ) async {
+  /// Hands off to the maps app as today (H-R28); the Starting directions
+  /// sheet is R10-1. Shows a SnackBar when the maps app cannot be opened.
+  Future<void> _startDirections(CalendarEvent event, TravelMode mode) async {
     var result = AnnouncedOpenResult.failed;
+    final l10n = AppLocalizations.of(context);
     try {
       result = await ref
           .read(announcedDirectionsProvider)
@@ -132,16 +119,15 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
             address: event.location?.trim() ?? '',
             mode: mode,
             settings: ref.read(settingsNotifierProvider),
-            l10n: AppLocalizations.of(context),
+            l10n: l10n,
           );
     } on Object {
       result = AnnouncedOpenResult.failed;
     }
-    if (result != AnnouncedOpenResult.failed || !context.mounted) return;
-    // The sheet's own messenger, so the SnackBar shows above the sheet.
+    if (result != AnnouncedOpenResult.failed || !mounted) return;
     _messengerKey.currentState?.showSnackBar(
       SnackBar(
-        content: Text(AppLocalizations.of(context).mapsOpenFailed),
+        content: Text(l10n.mapsOpenFailed),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -150,417 +136,291 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     ref.watch(eventsProvider);
     final controller = ref.read(eventsProvider.notifier);
 
     final matches = controller.events.where((e) => e.id == widget.eventId);
     if (matches.isEmpty) {
+      _handleRemoved();
       return const SizedBox.shrink();
     }
     final event = matches.first;
     final effectiveMode = controller.effectiveTravelMode(event);
+    final defaultMode = event.travelModeOverride == null
+        ? effectiveMode
+        : ref.read(settingsNotifierProvider).defaultTravelMode;
     final etaMinutes = controller.etaMinutes(event);
+    final timeFormat = controller.timeFormat;
 
-    final sheet = Container(
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+    final location = event.location?.trim() ?? '';
+    final hasLocation = location.isNotEmpty;
+
+    final subtleStyle = TextStyle(
+      fontSize: AppFontSize.callout,
+      color: palette.mutedForeground,
+    );
+    final bodyStyle = TextStyle(
+      fontSize: AppFontSize.body,
+      color: palette.foreground,
+    );
+
+    final dateText = event.isAllDay
+        ? '${timeFormat.detailDate(event.startsAt)} · ${l10n.eventsAllDay}'
+        : '${timeFormat.detailDate(event.startsAt)} · '
+              '${timeFormat.timeRange(event.startsAt, event.endsAt)}';
+
+    Widget infoRow(IconData icon, Widget text) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              icon,
+              size: AppSizes.iconMd,
+              color: palette.mutedForeground,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: text),
+        ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.border,
-                borderRadius: BorderRadius.circular(2),
+    );
+
+    // Travel card (V-EV-7, A11Y-EV-5): one merged node.
+    final leaveBy = leaveByFor(
+      startsAt: event.startsAt,
+      etaMinutes: etaMinutes,
+      now: controller.now,
+    );
+    final modePhrase = _modePhrase(l10n, effectiveMode);
+    String? visualLeave;
+    String spoken;
+    if (etaMinutes == null) {
+      spoken = _modeLabel(l10n, effectiveMode);
+    } else {
+      final etaSpoken = l10n.eventEtaSpoken(etaMinutes, modePhrase);
+      switch (leaveBy) {
+        case LeaveByAt(:final at):
+          final time = timeFormat.time(at);
+          visualLeave = l10n.homeLeaveBy(time);
+          spoken = l10n.eventTravelLeaveBySpoken(etaSpoken, time);
+        case LeaveNow():
+          visualLeave = l10n.homeLeaveNow;
+          spoken = l10n.eventTravelLeaveNowSpoken(etaSpoken);
+        case null:
+          spoken = etaSpoken;
+      }
+    }
+    final travelCard = Semantics(
+      container: true,
+      label: spoken,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.background,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: palette.border, width: AppStroke.hairline),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Icon(
+                _modeIcon(effectiveMode).regular,
+                size: AppSizes.iconLg,
+                color: palette.primary,
               ),
-            ),
-            // Top Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CupertinoButton(
-                    minimumSize: const Size.square(AppSizes.minTapTarget),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Close',
-                      style: TextStyle(fontSize: 16, color: palette.primary),
-                    ),
-                  ),
-                  if (event.isWritable)
-                    CupertinoButton(
-                      minimumSize: const Size.square(AppSizes.minTapTarget),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      onPressed: () => _openEditor(context, event),
-                      child: Text(
-                        'Edit',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: palette.primary,
-                        ),
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                      child: Text(
-                        'Read-only',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: palette.mutedForeground,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    // Calendar Tag Pill
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Color(event.colorValue)
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: Color(event.colorValue),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                event.calendarName,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(event.colorValue),
-                                ),
-                              ),
-                            ],
-                          ),
+                    if (etaMinutes != null)
+                      Text(
+                        l10n.eventEtaMinutesShort(etaMinutes),
+                        style: AppTextStyles.tabular(
+                          bodyStyle.copyWith(fontWeight: FontWeight.w600),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Title
-                    Text(
-                      event.title,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: palette.foreground,
+                      )
+                    else
+                      Text(_modeLabel(l10n, effectiveMode), style: bodyStyle),
+                    if (visualLeave != null)
+                      Text(
+                        visualLeave,
+                        style: AppTextStyles.tabular(bodyStyle),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Formatted Date & Time
-                    Text(
-                      '${controller.timeFormat.detailDate(event.startsAt)} · ${controller.formatTimeRange(event)}',
-                      style: AppTextStyles.tabular(
-                        TextStyle(
-                          fontSize: 14,
-                          color: palette.mutedForeground,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Address Card
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                AppIcons.place.regular,
-                                size: 20,
-                                color: palette.primary,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  event.location != null &&
-                                          event.location!.trim().isNotEmpty
-                                      ? event.location!
-                                      : 'No location',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                    color:
-                                        event.location != null &&
-                                            event.location!.trim().isNotEmpty
-                                        ? palette.foreground
-                                        : palette.mutedForeground,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (etaMinutes != null) ...[
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                const SizedBox(width: 30),
-                                Text(
-                                  '$etaMinutes min ${effectiveMode.label.toLowerCase()}',
-                                  style: AppTextStyles.tabular(
-                                    TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: palette.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Travel Mode Override Section
-                    Container(
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: palette.border, width: 1),
-                      ),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Travel mode override',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: palette.foreground,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: TravelMode.values.map((mode) {
-                              final isSelected =
-                                  event.travelModeOverride == mode ||
-                                  (event.travelModeOverride == null &&
-                                      effectiveMode == mode);
-                              return Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                  ),
-                                  child: InkWell(
-                                    onTap: () => controller
-                                        .setTravelModeOverride(event.id, mode),
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      constraints: const BoxConstraints(
-                                        minHeight: AppSizes.minTapTarget,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? palette.primarySoft
-                                            : palette.background,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? palette.primary
-                                              : palette.border,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _getModeIcon(mode),
-                                            size: 16,
-                                            color: isSelected
-                                                ? palette.primary
-                                                : palette.mutedForeground,
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            mode.label,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: isSelected
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w500,
-                                              color: isSelected
-                                                  ? palette.primary
-                                                  : palette.foreground,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                          if (event.travelModeOverride != null) ...[
-                            const SizedBox(height: 10),
-                            Center(
-                              child: CupertinoButton(
-                                minimumSize: const Size.square(
-                                  AppSizes.minTapTarget,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                onPressed: () => controller
-                                    .setTravelModeOverride(event.id, null),
-                                child: Text(
-                                  'Reset to default',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: palette.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Bottom Action Buttons
-                    if (event.location?.trim().isNotEmpty ?? false)
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: CupertinoButton(
-                          color: palette.primaryFill,
-                          borderRadius: BorderRadius.circular(14),
-                          padding: EdgeInsets.zero,
-                          onPressed: () => _startDirections(
-                            context,
-                            ref,
-                            event,
-                            effectiveMode,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                AppIcons.navigation.regular,
-                                size: 18,
-                                color: palette.primaryForeground,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Start directions',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.primaryForeground,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                    if (event.isWritable) ...[
-                      if (_deleteError case final deleteError?) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            deleteError,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: palette.error),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: AppSizes.minTapTarget,
-                        child: CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size.square(AppSizes.minTapTarget),
-                          onPressed: _deleting
-                              ? null
-                              : () => _confirmAndDelete(
-                                  context,
-                                  controller,
-                                  event,
-                                ),
-                          child: Text(
-                            'Delete event',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: palette.error,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
 
-    // Own messenger and a transparent Scaffold so SnackBars (maps failed) sit
-    // above the sheet instead of behind it. Taps outside the sheet still
-    // dismiss it.
+    // Mode override (V-EV-8).
+    final override = event.travelModeOverride;
+    final modeSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.eventDetailModeTitle,
+          style: AppTextStyles.sectionLabel(palette),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppSegmented<TravelMode>(
+          groupLabel: l10n.eventDetailModeTitle,
+          segments: [
+            for (final mode in const [
+              TravelMode.driving,
+              TravelMode.transit,
+              TravelMode.walking,
+              TravelMode.cycling,
+            ])
+              AppSegment(value: mode, label: _modeLabel(l10n, mode)),
+          ],
+          value: override ?? effectiveMode,
+          onChanged: (mode) => controller.setTravelModeOverride(event.id, mode),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.eventDetailModeCaption(_modeLabel(l10n, defaultMode)),
+          style: TextStyle(
+            fontSize: AppFontSize.footnote,
+            color: palette.mutedForeground,
+          ),
+        ),
+        if (override != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              label: l10n.eventDetailResetMode,
+              kind: AppButtonKind.text,
+              onPressed: () => controller.setTravelModeOverride(event.id, null),
+            ),
+          ),
+      ],
+    );
+
+    final readOnly = !event.isWritable;
+    final sheet = SheetContainer(
+      semanticTitle: event.title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      event.title,
+                      style: AppTextStyles.sheetTitle(palette),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.commonClose,
+                constraints: const BoxConstraints.tightFor(
+                  width: AppSizes.minTapTarget,
+                  height: AppSizes.minTapTarget,
+                ),
+                padding: EdgeInsets.zero,
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  AppIcons.close.regular,
+                  size: AppSizes.iconLg,
+                  color: palette.foreground,
+                ),
+              ),
+            ],
+          ),
+          infoRow(
+            AppIcons.calendar.regular,
+            Text(dateText, style: AppTextStyles.tabular(bodyStyle)),
+          ),
+          if (hasLocation)
+            infoRow(AppIcons.pin.regular, Text(location, style: bodyStyle)),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: Row(
+              children: [
+                const SizedBox(width: AppSpacing.xxs),
+                ColorDot(color: Color(event.colorValue)),
+                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+                Expanded(child: Text(event.calendarName, style: subtleStyle)),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          travelCard,
+          const SizedBox(height: AppSpacing.lg),
+          modeSection,
+          const SizedBox(height: AppSpacing.xl),
+          AppButton(
+            label: l10n.eventDetailDirections,
+            leading: AppIcons.navigation,
+            expand: true,
+            disabledHint: hasLocation ? null : l10n.eventDetailNoLocationHint,
+            onPressed: hasLocation
+                ? () => _startDirections(event, effectiveMode)
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: l10n.eventDetailEdit,
+                  kind: AppButtonKind.secondary,
+                  leading: AppIcons.edit,
+                  expand: true,
+                  disabledHint: readOnly ? l10n.eventDetailReadOnlyNote : null,
+                  onPressed: readOnly
+                      ? null
+                      : () => showEventEditor(context, existingEvent: event),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: AppButton(
+                  label: l10n.eventDetailDelete,
+                  kind: AppButtonKind.destructive,
+                  leading: AppIcons.delete,
+                  expand: true,
+                  disabledHint: readOnly ? l10n.eventDetailReadOnlyNote : null,
+                  onPressed: readOnly || _deleting
+                      ? null
+                      : () => _confirmAndDelete(event),
+                ),
+              ),
+            ],
+          ),
+          if (readOnly) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.eventDetailReadOnlyNote,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppFontSize.footnote,
+                color: palette.mutedForeground,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    // Own messenger and a transparent Scaffold so the maps-failed SnackBar
+    // sits above the sheet. Taps outside the sheet still dismiss it.
     return ScaffoldMessenger(
       key: _messengerKey,
       child: Scaffold(
@@ -568,7 +428,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
         body: GestureDetector(
           excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).pop(),
+          onTap: () => Navigator.of(context).maybePop(),
           child: Align(
             alignment: Alignment.bottomCenter,
             child: GestureDetector(
