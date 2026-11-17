@@ -4,9 +4,9 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
-import 'package:navigatemyday/features/events/providers/pending_event_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_row_card.dart';
@@ -28,6 +28,7 @@ class EventsPage extends ConsumerWidget {
 
   void _openDetail(BuildContext context, String eventId) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -37,6 +38,7 @@ class EventsPage extends ConsumerWidget {
 
   void _openEditor(BuildContext context, [CalendarEvent? existingEvent]) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -82,31 +84,6 @@ class EventsPage extends ConsumerWidget {
     final palette = context.palette;
 
     ref.watch(eventsProvider);
-    // A tapped leave-by reminder asks for its event's detail sheet: it opens
-    // as soon as the event is in the list, and the request is dropped once the
-    // first sync after it has finished without the event showing up.
-    void openPendingIfPresent(List<CalendarEvent> events) {
-      final id = ref.read(pendingEventIdProvider);
-      if (id == null || !events.any((e) => e.id == id)) return;
-      ref.read(pendingEventIdProvider.notifier).state = null;
-      _openDetail(context, id);
-    }
-
-    ref.listen<List<CalendarEvent>>(
-      eventsProvider,
-      (_, events) => openPendingIfPresent(events),
-    );
-    ref.listen<String?>(pendingEventIdProvider, (_, id) async {
-      if (id == null) return;
-      openPendingIfPresent(ref.read(eventsProvider));
-      if (ref.read(pendingEventIdProvider) != id) return;
-      await ref.read(eventsProvider.notifier).refresh();
-      if (!context.mounted) return;
-      openPendingIfPresent(ref.read(eventsProvider));
-      if (ref.read(pendingEventIdProvider) == id) {
-        ref.read(pendingEventIdProvider.notifier).state = null;
-      }
-    });
     final controller = ref.read(eventsProvider.notifier);
     final settings = ref.watch(settingsNotifierProvider);
 
@@ -285,7 +262,14 @@ class EventsPage extends ConsumerWidget {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    NavPillClearance.of(context) > 0
+                        ? NavPillClearance.of(context)
+                        : 24,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final group = dayGroups[index];

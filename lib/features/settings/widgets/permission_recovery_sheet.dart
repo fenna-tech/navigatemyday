@@ -45,6 +45,7 @@ class PermissionRecoverySheet extends ConsumerWidget {
     PermissionRecoveryKind kind = PermissionRecoveryKind.calendar,
   }) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

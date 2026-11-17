@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -158,11 +159,13 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsetsDirectional.fromSTEB(
+          padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.lg,
             AppSpacing.md,
             AppSpacing.lg,
-            AppSpacing.md,
+            NavPillClearance.of(context) > 0
+                ? NavPillClearance.of(context)
+                : AppSpacing.md,
           ),
           children: <Widget>[
             Row(

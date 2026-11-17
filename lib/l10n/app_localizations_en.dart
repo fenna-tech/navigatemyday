@@ -81,11 +81,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Highlight pinned places and favorite hubs';
 
   @override
-  String get appearanceShowPageBarTitle => 'Show page bar';
+  String get appearanceShowPageBarTitle => 'Show navigation pill';
 
   @override
   String get appearanceShowPageBarSubtitle =>
-      'Display floating step scrubber during travel';
+      'Shows Places and Events in Assisted Care';
+
+  @override
+  String get appearanceAlwaysShowNavigationTitle => 'Always show navigation';
+
+  @override
+  String get appearanceAlwaysShowNavigationSubtitle =>
+      'Keeps the navigation pill and message actions on screen';
 
   @override
   String get appearanceSectionAppIcon => 'App icon';

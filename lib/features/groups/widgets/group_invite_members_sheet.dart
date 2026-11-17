@@ -25,6 +25,7 @@ class GroupInviteMembersSheet extends ConsumerStatefulWidget {
   /// Convenience helper to present this sheet with iOS-style rounded top corners.
   static Future<void> show(BuildContext context, {required SharedGroup group}) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

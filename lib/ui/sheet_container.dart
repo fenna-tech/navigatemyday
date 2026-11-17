@@ -205,6 +205,7 @@ Future<T?> _showAppSheetRoute<T>(
   }
 
   return showModalBottomSheet<T>(
+    useRootNavigator: true,
     context: context,
     builder: (c) => builder(c),
     isScrollControlled: true,

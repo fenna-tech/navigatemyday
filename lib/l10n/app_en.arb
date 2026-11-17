@@ -92,13 +92,21 @@
   "@appearanceEmphasizePlacesSubtitle": {
     "description": "Switch subtitle for emphasizing places."
   },
-  "appearanceShowPageBarTitle": "Show page bar",
+  "appearanceShowPageBarTitle": "Show navigation pill",
   "@appearanceShowPageBarTitle": {
     "description": "Switch title for showing the page bar."
   },
-  "appearanceShowPageBarSubtitle": "Display floating step scrubber during travel",
+  "appearanceShowPageBarSubtitle": "Shows Places and Events in Assisted Care",
   "@appearanceShowPageBarSubtitle": {
     "description": "Switch subtitle for showing the page bar."
+  },
+  "appearanceAlwaysShowNavigationTitle": "Always show navigation",
+  "@appearanceAlwaysShowNavigationTitle": {
+    "description": "Switch title for keeping the navigation pill and message actions always on screen."
+  },
+  "appearanceAlwaysShowNavigationSubtitle": "Keeps the navigation pill and message actions on screen",
+  "@appearanceAlwaysShowNavigationSubtitle": {
+    "description": "Switch subtitle for always showing the navigation pill and message actions."
   },
   "appearanceSectionAppIcon": "App icon",
   "@appearanceSectionAppIcon": {

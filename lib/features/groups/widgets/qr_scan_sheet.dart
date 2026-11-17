@@ -43,6 +43,7 @@ class QrScanSheet extends StatefulWidget {
     QrScannerBuilder? scannerOverride,
   }) {
     return showModalBottomSheet<QrScanResult>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -235,14 +235,26 @@ abstract class AppLocalizations {
   /// Switch title for showing the page bar.
   ///
   /// In en, this message translates to:
-  /// **'Show page bar'**
+  /// **'Show navigation pill'**
   String get appearanceShowPageBarTitle;
 
   /// Switch subtitle for showing the page bar.
   ///
   /// In en, this message translates to:
-  /// **'Display floating step scrubber during travel'**
+  /// **'Shows Places and Events in Assisted Care'**
   String get appearanceShowPageBarSubtitle;
+
+  /// Switch title for keeping the navigation pill and message actions always on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Always show navigation'**
+  String get appearanceAlwaysShowNavigationTitle;
+
+  /// Switch subtitle for always showing the navigation pill and message actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the navigation pill and message actions on screen'**
+  String get appearanceAlwaysShowNavigationSubtitle;
 
   /// Section header for app icon choice; shown uppercased.
   ///

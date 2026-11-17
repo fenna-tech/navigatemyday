@@ -144,6 +144,14 @@ class AppearancePage extends ConsumerWidget {
                     _buildDivider(palette),
                     _buildSwitchRow(
                       context,
+                      title: l10n.appearanceAlwaysShowNavigationTitle,
+                      subtitle: l10n.appearanceAlwaysShowNavigationSubtitle,
+                      value: settings.alwaysShowNavigation,
+                      onChanged: notifier.setAlwaysShowNavigation,
+                    ),
+                    _buildDivider(palette),
+                    _buildSwitchRow(
+                      context,
                       title: l10n.appearanceShowPageBarTitle,
                       subtitle: l10n.appearanceShowPageBarSubtitle,
                       value: settings.showPageBar,
