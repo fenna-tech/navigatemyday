@@ -36,10 +36,15 @@ class ToastRequest {
     this.actionLabel,
     this.onAction,
     this.onClosed,
+    this.announcement,
   });
 
   final AppStatusKind kind;
   final String text;
+
+  /// What [ToastHost] announces when the toast shows, instead of [text] (for
+  /// example text plus an Undo hint, A11Y-SYS-5). Null announces [text].
+  final String? announcement;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -142,10 +147,12 @@ class ToastController extends ChangeNotifier {
     String? actionLabel,
     VoidCallback? onAction,
     void Function(ToastCloseReason reason)? onClosed,
+    String? announcement,
   }) {
     final request = ToastRequest(
       kind: kind,
       text: text,
+      announcement: announcement,
       actionLabel: actionLabel,
       onAction: onAction,
       onClosed: onClosed,
@@ -461,7 +468,11 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
         widget.controller.visible &&
         !identical(current, _announced)) {
       _announced = current;
-      announceStatus(context, current.kind, current.text);
+      announceStatus(
+        context,
+        current.kind,
+        current.announcement ?? current.text,
+      );
     }
     final binding = SchedulerBinding.instance;
     if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
