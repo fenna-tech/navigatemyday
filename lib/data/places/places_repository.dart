@@ -75,8 +75,10 @@ abstract interface class PlacesRepository {
   });
 
   /// Deletes the place and, unless [keepPin], its pin, in one transaction
-  /// (V-PL-17). [keepPin] is for the move-to-group flow: the shared copy
-  /// reuses the id, so the pin carries over (V-PL-18). Idempotent: deleting a
-  /// missing id is `Ok`.
+  /// (V-PL-17). A pin that has a group is never removed here: it belongs to
+  /// the shared place with the same id (a private copy left by P-R38).
+  /// [keepPin] is for the move-to-group flow: the shared copy reuses the id,
+  /// so the pin carries over (V-PL-18). Idempotent: deleting a missing id is
+  /// `Ok`.
   Future<Result<void, AppFailure>> delete(String id, {bool keepPin = false});
 }

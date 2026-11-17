@@ -244,7 +244,8 @@ class FakePlacesRepository implements PlacesRepository {
     final failure = writeFailure;
     if (failure != null) return Err(failure);
     if (_places.remove(id) != null) _changes.add(null);
-    if (!keepPin) pins.removePin(id);
+    // A pin with a group belongs to the shared place with this id.
+    if (!keepPin && pins.groupOf(id) == null) pins.removePin(id);
     return const Ok<void, AppFailure>(null);
   }
 }

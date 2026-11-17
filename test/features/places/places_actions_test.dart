@@ -454,6 +454,83 @@ void main() {
       },
     );
 
+    group('a private copy of a shared place (P-R38 leftover)', () {
+      /// Gym saved privately and, under the same id, in Family; pinned under
+      /// Family when [pinUnderGroup], else with a private pin.
+      Future<(_Setup, SharedGroup)> privateCopy({
+        required bool pinUnderGroup,
+      }) async {
+        final s = _Setup(places: FakePlacesRepository(seed: [fxGym]));
+        final group = await s.addGroup(
+          'Family',
+          places: [(id: fxGym.id, name: fxGym.name, address: fxGym.address)],
+        );
+        s.places.pins.seedPin(
+          fxGym.id,
+          1,
+          groupId: pinUnderGroup ? group.id : null,
+        );
+        return (s, group);
+      }
+
+      test('deleting the private copy keeps the shared pin', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: true);
+        final result = await s.actions.delete(PlaceEntry.private(fxGym));
+        expect(result.isOk, isTrue);
+        expect(await s.stored(), isEmpty);
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), group.id);
+      });
+
+      test('a private pin is adopted by the shared place on delete', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: false);
+        expect(
+          (await s.actions.delete(PlaceEntry.private(fxGym))).isOk,
+          isTrue,
+        );
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), group.id);
+      });
+
+      test('when the pin cannot be adopted nothing is deleted', () async {
+        final (s, _) = await privateCopy(pinUnderGroup: false);
+        s.places.pins.writeFailure = const AppFailure.storage();
+        final result = await s.actions.delete(PlaceEntry.private(fxGym));
+        expect(result.errorOrNull, isA<StorageFailure>());
+        expect((await s.stored()).map((p) => p.id), [fxGym.id]);
+        expect(s.places.pins.current, {fxGym.id: 1});
+      });
+
+      test('deleting the shared place keeps the pin for the private copy, '
+          'as a private pin', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: true);
+        final result = await s.actions.delete(
+          s.sharedEntry(group.id, fxGym.id),
+        );
+        expect(result.isOk, isTrue);
+        expect(s.groupPlaces(group.id), isEmpty);
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), isNull);
+      });
+
+      test(
+        'deleting a shared place without a private copy unpins it',
+        () async {
+          final s = _Setup(places: FakePlacesRepository());
+          final group = await s.addGroup(
+            'Family',
+            places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+          );
+          s.places.pins.seedPin('sp', 1, groupId: group.id);
+          expect(
+            (await s.actions.delete(s.sharedEntry(group.id, 'sp'))).isOk,
+            isTrue,
+          );
+          expect(s.places.pins.current, isEmpty);
+        },
+      );
+    });
+
     test('P-R36: a 403 from the server is returned as forbidden and the place stays', () async {
       final s = _Setup();
       final group = await s.addGroup(

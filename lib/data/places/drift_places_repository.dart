@@ -301,10 +301,12 @@ class DriftPlacesRepository implements PlacesRepository {
           await (_db.delete(
             _db.savedPlaces,
           )..where((t) => t.id.equals(id))).go();
+          // Only a private pin goes: a pin with a group belongs to the
+          // shared place with this id (P-R38 left a private copy behind).
           if (!keepPin) {
             await (_db.delete(
               _db.placePins,
-            )..where((t) => t.placeId.equals(id))).go();
+            )..where((t) => t.placeId.equals(id) & t.groupId.isNull())).go();
           }
         });
         return const Ok<void, AppFailure>(null);
