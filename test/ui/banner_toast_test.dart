@@ -1373,6 +1373,34 @@ void main() {
       expect(controller.visible, isFalse);
     });
 
+    toastTest('D-3.2: disposing the host releases its lifecycle pause', (
+      tester,
+    ) async {
+      final controller = await pumpHost(tester);
+      controller.show(kind: AppStatusKind.info, text: 'Saved');
+      await tester.pump();
+      try {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+        // The host goes away while the app is inactive; the controller lives
+        // on (it is owned by the caller).
+        await _rebuild(tester, const SizedBox.shrink());
+        expect(find.byType(ToastHost), findsNothing);
+      } finally {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+      }
+      await _elapse(tester, 3200);
+      expect(
+        controller.visible,
+        isFalse,
+        reason: 'no stale lifecycle pause holds the countdown',
+      );
+    });
+
     toastTest('D-3.2: pausing releases when the toast goes away (a following '
         'toast is not left paused)', (tester) async {
       final controller = await pumpHost(tester);

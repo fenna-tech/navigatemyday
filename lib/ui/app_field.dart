@@ -114,6 +114,11 @@ class _AppFieldState extends State<AppField> {
       (old.focusNode ?? _ownedFocus)?.removeListener(_rebuild);
       _focus.addListener(_rebuild);
     }
+    // Resync silently; only a change of the text announces the limit.
+    if (old.controller != widget.controller ||
+        old.maxLength != widget.maxLength) {
+      _atLimit = _isAtLimit();
+    }
   }
 
   @override

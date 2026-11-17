@@ -317,6 +317,9 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onChanged);
+    // The controller outlives the host; don't leave it paused for a lifecycle
+    // state this host no longer tracks.
+    widget.controller.resume(_lifecycleReason);
     super.dispose();
   }
 

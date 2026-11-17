@@ -467,6 +467,63 @@ void main() {
       A11yAnnouncer.reset();
     });
 
+    testWidgets('maxLength: a raised limit is re-armed, so reaching the new '
+        'limit announces; the recompute itself is silent', (tester) async {
+      final log = AnnouncementLog(tester);
+      final controller = TextEditingController(text: 'abc');
+      addTearDown(controller.dispose);
+      final max = ValueNotifier<int>(3);
+      addTearDown(max.dispose);
+      await pumpUi(
+        tester,
+        ValueListenableBuilder<int>(
+          valueListenable: max,
+          builder: (_, m, _) =>
+              AppField(label: 'Name', controller: controller, maxLength: m),
+        ),
+      );
+      expect(log.entries, isEmpty, reason: 'starting at the limit is silent');
+      // Focus first so no focus change re-reads the limit later.
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.pump();
+      max.value = 5;
+      await tester.pump();
+      expect(log.entries, isEmpty);
+      await tester.enterText(find.byType(TextField), 'abcde');
+      await tester.pump();
+      expect(log.entries.map((e) => e.toString()).toList(), [
+        'polite: Character limit reached',
+      ]);
+      A11yAnnouncer.reset();
+    });
+
+    testWidgets('maxLength: swapping to a controller already at the limit '
+        'does not announce on its next change', (tester) async {
+      final log = AnnouncementLog(tester);
+      final first = TextEditingController();
+      final second = TextEditingController(text: 'abc');
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      final current = ValueNotifier<TextEditingController>(first);
+      addTearDown(current.dispose);
+      await pumpUi(
+        tester,
+        ValueListenableBuilder<TextEditingController>(
+          valueListenable: current,
+          builder: (_, c, _) =>
+              AppField(label: 'Name', controller: c, maxLength: 3),
+        ),
+      );
+      current.value = second;
+      await tester.pump();
+      expect(log.entries, isEmpty);
+      // A selection change notifies without changing the length.
+      second.selection = const TextSelection.collapsed(offset: 1);
+      await tester.pump();
+      expect(log.entries, isEmpty);
+      A11yAnnouncer.reset();
+    });
+
     testWidgets('readOnly: focusable but rejects input', (tester) async {
       final controller = TextEditingController(text: 'fixed');
       final focus = FocusNode();
