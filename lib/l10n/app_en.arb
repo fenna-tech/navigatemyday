@@ -1904,6 +1904,386 @@
   "@groupsFailureStorage": {
     "description": "Friendly copy for a secure storage failure."
   },
+  "groupsTitle": "Groups",
+  "@groupsTitle": {
+    "description": "Groups screen title."
+  },
+  "groupsCreateGroup": "Create group",
+  "@groupsCreateGroup": {
+    "description": "Action to start creating a group."
+  },
+  "groupsJoinGroup": "Join group",
+  "@groupsJoinGroup": {
+    "description": "Action to start joining a group."
+  },
+  "groupsEmptyTitle": "No shared groups yet",
+  "@groupsEmptyTitle": {
+    "description": "Empty state title on the Groups screen."
+  },
+  "groupsEmptyBody": "Create a group to share places and events, or join one with an invite code.",
+  "@groupsEmptyBody": {
+    "description": "Empty state body on the Groups screen."
+  },
+  "groupsLoading": "Loading groups",
+  "@groupsLoading": {
+    "description": "Semantics label while groups load."
+  },
+  "groupsSyncFailedTitle": "Couldn't sync groups",
+  "@groupsSyncFailedTitle": {
+    "description": "Title of the groups sync failure state."
+  },
+  "groupsRetry": "Retry",
+  "@groupsRetry": {
+    "description": "Retry button."
+  },
+  "groupsRefresh": "Refresh",
+  "@groupsRefresh": {
+    "description": "Refresh action."
+  },
+  "groupsMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@groupsMemberCount": {
+    "description": "Member count with plural.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupsRowSemantics": "{name}, {role}",
+  "@groupsRowSemantics": {
+    "description": "Semantics label for a group row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsRowSemanticsWithMembers": "{name}, {role}, {members}",
+  "@groupsRowSemanticsWithMembers": {
+    "description": "Semantics label for a group row with member count.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "members": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsCreateTitle": "New group",
+  "@groupsCreateTitle": {
+    "description": "Title of the create group sheet."
+  },
+  "groupsNameLabel": "Name",
+  "@groupsNameLabel": {
+    "description": "Label of the group name field."
+  },
+  "groupsCreateAction": "Create",
+  "@groupsCreateAction": {
+    "description": "Create button."
+  },
+  "groupsCreateDisabledHint": "Add a name to create the group",
+  "@groupsCreateDisabledHint": {
+    "description": "Hint on the disabled Create button."
+  },
+  "groupsCancel": "Cancel",
+  "@groupsCancel": {
+    "description": "Cancel button."
+  },
+  "groupsCreatedTitle": "Group created",
+  "@groupsCreatedTitle": {
+    "description": "Title shown after a group is created."
+  },
+  "groupsCreatedBody": "Share this code or link so others can join {name}.",
+  "@groupsCreatedBody": {
+    "description": "Body shown after a group is created.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsInviteTitle": "Invite to {name}",
+  "@groupsInviteTitle": {
+    "description": "Title of the invite sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsInviteQrLabel": "Invite QR code for {name}",
+  "@groupsInviteQrLabel": {
+    "description": "Semantics label of the invite QR code.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsInviteCodeLabel": "Invite code",
+  "@groupsInviteCodeLabel": {
+    "description": "Label for the invite code."
+  },
+  "groupsInviteLinkLabel": "Invite link",
+  "@groupsInviteLinkLabel": {
+    "description": "Label for the invite link."
+  },
+  "groupsShare": "Share",
+  "@groupsShare": {
+    "description": "Share button."
+  },
+  "groupsCopy": "Copy",
+  "@groupsCopy": {
+    "description": "Copy button."
+  },
+  "groupsInviteLinkCopied": "Invite link copied",
+  "@groupsInviteLinkCopied": {
+    "description": "Toast after copying the invite link."
+  },
+  "groupsDone": "Done",
+  "@groupsDone": {
+    "description": "Done button."
+  },
+  "groupsRotateCode": "Rotate join code",
+  "@groupsRotateCode": {
+    "description": "Action to rotate the join code."
+  },
+  "groupsRotateCodeTitle": "Rotate the join code?",
+  "@groupsRotateCodeTitle": {
+    "description": "Title of the rotate confirmation."
+  },
+  "groupsRotateCodeBody": "The old code and link stop working. People already in the group stay in it.",
+  "@groupsRotateCodeBody": {
+    "description": "Body of the rotate confirmation."
+  },
+  "groupsRotateCodeAction": "Rotate",
+  "@groupsRotateCodeAction": {
+    "description": "Confirm button for rotating the code."
+  },
+  "groupsCodeRotated": "Join code rotated",
+  "@groupsCodeRotated": {
+    "description": "Toast after rotating the code."
+  },
+  "groupsJoinTitle": "Join a group",
+  "@groupsJoinTitle": {
+    "description": "Title of the join sheet."
+  },
+  "groupsJoinAsViewer": "Join as viewer",
+  "@groupsJoinAsViewer": {
+    "description": "Label of the join as viewer toggle."
+  },
+  "groupsJoinAsViewerHint": "You can view but not edit",
+  "@groupsJoinAsViewerHint": {
+    "description": "Hint for the join as viewer toggle."
+  },
+  "groupsScanQr": "Scan QR code",
+  "@groupsScanQr": {
+    "description": "Action to scan an invite QR code."
+  },
+  "groupsJoinAction": "Join",
+  "@groupsJoinAction": {
+    "description": "Join button."
+  },
+  "groupsJoinDisabledHint": "Enter the invite code, at least 4 characters",
+  "@groupsJoinDisabledHint": {
+    "description": "Hint on the disabled Join button."
+  },
+  "groupsCodeNotFound": "Code not found",
+  "@groupsCodeNotFound": {
+    "description": "Error when the invite code is not found."
+  },
+  "groupsCodePrefilled": "Invite code {code} filled in. Choose Join to continue.",
+  "@groupsCodePrefilled": {
+    "description": "Announcement when a scanned or linked code is prefilled.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsCodeFound": "Invite code found",
+  "@groupsCodeFound": {
+    "description": "Announcement when an invite code is found."
+  },
+  "groupsJoinedTitle": "Joined {name}",
+  "@groupsJoinedTitle": {
+    "description": "Title shown after joining a group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsViewGroup": "View group",
+  "@groupsViewGroup": {
+    "description": "Button to open the joined group."
+  },
+  "groupsScanViewfinder": "Camera viewfinder. Point at the invite QR code.",
+  "@groupsScanViewfinder": {
+    "description": "Semantics label of the scanner viewfinder."
+  },
+  "groupsYourRole": "Your role: {role}",
+  "@groupsYourRole": {
+    "description": "Shows the user's role in a group.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsMembers": "Members",
+  "@groupsMembers": {
+    "description": "Members section title."
+  },
+  "groupsLoadingMembers": "Loading members",
+  "@groupsLoadingMembers": {
+    "description": "Semantics label while members load."
+  },
+  "groupsMembersFailed": "Couldn't load members",
+  "@groupsMembersFailed": {
+    "description": "Error when members fail to load."
+  },
+  "groupsMemberYou": "{name} (you)",
+  "@groupsMemberYou": {
+    "description": "Member row name for the current user.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsMemberRowSemantics": "{name}, {role}",
+  "@groupsMemberRowSemantics": {
+    "description": "Semantics label for a member row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsRemoveMemberHint": "Remove from group",
+  "@groupsRemoveMemberHint": {
+    "description": "Hint for removing a member."
+  },
+  "groupsRemoveMemberTitle": "Remove {name}?",
+  "@groupsRemoveMemberTitle": {
+    "description": "Title of the remove member confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsRemoveMemberBody": "They lose access to this group's places and events.",
+  "@groupsRemoveMemberBody": {
+    "description": "Body of the remove member confirmation."
+  },
+  "groupsRemoveMemberAction": "Remove",
+  "@groupsRemoveMemberAction": {
+    "description": "Confirm button for removing a member."
+  },
+  "groupsMemberRemoved": "Removed {name}",
+  "@groupsMemberRemoved": {
+    "description": "Toast after removing a member.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsInvite": "Invite",
+  "@groupsInvite": {
+    "description": "Invite button."
+  },
+  "groupsSharedPlaces": "Shared places",
+  "@groupsSharedPlaces": {
+    "description": "Shared places section title."
+  },
+  "groupsSharedEvents": "Shared events",
+  "@groupsSharedEvents": {
+    "description": "Shared events section title."
+  },
+  "groupsNoSharedPlaces": "No shared places yet",
+  "@groupsNoSharedPlaces": {
+    "description": "Empty state for shared places."
+  },
+  "groupsNoSharedEvents": "No shared events yet",
+  "@groupsNoSharedEvents": {
+    "description": "Empty state for shared events."
+  },
+  "groupsLeaveGroup": "Leave group",
+  "@groupsLeaveGroup": {
+    "description": "Action to leave a group."
+  },
+  "groupsLeaveTitle": "Leave {name}?",
+  "@groupsLeaveTitle": {
+    "description": "Title of the leave confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsLeaveBody": "You stop seeing its places and events. You can join again with a new invite.",
+  "@groupsLeaveBody": {
+    "description": "Body of the leave confirmation."
+  },
+  "groupsLeaveAction": "Leave",
+  "@groupsLeaveAction": {
+    "description": "Confirm button for leaving."
+  },
+  "groupsLeftToast": "Left group",
+  "@groupsLeftToast": {
+    "description": "Toast after leaving a group."
+  },
+  "groupsDeleteGroup": "Delete group",
+  "@groupsDeleteGroup": {
+    "description": "Action to delete a group."
+  },
+  "groupsDeleteTitle": "Delete the group instead?",
+  "@groupsDeleteTitle": {
+    "description": "Title of the delete confirmation for owners."
+  },
+  "groupsDeleteBody": "Owners can't leave a group. Deleting it removes its events and places for everyone.",
+  "@groupsDeleteBody": {
+    "description": "Body of the delete confirmation."
+  },
+  "groupsDeleteAction": "Delete group",
+  "@groupsDeleteAction": {
+    "description": "Confirm button for deleting a group."
+  },
+  "groupsDeletedToast": "Group deleted",
+  "@groupsDeletedToast": {
+    "description": "Toast after deleting a group."
+  },
+  "groupsRemovedFrom": "Removed from {name}",
+  "@groupsRemovedFrom": {
+    "description": "Notice when the user is removed from a group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupsWasDeleted": "{name} was deleted",
+  "@groupsWasDeleted": {
+    "description": "Notice when a group was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "uiLoading": "Loading",
   "@uiLoading": {
     "description": "Polite skeleton label."

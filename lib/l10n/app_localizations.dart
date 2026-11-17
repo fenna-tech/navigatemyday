@@ -2482,6 +2482,442 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read secure storage on this device.'**
   String get groupsFailureStorage;
 
+  /// Groups screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get groupsTitle;
+
+  /// Action to start creating a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get groupsCreateGroup;
+
+  /// Action to start joining a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Join group'**
+  String get groupsJoinGroup;
+
+  /// Empty state title on the Groups screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared groups yet'**
+  String get groupsEmptyTitle;
+
+  /// Empty state body on the Groups screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a group to share places and events, or join one with an invite code.'**
+  String get groupsEmptyBody;
+
+  /// Semantics label while groups load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading groups'**
+  String get groupsLoading;
+
+  /// Title of the groups sync failure state.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sync groups'**
+  String get groupsSyncFailedTitle;
+
+  /// Retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get groupsRetry;
+
+  /// Refresh action.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get groupsRefresh;
+
+  /// Member count with plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String groupsMemberCount(int count);
+
+  /// Semantics label for a group row.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {role}'**
+  String groupsRowSemantics(String name, String role);
+
+  /// Semantics label for a group row with member count.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {role}, {members}'**
+  String groupsRowSemanticsWithMembers(
+    String name,
+    String role,
+    String members,
+  );
+
+  /// Title of the create group sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get groupsCreateTitle;
+
+  /// Label of the group name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get groupsNameLabel;
+
+  /// Create button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get groupsCreateAction;
+
+  /// Hint on the disabled Create button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name to create the group'**
+  String get groupsCreateDisabledHint;
+
+  /// Cancel button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get groupsCancel;
+
+  /// Title shown after a group is created.
+  ///
+  /// In en, this message translates to:
+  /// **'Group created'**
+  String get groupsCreatedTitle;
+
+  /// Body shown after a group is created.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code or link so others can join {name}.'**
+  String groupsCreatedBody(String name);
+
+  /// Title of the invite sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to {name}'**
+  String groupsInviteTitle(String name);
+
+  /// Semantics label of the invite QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite QR code for {name}'**
+  String groupsInviteQrLabel(String name);
+
+  /// Label for the invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get groupsInviteCodeLabel;
+
+  /// Label for the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get groupsInviteLinkLabel;
+
+  /// Share button.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get groupsShare;
+
+  /// Copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get groupsCopy;
+
+  /// Toast after copying the invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied'**
+  String get groupsInviteLinkCopied;
+
+  /// Done button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get groupsDone;
+
+  /// Action to rotate the join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate join code'**
+  String get groupsRotateCode;
+
+  /// Title of the rotate confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate the join code?'**
+  String get groupsRotateCodeTitle;
+
+  /// Body of the rotate confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'The old code and link stop working. People already in the group stay in it.'**
+  String get groupsRotateCodeBody;
+
+  /// Confirm button for rotating the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get groupsRotateCodeAction;
+
+  /// Toast after rotating the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join code rotated'**
+  String get groupsCodeRotated;
+
+  /// Title of the join sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a group'**
+  String get groupsJoinTitle;
+
+  /// Label of the join as viewer toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join as viewer'**
+  String get groupsJoinAsViewer;
+
+  /// Hint for the join as viewer toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view but not edit'**
+  String get groupsJoinAsViewerHint;
+
+  /// Action to scan an invite QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get groupsScanQr;
+
+  /// Join button.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get groupsJoinAction;
+
+  /// Hint on the disabled Join button.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the invite code, at least 4 characters'**
+  String get groupsJoinDisabledHint;
+
+  /// Error when the invite code is not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Code not found'**
+  String get groupsCodeNotFound;
+
+  /// Announcement when a scanned or linked code is prefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code {code} filled in. Choose Join to continue.'**
+  String groupsCodePrefilled(String code);
+
+  /// Announcement when an invite code is found.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code found'**
+  String get groupsCodeFound;
+
+  /// Title shown after joining a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {name}'**
+  String groupsJoinedTitle(String name);
+
+  /// Button to open the joined group.
+  ///
+  /// In en, this message translates to:
+  /// **'View group'**
+  String get groupsViewGroup;
+
+  /// Semantics label of the scanner viewfinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera viewfinder. Point at the invite QR code.'**
+  String get groupsScanViewfinder;
+
+  /// Shows the user's role in a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role: {role}'**
+  String groupsYourRole(String role);
+
+  /// Members section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get groupsMembers;
+
+  /// Semantics label while members load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading members'**
+  String get groupsLoadingMembers;
+
+  /// Error when members fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load members'**
+  String get groupsMembersFailed;
+
+  /// Member row name for the current user.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String groupsMemberYou(String name);
+
+  /// Semantics label for a member row.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {role}'**
+  String groupsMemberRowSemantics(String name, String role);
+
+  /// Hint for removing a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get groupsRemoveMemberHint;
+
+  /// Title of the remove member confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String groupsRemoveMemberTitle(String name);
+
+  /// Body of the remove member confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'They lose access to this group\'s places and events.'**
+  String get groupsRemoveMemberBody;
+
+  /// Confirm button for removing a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get groupsRemoveMemberAction;
+
+  /// Toast after removing a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {name}'**
+  String groupsMemberRemoved(String name);
+
+  /// Invite button.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get groupsInvite;
+
+  /// Shared places section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared places'**
+  String get groupsSharedPlaces;
+
+  /// Shared events section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared events'**
+  String get groupsSharedEvents;
+
+  /// Empty state for shared places.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared places yet'**
+  String get groupsNoSharedPlaces;
+
+  /// Empty state for shared events.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared events yet'**
+  String get groupsNoSharedEvents;
+
+  /// Action to leave a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupsLeaveGroup;
+
+  /// Title of the leave confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {name}?'**
+  String groupsLeaveTitle(String name);
+
+  /// Body of the leave confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You stop seeing its places and events. You can join again with a new invite.'**
+  String get groupsLeaveBody;
+
+  /// Confirm button for leaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get groupsLeaveAction;
+
+  /// Toast after leaving a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Left group'**
+  String get groupsLeftToast;
+
+  /// Action to delete a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get groupsDeleteGroup;
+
+  /// Title of the delete confirmation for owners.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the group instead?'**
+  String get groupsDeleteTitle;
+
+  /// Body of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Owners can\'t leave a group. Deleting it removes its events and places for everyone.'**
+  String get groupsDeleteBody;
+
+  /// Confirm button for deleting a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get groupsDeleteAction;
+
+  /// Toast after deleting a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group deleted'**
+  String get groupsDeletedToast;
+
+  /// Notice when the user is removed from a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from {name}'**
+  String groupsRemovedFrom(String name);
+
+  /// Notice when a group was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted'**
+  String groupsWasDeleted(String name);
+
   /// Polite skeleton label.
   ///
   /// In en, this message translates to:

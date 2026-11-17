@@ -1437,6 +1437,271 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t read secure storage on this device.';
 
   @override
+  String get groupsTitle => 'Groups';
+
+  @override
+  String get groupsCreateGroup => 'Create group';
+
+  @override
+  String get groupsJoinGroup => 'Join group';
+
+  @override
+  String get groupsEmptyTitle => 'No shared groups yet';
+
+  @override
+  String get groupsEmptyBody =>
+      'Create a group to share places and events, or join one with an invite code.';
+
+  @override
+  String get groupsLoading => 'Loading groups';
+
+  @override
+  String get groupsSyncFailedTitle => 'Couldn\'t sync groups';
+
+  @override
+  String get groupsRetry => 'Retry';
+
+  @override
+  String get groupsRefresh => 'Refresh';
+
+  @override
+  String groupsMemberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupsRowSemantics(String name, String role) {
+    return '$name, $role';
+  }
+
+  @override
+  String groupsRowSemanticsWithMembers(
+    String name,
+    String role,
+    String members,
+  ) {
+    return '$name, $role, $members';
+  }
+
+  @override
+  String get groupsCreateTitle => 'New group';
+
+  @override
+  String get groupsNameLabel => 'Name';
+
+  @override
+  String get groupsCreateAction => 'Create';
+
+  @override
+  String get groupsCreateDisabledHint => 'Add a name to create the group';
+
+  @override
+  String get groupsCancel => 'Cancel';
+
+  @override
+  String get groupsCreatedTitle => 'Group created';
+
+  @override
+  String groupsCreatedBody(String name) {
+    return 'Share this code or link so others can join $name.';
+  }
+
+  @override
+  String groupsInviteTitle(String name) {
+    return 'Invite to $name';
+  }
+
+  @override
+  String groupsInviteQrLabel(String name) {
+    return 'Invite QR code for $name';
+  }
+
+  @override
+  String get groupsInviteCodeLabel => 'Invite code';
+
+  @override
+  String get groupsInviteLinkLabel => 'Invite link';
+
+  @override
+  String get groupsShare => 'Share';
+
+  @override
+  String get groupsCopy => 'Copy';
+
+  @override
+  String get groupsInviteLinkCopied => 'Invite link copied';
+
+  @override
+  String get groupsDone => 'Done';
+
+  @override
+  String get groupsRotateCode => 'Rotate join code';
+
+  @override
+  String get groupsRotateCodeTitle => 'Rotate the join code?';
+
+  @override
+  String get groupsRotateCodeBody =>
+      'The old code and link stop working. People already in the group stay in it.';
+
+  @override
+  String get groupsRotateCodeAction => 'Rotate';
+
+  @override
+  String get groupsCodeRotated => 'Join code rotated';
+
+  @override
+  String get groupsJoinTitle => 'Join a group';
+
+  @override
+  String get groupsJoinAsViewer => 'Join as viewer';
+
+  @override
+  String get groupsJoinAsViewerHint => 'You can view but not edit';
+
+  @override
+  String get groupsScanQr => 'Scan QR code';
+
+  @override
+  String get groupsJoinAction => 'Join';
+
+  @override
+  String get groupsJoinDisabledHint =>
+      'Enter the invite code, at least 4 characters';
+
+  @override
+  String get groupsCodeNotFound => 'Code not found';
+
+  @override
+  String groupsCodePrefilled(String code) {
+    return 'Invite code $code filled in. Choose Join to continue.';
+  }
+
+  @override
+  String get groupsCodeFound => 'Invite code found';
+
+  @override
+  String groupsJoinedTitle(String name) {
+    return 'Joined $name';
+  }
+
+  @override
+  String get groupsViewGroup => 'View group';
+
+  @override
+  String get groupsScanViewfinder =>
+      'Camera viewfinder. Point at the invite QR code.';
+
+  @override
+  String groupsYourRole(String role) {
+    return 'Your role: $role';
+  }
+
+  @override
+  String get groupsMembers => 'Members';
+
+  @override
+  String get groupsLoadingMembers => 'Loading members';
+
+  @override
+  String get groupsMembersFailed => 'Couldn\'t load members';
+
+  @override
+  String groupsMemberYou(String name) {
+    return '$name (you)';
+  }
+
+  @override
+  String groupsMemberRowSemantics(String name, String role) {
+    return '$name, $role';
+  }
+
+  @override
+  String get groupsRemoveMemberHint => 'Remove from group';
+
+  @override
+  String groupsRemoveMemberTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get groupsRemoveMemberBody =>
+      'They lose access to this group\'s places and events.';
+
+  @override
+  String get groupsRemoveMemberAction => 'Remove';
+
+  @override
+  String groupsMemberRemoved(String name) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get groupsInvite => 'Invite';
+
+  @override
+  String get groupsSharedPlaces => 'Shared places';
+
+  @override
+  String get groupsSharedEvents => 'Shared events';
+
+  @override
+  String get groupsNoSharedPlaces => 'No shared places yet';
+
+  @override
+  String get groupsNoSharedEvents => 'No shared events yet';
+
+  @override
+  String get groupsLeaveGroup => 'Leave group';
+
+  @override
+  String groupsLeaveTitle(String name) {
+    return 'Leave $name?';
+  }
+
+  @override
+  String get groupsLeaveBody =>
+      'You stop seeing its places and events. You can join again with a new invite.';
+
+  @override
+  String get groupsLeaveAction => 'Leave';
+
+  @override
+  String get groupsLeftToast => 'Left group';
+
+  @override
+  String get groupsDeleteGroup => 'Delete group';
+
+  @override
+  String get groupsDeleteTitle => 'Delete the group instead?';
+
+  @override
+  String get groupsDeleteBody =>
+      'Owners can\'t leave a group. Deleting it removes its events and places for everyone.';
+
+  @override
+  String get groupsDeleteAction => 'Delete group';
+
+  @override
+  String get groupsDeletedToast => 'Group deleted';
+
+  @override
+  String groupsRemovedFrom(String name) {
+    return 'Removed from $name';
+  }
+
+  @override
+  String groupsWasDeleted(String name) {
+    return '$name was deleted';
+  }
+
+  @override
   String get uiLoading => 'Loading';
 
   @override
