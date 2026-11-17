@@ -65,15 +65,17 @@ class AppSkeleton extends StatelessWidget {
 
 /// Groups skeleton blocks into one polite "Loading" semantics node (V-SYS-2).
 class AppSkeletonGroup extends StatelessWidget {
-  const AppSkeletonGroup({super.key, required this.child});
+  const AppSkeletonGroup({super.key, required this.child, this.label});
 
   final Widget child;
+
+  /// Spoken name of the loading region; defaults to "Loading".
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: AppLocalizations.of(context).uiLoading,
-      liveRegion: true,
+      label: label ?? AppLocalizations.of(context).uiLoading,
       child: ExcludeSemantics(child: child),
     );
   }
@@ -88,11 +90,15 @@ class AppLoadingSwitcher extends StatefulWidget {
     required this.loading,
     required this.skeleton,
     required this.child,
+    this.semanticLabel,
   });
 
   final bool loading;
   final Widget skeleton;
   final Widget child;
+
+  /// Spoken name of the skeleton group; defaults to "Loading".
+  final String? semanticLabel;
 
   @override
   State<AppLoadingSwitcher> createState() => _AppLoadingSwitcherState();
@@ -165,7 +171,10 @@ class _AppLoadingSwitcherState extends State<AppLoadingSwitcher> {
   Widget build(BuildContext context) {
     switch (_phase) {
       case _Phase.skeleton:
-        return AppSkeletonGroup(child: widget.skeleton);
+        return AppSkeletonGroup(
+          label: widget.semanticLabel,
+          child: widget.skeleton,
+        );
       case _Phase.waiting:
         return _hadContent ? widget.child : const SizedBox.shrink();
       case _Phase.content:

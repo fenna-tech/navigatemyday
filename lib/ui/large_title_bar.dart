@@ -51,6 +51,7 @@ class LargeTitleBar extends StatelessWidget {
           ),
           child: Semantics(
             header: true,
+            headingLevel: 1,
             child: Text(title, style: AppTextStyles.largeTitle(palette)),
           ),
         ),

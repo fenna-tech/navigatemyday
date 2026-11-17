@@ -39,9 +39,11 @@ class SheetWithActions extends StatelessWidget {
     required String body,
     required String actionLabel,
     String? cancelLabel,
+    FocusNode? returnFocusTo,
   }) async {
     final result = await showAppSheet<bool>(
       context,
+      returnFocusTo: returnFocusTo,
       builder: (c) => SheetWithActions(
         kind: kind,
         title: title,
@@ -60,7 +62,11 @@ class SheetWithActions extends StatelessWidget {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
 
+    void cancel() => (onCancel ?? () => Navigator.of(context).pop(false))();
+
     return SheetContainer(
+      semanticTitle: title,
+      onDismiss: cancel,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,7 +97,7 @@ class SheetWithActions extends StatelessWidget {
             kind: AppButtonKind.text,
             expand: true,
             label: cancelLabel ?? l10n.commonCancel,
-            onPressed: onCancel ?? () => Navigator.of(context).pop(false),
+            onPressed: cancel,
           ),
         ],
       ),
