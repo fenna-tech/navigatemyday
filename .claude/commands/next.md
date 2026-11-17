@@ -8,6 +8,7 @@ Requested task: `$ARGUMENTS` (if empty, pick the next eligible task).
 
 ## 1. Sync and pick
 1. `git fetch origin && git switch main && git pull --ff-only`. Stop if the working tree is dirty.
+   In a cloud session (CLAUDE_CODE_REMOTE=true), also set the git identity to Marcus before any commit, as CLAUDE.md → "Cloud sessions: start from main and commit as Marcus" describes.
 2. Read `docs/tasks.md` only. Do not read the whole inventory or codebase yet.
 3. For every task marked `PR OPEN`, check `gh pr view <branch> --json state`. If it is `MERGED`, treat it as `DONE` (you record that in step 3).
 4. Choose the task:

@@ -118,6 +118,17 @@ Sessions usually run in the cloud, so the branch is the only workspace that surv
 - **One branch per PR.** Group tasks only when they ship together and review as one unit. Unrelated work goes on separate branches, even if it was requested in the same message.
 - If the cloud environment pre-creates a branch with another name, create the correctly named branch from it before any work starts, and push to that one. If pushing a custom branch name is blocked, stop and tell Marcus.
 
+### Cloud sessions: start from main and commit as Marcus
+Do these before any agent edits anything (CLAUDE_CODE_REMOTE=true):
+1. **Start from the latest `main`:** `git fetch origin && git switch main && git pull --ff-only`, then `git switch -c <task branch>` from it. Never branch from a feature branch or a pre-created cloud branch's old base, unless Marcus explicitly asks for a stacked branch. PRs target `main`.
+2. **Commit as Marcus, with agents as co-authors:** the cloud's default git identity is "Claude", which makes Claude the commit author. Set the repo identity to Marcus, taken from his latest merge commit on `main` (don't hard-code it):
+   ```
+   git config user.name  "$(git log origin/main --merges -1 --format=%an)"
+   git config user.email "$(git log origin/main --merges -1 --format=%ae)"
+   ```
+   Check with `git log -1 --format='%an <%ae>'` after the first commit. Every commit still ends with its `Co-Authored-By: Claude <agent> <noreply@anthropic.com>` trailer (the PM's own commits use the PM model's trailer).
+3. Before opening the PR, confirm the branch contains `origin/main`: `git merge-base --is-ancestor origin/main HEAD`. If not, rebase or merge `main` first.
+
 ### Pull requests (PM only)
 - **Only the PM pushes and opens PRs.** Subagents never push, open, comment on, or merge PRs.
 - Open the PR only after `code-reviewer` returns `APPROVE` (and `integration-verifier` returns `READY`, when it applies). Locally, use `gh pr create --base main`. In cloud sessions (CLAUDE_CODE_REMOTE=true) `gh pr` is blocked, so create the PR through the REST API instead:
