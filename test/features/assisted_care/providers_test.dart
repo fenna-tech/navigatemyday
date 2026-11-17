@@ -1,5 +1,6 @@
 // Unit tests for the pure selections behind the Assisted Care providers.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/features/assisted_care/providers/assisted_care_places_provider.dart';
 import 'package:navigatemyday/features/home/next_up_selection.dart';
@@ -58,6 +59,81 @@ void main() {
       ]);
       expect([for (final e in result.entries) e.name], ['a', 'b', 'c', 'd']);
       expect(result.isGroupSource, isFalse);
+    });
+
+    PlaceEntry pinned(String id, String name, int pinOrder) =>
+        PlaceEntry.private(fxSaved(id, name: name, pinOrder: pinOrder));
+
+    PlaceEntry shared(
+      String id,
+      String name, {
+      String groupId = 'g1',
+      int? pinOrder,
+    }) => PlaceEntry.shared(
+      place: GroupPlace(
+        id: id,
+        groupId: groupId,
+        name: name,
+        address: '9 Shared Rd',
+      ),
+      groupName: 'Family',
+      role: GroupRole.editor,
+      pinOrder: pinOrder,
+    );
+
+    test('V-PL-4: pinned private places come in pinOrder, not A-Z', () {
+      final result = selectAssistedCarePlaces([
+        pinned('p1', 'Zulu', 1),
+        entry('m', 'Mike'),
+        pinned('p2', 'Alpha', 3),
+        pinned('p3', 'Bravo', 2),
+      ]);
+      expect(
+        [for (final e in result.entries) e.name],
+        ['Zulu', 'Bravo', 'Alpha'],
+      );
+      expect(result.isGroupSource, isFalse);
+    });
+
+    test('V-PL-4: shared pins never count: private pins only', () {
+      final result = selectAssistedCarePlaces([
+        shared('s1', 'Shared pin', pinOrder: 1),
+        pinned('p1', 'Mine', 2),
+        entry('m', 'Plain'),
+      ]);
+      expect([for (final e in result.entries) e.name], ['Mine']);
+    });
+
+    test('V-PL-4: with only a shared pin and no private pin the private saved places show (A-Z), never the shared place', () {
+      final result = selectAssistedCarePlaces([
+        shared('s1', 'Shared pin', pinOrder: 1),
+        entry('b', 'b'),
+        entry('a', 'a'),
+      ]);
+      expect([for (final e in result.entries) e.name], ['a', 'b']);
+    });
+
+    test('V-PL-4: a pinned place keeps its pinOrder rank within the four', () {
+      final result = selectAssistedCarePlaces([
+        for (var i = 0; i < 6; i++) pinned('p$i', 'n${5 - i}', i + 1),
+      ]);
+      expect(
+        [for (final e in result.entries) e.name],
+        ['n5', 'n4', 'n3', 'n2'],
+      );
+    });
+
+    test('with a group, its shared places are used and a pinned one is not special', () {
+      final result = selectAssistedCarePlaces(
+        [
+          pinned('p1', 'Private pin', 1),
+          shared('s2', 'Zed'),
+          shared('s1', 'Alpha', pinOrder: 5),
+        ],
+        group: (id: 'g1', name: 'Family'),
+      );
+      expect([for (final e in result.entries) e.name], ['Alpha', 'Zed']);
+      expect(result.groupName, 'Family');
     });
 
     test('blank addresses are dropped', () {

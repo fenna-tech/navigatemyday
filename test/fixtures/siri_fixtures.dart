@@ -72,6 +72,7 @@ PlaceEntry fxPrivateEntry(
   String? name,
   String address = '1 Test St',
   bool isPinned = false,
+  int? pinOrder,
   int minutesAgo = 60,
 }) => PlaceEntry.private(
   fxSaved(
@@ -79,6 +80,7 @@ PlaceEntry fxPrivateEntry(
     name: name,
     address: address,
     isPinned: isPinned,
+    pinOrder: pinOrder,
     minutesAgo: minutesAgo,
   ),
 );
@@ -90,6 +92,7 @@ PlaceEntry fxSharedEntry(
   String address = '1 Shared St',
   String groupId = 'g1',
   String groupName = 'Family',
+  int? pinOrder,
 }) => PlaceEntry.shared(
   place: GroupPlace(
     id: id,
@@ -99,4 +102,5 @@ PlaceEntry fxSharedEntry(
   ),
   groupName: groupName,
   role: GroupRole.editor,
+  pinOrder: pinOrder,
 );
