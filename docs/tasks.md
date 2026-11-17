@@ -395,8 +395,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:**
   - [x] **R0-1** Feasibility of v2 against the code: data each screen needs, new model fields (place `icon`, `pinned`, `pinOrder`), the delete-group endpoint, theme scheme persistence; output `NEEDS API` / `CONFLICT` items · agent: app-bridge (feasibility) · files: `docs/design/v2/feasibility.md` · depends on: —
         Done: `feasibility.md`: 94 rows (55 OK, 17 NEEDS MODEL, 3 NEEDS API, 15 CONFLICT, 2 new component, 2 PD), 13 PDs, 13 FIGMA CHANGE items
-  - [ ] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
-        Done:
+  - [x] **R0-2** Behavior rules per area (shell/nav, home, places, events, settings, groups, onboarding, start directions, system states) with rule IDs (V-NAV-n, V-HOME-n, …), all screen states, and layout specs; apply the four review decisions above · agent: ui-layout-engineer · files: `docs/design/v2/spec.md` · depends on: R0-1
+        Done: `docs/design/v2/spec.md`: 195 behavior rules (V-GLB 12, V-NAV 27, V-HOME 19, V-PL 23, V-EV 25, V-SET 20, V-GR 21, V-ONB 16, V-DIR 10, V-SYS 12, V-AC 10) with the go_router route table, per-area old-rule mapping, component mapping, 20 FIGMA CHANGE items and 6 open items; questions for app-bridge in `questions.md`
   - [ ] **R0-3** Accessibility audit (veto): pill auto-hide guards, semantics/position for the pill, focus order, 48 dp targets, text scaling, sheets and toasts announcements, Reduce Motion · agent: a11y-designer · files: `docs/design/v2/a11y.md` · depends on: R0-2
         Done:
   - [ ] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
