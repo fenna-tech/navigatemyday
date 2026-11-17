@@ -53,7 +53,8 @@ void startEventDelete(
     text: l10n.eventDeletedToast,
     announcement: l10n.eventDeletedAnnouncement,
     actionLabel: l10n.eventUndoAction,
-    onAction: () => undoEventDelete(container, l10n),
+    // Bound to this event: a stale toast never undoes a later delete.
+    onAction: () => undoEventDelete(container, l10n, expectedId: event.id),
     onClosed: (reason) {
       final stored = container.read(eventUndoToastProvider);
       if (stored != null && identical(stored.toast, request)) {
@@ -74,11 +75,19 @@ void startEventDelete(
 /// Undo of the pending delete (toast action or the list's "Undo delete" custom
 /// action; V-EV-20, A11Y-EV-12, A11Y-SYS-5). Announces the restore, asks the
 /// list to focus the restored row and closes the Undo toast if still shown.
-void undoEventDelete(ProviderContainer container, AppLocalizations l10n) {
+///
+/// With [expectedId] (the Undo toast's own event) it does nothing unless that
+/// event is still the pending delete, so a stale toast cannot restore another.
+void undoEventDelete(
+  ProviderContainer container,
+  AppLocalizations l10n, {
+  String? expectedId,
+}) {
   final events = container.read(eventsProvider.notifier);
   final id = events.pendingDeleteId;
   final event = events.pendingDeleteEvent;
   if (id == null || event == null) return;
+  if (expectedId != null && id != expectedId) return;
   if (!events.undoPendingDelete(id)) return;
 
   _announce(l10n.eventRestoredAnnouncement(event.title));

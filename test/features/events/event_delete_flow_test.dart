@@ -9,9 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
+import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/event_restore_focus.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
@@ -83,6 +85,7 @@ Future<_Flow> _mount(
   bool screenReader = false,
   double textScale = 1.0,
   ScriptedCalendarSyncRepository? repository,
+  Widget page = const SizedBox.shrink(),
 }) async {
   A11yAnnouncer.reset();
   final all = events ?? [_a, _b];
@@ -106,7 +109,7 @@ Future<_Flow> _mount(
     h.container,
     persistentToasts: persistent,
     textScale: textScale,
-    page: const SizedBox.shrink(),
+    page: page,
   );
   return _Flow._(h, repo, log);
 }
@@ -372,6 +375,69 @@ void main() {
       expect(f.container.read(eventsRestoredFocusProvider), 'pd-b');
       await tester.pump(const Duration(seconds: 10));
       expect(f.deletedIds, ['pd-a'], reason: 'B is never deleted');
+      await drainEventsTimers(tester, f.container);
+    });
+  });
+
+  group('V-EV-20 a source switch drops the pending delete', () {
+    /// Switches to Apple and back to Google: the pending delete is dropped
+    /// (as an Undo) and both events are listed again.
+    Future<void> switchAndBack(WidgetTester tester, _Flow f) async {
+      f.h.settings.setActiveSource(CalendarSource.apple);
+      await tester.pump();
+      f.h.settings.setActiveSource(CalendarSource.google);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('Undo on the stale toast of A never restores a later delete '
+        'of B', (tester) async {
+      // No EventsPage: the stale toast of A stays up, B's queues behind it.
+      final f = await _mount(tester);
+      f.start(_a);
+      await f.settleToast(tester);
+
+      await switchAndBack(tester, f);
+      expect(f.events.pendingDeleteId, isNull);
+      expect(f.inState('pd-a'), isTrue);
+
+      f.start(_b);
+      await tester.pump();
+      expect(f.events.pendingDeleteId, 'pd-b');
+      expect(find.text(_l10n.eventDeletedToast), findsOneWidget);
+
+      await tester.tap(_button(_l10n.eventUndoAction));
+      await tester.pump();
+
+      expect(f.events.pendingDeleteId, 'pd-b', reason: 'A\'s Undo is not B\'s');
+      expect(f.inState('pd-b'), isFalse);
+      expect(f.container.read(eventsRestoredFocusProvider), isNull);
+      expect(f.deletedIds, isEmpty);
+      await drainEventsTimers(tester, f.container);
+    });
+
+    testWidgets('the Events page dismisses A\'s Undo toast on the switch and '
+        'nothing is committed', (tester) async {
+      final f = await _mount(tester, page: const EventsPage());
+      f.start(_a);
+      await f.settleToast(tester);
+      final toastA = f.container.read(eventUndoToastProvider)!.toast;
+
+      await switchAndBack(tester, f);
+      await tester.pump(AppMotion.fast + _ms(50));
+
+      expect(f.container.read(eventUndoToastProvider), isNull);
+      expect(f.toasts.current, isNot(same(toastA)));
+      expect(find.text(_l10n.eventDeletedToast), findsNothing);
+      expect(f.inState('pd-a'), isTrue);
+
+      f.start(_b);
+      await f.settleToast(tester);
+      expect(f.container.read(eventUndoToastProvider)?.eventId, 'pd-b');
+      expect(find.text(_l10n.eventDeletedToast), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 10));
+      expect(f.deletedIds, ['pd-b'], reason: 'A is never deleted');
       await drainEventsTimers(tester, f.container);
     });
   });

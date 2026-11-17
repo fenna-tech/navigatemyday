@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/models/sync_outcome.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/event_delete_flow.dart';
@@ -365,6 +366,16 @@ class _EventsPageState extends ConsumerState<EventsPage> {
 
     ref.listen<String?>(eventsRestoredFocusProvider, (_, id) {
       if (id != null) _restoreFocus(id);
+    });
+    // A pending delete dropped without Undo or commit (source or calendar
+    // switch) takes its Undo toast with it (V-EV-20, A11Y-SYS-5). The toast's
+    // onClosed then commits nothing: the pending id is no longer its event.
+    ref.listen<List<CalendarEvent>>(eventsProvider, (_, _) {
+      final pendingId = ref.read(eventsProvider.notifier).pendingDeleteId;
+      final stored = ref.read(eventUndoToastProvider);
+      if (stored == null || stored.eventId == pendingId) return;
+      ref.read(eventUndoToastProvider.notifier).state = null;
+      ref.read(toastControllerProvider).dismiss(stored.toast);
     });
 
     return SafeArea(

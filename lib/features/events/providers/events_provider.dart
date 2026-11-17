@@ -124,6 +124,10 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
 
   /// The undoable pending delete (V-EV-19/20): hidden from the published
   /// state until it is committed or undone. At most one.
+  ///
+  /// It lives only in this auto-dispose notifier: disposing the notifier drops
+  /// a pending delete without committing it (the event reappears, as after
+  /// Undo or a killed app).
   CalendarEvent? _pending;
 
   /// Ids whose delete is in flight (V-EV-20), each with the [_key] of the

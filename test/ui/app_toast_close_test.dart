@@ -144,6 +144,31 @@ void main() {
       expect(reasons, [ToastCloseReason.action]);
     });
 
+    closeTest('onClosed(action) fires before the action, so a dismissal '
+        'inside the action still reports action', (tester, c) async {
+      final log = <String>[];
+      await pumpHost(tester, c);
+      late final ToastRequest request;
+      request = c.show(
+        kind: AppStatusKind.info,
+        text: 'Event deleted',
+        actionLabel: 'Undo',
+        onAction: () {
+          log.add('action');
+          c.dismiss(request);
+        },
+        onClosed: (r) => log.add('closed:${r.name}'),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is AppButton && w.label == 'Undo'),
+      );
+      await tester.pump();
+      await tester.pump(AppMotion.fast);
+      expect(log, ['closed:action', 'action']);
+      expect(c.current, isNull);
+    });
+
     closeTest('clear reports cleared for the current and queued toasts', (
       tester,
       c,

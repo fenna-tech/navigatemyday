@@ -181,6 +181,8 @@ class ToastController extends ChangeNotifier {
       dismissCurrent();
     } else if (_queue.remove(request)) {
       _fireClosed(request, ToastCloseReason.dismissed);
+      // It never shows, so _finishExit will not forget it.
+      _decided.remove(request);
     }
   }
 
@@ -304,14 +306,15 @@ class ToastController extends ChangeNotifier {
     _fireClosed(request, reason);
   }
 
-  /// The action button of [request] was tapped: runs its action, records
-  /// [ToastCloseReason.action] (so the dismissal below does not report
-  /// `dismissed`), then exits.
+  /// The action button of [request] was tapped: records
+  /// [ToastCloseReason.action] first (so a dismissal inside the action or
+  /// below still reports `action`, and onClosed fires even if the action
+  /// throws), then runs its action and exits.
   void _runAction(ToastRequest request) {
+    _fireClosed(request, ToastCloseReason.action);
     try {
       request.onAction?.call();
     } finally {
-      _fireClosed(request, ToastCloseReason.action);
       if (identical(request, _current)) dismissCurrent();
     }
   }
