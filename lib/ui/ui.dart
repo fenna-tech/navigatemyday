@@ -10,6 +10,7 @@ export 'package:navigatemyday/ui/app_field.dart';
 export 'package:navigatemyday/ui/app_pressable.dart';
 export 'package:navigatemyday/ui/app_radio_group.dart';
 export 'package:navigatemyday/ui/app_radio_row.dart';
+export 'package:navigatemyday/ui/app_scroll_reveal.dart';
 export 'package:navigatemyday/ui/app_segmented.dart';
 export 'package:navigatemyday/ui/app_skeleton.dart';
 export 'package:navigatemyday/ui/app_status_kind.dart';

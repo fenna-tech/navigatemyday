@@ -497,8 +497,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `EtaReading` (pending/known/unavailable) via `Events.etaReadingFor`, `Events.hasLoadedCache` (true also with no calendars chosen), `HomeStop.etaPending`, `HomeStopsState.isLoading`
   - [x] **R4-0b** Home v2 strings · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
         Done: Home v2 strings (header, leave-by, ETA lines, updating, Later today, banners with Figma copy, announcement)
-  - [ ] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
-        Done:
+  - [x] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
+        Done: `AppScrollReveal` (render proxy inflates `showOnScreen` by pill clearance + visible toast; focus path), `ToastController.visibleHeight`/`visibleBottomOffset`
   - [ ] **R4-1a** `HomeHeader` (eyebrow, date heading, gear 48) · agent: feature-builder · files: `lib/ui/home_header.dart` · depends on: R4-0b
         Done:
   - [ ] **R4-3a** `HeroNextStop` (default / updating / empty; leave-by headline helper) · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/home_headline.dart` · depends on: R4-0b
