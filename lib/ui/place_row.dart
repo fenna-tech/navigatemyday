@@ -90,6 +90,7 @@ class PlaceRow extends StatelessWidget {
         child: AppPressable(
           onPressed: onTap,
           scaleOnPress: false,
+          ringInside: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.rowPlace),
             child: Padding(

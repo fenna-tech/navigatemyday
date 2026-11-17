@@ -138,6 +138,7 @@ class EventRow extends StatelessWidget {
         child: AppPressable(
           onPressed: onTap,
           scaleOnPress: false,
+          ringInside: true,
           child: content,
         ),
       ),

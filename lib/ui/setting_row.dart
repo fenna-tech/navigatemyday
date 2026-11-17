@@ -74,6 +74,7 @@ class SettingRow extends StatelessWidget {
         child: AppPressable(
           onPressed: onTap,
           scaleOnPress: false,
+          ringInside: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.rowSetting),
             child: Padding(

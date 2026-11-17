@@ -92,6 +92,7 @@ class SettingsToggleRow extends StatelessWidget {
               child: AppPressable(
                 onPressed: toggle,
                 scaleOnPress: false,
+                ringInside: true,
                 child: const SizedBox.shrink(),
               ),
             ),

@@ -9,8 +9,13 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_chip.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_radio_row.dart';
 import 'package:navigatemyday/ui/app_switch.dart';
+import 'package:navigatemyday/ui/event_row.dart';
+import 'package:navigatemyday/ui/place_row.dart';
 import 'package:navigatemyday/ui/setting_row.dart';
+import 'package:navigatemyday/ui/settings_toggle_row.dart';
+import 'package:navigatemyday/ui/suggestion_row.dart';
 import 'package:navigatemyday/ui/torch_button.dart';
 
 import 'support/ui_harness.dart';
@@ -21,6 +26,34 @@ Finder get _ring => find.byWidgetPredicate(
       w.painter.runtimeType.toString() == '_FocusRingPainter',
   description: 'focus ring',
 );
+
+/// Outer edges (stroke included) of every rrect the focus ring paints, in the
+/// ring's local coordinates, checked against the ring's own bounds.
+PaintPattern _ringStrokes(Size size, {required bool inside}) =>
+    paints..everything((method, args) {
+      if (method != #drawRRect) return true;
+      final rrect = args[0] as RRect;
+      final paint = args[1] as Paint;
+      final outer = rrect.outerRect.inflate(paint.strokeWidth / 2);
+      final within =
+          outer.left >= -_eps &&
+          outer.top >= -_eps &&
+          outer.right <= size.width + _eps &&
+          outer.bottom <= size.height + _eps;
+      if (within != inside) {
+        throw 'ring stroke $outer is ${within ? 'inside' : 'outside'} '
+            '${Offset.zero & size}';
+      }
+      return true;
+    });
+
+const double _eps = 1e-6;
+
+Future<void> _expectRing(WidgetTester tester, {required bool inside}) async {
+  expect(_ring, findsOneWidget);
+  final box = tester.renderObject<RenderBox>(_ring);
+  expect(box, _ringStrokes(box.size, inside: inside));
+}
 
 SemanticsData _data(WidgetTester t, Finder f) =>
     t.getSemantics(f).getSemanticsData();
@@ -140,6 +173,76 @@ void main() {
       );
       await _tabFocus(tester, FocusHighlightStrategy.alwaysTraditional);
       expect(_ring, findsOneWidget);
+    });
+  });
+
+  group('A11Y-GLB-11 focus ring placement', () {
+    final rows = <String, Widget Function()>{
+      'AppRadioRow': () =>
+          AppRadioRow(title: 'Walking', selected: false, onTap: () {}),
+      'SettingsToggleRow': () => SettingsToggleRow(
+        title: 'Reminders',
+        value: false,
+        onChanged: (_) {},
+      ),
+      'SettingRow': () => SettingRow(
+        icon: AppIcons.settings,
+        badgeColor: Colors.blue,
+        title: 'Notifications',
+        onTap: () {},
+      ),
+      'SuggestionRow': () => SuggestionRow(main: 'Home', onTap: () {}),
+      'EventRow': () => EventRow(title: 'Dentist', time: '09:00', onTap: () {}),
+      'PlaceRow': () => PlaceRow(
+        icon: AppIcons.place,
+        name: 'Home',
+        pinned: false,
+        onTap: () {},
+      ),
+    };
+
+    rows.forEach((name, build) {
+      testWidgets('$name: ring and gap are drawn inside the row', (
+        tester,
+      ) async {
+        await pumpUi(tester, build(), center: false);
+        await _tabFocus(tester, FocusHighlightStrategy.alwaysTraditional);
+        await _expectRing(tester, inside: true);
+      });
+    });
+
+    testWidgets('AppButton: ring stays outside the button', (tester) async {
+      await pumpUi(tester, AppButton(label: 'Go', onPressed: () {}));
+      await _tabFocus(tester, FocusHighlightStrategy.alwaysTraditional);
+      await _expectRing(tester, inside: false);
+    });
+
+    testWidgets('AppChip: ring stays outside the chip', (tester) async {
+      await pumpUi(
+        tester,
+        AppChip(label: 'Work', selected: false, onSelected: (_) {}),
+      );
+      await _tabFocus(tester, FocusHighlightStrategy.alwaysTraditional);
+      await _expectRing(tester, inside: false);
+    });
+
+    testWidgets('AppPressable(ringInside: true) keeps its size', (
+      tester,
+    ) async {
+      const key = ValueKey('pressable');
+      await pumpUi(
+        tester,
+        AppPressable(
+          key: key,
+          onPressed: () {},
+          ringInside: true,
+          borderRadius: BorderRadius.circular(AppSizes.minTapTarget / 4),
+          child: const SizedBox(width: 80, height: 48),
+        ),
+      );
+      await _tabFocus(tester, FocusHighlightStrategy.alwaysTraditional);
+      expect(tester.getSize(find.byKey(key)), const Size(80, 48));
+      await _expectRing(tester, inside: true);
     });
   });
 

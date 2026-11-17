@@ -81,6 +81,7 @@ class SuggestionRow extends StatelessWidget {
               child: AppPressable(
                 onPressed: onTap,
                 scaleOnPress: false,
+                ringInside: true,
                 child: const SizedBox.shrink(),
               ),
             ),

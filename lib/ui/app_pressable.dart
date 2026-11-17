@@ -26,6 +26,7 @@ class AppPressable extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.showFocusRing = true,
+    this.ringInside = false,
   });
 
   final Widget child;
@@ -37,6 +38,11 @@ class AppPressable extends StatefulWidget {
 
   /// Draws the keyboard/switch focus ring (A11Y-GLB-11). Never shown for touch.
   final bool showFocusRing;
+
+  /// Draws the gap and ring inside the bounds instead of outside, for
+  /// full-bleed rows whose neighbours or clipping parents would cover an
+  /// outside ring. Layout is unchanged either way.
+  final bool ringInside;
 
   @override
   State<AppPressable> createState() => _AppPressableState();
@@ -120,6 +126,7 @@ class _AppPressableState extends State<AppPressable> {
                       radius: radius,
                       ringColor: context.palette.primary,
                       gapColor: context.palette.surface,
+                      inside: widget.ringInside,
                     ),
                   ),
                 ),
@@ -131,32 +138,43 @@ class _AppPressableState extends State<AppPressable> {
   }
 }
 
-/// Paints the gap then the ring outside the child's bounds; no layout impact.
+/// Paints the gap then the ring outside the child's bounds, or inside them
+/// (inset by ring + gap, ring outermost) when [inside]; no layout impact.
 class _FocusRingPainter extends CustomPainter {
   const _FocusRingPainter({
     required this.radius,
     required this.ringColor,
     required this.gapColor,
+    required this.inside,
   });
 
   final BorderRadius radius;
   final Color ringColor;
   final Color gapColor;
+  final bool inside;
 
   @override
   void paint(Canvas canvas, Size size) {
     final base = radius.toRRect(Offset.zero & size);
     const gap = AppStroke.focusGap;
     const ring = AppStroke.focusRing;
+    // Outside: the gap hugs the bounds and the ring sits beyond it. Inside:
+    // the ring hugs the bounds and the gap sits within it.
+    final gapRect = inside
+        ? base.deflate(ring + gap / 2)
+        : base.inflate(gap / 2);
+    final ringRect = inside
+        ? base.deflate(ring / 2)
+        : base.inflate(gap + ring / 2);
     canvas.drawRRect(
-      base.inflate(gap / 2),
+      gapRect,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = gap
         ..color = gapColor,
     );
     canvas.drawRRect(
-      base.inflate(gap + ring / 2),
+      ringRect,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = ring
@@ -168,5 +186,6 @@ class _FocusRingPainter extends CustomPainter {
   bool shouldRepaint(_FocusRingPainter old) =>
       old.radius != radius ||
       old.ringColor != ringColor ||
-      old.gapColor != gapColor;
+      old.gapColor != gapColor ||
+      old.inside != inside;
 }
