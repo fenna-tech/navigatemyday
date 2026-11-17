@@ -121,7 +121,12 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
               widget.primaryAction,
               if (widget.secondaryAction != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                widget.secondaryAction!,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.buttonHeight,
+                  ),
+                  child: widget.secondaryAction!,
+                ),
               ],
             ],
           ),
