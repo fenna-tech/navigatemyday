@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -137,6 +137,17 @@ class AppDatabase extends _$AppDatabase {
             ],
           );
         }
+      }
+      // v9 -> v10 (V-ONB-9): settings gain `coach_mark_seen` (default false).
+      // Installs that already finished onboarding never see the coach mark, so
+      // their row is set to true. From v1 the settings table is created above
+      // with the column already (and is empty), so only add it to a table that
+      // predates it.
+      if (from >= 2 && from < 10) {
+        await m.addColumn(storedSettings, storedSettings.coachMarkSeen);
+        await customStatement(
+          'UPDATE app_settings SET coach_mark_seen = 1 WHERE has_onboarded = 1',
+        );
       }
     },
   );

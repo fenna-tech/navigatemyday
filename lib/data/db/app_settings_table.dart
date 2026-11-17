@@ -86,4 +86,9 @@ class StoredSettings extends Table {
       boolean().withDefault(const Constant(false))();
 
   BoolColumn get hasOnboarded => boolean().withDefault(const Constant(false))();
+
+  /// The one-time Home coach mark has been shown or skipped (V-ONB-9, added
+  /// in schema v10). Backfilled true for installs that had already onboarded.
+  BoolColumn get coachMarkSeen =>
+      boolean().withDefault(const Constant(false))();
 }

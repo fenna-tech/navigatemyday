@@ -985,6 +985,21 @@ class $StoredSettingsTable extends StoredSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _coachMarkSeenMeta = const VerificationMeta(
+    'coachMarkSeen',
+  );
+  @override
+  late final GeneratedColumn<bool> coachMarkSeen = GeneratedColumn<bool>(
+    'coach_mark_seen',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("coach_mark_seen" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1006,6 +1021,7 @@ class $StoredSettingsTable extends StoredSettings
     showPageBar,
     alwaysShowNavigation,
     hasOnboarded,
+    coachMarkSeen,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1187,6 +1203,15 @@ class $StoredSettingsTable extends StoredSettings
         ),
       );
     }
+    if (data.containsKey('coach_mark_seen')) {
+      context.handle(
+        _coachMarkSeenMeta,
+        coachMarkSeen.isAcceptableOrUnknown(
+          data['coach_mark_seen']!,
+          _coachMarkSeenMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1272,6 +1297,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.bool,
         data['${effectivePrefix}has_onboarded'],
       )!,
+      coachMarkSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}coach_mark_seen'],
+      )!,
     );
   }
 
@@ -1328,6 +1357,10 @@ class StoredSettingsRow extends DataClass
   final bool showPageBar;
   final bool alwaysShowNavigation;
   final bool hasOnboarded;
+
+  /// The one-time Home coach mark has been shown or skipped (V-ONB-9, added
+  /// in schema v10). Backfilled true for installs that had already onboarded.
+  final bool coachMarkSeen;
   const StoredSettingsRow({
     required this.id,
     required this.defaultTravelMode,
@@ -1348,6 +1381,7 @@ class StoredSettingsRow extends DataClass
     required this.showPageBar,
     required this.alwaysShowNavigation,
     required this.hasOnboarded,
+    required this.coachMarkSeen,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1373,6 +1407,7 @@ class StoredSettingsRow extends DataClass
     map['show_page_bar'] = Variable<bool>(showPageBar);
     map['always_show_navigation'] = Variable<bool>(alwaysShowNavigation);
     map['has_onboarded'] = Variable<bool>(hasOnboarded);
+    map['coach_mark_seen'] = Variable<bool>(coachMarkSeen);
     return map;
   }
 
@@ -1399,6 +1434,7 @@ class StoredSettingsRow extends DataClass
       showPageBar: Value(showPageBar),
       alwaysShowNavigation: Value(alwaysShowNavigation),
       hasOnboarded: Value(hasOnboarded),
+      coachMarkSeen: Value(coachMarkSeen),
     );
   }
 
@@ -1435,6 +1471,7 @@ class StoredSettingsRow extends DataClass
         json['alwaysShowNavigation'],
       ),
       hasOnboarded: serializer.fromJson<bool>(json['hasOnboarded']),
+      coachMarkSeen: serializer.fromJson<bool>(json['coachMarkSeen']),
     );
   }
   @override
@@ -1460,6 +1497,7 @@ class StoredSettingsRow extends DataClass
       'showPageBar': serializer.toJson<bool>(showPageBar),
       'alwaysShowNavigation': serializer.toJson<bool>(alwaysShowNavigation),
       'hasOnboarded': serializer.toJson<bool>(hasOnboarded),
+      'coachMarkSeen': serializer.toJson<bool>(coachMarkSeen),
     };
   }
 
@@ -1483,6 +1521,7 @@ class StoredSettingsRow extends DataClass
     bool? showPageBar,
     bool? alwaysShowNavigation,
     bool? hasOnboarded,
+    bool? coachMarkSeen,
   }) => StoredSettingsRow(
     id: id ?? this.id,
     defaultTravelMode: defaultTravelMode ?? this.defaultTravelMode,
@@ -1505,6 +1544,7 @@ class StoredSettingsRow extends DataClass
     showPageBar: showPageBar ?? this.showPageBar,
     alwaysShowNavigation: alwaysShowNavigation ?? this.alwaysShowNavigation,
     hasOnboarded: hasOnboarded ?? this.hasOnboarded,
+    coachMarkSeen: coachMarkSeen ?? this.coachMarkSeen,
   );
   StoredSettingsRow copyWithCompanion(StoredSettingsCompanion data) {
     return StoredSettingsRow(
@@ -1561,6 +1601,9 @@ class StoredSettingsRow extends DataClass
       hasOnboarded: data.hasOnboarded.present
           ? data.hasOnboarded.value
           : this.hasOnboarded,
+      coachMarkSeen: data.coachMarkSeen.present
+          ? data.coachMarkSeen.value
+          : this.coachMarkSeen,
     );
   }
 
@@ -1585,7 +1628,8 @@ class StoredSettingsRow extends DataClass
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
           ..write('alwaysShowNavigation: $alwaysShowNavigation, ')
-          ..write('hasOnboarded: $hasOnboarded')
+          ..write('hasOnboarded: $hasOnboarded, ')
+          ..write('coachMarkSeen: $coachMarkSeen')
           ..write(')'))
         .toString();
   }
@@ -1611,6 +1655,7 @@ class StoredSettingsRow extends DataClass
     showPageBar,
     alwaysShowNavigation,
     hasOnboarded,
+    coachMarkSeen,
   );
   @override
   bool operator ==(Object other) =>
@@ -1634,7 +1679,8 @@ class StoredSettingsRow extends DataClass
           other.use24HourTime == this.use24HourTime &&
           other.showPageBar == this.showPageBar &&
           other.alwaysShowNavigation == this.alwaysShowNavigation &&
-          other.hasOnboarded == this.hasOnboarded);
+          other.hasOnboarded == this.hasOnboarded &&
+          other.coachMarkSeen == this.coachMarkSeen);
 }
 
 class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
@@ -1657,6 +1703,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<bool> showPageBar;
   final Value<bool> alwaysShowNavigation;
   final Value<bool> hasOnboarded;
+  final Value<bool> coachMarkSeen;
   const StoredSettingsCompanion({
     this.id = const Value.absent(),
     this.defaultTravelMode = const Value.absent(),
@@ -1677,6 +1724,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.showPageBar = const Value.absent(),
     this.alwaysShowNavigation = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
+    this.coachMarkSeen = const Value.absent(),
   });
   StoredSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -1698,6 +1746,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.showPageBar = const Value.absent(),
     this.alwaysShowNavigation = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
+    this.coachMarkSeen = const Value.absent(),
   }) : mapsApp = Value(mapsApp),
        activeSource = Value(activeSource),
        use24HourTime = Value(use24HourTime);
@@ -1721,6 +1770,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<bool>? showPageBar,
     Expression<bool>? alwaysShowNavigation,
     Expression<bool>? hasOnboarded,
+    Expression<bool>? coachMarkSeen,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1747,6 +1797,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       if (alwaysShowNavigation != null)
         'always_show_navigation': alwaysShowNavigation,
       if (hasOnboarded != null) 'has_onboarded': hasOnboarded,
+      if (coachMarkSeen != null) 'coach_mark_seen': coachMarkSeen,
     });
   }
 
@@ -1770,6 +1821,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<bool>? showPageBar,
     Value<bool>? alwaysShowNavigation,
     Value<bool>? hasOnboarded,
+    Value<bool>? coachMarkSeen,
   }) {
     return StoredSettingsCompanion(
       id: id ?? this.id,
@@ -1791,6 +1843,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       showPageBar: showPageBar ?? this.showPageBar,
       alwaysShowNavigation: alwaysShowNavigation ?? this.alwaysShowNavigation,
       hasOnboarded: hasOnboarded ?? this.hasOnboarded,
+      coachMarkSeen: coachMarkSeen ?? this.coachMarkSeen,
     );
   }
 
@@ -1856,6 +1909,9 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     if (hasOnboarded.present) {
       map['has_onboarded'] = Variable<bool>(hasOnboarded.value);
     }
+    if (coachMarkSeen.present) {
+      map['coach_mark_seen'] = Variable<bool>(coachMarkSeen.value);
+    }
     return map;
   }
 
@@ -1880,7 +1936,8 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
           ..write('alwaysShowNavigation: $alwaysShowNavigation, ')
-          ..write('hasOnboarded: $hasOnboarded')
+          ..write('hasOnboarded: $hasOnboarded, ')
+          ..write('coachMarkSeen: $coachMarkSeen')
           ..write(')'))
         .toString();
   }
@@ -4170,6 +4227,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       Value<bool> showPageBar,
       Value<bool> alwaysShowNavigation,
       Value<bool> hasOnboarded,
+      Value<bool> coachMarkSeen,
     });
 typedef $$StoredSettingsTableUpdateCompanionBuilder =
     StoredSettingsCompanion Function({
@@ -4192,6 +4250,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<bool> showPageBar,
       Value<bool> alwaysShowNavigation,
       Value<bool> hasOnboarded,
+      Value<bool> coachMarkSeen,
     });
 
 class $$StoredSettingsTableFilterComposer
@@ -4295,6 +4354,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<bool> get hasOnboarded => $composableBuilder(
     column: $table.hasOnboarded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get coachMarkSeen => $composableBuilder(
+    column: $table.coachMarkSeen,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4402,6 +4466,11 @@ class $$StoredSettingsTableOrderingComposer
     column: $table.hasOnboarded,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get coachMarkSeen => $composableBuilder(
+    column: $table.coachMarkSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$StoredSettingsTableAnnotationComposer
@@ -4503,6 +4572,11 @@ class $$StoredSettingsTableAnnotationComposer
     column: $table.hasOnboarded,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get coachMarkSeen => $composableBuilder(
+    column: $table.coachMarkSeen,
+    builder: (column) => column,
+  );
 }
 
 class $$StoredSettingsTableTableManager
@@ -4561,6 +4635,7 @@ class $$StoredSettingsTableTableManager
                 Value<bool> showPageBar = const Value.absent(),
                 Value<bool> alwaysShowNavigation = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
+                Value<bool> coachMarkSeen = const Value.absent(),
               }) => StoredSettingsCompanion(
                 id: id,
                 defaultTravelMode: defaultTravelMode,
@@ -4581,6 +4656,7 @@ class $$StoredSettingsTableTableManager
                 showPageBar: showPageBar,
                 alwaysShowNavigation: alwaysShowNavigation,
                 hasOnboarded: hasOnboarded,
+                coachMarkSeen: coachMarkSeen,
               ),
           createCompanionCallback:
               ({
@@ -4603,6 +4679,7 @@ class $$StoredSettingsTableTableManager
                 Value<bool> showPageBar = const Value.absent(),
                 Value<bool> alwaysShowNavigation = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
+                Value<bool> coachMarkSeen = const Value.absent(),
               }) => StoredSettingsCompanion.insert(
                 id: id,
                 defaultTravelMode: defaultTravelMode,
@@ -4623,6 +4700,7 @@ class $$StoredSettingsTableTableManager
                 showPageBar: showPageBar,
                 alwaysShowNavigation: alwaysShowNavigation,
                 hasOnboarded: hasOnboarded,
+                coachMarkSeen: coachMarkSeen,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

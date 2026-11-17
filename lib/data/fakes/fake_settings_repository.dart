@@ -44,6 +44,7 @@ class FakeSettingsRepository implements SettingsRepository {
                activeSource: CalendarSource.google,
                choicesBySource: sampleChoicesBySource,
                hasOnboarded: true,
+               coachMarkSeen: true,
                assistedGroupId: sampleGroupId,
              ),
        );
