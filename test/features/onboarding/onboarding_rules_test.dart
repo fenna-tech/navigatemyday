@@ -846,9 +846,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expectStep(tester, 2);
       // Inside the 300 ms touch guard: a screen reader's tap still acts.
-      tester.semantics.tap(
-        find.semantics.byLabel(l10n.onboardingContinue),
-      );
+      tester.semantics.tap(find.semantics.byLabel(l10n.onboardingContinue));
       await tester.pump();
       expect(h.accounts.connectCalls, hasLength(1));
       await settleStep(tester);
