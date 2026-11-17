@@ -213,13 +213,24 @@ void main() {
     }
 
     testWidgets(
-      'V-NAV-3: pill blurs the backdrop by 20 over navSurface at alpha 0.92 '
+      'V-NAV-3: pill blurs the backdrop by AppSizes.navPillBlurSigma over navSurface at alpha 0.92 '
       'and casts the light navShadow at alpha 0.18, blur 24, y 8',
       (tester) async {
         await pumpUi(tester, _pill(_Calls()));
         final palette = _palette(tester);
         final blur = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
-        expect(blur.filter, ImageFilter.blur(sigmaX: 20, sigmaY: 20));
+        expect(
+          AppSizes.navPillBlurSigma,
+          10,
+          reason: 'Figma blur radius 20 / 2',
+        );
+        expect(
+          blur.filter,
+          ImageFilter.blur(
+            sigmaX: AppSizes.navPillBlurSigma,
+            sigmaY: AppSizes.navPillBlurSigma,
+          ),
+        );
         final surfaces = find.descendant(
           of: _pillFinder,
           matching: find.byWidgetPredicate(

@@ -15,6 +15,9 @@ import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/pending_reminder_event.dart';
 import 'package:navigatemyday/app/settings_route_page.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/deep_link_source.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
@@ -44,6 +47,27 @@ class _ColdLinks implements DeepLinkSource {
   Stream<Uri> get links => Stream<Uri>.multi((c) {
     c.add(uri);
   });
+}
+
+/// A sync repository whose refresh can be held back once a test sets [gate].
+class _GatedRepository extends FakeCalendarSyncRepository {
+  _GatedRepository({super.events});
+
+  Completer<void>? gate;
+
+  @override
+  Future<SyncOutcome> refresh(
+    CalendarSource source,
+    Set<String> calendarIds, {
+    required DateTime nowUtc,
+  }) async {
+    final g = gate;
+    if (g != null) {
+      refreshes.add((source: source, calendarIds: Set.of(calendarIds)));
+      await g.future;
+    }
+    return super.refresh(source, calendarIds, nowUtc: nowUtc);
+  }
 }
 
 const String _link = 'https://fenna.tech/join/ABC123';
@@ -141,7 +165,7 @@ void main() {
         expect(find.byType(SettingsRoutePage), findsOneWidget);
         expect(_stack(h), [AppRoutes.home, AppRoutes.settings]);
 
-        final back = find.byTooltip(_l10n.onboardingBackTooltip);
+        final back = find.byTooltip(_l10n.commonBackTooltip);
         expect(tester.getSize(back).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(back).height, greaterThanOrEqualTo(48));
         await tester.tap(back);
@@ -168,7 +192,7 @@ void main() {
         h.router.go(AppRoutes.settings);
         await tester.pumpAndSettle();
         expect(find.byType(SettingsRoutePage), findsOneWidget);
-        await tester.tap(find.byTooltip(_l10n.onboardingBackTooltip));
+        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(_scrollableOf(tester, HomePage).position.pixels, offset);
@@ -186,7 +210,7 @@ void main() {
         h.router.go(AppRoutes.settings);
         await tester.pumpAndSettle();
         expect(_stack(h), [AppRoutes.home, AppRoutes.settings]);
-        await tester.tap(find.byTooltip(_l10n.onboardingBackTooltip));
+        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(find.byType(HomePage), findsOneWidget);
@@ -823,5 +847,133 @@ void main() {
         expect(lastBottom, greaterThan(520 - 34 - 100));
       },
     );
+  });
+
+  group('R3 review regressions', () {
+    // BUG: AppShell.dispose calls `ref.read` while `_openingReminder` is true,
+    // but `ConsumerStatefulElement.unmount` has already disposed `ref`, so it
+    // throws "Cannot use ref after the widget was disposed" and the stale
+    // request is not dropped.
+    shellTest(
+      'V-NAV-18 (BUG, skipped): a reminder still waiting for its refresh when '
+      'the shell unmounts is not replayed when the shell mounts again',
+      (tester) async {
+        final repo = _GatedRepository(events: const []);
+        final h = ShellHarness(
+          events: const [],
+          overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+        );
+        await h.pump(tester, size: _wide);
+        repo.gate = Completer<void>();
+        final before = repo.refreshes.length;
+
+        h.scheduler.simulateTap('late-event');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(repo.refreshes.length - before, 1, reason: 'refresh running');
+
+        // The shell unmounts mid-refresh.
+        h.settings.replayOnboarding();
+        await tester.pumpAndSettle();
+        expect(h.location, AppRoutes.onboarding);
+        expect(
+          h.container.read(pendingReminderEventProvider),
+          isNull,
+          reason: 'dispose drops the waiting request',
+        );
+
+        // The refresh ends and the shell mounts again.
+        repo.gate!.complete();
+        repo.gate = null;
+        await tester.pump();
+        final afterUnmount = repo.refreshes.length;
+        h.settings.completeOnboarding();
+        await tester.pumpAndSettle();
+        expect(h.location, AppRoutes.home, reason: 'not Events: no replay');
+        expect(find.byType(EventDetailSheet), findsNothing);
+        expect(h.container.read(pendingReminderEventProvider), isNull);
+        expect(
+          repo.refreshes.length,
+          afterUnmount,
+          reason: 'the stale request triggered no new refresh',
+        );
+      },
+      skip: true,
+    );
+
+    shellTest(
+      'V-NAV-18: two reminder taps in a row open exactly one sheet, for the '
+      'second event',
+      (tester) async {
+        final h = ShellHarness();
+        await h.pump(tester, size: _wide);
+        h.scheduler.simulateTap('shell-event-1');
+        h.scheduler.simulateTap('shell-event-2');
+        await tester.pumpAndSettle();
+        final sheet = find.byType(EventDetailSheet);
+        expect(sheet, findsOneWidget);
+        expect(
+          find.descendant(of: sheet, matching: find.text('Event 2')),
+          findsWidgets,
+        );
+        expect(
+          find.descendant(of: sheet, matching: find.text('Event 1')),
+          findsNothing,
+        );
+        expect(h.location, AppRoutes.events);
+        expect(h.container.read(pendingReminderEventProvider), isNull);
+      },
+    );
+
+    shellTest(
+      'V-NAV-19: a /join/:code go leaves the code in pendingJoinCodeProvider '
+      'for the hub, which prefills it and clears it',
+      (tester) async {
+        final h = ShellHarness();
+        await h.pump(tester, size: _wide);
+        final seen = <String?>[];
+        h.container.listen(
+          pendingJoinCodeProvider,
+          (_, next) => seen.add(next),
+        );
+        h.router.go(AppRoutes.join('ABC123'));
+        await tester.pumpAndSettle();
+        expect(seen, [
+          'ABC123',
+          null,
+        ], reason: 'set by the redirect, then read');
+        expect(_codeField(tester), 'ABC123');
+        expect(h.groups.joinCalls, 0);
+      },
+    );
+
+    shellTest(
+      'V-NAV-18: an /events/:id go sets pendingReminderEventProvider before '
+      'the shell opens the sheet and clears it afterwards',
+      (tester) async {
+        final h = ShellHarness();
+        await h.pump(tester, size: _wide);
+        final seen = <String?>[];
+        h.container.listen(
+          pendingReminderEventProvider,
+          (_, next) => seen.add(next),
+        );
+        h.router.go(AppRoutes.eventReminder('shell-event-3'));
+        await tester.pumpAndSettle();
+        expect(seen, ['shell-event-3', null]);
+        expect(h.location, AppRoutes.events);
+        expect(find.byType(EventDetailSheet), findsOneWidget);
+      },
+    );
+
+    shellTest('V-NAV-7: the Settings back chevron tooltip is "Back" '
+        '(commonBackTooltip)', (tester) async {
+      expect(_l10n.commonBackTooltip, 'Back');
+      final h = ShellHarness();
+      await h.pump(tester, size: _wide);
+      h.router.go(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Back'), findsOneWidget);
+    });
   });
 }

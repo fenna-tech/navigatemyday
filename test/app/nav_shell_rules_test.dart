@@ -1010,7 +1010,7 @@ void main() {
         await tester.tap(gear);
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.settings);
-        await tester.tap(find.byTooltip(_l10n.onboardingBackTooltip));
+        await tester.tap(find.byTooltip(_l10n.commonBackTooltip));
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.home);
         expect(find.byType(AssistedCareHomePage), findsOneWidget);
