@@ -136,6 +136,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final clearance = NavPillClearance.of(context);
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
@@ -163,9 +164,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
             AppSpacing.lg,
             AppSpacing.md,
             AppSpacing.lg,
-            NavPillClearance.of(context) > 0
-                ? NavPillClearance.of(context)
-                : AppSpacing.md,
+            clearance > 0 ? clearance : AppSpacing.md,
           ),
           children: <Widget>[
             Row(

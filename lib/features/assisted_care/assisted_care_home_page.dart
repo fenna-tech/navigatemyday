@@ -126,6 +126,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final clearance = NavPillClearance.of(context);
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
@@ -151,9 +152,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
             AppSpacing.xl,
             AppSpacing.xl,
             AppSpacing.xl,
-            NavPillClearance.of(context) > 0
-                ? AppSpacing.xl + NavPillClearance.of(context)
-                : AppSpacing.xl,
+            clearance > 0 ? clearance : AppSpacing.xl,
           ),
           children: <Widget>[
             Row(

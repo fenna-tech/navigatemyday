@@ -260,8 +260,8 @@ class _NavPillState extends State<NavPill> with SingleTickerProviderStateMixin {
     if (!highContrast) {
       surface = BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: AppSizes.navPillBlur,
-          sigmaY: AppSizes.navPillBlur,
+          sigmaX: AppSizes.navPillBlurSigma,
+          sigmaY: AppSizes.navPillBlurSigma,
         ),
         child: surface,
       );

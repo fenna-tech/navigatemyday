@@ -81,6 +81,7 @@ class EventsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final clearance = NavPillClearance.of(context);
     final palette = context.palette;
 
     ref.watch(eventsProvider);
@@ -266,9 +267,7 @@ class EventsPage extends ConsumerWidget {
                     16,
                     8,
                     16,
-                    NavPillClearance.of(context) > 0
-                        ? NavPillClearance.of(context)
-                        : 24,
+                    clearance > 0 ? clearance : 24,
                   ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {

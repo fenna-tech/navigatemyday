@@ -102,8 +102,8 @@ abstract final class AppSizes {
   /// Nav pill item icon size.
   static const double navPillIconSize = 22;
 
-  /// Nav pill background blur.
-  static const double navPillBlur = 20;
+  /// Nav pill background blur (sigma; Figma background blur radius 20 / 2).
+  static const double navPillBlurSigma = 10;
 
   /// Nav pill shadow blur.
   static const double navPillShadowBlur = 24;
