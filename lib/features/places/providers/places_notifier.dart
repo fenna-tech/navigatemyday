@@ -284,7 +284,10 @@ class PlacesActions extends AutoDisposeNotifier<void> {
   /// (P-R14). `Err` when the address is blank (P-R16: the UI hides "Go"
   /// then) or no maps app opened (the UI shows the shared failure copy,
   /// P-R15).
-  Future<Result<void, AppFailure>> go(PlaceEntry entry) async {
+  Future<Result<void, AppFailure>> go(
+    PlaceEntry entry, {
+    void Function(String sentence)? screenReaderAnnounce,
+  }) async {
     final address = entry.address.trim();
     if (address.isEmpty) {
       return const Err<void, AppFailure>(
@@ -301,8 +304,9 @@ class PlacesActions extends AutoDisposeNotifier<void> {
         settings: settings,
         // English only (l10n decision); the notifier has no BuildContext.
         l10n: lookupAppLocalizations(const Locale('en')),
+        screenReaderAnnounce: screenReaderAnnounce,
       );
-      // `busy` (double tap) is Ok so the UI stays silent.
+      // `busy` (double tap) and `cancelled` are Ok so the UI stays silent.
       return result == AnnouncedOpenResult.failed
           ? const Err<void, AppFailure>(
               AppFailure.unknown(debugMessage: 'no maps app opened'),

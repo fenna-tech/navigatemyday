@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -77,6 +79,18 @@ Future<HomeHarness> _pump(
     await tester.pumpAndSettle();
   }
   return h;
+}
+
+/// The text of the error toast on the app-wide controller (the harness has no
+/// ToastHost). Clears it so its dismiss timer does not outlive the test.
+Future<String?> _toastText(WidgetTester tester) async {
+  final toasts = ProviderScope.containerOf(
+    tester.element(find.byType(AssistedCareHomePage)),
+  ).read(toastControllerProvider);
+  final text = toasts.current?.text;
+  toasts.clear();
+  await tester.pump(const Duration(seconds: 2));
+  return text;
 }
 
 /// Names found on screen, top to bottom then left to right.
@@ -436,13 +450,13 @@ void main() {
       expect(h.maps.calls.single.mode, TravelMode.walking);
     });
 
-    testWidgets('a launch that returns false shows the failure SnackBar', (
+    testWidgets('a launch that returns false shows the failure toast', (
       tester,
     ) async {
       final h = await _pump(tester, maps: FakeMapsLauncher(result: false));
       await tester.tap(find.text('Take me there'));
       await tester.pump();
-      expect(find.text(_mapsFailed), findsOneWidget);
+      expect(await _toastText(tester), _mapsFailed);
       expect(h.maps.calls, hasLength(1));
     });
   });
@@ -698,11 +712,11 @@ void main() {
       expect(find.textContaining('Starting directions'), findsNothing);
     });
 
-    testWidgets('a failed launch shows the failure SnackBar', (tester) async {
+    testWidgets('a failed launch shows the failure toast', (tester) async {
       await _pump(tester, maps: FakeMapsLauncher(result: false));
       await tester.tap(find.text('11:00 AM · Pharmacy Pickup'));
       await tester.pump();
-      expect(find.text(_mapsFailed), findsOneWidget);
+      expect(await _toastText(tester), _mapsFailed);
     });
   });
 
@@ -1076,7 +1090,7 @@ void main() {
       expect(find.textContaining('Starting directions'), findsNothing);
     });
 
-    testWidgets('a failed launch shows the failure SnackBar', (tester) async {
+    testWidgets('a failed launch shows the failure toast', (tester) async {
       await _pump(
         tester,
         maps: FakeMapsLauncher(result: false),
@@ -1086,7 +1100,7 @@ void main() {
       );
       await tester.tap(find.text('Oak Clinic'));
       await tester.pump();
-      expect(find.text(_mapsFailed), findsOneWidget);
+      expect(await _toastText(tester), _mapsFailed);
     });
   });
 
@@ -1491,7 +1505,7 @@ void main() {
     });
   });
 
-  group('AC-R38: a failed directions launch shows one failure SnackBar', () {
+  group('AC-R38: a failed directions launch shows one failure toast', () {
     testWidgets('hero, row and place card all show the shared copy and '
         'nothing else happens', (tester) async {
       await _pump(tester, maps: FakeMapsLauncher(result: false));
@@ -1502,8 +1516,7 @@ void main() {
       ]) {
         await tester.tap(find.text(label));
         await tester.pump();
-        expect(find.text(_mapsFailed), findsOneWidget, reason: label);
-        expect(find.byType(SnackBar), findsOneWidget, reason: label);
+        expect(await _toastText(tester), _mapsFailed, reason: label);
       }
       expect(find.byType(AssistedCareHomePage), findsOneWidget);
     });

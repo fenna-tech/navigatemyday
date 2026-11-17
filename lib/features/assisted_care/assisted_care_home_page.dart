@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
@@ -59,28 +62,25 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
     });
   }
 
-  void _showFailure() {
-    final palette = context.palette;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).mapsOpenFailed,
-            style: TextStyle(color: palette.primaryForeground),
-          ),
-          backgroundColor: palette.foreground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  void _showFailure(String text) {
+    ref
+        .read(toastControllerProvider)
+        .show(kind: AppStatusKind.error, text: text);
   }
 
-  /// Opens directions to [stop] (AC-R9, AC-R15); SnackBar on failure (AC-R38).
+  /// A screen reader announces the destination instead of the app's TTS
+  /// (V-DIR-11); null otherwise.
+  void Function(String)? _screenReaderAnnounce() {
+    if (!MediaQuery.accessibleNavigationOf(context)) return null;
+    final announceContext = context;
+    return (s) => A11yAnnouncer.announce(announceContext, s);
+  }
+
+  /// Opens directions to [stop] (AC-R9, AC-R15); error toast on failure
+  /// (AC-R38).
   Future<void> _openStop(HomeStop stop) async {
+    final failureText = AppLocalizations.of(context).mapsOpenFailed;
+    final announce = _screenReaderAnnounce();
     var result = AnnouncedOpenResult.failed;
     try {
       result = await ref
@@ -91,19 +91,24 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
             mode: stop.travelMode,
             settings: ref.read(settingsNotifierProvider),
             l10n: AppLocalizations.of(context),
+            screenReaderAnnounce: announce,
           );
     } on Object {
       result = AnnouncedOpenResult.failed;
     }
     if (result != AnnouncedOpenResult.failed || !mounted) return;
-    _showFailure();
+    _showFailure(failureText);
   }
 
-  /// Opens directions to [place] (AC-R25); SnackBar on failure (AC-R38).
+  /// Opens directions to [place] (AC-R25); error toast on failure (AC-R38).
   Future<void> _openPlace(PlaceEntry place) async {
-    final result = await ref.read(placesActionsProvider.notifier).go(place);
+    final failureText = AppLocalizations.of(context).mapsOpenFailed;
+    final announce = _screenReaderAnnounce();
+    final result = await ref
+        .read(placesActionsProvider.notifier)
+        .go(place, screenReaderAnnounce: announce);
     if (!mounted || !result.isErr) return;
-    _showFailure();
+    _showFailure(failureText);
   }
 
   IconData _iconForPlace(PlaceEntry place) {
