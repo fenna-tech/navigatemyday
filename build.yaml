@@ -37,6 +37,7 @@ targets:
           - lib/data/db/app_database.dart
           - lib/data/db/app_settings_table.dart
           - lib/data/db/calendar_cache_tables.dart
+          - lib/data/db/place_pins_table.dart
           - lib/data/db/saved_places_table.dart
       freezed:
         generate_for:

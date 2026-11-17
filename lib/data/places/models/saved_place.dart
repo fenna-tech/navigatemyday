@@ -12,6 +12,8 @@ part 'saved_place.freezed.dart';
 /// both timestamps; the UI never creates one directly.
 @freezed
 abstract class SavedPlace with _$SavedPlace {
+  const SavedPlace._();
+
   const factory SavedPlace({
     /// UUID v4.
     required String id,
@@ -35,7 +37,15 @@ abstract class SavedPlace with _$SavedPlace {
     /// Google coordinates (typed text, or cleared after a failed refresh).
     DateTime? coordinatesFetchedAt,
     @Default(PlaceCategory.other) PlaceCategory category,
-    @Default(false) bool isPinned,
+
+    /// One of `AppIcons.placeIconKeys`; null shows the default map pin
+    /// (V-PL-21).
+    String? icon,
+
+    /// Position in the Home row (one sequence across private and shared pins,
+    /// V-PL-5); null when not pinned. Read from `place_pins`: the repository
+    /// fills it on reads and ignores it on writes (use `PlacePinsRepository`).
+    int? pinOrder,
 
     /// A stored, searchable label (no Siri integration); trimmed, never empty.
     String? siriPhrase,
@@ -46,6 +56,9 @@ abstract class SavedPlace with _$SavedPlace {
     /// UTC.
     required DateTime updatedAt,
   }) = _SavedPlace;
+
+  /// Whether the place is pinned to Home (`pinOrder != null`, V-PL-21).
+  bool get isPinned => pinOrder != null;
 }
 
 /// Orders places by name (case-insensitive, plain code units after

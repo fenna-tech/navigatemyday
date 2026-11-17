@@ -250,7 +250,7 @@ void main() {
       );
 
       testWidgets(
-        'P-R54/AC-R18: with no assisted group only the pinned private places show, in A-Z order; shared and unpinned ones are left out',
+        'P-R54/AC-R18: with no assisted group only the pinned private places show, in pinOrder (Home row) order; shared and unpinned ones are left out',
         (tester) async {
           final groups = FakeGroupsRepository.empty();
           await fxAddGroup(
@@ -267,8 +267,8 @@ void main() {
             groups: groups,
             places: FakePlacesRepository(
               seed: [
-                fxSaved('p1', name: 'Zed', isPinned: true),
-                fxSaved('p2', name: 'Beta', isPinned: true),
+                fxSaved('p1', name: 'Zed', pinOrder: 1),
+                fxSaved('p2', name: 'Beta', pinOrder: 2),
                 fxSaved('p3', name: 'Plain'),
               ],
             ),
@@ -282,7 +282,7 @@ void main() {
               'Acme Clinic',
               'Clinic',
             ]),
-            ['Beta', 'Zed'],
+            ['Zed', 'Beta'],
           );
           expect(find.text('Acme Clinic'), findsNothing);
           expect(find.text('Dentist'), findsNothing);

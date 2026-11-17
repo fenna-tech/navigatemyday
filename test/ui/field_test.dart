@@ -117,6 +117,115 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets(
+      'clearWhenUnfocused: the clear button shows with text and no focus',
+      (tester) async {
+        final controller = TextEditingController(text: 'abc');
+        addTearDown(controller.dispose);
+        await pumpUi(
+          tester,
+          AppField(
+            label: 'Search',
+            controller: controller,
+            clearWhenUnfocused: true,
+          ),
+        );
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+          isFalse,
+        );
+        expect(_icon(AppIcons.clear.regular), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'clearWhenUnfocused: no clear button while the field is empty',
+      (tester) async {
+        await pumpUi(
+          tester,
+          const AppField(label: 'Search', clearWhenUnfocused: true),
+        );
+        expect(_icon(AppIcons.clear.regular), findsNothing);
+      },
+    );
+
+    testWidgets('clearWhenUnfocused: showClear false still hides the button', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: 'abc');
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Search',
+          controller: controller,
+          showClear: false,
+          clearWhenUnfocused: true,
+        ),
+      );
+      expect(_icon(AppIcons.clear.regular), findsNothing);
+    });
+
+    testWidgets('clearWhenUnfocused: tapping clear empties the text', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: 'abc');
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Search',
+          controller: controller,
+          clearWhenUnfocused: true,
+        ),
+      );
+      await tester.tap(_icon(AppIcons.clear.regular), warnIfMissed: false);
+      await tester.pump(AppMotion.fast);
+      expect(controller.text, '');
+      expect(_icon(AppIcons.clear.regular), findsNothing);
+    });
+
+    testWidgets('clearLabel: names the clear button and its tooltip', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'abc');
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Search',
+          controller: controller,
+          clearLabel: 'Clear search',
+          clearWhenUnfocused: true,
+        ),
+      );
+      final data = _data(tester, find.bySemanticsLabel('Clear search'));
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(find.bySemanticsLabel('Clear text'), findsNothing);
+      expect(find.byTooltip('Clear search'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('clearLabel null: the generic "Clear text" label and tooltip', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'abc');
+      addTearDown(controller.dispose);
+      await pumpUi(
+        tester,
+        AppField(
+          label: 'Search',
+          controller: controller,
+          clearWhenUnfocused: true,
+        ),
+      );
+      expect(find.bySemanticsLabel('Clear text'), findsOneWidget);
+      expect(find.byTooltip('Clear text'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('error: text, error fill icon and error border color', (
       tester,
     ) async {

@@ -156,7 +156,7 @@ void main() {
           name: '  Office ',
           address: ' 1 Main St ',
           siriPhrase: '  Take me to Office  ',
-          isPinned: true,
+          pin: true,
         );
 
         final place = result.valueOrNull!;
@@ -300,13 +300,13 @@ void main() {
           ),
         );
         final result = await s.actions.update(
-          fxGym.copyWith(name: ' Zumba ', address: '9 New Rd', isPinned: true),
+          fxGym.copyWith(name: ' Zumba ', address: '9 New Rd'),
         );
         final updated = result.valueOrNull!;
         expect(updated.id, fxGym.id);
         expect(updated.name, 'Zumba');
         expect(updated.address, '9 New Rd');
-        expect(updated.isPinned, isTrue);
+        expect(updated.isPinned, isFalse);
         expect(updated.createdAt, fxGym.createdAt);
         expect(updated.updatedAt, later);
         expect(await s.stored(), hasLength(2));
@@ -356,13 +356,15 @@ void main() {
     });
   });
 
-  group('PlacesActions.togglePin', () {
-    test('P-R23: pins an unpinned place and unpins it again', () async {
+  group('PlacesActions.pin and unpin', () {
+    test('V-PL-3: pins an unpinned place and unpins it again', () async {
       final s = _Setup();
-      final pinned = (await s.actions.togglePin(fxGym)).valueOrNull!;
-      expect(pinned.isPinned, isTrue);
-      final unpinned = (await s.actions.togglePin(pinned)).valueOrNull!;
-      expect(unpinned.isPinned, isFalse);
+      expect((await s.actions.pin(fxGym.id)).valueOrNull, isNotNull);
+      expect(
+        (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
+        isTrue,
+      );
+      expect((await s.actions.unpin(fxGym.id)).isOk, isTrue);
       expect(
         (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
         isFalse,
@@ -371,8 +373,8 @@ void main() {
 
     test('a failed write is returned and the pin does not change', () async {
       final s = _Setup();
-      s.places.writeFailure = const AppFailure.storage();
-      final result = await s.actions.togglePin(fxGym);
+      s.places.pins.writeFailure = const AppFailure.storage();
+      final result = await s.actions.pin(fxGym.id);
       expect(result.isErr, isTrue);
       expect(
         (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
@@ -451,6 +453,83 @@ void main() {
         expect(s.groups.syncCount, 1, reason: 'only the setup sync ran');
       },
     );
+
+    group('a private copy of a shared place (P-R38 leftover)', () {
+      /// Gym saved privately and, under the same id, in Family; pinned under
+      /// Family when [pinUnderGroup], else with a private pin.
+      Future<(_Setup, SharedGroup)> privateCopy({
+        required bool pinUnderGroup,
+      }) async {
+        final s = _Setup(places: FakePlacesRepository(seed: [fxGym]));
+        final group = await s.addGroup(
+          'Family',
+          places: [(id: fxGym.id, name: fxGym.name, address: fxGym.address)],
+        );
+        s.places.pins.seedPin(
+          fxGym.id,
+          1,
+          groupId: pinUnderGroup ? group.id : null,
+        );
+        return (s, group);
+      }
+
+      test('deleting the private copy keeps the shared pin', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: true);
+        final result = await s.actions.delete(PlaceEntry.private(fxGym));
+        expect(result.isOk, isTrue);
+        expect(await s.stored(), isEmpty);
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), group.id);
+      });
+
+      test('a private pin is adopted by the shared place on delete', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: false);
+        expect(
+          (await s.actions.delete(PlaceEntry.private(fxGym))).isOk,
+          isTrue,
+        );
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), group.id);
+      });
+
+      test('when the pin cannot be adopted nothing is deleted', () async {
+        final (s, _) = await privateCopy(pinUnderGroup: false);
+        s.places.pins.writeFailure = const AppFailure.storage();
+        final result = await s.actions.delete(PlaceEntry.private(fxGym));
+        expect(result.errorOrNull, isA<StorageFailure>());
+        expect((await s.stored()).map((p) => p.id), [fxGym.id]);
+        expect(s.places.pins.current, {fxGym.id: 1});
+      });
+
+      test('deleting the shared place keeps the pin for the private copy, '
+          'as a private pin', () async {
+        final (s, group) = await privateCopy(pinUnderGroup: true);
+        final result = await s.actions.delete(
+          s.sharedEntry(group.id, fxGym.id),
+        );
+        expect(result.isOk, isTrue);
+        expect(s.groupPlaces(group.id), isEmpty);
+        expect(s.places.pins.current, {fxGym.id: 1});
+        expect(s.places.pins.groupOf(fxGym.id), isNull);
+      });
+
+      test(
+        'deleting a shared place without a private copy unpins it',
+        () async {
+          final s = _Setup(places: FakePlacesRepository());
+          final group = await s.addGroup(
+            'Family',
+            places: [(id: 'sp', name: 'Clinic', address: '1 A St')],
+          );
+          s.places.pins.seedPin('sp', 1, groupId: group.id);
+          expect(
+            (await s.actions.delete(s.sharedEntry(group.id, 'sp'))).isOk,
+            isTrue,
+          );
+          expect(s.places.pins.current, isEmpty);
+        },
+      );
+    });
 
     test('P-R36: a 403 from the server is returned as forbidden and the place stays', () async {
       final s = _Setup();
@@ -818,19 +897,21 @@ void main() {
       expect(s.geocoder.reverseCalls, isEmpty);
     });
 
-    test('a place whose address is coordinates still says the name only',
-        () async {
-      final s = _Setup();
-      s.settings.setAnnounceDestination(true);
+    test(
+      'a place whose address is coordinates still says the name only',
+      () async {
+        final s = _Setup();
+        s.settings.setAnnounceDestination(true);
 
-      await s.actions.go(
-        PlaceEntry.private(fxHome.copyWith(address: '45.5, -122.6')),
-      );
+        await s.actions.go(
+          PlaceEntry.private(fxHome.copyWith(address: '45.5, -122.6')),
+        );
 
-      expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
-      expect(s.geocoder.reverseCalls, isEmpty);
-      expect(s.maps.calls.single.address, '45.5, -122.6');
-    });
+        expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
+        expect(s.geocoder.reverseCalls, isEmpty);
+        expect(s.maps.calls.single.address, '45.5, -122.6');
+      },
+    );
 
     test('a shared place says its name only', () async {
       final s = _Setup();

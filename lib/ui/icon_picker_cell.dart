@@ -39,11 +39,15 @@ class IconPickerCell extends StatelessWidget {
     required this.iconKey,
     required this.selected,
     required this.onTap,
+    this.hint,
   });
 
   final String iconKey;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// Spoken as the semantics hint (e.g. how to clear a selected cell).
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,7 @@ class IconPickerCell extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       enabled: enabled,
       label: placeIconLabel(AppLocalizations.of(context), iconKey),
+      hint: hint,
       onTap: onTap,
       child: ExcludeSemantics(
         child: Opacity(
@@ -104,10 +109,14 @@ class IconPickerGrid extends StatelessWidget {
     required this.selectedKey,
     required this.onChanged,
     required this.groupLabel,
+    this.clearHint,
   });
 
   /// Accessible name of the group (e.g. "Icon").
   final String groupLabel;
+
+  /// Hint spoken on the selected cell (how to clear it); null for none.
+  final String? clearHint;
   final String? selectedKey;
   final ValueChanged<String?> onChanged;
 
@@ -133,6 +142,7 @@ class IconPickerGrid extends StatelessWidget {
             child: IconPickerCell(
               iconKey: key,
               selected: selected,
+              hint: selected ? clearHint : null,
               onTap: () => onChanged(selected ? null : key),
             ),
           ),

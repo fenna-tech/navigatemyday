@@ -119,11 +119,11 @@ return shared(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( SavedPlace place)?  private,TResult Function( GroupPlace place,  String groupName,  GroupRole role)?  shared,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( SavedPlace place)?  private,TResult Function( GroupPlace place,  String groupName,  GroupRole role,  int? pinOrder)?  shared,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PrivatePlaceEntry() when private != null:
 return private(_that.place);case SharedPlaceEntry() when shared != null:
-return shared(_that.place,_that.groupName,_that.role);case _:
+return shared(_that.place,_that.groupName,_that.role,_that.pinOrder);case _:
   return orElse();
 
 }
@@ -141,11 +141,11 @@ return shared(_that.place,_that.groupName,_that.role);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( SavedPlace place)  private,required TResult Function( GroupPlace place,  String groupName,  GroupRole role)  shared,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( SavedPlace place)  private,required TResult Function( GroupPlace place,  String groupName,  GroupRole role,  int? pinOrder)  shared,}) {final _that = this;
 switch (_that) {
 case PrivatePlaceEntry():
 return private(_that.place);case SharedPlaceEntry():
-return shared(_that.place,_that.groupName,_that.role);}
+return shared(_that.place,_that.groupName,_that.role,_that.pinOrder);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -159,11 +159,11 @@ return shared(_that.place,_that.groupName,_that.role);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( SavedPlace place)?  private,TResult? Function( GroupPlace place,  String groupName,  GroupRole role)?  shared,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( SavedPlace place)?  private,TResult? Function( GroupPlace place,  String groupName,  GroupRole role,  int? pinOrder)?  shared,}) {final _that = this;
 switch (_that) {
 case PrivatePlaceEntry() when private != null:
 return private(_that.place);case SharedPlaceEntry() when shared != null:
-return shared(_that.place,_that.groupName,_that.role);case _:
+return shared(_that.place,_that.groupName,_that.role,_that.pinOrder);case _:
   return null;
 
 }
@@ -250,13 +250,15 @@ $SavedPlaceCopyWith<$Res> get place {
 
 
 class SharedPlaceEntry extends PlaceEntry {
-  const SharedPlaceEntry({required this.place, required this.groupName, required this.role}): super._();
+  const SharedPlaceEntry({required this.place, required this.groupName, required this.role, this.pinOrder}): super._();
   
 
 @override final  GroupPlace place;
  final  String groupName;
 /// Gates edit, delete and move (P-R36).
  final  GroupRole role;
+/// The pin from `place_pins` (V-PL-4); null when not pinned.
+ final  int? pinOrder;
 
 /// Create a copy of PlaceEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -268,16 +270,16 @@ $SharedPlaceEntryCopyWith<SharedPlaceEntry> get copyWith => _$SharedPlaceEntryCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceEntry&&(identical(other.place, place) || other.place == place)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.role, role) || other.role == role));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceEntry&&(identical(other.place, place) || other.place == place)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.role, role) || other.role == role)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,place,groupName,role);
+int get hashCode => Object.hash(runtimeType,place,groupName,role,pinOrder);
 
 @override
 String toString() {
-  return 'PlaceEntry.shared(place: $place, groupName: $groupName, role: $role)';
+  return 'PlaceEntry.shared(place: $place, groupName: $groupName, role: $role, pinOrder: $pinOrder)';
 }
 
 
@@ -288,7 +290,7 @@ abstract mixin class $SharedPlaceEntryCopyWith<$Res> implements $PlaceEntryCopyW
   factory $SharedPlaceEntryCopyWith(SharedPlaceEntry value, $Res Function(SharedPlaceEntry) _then) = _$SharedPlaceEntryCopyWithImpl;
 @useResult
 $Res call({
- GroupPlace place, String groupName, GroupRole role
+ GroupPlace place, String groupName, GroupRole role, int? pinOrder
 });
 
 
@@ -305,12 +307,13 @@ class _$SharedPlaceEntryCopyWithImpl<$Res>
 
 /// Create a copy of PlaceEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? place = null,Object? groupName = null,Object? role = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? place = null,Object? groupName = null,Object? role = null,Object? pinOrder = freezed,}) {
   return _then(SharedPlaceEntry(
 place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as GroupPlace,groupName: null == groupName ? _self.groupName : groupName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as GroupRole,
+as GroupRole,pinOrder: freezed == pinOrder ? _self.pinOrder : pinOrder // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

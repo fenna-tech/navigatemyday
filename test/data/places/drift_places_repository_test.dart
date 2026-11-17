@@ -5,11 +5,15 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
+import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/places/drift_place_pins_repository.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/place_pins_repository.dart';
 import 'package:navigatemyday/data/places/place_validation.dart';
+import 'package:navigatemyday/data/places/places_repository.dart';
 import 'package:navigatemyday/data/result.dart';
 
 /// A [Clock] the test moves by assigning [value].
@@ -47,13 +51,13 @@ void main() {
     String name, {
     String address = '1 A St',
     String? id,
-    bool isPinned = false,
+    bool pin = false,
   }) async {
     final result = await repo.create(
       id: id,
       name: name,
       address: address,
-      isPinned: isPinned,
+      pin: pin,
     );
     return result.valueOrNull!;
   }
@@ -69,7 +73,7 @@ void main() {
           lng: -71.05,
           googlePlaceId: 'ChIJ123',
           category: PlaceCategory.home,
-          isPinned: true,
+          pin: true,
           siriPhrase: ' Take me home ',
         );
         final place = result.valueOrNull!;
@@ -80,7 +84,7 @@ void main() {
         expect(place.lng, -71.05);
         expect(place.googlePlaceId, 'ChIJ123');
         expect(place.category, PlaceCategory.home);
-        expect(place.isPinned, isTrue);
+        expect(place.pinOrder, 1);
         expect(place.siriPhrase, 'Take me home');
         expect(place.createdAt, DateTime.utc(2026, 11, 15, 8));
         expect(place.createdAt.isUtc, isTrue);
@@ -415,14 +419,13 @@ void main() {
     test(
       'replaces the editable fields, bumps updatedAt, keeps createdAt',
       () async {
-        final original = await create('Gym', isPinned: false);
+        final original = await create('Gym');
         time.value = DateTime.utc(2026, 11, 15, 10);
 
         final result = await repo.update(
           original.copyWith(
             name: '  Gym 2 ',
             address: ' 2 B St ',
-            isPinned: true,
             category: PlaceCategory.fitness,
             siriPhrase: 'Take me to Gym',
             lat: 1,
@@ -434,7 +437,7 @@ void main() {
         expect(updated.id, original.id);
         expect(updated.name, 'Gym 2');
         expect(updated.address, '2 B St');
-        expect(updated.isPinned, isTrue);
+        expect(updated.isPinned, isFalse);
         expect(updated.category, PlaceCategory.fitness);
         expect(updated.siriPhrase, 'Take me to Gym');
         expect(updated.createdAt, original.createdAt);
@@ -526,7 +529,7 @@ void main() {
         first,
         clock: time,
         newId: () => 'persisted',
-      ).create(name: 'Home', address: '1 A St', isPinned: true)).valueOrNull!;
+      ).create(name: 'Home', address: '1 A St', pin: true)).valueOrNull!;
       await first.close();
 
       final second = AppDatabase(NativeDatabase(file));
@@ -588,4 +591,45 @@ void main() {
       },
     );
   });
+
+  // P-R38 leftover: a private copy whose id is also a shared place.
+  for (final kind in ['drift', 'fake']) {
+    group('delete keeps a shared pin with the same id ($kind)', () {
+      late PlacesRepository places;
+      late PlacePinsRepository pins;
+      setUp(() {
+        final clock = FixedClock(DateTime.utc(2026, 11, 15, 8));
+        if (kind == 'drift') {
+          places = DriftPlacesRepository(db, clock: clock);
+          pins = DriftPlacePinsRepository(db);
+        } else {
+          final fake = FakePlacesRepository(clock: clock);
+          places = fake;
+          pins = fake.pins;
+        }
+      });
+
+      Future<Map<String, int>> current() async =>
+          (await pins.watchPins().first).valueOrNull!;
+
+      test('a pin with a group survives the private delete', () async {
+        await places.create(id: 'same', name: 'Same', address: '1 A St');
+        await pins.pin('same', groupId: 'g1');
+        expect((await places.delete('same')).isOk, isTrue);
+        expect(await places.getById('same').then((r) => r.valueOrNull), isNull);
+        expect(await current(), {'same': 1});
+      });
+
+      test('a private pin still goes with its place (V-PL-17)', () async {
+        await places.create(
+          id: 'mine',
+          name: 'Mine',
+          address: '1 A St',
+          pin: true,
+        );
+        expect((await places.delete('mine')).isOk, isTrue);
+        expect(await current(), isEmpty);
+      });
+    });
+  }
 }

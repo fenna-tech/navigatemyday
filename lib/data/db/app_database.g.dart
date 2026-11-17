@@ -89,20 +89,14 @@ class $SavedPlacesTable extends SavedPlaces
         requiredDuringInsert: false,
         defaultValue: const Constant('other'),
       ).withConverter<PlaceCategory>($SavedPlacesTable.$convertercategory);
-  static const VerificationMeta _isPinnedMeta = const VerificationMeta(
-    'isPinned',
-  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
   @override
-  late final GeneratedColumn<bool> isPinned = GeneratedColumn<bool>(
-    'is_pinned',
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
     aliasedName,
-    false,
-    type: DriftSqlType.bool,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_pinned" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
   );
   static const VerificationMeta _siriPhraseMeta = const VerificationMeta(
     'siriPhrase',
@@ -143,7 +137,7 @@ class $SavedPlacesTable extends SavedPlaces
     googlePlaceId,
     coordinatesFetchedAt,
     category,
-    isPinned,
+    icon,
     siriPhrase,
     createdAt,
     updatedAt,
@@ -202,10 +196,10 @@ class $SavedPlacesTable extends SavedPlaces
         ),
       );
     }
-    if (data.containsKey('is_pinned')) {
+    if (data.containsKey('icon')) {
       context.handle(
-        _isPinnedMeta,
-        isPinned.isAcceptableOrUnknown(data['is_pinned']!, _isPinnedMeta),
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
     if (data.containsKey('siri_phrase')) {
@@ -260,10 +254,10 @@ class $SavedPlacesTable extends SavedPlaces
           data['${effectivePrefix}category'],
         )!,
       ),
-      isPinned: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_pinned'],
-      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
       siriPhrase: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}siri_phrase'],
@@ -312,7 +306,10 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
   /// UTC instant lat/lng came from Google Place Details (30-day policy).
   final DateTime? coordinatesFetchedAt;
   final PlaceCategory category;
-  final bool isPinned;
+
+  /// One of `AppIcons.placeIconKeys`; null means the default map pin
+  /// (V-PL-21). Pins live in `place_pins`, not here.
+  final String? icon;
   final String? siriPhrase;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -325,7 +322,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     this.googlePlaceId,
     this.coordinatesFetchedAt,
     required this.category,
-    required this.isPinned,
+    this.icon,
     this.siriPhrase,
     required this.createdAt,
     required this.updatedAt,
@@ -357,7 +354,9 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
         $SavedPlacesTable.$convertercategory.toSql(category),
       );
     }
-    map['is_pinned'] = Variable<bool>(isPinned);
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     if (!nullToAbsent || siriPhrase != null) {
       map['siri_phrase'] = Variable<String>(siriPhrase);
     }
@@ -388,7 +387,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           ? const Value.absent()
           : Value(coordinatesFetchedAt),
       category: Value(category),
-      isPinned: Value(isPinned),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       siriPhrase: siriPhrase == null && nullToAbsent
           ? const Value.absent()
           : Value(siriPhrase),
@@ -413,7 +412,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
         json['coordinatesFetchedAt'],
       ),
       category: serializer.fromJson<PlaceCategory>(json['category']),
-      isPinned: serializer.fromJson<bool>(json['isPinned']),
+      icon: serializer.fromJson<String?>(json['icon']),
       siriPhrase: serializer.fromJson<String?>(json['siriPhrase']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -433,7 +432,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
         coordinatesFetchedAt,
       ),
       'category': serializer.toJson<PlaceCategory>(category),
-      'isPinned': serializer.toJson<bool>(isPinned),
+      'icon': serializer.toJson<String?>(icon),
       'siriPhrase': serializer.toJson<String?>(siriPhrase),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -449,7 +448,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     Value<String?> googlePlaceId = const Value.absent(),
     Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
     PlaceCategory? category,
-    bool? isPinned,
+    Value<String?> icon = const Value.absent(),
     Value<String?> siriPhrase = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -466,7 +465,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
         ? coordinatesFetchedAt.value
         : this.coordinatesFetchedAt,
     category: category ?? this.category,
-    isPinned: isPinned ?? this.isPinned,
+    icon: icon.present ? icon.value : this.icon,
     siriPhrase: siriPhrase.present ? siriPhrase.value : this.siriPhrase,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -485,7 +484,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           ? data.coordinatesFetchedAt.value
           : this.coordinatesFetchedAt,
       category: data.category.present ? data.category.value : this.category,
-      isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
+      icon: data.icon.present ? data.icon.value : this.icon,
       siriPhrase: data.siriPhrase.present
           ? data.siriPhrase.value
           : this.siriPhrase,
@@ -505,7 +504,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           ..write('googlePlaceId: $googlePlaceId, ')
           ..write('coordinatesFetchedAt: $coordinatesFetchedAt, ')
           ..write('category: $category, ')
-          ..write('isPinned: $isPinned, ')
+          ..write('icon: $icon, ')
           ..write('siriPhrase: $siriPhrase, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -523,7 +522,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
     googlePlaceId,
     coordinatesFetchedAt,
     category,
-    isPinned,
+    icon,
     siriPhrase,
     createdAt,
     updatedAt,
@@ -540,7 +539,7 @@ class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
           other.googlePlaceId == this.googlePlaceId &&
           other.coordinatesFetchedAt == this.coordinatesFetchedAt &&
           other.category == this.category &&
-          other.isPinned == this.isPinned &&
+          other.icon == this.icon &&
           other.siriPhrase == this.siriPhrase &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -555,7 +554,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
   final Value<String?> googlePlaceId;
   final Value<DateTime?> coordinatesFetchedAt;
   final Value<PlaceCategory> category;
-  final Value<bool> isPinned;
+  final Value<String?> icon;
   final Value<String?> siriPhrase;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -569,7 +568,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     this.googlePlaceId = const Value.absent(),
     this.coordinatesFetchedAt = const Value.absent(),
     this.category = const Value.absent(),
-    this.isPinned = const Value.absent(),
+    this.icon = const Value.absent(),
     this.siriPhrase = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -584,7 +583,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     this.googlePlaceId = const Value.absent(),
     this.coordinatesFetchedAt = const Value.absent(),
     this.category = const Value.absent(),
-    this.isPinned = const Value.absent(),
+    this.icon = const Value.absent(),
     this.siriPhrase = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -603,7 +602,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     Expression<String>? googlePlaceId,
     Expression<int>? coordinatesFetchedAt,
     Expression<String>? category,
-    Expression<bool>? isPinned,
+    Expression<String>? icon,
     Expression<String>? siriPhrase,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -619,7 +618,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
       if (coordinatesFetchedAt != null)
         'coordinates_fetched_at': coordinatesFetchedAt,
       if (category != null) 'category': category,
-      if (isPinned != null) 'is_pinned': isPinned,
+      if (icon != null) 'icon': icon,
       if (siriPhrase != null) 'siri_phrase': siriPhrase,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -636,7 +635,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
     Value<String?>? googlePlaceId,
     Value<DateTime?>? coordinatesFetchedAt,
     Value<PlaceCategory>? category,
-    Value<bool>? isPinned,
+    Value<String?>? icon,
     Value<String?>? siriPhrase,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -651,7 +650,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
       googlePlaceId: googlePlaceId ?? this.googlePlaceId,
       coordinatesFetchedAt: coordinatesFetchedAt ?? this.coordinatesFetchedAt,
       category: category ?? this.category,
-      isPinned: isPinned ?? this.isPinned,
+      icon: icon ?? this.icon,
       siriPhrase: siriPhrase ?? this.siriPhrase,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -692,8 +691,8 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
         $SavedPlacesTable.$convertercategory.toSql(category.value),
       );
     }
-    if (isPinned.present) {
-      map['is_pinned'] = Variable<bool>(isPinned.value);
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
     }
     if (siriPhrase.present) {
       map['siri_phrase'] = Variable<String>(siriPhrase.value);
@@ -725,7 +724,7 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
           ..write('googlePlaceId: $googlePlaceId, ')
           ..write('coordinatesFetchedAt: $coordinatesFetchedAt, ')
           ..write('category: $category, ')
-          ..write('isPinned: $isPinned, ')
+          ..write('icon: $icon, ')
           ..write('siriPhrase: $siriPhrase, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3387,6 +3386,341 @@ class CalendarCacheOwnersCompanion
   }
 }
 
+class $PlacePinsTable extends PlacePins
+    with TableInfo<$PlacePinsTable, PlacePinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacePinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinOrderMeta = const VerificationMeta(
+    'pinOrder',
+  );
+  @override
+  late final GeneratedColumn<int> pinOrder = GeneratedColumn<int>(
+    'pin_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _missingSinceMeta = const VerificationMeta(
+    'missingSince',
+  );
+  @override
+  late final GeneratedColumn<DateTime> missingSince = GeneratedColumn<DateTime>(
+    'missing_since',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    placeId,
+    pinOrder,
+    groupId,
+    missingSince,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'place_pins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlacePinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('pin_order')) {
+      context.handle(
+        _pinOrderMeta,
+        pinOrder.isAcceptableOrUnknown(data['pin_order']!, _pinOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinOrderMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('missing_since')) {
+      context.handle(
+        _missingSinceMeta,
+        missingSince.isAcceptableOrUnknown(
+          data['missing_since']!,
+          _missingSinceMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {placeId};
+  @override
+  PlacePinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlacePinRow(
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      )!,
+      pinOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pin_order'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      missingSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}missing_since'],
+      ),
+    );
+  }
+
+  @override
+  $PlacePinsTable createAlias(String alias) {
+    return $PlacePinsTable(attachedDatabase, alias);
+  }
+}
+
+class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
+  /// Id of the pinned private or shared place.
+  final String placeId;
+
+  /// Position in the Home row, ascending.
+  final int pinOrder;
+
+  /// Group of a shared place's pin; null for a private place's pin.
+  final String? groupId;
+
+  /// When a complete sync first found this shared pin's place or group
+  /// missing (UTC); null when it was not missing.
+  final DateTime? missingSince;
+  const PlacePinRow({
+    required this.placeId,
+    required this.pinOrder,
+    this.groupId,
+    this.missingSince,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['place_id'] = Variable<String>(placeId);
+    map['pin_order'] = Variable<int>(pinOrder);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    if (!nullToAbsent || missingSince != null) {
+      map['missing_since'] = Variable<DateTime>(missingSince);
+    }
+    return map;
+  }
+
+  PlacePinsCompanion toCompanion(bool nullToAbsent) {
+    return PlacePinsCompanion(
+      placeId: Value(placeId),
+      pinOrder: Value(pinOrder),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      missingSince: missingSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(missingSince),
+    );
+  }
+
+  factory PlacePinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlacePinRow(
+      placeId: serializer.fromJson<String>(json['placeId']),
+      pinOrder: serializer.fromJson<int>(json['pinOrder']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      missingSince: serializer.fromJson<DateTime?>(json['missingSince']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'placeId': serializer.toJson<String>(placeId),
+      'pinOrder': serializer.toJson<int>(pinOrder),
+      'groupId': serializer.toJson<String?>(groupId),
+      'missingSince': serializer.toJson<DateTime?>(missingSince),
+    };
+  }
+
+  PlacePinRow copyWith({
+    String? placeId,
+    int? pinOrder,
+    Value<String?> groupId = const Value.absent(),
+    Value<DateTime?> missingSince = const Value.absent(),
+  }) => PlacePinRow(
+    placeId: placeId ?? this.placeId,
+    pinOrder: pinOrder ?? this.pinOrder,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    missingSince: missingSince.present ? missingSince.value : this.missingSince,
+  );
+  PlacePinRow copyWithCompanion(PlacePinsCompanion data) {
+    return PlacePinRow(
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      pinOrder: data.pinOrder.present ? data.pinOrder.value : this.pinOrder,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      missingSince: data.missingSince.present
+          ? data.missingSince.value
+          : this.missingSince,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacePinRow(')
+          ..write('placeId: $placeId, ')
+          ..write('pinOrder: $pinOrder, ')
+          ..write('groupId: $groupId, ')
+          ..write('missingSince: $missingSince')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(placeId, pinOrder, groupId, missingSince);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlacePinRow &&
+          other.placeId == this.placeId &&
+          other.pinOrder == this.pinOrder &&
+          other.groupId == this.groupId &&
+          other.missingSince == this.missingSince);
+}
+
+class PlacePinsCompanion extends UpdateCompanion<PlacePinRow> {
+  final Value<String> placeId;
+  final Value<int> pinOrder;
+  final Value<String?> groupId;
+  final Value<DateTime?> missingSince;
+  final Value<int> rowid;
+  const PlacePinsCompanion({
+    this.placeId = const Value.absent(),
+    this.pinOrder = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.missingSince = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacePinsCompanion.insert({
+    required String placeId,
+    required int pinOrder,
+    this.groupId = const Value.absent(),
+    this.missingSince = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : placeId = Value(placeId),
+       pinOrder = Value(pinOrder);
+  static Insertable<PlacePinRow> custom({
+    Expression<String>? placeId,
+    Expression<int>? pinOrder,
+    Expression<String>? groupId,
+    Expression<DateTime>? missingSince,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (placeId != null) 'place_id': placeId,
+      if (pinOrder != null) 'pin_order': pinOrder,
+      if (groupId != null) 'group_id': groupId,
+      if (missingSince != null) 'missing_since': missingSince,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacePinsCompanion copyWith({
+    Value<String>? placeId,
+    Value<int>? pinOrder,
+    Value<String?>? groupId,
+    Value<DateTime?>? missingSince,
+    Value<int>? rowid,
+  }) {
+    return PlacePinsCompanion(
+      placeId: placeId ?? this.placeId,
+      pinOrder: pinOrder ?? this.pinOrder,
+      groupId: groupId ?? this.groupId,
+      missingSince: missingSince ?? this.missingSince,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (pinOrder.present) {
+      map['pin_order'] = Variable<int>(pinOrder.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (missingSince.present) {
+      map['missing_since'] = Variable<DateTime>(missingSince.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacePinsCompanion(')
+          ..write('placeId: $placeId, ')
+          ..write('pinOrder: $pinOrder, ')
+          ..write('groupId: $groupId, ')
+          ..write('missingSince: $missingSince, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3397,6 +3731,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $CalendarSyncStatesTable(this);
   late final $CalendarCacheOwnersTable calendarCacheOwners =
       $CalendarCacheOwnersTable(this);
+  late final $PlacePinsTable placePins = $PlacePinsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3407,6 +3742,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cachedEvents,
     calendarSyncStates,
     calendarCacheOwners,
+    placePins,
   ];
 }
 
@@ -3420,7 +3756,7 @@ typedef $$SavedPlacesTableCreateCompanionBuilder =
       Value<String?> googlePlaceId,
       Value<DateTime?> coordinatesFetchedAt,
       Value<PlaceCategory> category,
-      Value<bool> isPinned,
+      Value<String?> icon,
       Value<String?> siriPhrase,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -3436,7 +3772,7 @@ typedef $$SavedPlacesTableUpdateCompanionBuilder =
       Value<String?> googlePlaceId,
       Value<DateTime?> coordinatesFetchedAt,
       Value<PlaceCategory> category,
-      Value<bool> isPinned,
+      Value<String?> icon,
       Value<String?> siriPhrase,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -3494,8 +3830,8 @@ class $$SavedPlacesTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
-  ColumnFilters<bool> get isPinned => $composableBuilder(
-    column: $table.isPinned,
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3566,8 +3902,8 @@ class $$SavedPlacesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get isPinned => $composableBuilder(
-    column: $table.isPinned,
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3625,8 +3961,8 @@ class $$SavedPlacesTableAnnotationComposer
   GeneratedColumnWithTypeConverter<PlaceCategory, String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
-  GeneratedColumn<bool> get isPinned =>
-      $composableBuilder(column: $table.isPinned, builder: (column) => column);
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   GeneratedColumn<String> get siriPhrase => $composableBuilder(
     column: $table.siriPhrase,
@@ -3679,7 +4015,7 @@ class $$SavedPlacesTableTableManager
                 Value<String?> googlePlaceId = const Value.absent(),
                 Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
                 Value<PlaceCategory> category = const Value.absent(),
-                Value<bool> isPinned = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<String?> siriPhrase = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -3693,7 +4029,7 @@ class $$SavedPlacesTableTableManager
                 googlePlaceId: googlePlaceId,
                 coordinatesFetchedAt: coordinatesFetchedAt,
                 category: category,
-                isPinned: isPinned,
+                icon: icon,
                 siriPhrase: siriPhrase,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -3709,7 +4045,7 @@ class $$SavedPlacesTableTableManager
                 Value<String?> googlePlaceId = const Value.absent(),
                 Value<DateTime?> coordinatesFetchedAt = const Value.absent(),
                 Value<PlaceCategory> category = const Value.absent(),
-                Value<bool> isPinned = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<String?> siriPhrase = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -3723,7 +4059,7 @@ class $$SavedPlacesTableTableManager
                 googlePlaceId: googlePlaceId,
                 coordinatesFetchedAt: coordinatesFetchedAt,
                 category: category,
-                isPinned: isPinned,
+                icon: icon,
                 siriPhrase: siriPhrase,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -5042,6 +5378,189 @@ typedef $$CalendarCacheOwnersTableProcessedTableManager =
       CalendarCacheOwnerRow,
       PrefetchHooks Function()
     >;
+typedef $$PlacePinsTableCreateCompanionBuilder =
+    PlacePinsCompanion Function({
+      required String placeId,
+      required int pinOrder,
+      Value<String?> groupId,
+      Value<DateTime?> missingSince,
+      Value<int> rowid,
+    });
+typedef $$PlacePinsTableUpdateCompanionBuilder =
+    PlacePinsCompanion Function({
+      Value<String> placeId,
+      Value<int> pinOrder,
+      Value<String?> groupId,
+      Value<DateTime?> missingSince,
+      Value<int> rowid,
+    });
+
+class $$PlacePinsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacePinsTable> {
+  $$PlacePinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pinOrder => $composableBuilder(
+    column: $table.pinOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlacePinsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacePinsTable> {
+  $$PlacePinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pinOrder => $composableBuilder(
+    column: $table.pinOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlacePinsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacePinsTable> {
+  $$PlacePinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<int> get pinOrder =>
+      $composableBuilder(column: $table.pinOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => column,
+  );
+}
+
+class $$PlacePinsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlacePinsTable,
+          PlacePinRow,
+          $$PlacePinsTableFilterComposer,
+          $$PlacePinsTableOrderingComposer,
+          $$PlacePinsTableAnnotationComposer,
+          $$PlacePinsTableCreateCompanionBuilder,
+          $$PlacePinsTableUpdateCompanionBuilder,
+          (
+            PlacePinRow,
+            BaseReferences<_$AppDatabase, $PlacePinsTable, PlacePinRow>,
+          ),
+          PlacePinRow,
+          PrefetchHooks Function()
+        > {
+  $$PlacePinsTableTableManager(_$AppDatabase db, $PlacePinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacePinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacePinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacePinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> placeId = const Value.absent(),
+                Value<int> pinOrder = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacePinsCompanion(
+                placeId: placeId,
+                pinOrder: pinOrder,
+                groupId: groupId,
+                missingSince: missingSince,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String placeId,
+                required int pinOrder,
+                Value<String?> groupId = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacePinsCompanion.insert(
+                placeId: placeId,
+                pinOrder: pinOrder,
+                groupId: groupId,
+                missingSince: missingSince,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlacePinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlacePinsTable,
+      PlacePinRow,
+      $$PlacePinsTableFilterComposer,
+      $$PlacePinsTableOrderingComposer,
+      $$PlacePinsTableAnnotationComposer,
+      $$PlacePinsTableCreateCompanionBuilder,
+      $$PlacePinsTableUpdateCompanionBuilder,
+      (
+        PlacePinRow,
+        BaseReferences<_$AppDatabase, $PlacePinsTable, PlacePinRow>,
+      ),
+      PlacePinRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5056,4 +5575,6 @@ class $AppDatabaseManager {
       $$CalendarSyncStatesTableTableManager(_db, _db.calendarSyncStates);
   $$CalendarCacheOwnersTableTableManager get calendarCacheOwners =>
       $$CalendarCacheOwnersTableTableManager(_db, _db.calendarCacheOwners);
+  $$PlacePinsTableTableManager get placePins =>
+      $$PlacePinsTableTableManager(_db, _db.placePins);
 }

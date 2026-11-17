@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,6 +11,95 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 part 'groups_notifier.g.dart';
+
+/// Evidence from Groups for data kept per shared place or group outside the
+/// in-memory [GroupsState] (the shared-place pins, V-PL-4). Emitted on
+/// [groupsSignalsProvider]; the Groups state itself does not depend on it.
+sealed class GroupsSignal {
+  const GroupsSignal();
+}
+
+/// Places or groups that are gone for certain: sync tombstones
+/// (`deletedPlaceIds`, `deletedGroupIds`, `revokedGroupIds`; ids back in the
+/// state after the same sync are left out), or a successful local leave,
+/// group delete or place delete.
+final class GroupsRemovedSignal extends GroupsSignal {
+  const GroupsRemovedSignal({
+    this.placeIds = const <String>{},
+    this.groupIds = const <String>{},
+  });
+
+  final Set<String> placeIds;
+  final Set<String> groupIds;
+}
+
+/// A complete sync: a full sync (null cursor or a 410 reset) that ran to the
+/// end without a failure and returned at least one group. A failed, partial
+/// or empty sync never emits it.
+final class GroupsCompleteSyncSignal extends GroupsSignal {
+  const GroupsCompleteSyncSignal({
+    required this.groupIds,
+    required this.placeIdsByGroup,
+  });
+
+  /// Every group in the state after the sync.
+  final Set<String> groupIds;
+
+  /// The groups that came in the answer, each with the ids of all its
+  /// places after the sync.
+  final Map<String, Set<String>> placeIdsByGroup;
+}
+
+/// Broadcasts [GroupsSignal]s. Signals emitted before anyone listened (a
+/// startup sync that finished first) are kept, up to [backlogLimit], and
+/// replayed to the first listener only.
+class GroupsSignals {
+  /// Most signals kept for the first listener; older ones are dropped.
+  static const int backlogLimit = 64;
+
+  final StreamController<GroupsSignal> _controller =
+      StreamController<GroupsSignal>.broadcast();
+  List<GroupsSignal>? _backlog = <GroupsSignal>[];
+
+  /// The signals. Only the first listener ever gets the backlog; a later
+  /// listener (for example a pin cleanup rebuilt after the first one was
+  /// disposed) misses what came before it. That is safe for the pins: every
+  /// cold start begins with a full sync, so they self-heal on the next
+  /// cold-start sync.
+  Stream<GroupsSignal> get stream => Stream<GroupsSignal>.multi((sink) {
+    final backlog = _backlog;
+    _backlog = null;
+    backlog?.forEach(sink.add);
+    final subscription = _controller.stream.listen(
+      sink.add,
+      onDone: sink.close,
+    );
+    sink.onCancel = subscription.cancel;
+  });
+
+  void add(GroupsSignal signal) {
+    if (_controller.isClosed) return;
+    final backlog = _backlog;
+    if (backlog == null) {
+      _controller.add(signal);
+      return;
+    }
+    backlog.add(signal);
+    if (backlog.length > backlogLimit) backlog.removeAt(0);
+  }
+
+  void close() {
+    _backlog = null;
+    _controller.close();
+  }
+}
+
+/// The [GroupsSignals] of the session. Hand-written (not generated).
+final groupsSignalsProvider = Provider<GroupsSignals>((ref) {
+  final signals = GroupsSignals();
+  ref.onDispose(signals.close);
+  return signals;
+});
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
@@ -120,6 +210,7 @@ class GroupsNotifier extends _$GroupsNotifier {
   Future<AppFailure?> _runSync() async {
     final startState = state;
     final startIds = {for (final g in startState.groups) g.id};
+    final signals = ref.read(groupsSignalsProvider);
     state = state.copyWith(isSyncing: true);
     final result = await _repo.syncAll(cursor: startState.cursor);
     switch (result) {
@@ -138,9 +229,61 @@ class GroupsNotifier extends _$GroupsNotifier {
           syncFailure: value.failure,
           hasSyncedOnce: state.hasSyncedOnce || value.failure == null,
         );
+        _emitSyncSignals(signals, value, fullSync: startState.cursor == null);
         if (value.failure == null) _loadOwnedMembers();
         return value.failure;
     }
+  }
+
+  /// Emits the tombstones of [outcome] and, when it was a complete sync,
+  /// what it says about every group and place (see [GroupsSignal]). Reads the
+  /// state after [outcome] was applied.
+  void _emitSyncSignals(
+    GroupsSignals signals,
+    SyncOutcome outcome, {
+    required bool fullSync,
+  }) {
+    final groupIds = {for (final g in state.groups) g.id};
+    final placeIds = {
+      for (final list in state.places.values)
+        for (final p in list) p.id,
+    };
+    final removed = GroupsRemovedSignal(
+      placeIds: {
+        for (final page in outcome.pages)
+          for (final id in page.deletedPlaceIds)
+            if (!placeIds.contains(id)) id,
+      },
+      groupIds: {
+        for (final page in outcome.pages)
+          for (final id in [...page.deletedGroupIds, ...page.revokedGroupIds])
+            if (!groupIds.contains(id)) id,
+      },
+    );
+    if (removed.placeIds.isNotEmpty || removed.groupIds.isNotEmpty) {
+      signals.add(removed);
+    }
+    final answered = {
+      for (final page in outcome.pages)
+        for (final g in page.groups)
+          if (groupIds.contains(g.id)) g.id,
+    };
+    final complete =
+        (fullSync || outcome.cursorWasReset) &&
+        outcome.failure == null &&
+        (answered.isNotEmpty || outcome.restoredGroups.isNotEmpty);
+    if (!complete) return;
+    signals.add(
+      GroupsCompleteSyncSignal(
+        groupIds: groupIds,
+        placeIdsByGroup: {
+          for (final id in answered)
+            id: {
+              for (final p in state.places[id] ?? const <GroupPlace>[]) p.id,
+            },
+        },
+      ),
+    );
   }
 
   /// Best-effort: loads the member lists of owned groups that have none yet
@@ -323,7 +466,13 @@ class GroupsNotifier extends _$GroupsNotifier {
 
   Future<AppFailure?> deletePlace(String groupId, String placeId) async {
     final result = await _repo.deletePlace(groupId, placeId);
-    return _apply(result, (draft, _) => draft.removePlace(placeId));
+    final failure = _apply(result, (draft, _) => draft.removePlace(placeId));
+    if (failure == null) {
+      ref
+          .read(groupsSignalsProvider)
+          .add(GroupsRemovedSignal(placeIds: {placeId}));
+    }
+    return failure;
   }
 
   // -------------------------------------------------------------------------
@@ -393,11 +542,18 @@ class GroupsNotifier extends _$GroupsNotifier {
   AppFailure? _upsertGroupResult(Result<SharedGroup, AppFailure> result) =>
       _apply(result, (draft, group) => draft.upsertGroup(group));
 
-  AppFailure? _removeOnSuccess(String groupId, Result<void, AppFailure> r) =>
-      _apply(r, (draft, _) {
-        final name = draft.removeGroup(groupId);
-        if (name != null) draft.notices[groupId] = name;
-      });
+  AppFailure? _removeOnSuccess(String groupId, Result<void, AppFailure> r) {
+    final failure = _apply(r, (draft, _) {
+      final name = draft.removeGroup(groupId);
+      if (name != null) draft.notices[groupId] = name;
+    });
+    if (failure == null) {
+      ref
+          .read(groupsSignalsProvider)
+          .add(GroupsRemovedSignal(groupIds: {groupId}));
+    }
+    return failure;
+  }
 }
 
 /// A mutable working copy of the group data, applied back in one step.
