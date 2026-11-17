@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - New navigation: a floating pill with Places, Home and Events replaces the bottom tab bar. Home is where the app opens. The pill fades after 5 seconds without activity and comes back on any touch or key; it stays on screen with VoiceOver or TalkBack, and with the new Settings → Appearance → "Always show navigation" switch (which also keeps Undo and Retry messages open until dismissed).
+- Redesigned Home: today's date at the top with the Settings gear; a large card for your next stop that says when to leave ("Leave by 9:27 AM", or "Leave now") when the travel time is known, with "Live ETA" (iPhone, driving) or "ETA" minutes and an "Updating travel time…" line while it is being worked out; "Later today" lists the rest of the day's stops. When nothing is left today, the card offers View Events and Saved Places. A short placeholder shows while your calendar loads, and a banner tells you when you're offline or location is off (with a shortcut to the system settings). With VoiceOver or TalkBack, the app announces the new next stop when one ends, and moving focus keeps the item above the navigation pill.
 - Settings now opens from the gear on Home (and on the Assisted Care screen); Groups is under Settings.
 - Android: back from Places or Events returns to Home.
 - Color schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
