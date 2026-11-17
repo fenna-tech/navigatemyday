@@ -397,6 +397,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **Notifications "Not now" in onboarding (OI-6):** reminders stay on, and Settings shows the "Allow notifications" banner.
   - **Pill guard:** auto-detect assistive tech, plus an "Always show navigation" toggle (Settings → Appearance) that turns auto-hide off.
   - **Undo window:** a pending delete hides the event everywhere (Home, reminders, Siri). Undo restores it and re-plans its reminder.
+- **Decided (2026-11-16, R0-3 accessibility audit `docs/design/v2/a11y.md`):**
+  - The PM accepts the audit's three vetoes:
+    - A hidden pill stays in the semantics tree, keeps its actions and is restored by focus. It uses no `IgnorePointer`.
+    - Events use native date/time pickers.
+    - The hero ETA chip fill becomes `scrim` at 0.20.
+  - **Marcus PD-A1:** "Always show navigation" also keeps Undo/Retry toasts open until they are dismissed.
+  - **Marcus PD-A2:** "Announce destination" goes through the screen reader (`sendAnnouncement`) while one is running.
+- **Privacy URL (Marcus):** https://www.fenna.tech/apps/navigate/privacy. The About & support Privacy row links here.
+- **App icon assets:** R0-4 exports the F1 SVG masters from Figma into `assets/branding/`. R9-3 adds `scripts/build_assets.sh` (rsvg-convert + ImageMagick) to generate every iOS/Android icon and launch asset. There is no manual export and no `flutter_launcher_icons`.
 - **Schema versions:** each task that adds drift columns bumps the schema in merge order (R1 → v6, then R5-1, then the coach-mark flag). Rebase onto the latest schema before bumping.
 
 ### R0: v2 specs
@@ -530,3 +539,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
 | 2026-11-16 | R0 | Started on `feature/redesign-storyboard` (stacked on unmerged D1 PR #28 at Marcus's request); runs locally because it needs Figma | |
 | 2026-11-16 | R0 | R0-1 feasibility done; PD-1..PD-13 decided (go_router, accept recommendations, package_info_plus + real logos) | |
+| 2026-11-16 | R0 | a11y audit BLOCK (3 vetoes, fixes accepted); PD-A1/A2 decided; privacy URL; F1 SVG + build_assets plan | |
