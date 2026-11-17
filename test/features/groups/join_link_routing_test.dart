@@ -55,14 +55,6 @@ class _CountingGroups extends FakeGroupsRepository {
   }
 }
 
-/// Found by R3-4a: after the first link the hub is open at
-/// `/home/settings/groups`. A second link calls `goDismissingOverlays`, which
-/// pops the root navigator to its first route (closing the hub) and then
-/// `router.go('/home/settings/groups')`; go_router sees the same location and
-/// does nothing, so no hub is left (V-NAV-19: "twice in a row (one hub)").
-/// BUG (skipped until fixed): see the note above.
-const _hubBug = true;
-
 void main() {
   late _FakeLinks links;
   late _CountingGroups repo;
@@ -129,7 +121,6 @@ void main() {
 
   testWidgets(
     'invite link while the hub is open keeps one hub and updates the field',
-    skip: _hubBug,
     (tester) async {
       await pumpApp(tester);
       await send(tester, link);
@@ -142,7 +133,6 @@ void main() {
 
   testWidgets(
     'invite link from a route above the hub pops back to the single hub',
-    skip: _hubBug,
     (tester) async {
       await pumpApp(tester);
       await send(tester, link);
@@ -226,7 +216,6 @@ void main() {
 
   testWidgets(
     'invite link with a modal sheet above the hub closes it and sets the code',
-    skip: _hubBug,
     (tester) async {
       await pumpApp(tester);
       await send(tester, link);

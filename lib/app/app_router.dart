@@ -21,11 +21,18 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
 );
 
-/// Dismisses every sheet, dialog and pushed page above the shell, then goes to
-/// [location]. Reminder taps and invite links enter through here (V-NAV-18,
-/// V-NAV-19): `go` alone is not relied on to close pageless routes.
+/// Dismisses every sheet, dialog and imperatively pushed page above the
+/// shell, then goes to [location]. Reminder taps and invite links enter
+/// through here (V-NAV-18, V-NAV-19): `go` alone is not relied on to close
+/// pageless routes.
+///
+/// Only pageless routes are popped. Page-backed routes (Settings, the Groups
+/// hub) are left to go_router: popping them would leave its location unchanged
+/// and a following `go` to the same location would be a no-op, so no page
+/// would be left. `go` rebuilds the page stack and drops what it no longer
+/// needs.
 void goDismissingOverlays(GoRouter router, String location) {
-  rootNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+  rootNavigatorKey.currentState?.popUntil((route) => route.settings is Page);
   router.go(location);
 }
 

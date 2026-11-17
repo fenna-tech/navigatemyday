@@ -44,7 +44,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   late final PillVisibilityController _pill;
   late final ToastController _toasts;
-  late final ValueNotifier<double> _toastClearance;
+  late final ToastClearanceNotifier _toastClearance;
   AppLifecycleListener? _lifecycle;
 
   /// The coordinator this shell started; stopped in [dispose] so no debounce
@@ -134,7 +134,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       final clearance = _toastClearance;
       // Not during unmount: the toast host above listens to it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        clearance.value = 0;
+        // The provider may be gone with the scope by then.
+        if (!clearance.isDisposed) clearance.value = 0;
       });
     }
     super.dispose();
@@ -227,7 +228,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_publishedClearance == value) return;
     _publishedClearance = value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _toastClearance.value = _publishedClearance;
+      if (mounted && !_toastClearance.isDisposed) {
+        _toastClearance.value = _publishedClearance;
+      }
     });
   }
 
