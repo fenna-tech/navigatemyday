@@ -809,6 +809,7 @@ void main() {
       final finder = buttonLabelled(l10n.onboardingContinue);
       await tester.tap(finder);
       await tester.pump(const Duration(milliseconds: 100));
+      // The second tap is expected to miss (pointer input is ignored).
       await tester.tap(finder, warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 100));
       expect(h.accounts.connectCalls, isEmpty);
@@ -848,7 +849,7 @@ void main() {
       await advanceTo(tester, 2);
       await tester.tap(buttonLabelled(l10n.onboardingContinue));
       await tester.pump();
-      await tester.tap(find.byIcon(AppIcons.back.regular), warnIfMissed: false);
+      await tester.tap(find.bySemanticsLabel(l10n.onboardingBackTooltip));
       await tester.pump();
       await tester.binding.handlePopRoute();
       await tester.pump();
@@ -867,7 +868,7 @@ void main() {
       await advanceTo(tester, 3);
       await tester.tap(buttonLabelled(l10n.onbAllowLocation));
       await tester.pump();
-      await tester.tap(find.byIcon(AppIcons.back.regular), warnIfMissed: false);
+      await tester.tap(find.bySemanticsLabel(l10n.onboardingBackTooltip));
       await tester.pump();
       await tester.binding.handlePopRoute();
       await tester.pump();

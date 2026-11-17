@@ -359,13 +359,6 @@ void main() {
     );
 
     shellTest(
-      'V-ONB-9: Escape before the mark is shown does not mark it seen',
-      (tester) async {},
-      skip: true, // Not deterministic: the mark activates in the post-frame _sync of
-      // the first build; no key event can land before it in a widget test.
-    );
-
-    shellTest(
       'V-ONB-9: a covered (hidden) mark does not react to a tap: it stays '
       'unseen',
       (tester) async {
