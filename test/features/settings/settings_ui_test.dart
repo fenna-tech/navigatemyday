@@ -384,56 +384,53 @@ void main() {
       controller = TestSettings(onboarded: false);
     });
 
-    testWidgetsOn('progresses through 4 steps to completion', (tester) async {
+    testWidgetsOn('progresses through 6 steps to completion', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(controller.app(const OnboardingFlow()));
-
-      // Step 1: Welcome
-      expect(find.text('Step 1 of 4'), findsOneWidget);
-      expect(find.text('Know when to leave'), findsOneWidget);
-      expect(find.text('Apple, Google, or Outlook'), findsOneWidget);
-      expect(find.text('Smart leave-by reminders'), findsOneWidget);
-      expect(find.text('Shared groups & Assisted Care'), findsOneWidget);
-
-      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 
-      // Step 2: Calendar Selection
-      expect(find.text('Step 2 of 4'), findsOneWidget);
-      expect(find.text('Connect Your Calendar'), findsOneWidget);
+      Future<void> tapAndSettle(String label) => tapAppButton(tester, label);
+
+      // Step 1: Welcome
+      expect(find.bySemanticsLabel('Step 1 of 6'), findsOneWidget);
+      expect(find.text('Welcome to NavigateMyDay'), findsOneWidget);
+      await tapAndSettle('Continue');
+
+      // Step 2: Calendar (Apple is the iOS default; Continue connects it)
+      expect(find.bySemanticsLabel('Step 2 of 6'), findsOneWidget);
+      expect(find.text('Connect a calendar'), findsOneWidget);
       expect(find.text('Apple Calendar'), findsOneWidget);
       expect(find.text('Google Calendar'), findsOneWidget);
       expect(find.text('Microsoft Outlook'), findsOneWidget);
-
-      await tester.tap(find.text('Apple Calendar'));
+      await tester.tap(find.text('Google Calendar'));
       await tester.pumpAndSettle();
-      expect(controller.activeSource, equals(CalendarSource.apple));
+      await tapAndSettle('Continue');
+      expect(controller.activeSource, equals(CalendarSource.google));
 
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+      // Step 3: Location
+      expect(find.bySemanticsLabel('Step 3 of 6'), findsOneWidget);
+      expect(find.text('Live travel time'), findsOneWidget);
+      await tapAndSettle('Not now');
 
-      // Step 3: Location & Leave-By Alerts
-      expect(find.text('Step 3 of 4'), findsOneWidget);
-      expect(find.text('Location & Leave-By Alerts'), findsOneWidget);
-      expect(find.text('Allow Location'), findsOneWidget);
-      expect(find.text('Allow Leave-By Alerts'), findsOneWidget);
+      // Step 4: Notifications
+      expect(find.bySemanticsLabel('Step 4 of 6'), findsOneWidget);
+      expect(find.text('Leave-by alerts'), findsOneWidget);
+      await tapAndSettle('Not now');
 
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
-
-      // Step 4: Maps & Mode
-      expect(find.text('Step 4 of 4'), findsOneWidget);
-      expect(find.text('Maps & Mode'), findsOneWidget);
+      // Step 5: Maps and mode
+      expect(find.bySemanticsLabel('Step 5 of 6'), findsOneWidget);
+      expect(find.text('Getting there'), findsOneWidget);
       expect(find.text('Apple Maps'), findsOneWidget);
       expect(find.text('Google Maps'), findsOneWidget);
-      expect(find.text('Assisted Care Mode'), findsOneWidget);
-      expect(find.text('Finish setup'), findsOneWidget);
+      await tapAndSettle('Continue');
 
-      // Tap Finish setup
-      await tester.tap(find.text('Finish setup'));
-      await tester.pumpAndSettle();
+      // Step 6: Theme, then Finish
+      expect(find.bySemanticsLabel('Step 6 of 6'), findsOneWidget);
+      expect(find.text('Choose a look'), findsOneWidget);
+      expect(controller.hasOnboarded, isFalse);
+      await tapAndSettle('Finish');
       expect(controller.hasOnboarded, isTrue);
     });
 
@@ -468,7 +465,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingFlow), findsOneWidget);
-      expect(find.text('Know when to leave'), findsOneWidget);
+      expect(find.text('Welcome to NavigateMyDay'), findsOneWidget);
 
       controller.completeOnboarding();
       await tester.pumpAndSettle();

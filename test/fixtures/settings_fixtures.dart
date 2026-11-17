@@ -66,13 +66,19 @@ AppSettings fxCustomSettings() => const AppSettings(
 /// The settings the pre-M7 tests started from: the demo selections, Google
 /// as the active source, onboarding completed, iOS defaults (Apple Maps,
 /// driving, 12-hour time).
+///
+/// The Home coach mark (V-ONB-9) counts as seen, so shell tests are not
+/// disturbed by it (it holds the nav pill visible and announces); pass
+/// `coachMarkSeen: false` to test it.
 AppSettings fxDemoSettings({
   CalendarSource activeSource = CalendarSource.google,
   bool hasOnboarded = true,
+  bool coachMarkSeen = true,
 }) => fxFreshSettings().copyWith(
   activeSource: activeSource,
   choicesBySource: fxDemoChoices(),
   hasOnboarded: hasOnboarded,
+  coachMarkSeen: coachMarkSeen,
 );
 
 /// A permission status notifier that has its value at once and re-reads on

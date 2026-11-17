@@ -687,7 +687,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(h.location, AppRoutes.onboarding);
         expect(find.byType(OnboardingFlow), findsOneWidget);
-        expect(find.text(_l10n.onboardingWelcomeTitle), findsOneWidget);
+        expect(find.text(_l10n.onbWelcomeTitle), findsOneWidget);
         expect(pillFinder, findsNothing);
         expect(find.byType(PlacesPage, skipOffstage: false), findsNothing);
 

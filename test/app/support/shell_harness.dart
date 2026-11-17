@@ -80,6 +80,7 @@ List<CalendarEvent> shellEvents([int count = 3]) => [
 class ShellHarness {
   ShellHarness({
     bool hasOnboarded = true,
+    bool coachMarkSeen = true,
     bool assistedCare = false,
     bool showPageBar = false,
     bool alwaysShowNavigation = false,
@@ -92,7 +93,10 @@ class ShellHarness {
        scheduler = FakeNotificationScheduler(),
        clock = MutableClock(eventsFixtureNow) {
     _live.add(this);
-    final base = fxDemoSettings(hasOnboarded: hasOnboarded);
+    final base = fxDemoSettings(
+      hasOnboarded: hasOnboarded,
+      coachMarkSeen: coachMarkSeen,
+    );
     calendar = fxCalendar(events: this.events);
     container = ProviderContainer(
       overrides: [
