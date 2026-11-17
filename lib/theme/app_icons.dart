@@ -21,7 +21,7 @@ class AppIcon {
   final IconData regular;
   final IconData fill;
 
-  /// Directional glyph (carets, back, forward arrows): widgets flip it under RTL.
+  /// Directional glyph (carets, back, forward arrows): the glyph sets matchTextDirection, so Icon mirrors it under RTL; widgets must not flip it again.
   final bool mirrorInRtl;
 
   IconData resolve({bool active = false}) => active ? fill : regular;

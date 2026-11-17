@@ -31,7 +31,6 @@ class PlaceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final body = Row(
       children: [
         ExcludeSemantics(
@@ -81,13 +80,10 @@ class PlaceRow extends StatelessWidget {
         if (onTap != null) ...[
           const SizedBox(width: AppSpacing.xs),
           ExcludeSemantics(
-            child: Transform.flip(
-              flipX: isRtl,
-              child: Icon(
-                AppIcons.chevronForward.regular,
-                size: AppSizes.iconMd,
-                color: palette.mutedForeground,
-              ),
+            child: Icon(
+              AppIcons.chevronForward.regular,
+              size: AppSizes.iconMd,
+              color: palette.mutedForeground,
             ),
           ),
         ],

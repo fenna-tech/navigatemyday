@@ -26,15 +26,11 @@ class SuggestionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final secondary = this.secondary;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    Widget glyph = Icon(
+    final glyph = Icon(
       icon.regular,
       size: AppSizes.iconMd,
       color: palette.mutedForeground,
     );
-    if (icon.mirrorInRtl && isRtl) {
-      glyph = Transform.flip(flipX: true, child: glyph);
-    }
     return MergeSemantics(
       child: Semantics(
         button: true,

@@ -31,7 +31,6 @@ class SettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= _stackScale;
     final valueStyle = TextStyle(
       fontSize: AppFontSize.callout,
@@ -115,13 +114,10 @@ class SettingRow extends StatelessWidget {
                     Expanded(child: textArea),
                     const SizedBox(width: AppSpacing.xs),
                     ExcludeSemantics(
-                      child: Transform.flip(
-                        flipX: isRtl,
-                        child: Icon(
-                          AppIcons.chevronForward.regular,
-                          size: AppSizes.iconMd,
-                          color: palette.mutedForeground,
-                        ),
+                      child: Icon(
+                        AppIcons.chevronForward.regular,
+                        size: AppSizes.iconMd,
+                        color: palette.mutedForeground,
                       ),
                     ),
                   ],

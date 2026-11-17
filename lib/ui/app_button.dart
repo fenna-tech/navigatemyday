@@ -47,7 +47,6 @@ class AppButton extends StatelessWidget {
     };
     final enabled = onPressed != null && !loading;
     final radius = BorderRadius.circular(AppRadius.lg);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     final labelWidget = Flexible(
       child: Text(
@@ -66,10 +65,7 @@ class AppButton extends StatelessWidget {
 
     final normal = row([
       if (leading != null) ...[
-        Transform.flip(
-          flipX: isRtl && leading!.mirrorInRtl,
-          child: Icon(leading!.regular, size: AppSizes.iconMd, color: fg),
-        ),
+        Icon(leading!.regular, size: AppSizes.iconMd, color: fg),
         gap,
       ],
       labelWidget,

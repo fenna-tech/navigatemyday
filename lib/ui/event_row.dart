@@ -150,15 +150,11 @@ class _Chevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return ExcludeSemantics(
-      child: Transform.flip(
-        flipX: isRtl,
-        child: Icon(
-          AppIcons.chevronForward.regular,
-          size: AppSizes.iconMd,
-          color: context.palette.mutedForeground,
-        ),
+      child: Icon(
+        AppIcons.chevronForward.regular,
+        size: AppSizes.iconMd,
+        color: context.palette.mutedForeground,
       ),
     );
   }

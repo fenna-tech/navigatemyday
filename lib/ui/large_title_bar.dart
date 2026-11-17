@@ -66,7 +66,6 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Semantics(
       button: true,
       label: AppLocalizations.of(context).uiBack,
@@ -79,13 +78,10 @@ class _BackButton extends StatelessWidget {
           onPressed: onBack,
           borderRadius: BorderRadius.circular(AppRadius.pill),
           child: Center(
-            child: Transform.flip(
-              flipX: AppIcons.back.mirrorInRtl && isRtl,
-              child: Icon(
-                AppIcons.back.regular,
-                size: AppSizes.iconLg,
-                color: context.palette.primary,
-              ),
+            child: Icon(
+              AppIcons.back.regular,
+              size: AppSizes.iconLg,
+              color: context.palette.primary,
             ),
           ),
         ),
@@ -110,7 +106,6 @@ class LargeTitleBarAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -126,13 +121,10 @@ class LargeTitleBarAction extends StatelessWidget {
             onPressed: onPressed,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: Center(
-              child: Transform.flip(
-                flipX: icon.mirrorInRtl && isRtl,
-                child: Icon(
-                  icon.regular,
-                  size: AppSizes.iconLg,
-                  color: context.palette.primary,
-                ),
+              child: Icon(
+                icon.regular,
+                size: AppSizes.iconLg,
+                color: context.palette.primary,
               ),
             ),
           ),
