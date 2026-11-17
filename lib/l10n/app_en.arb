@@ -2098,5 +2098,238 @@
         "type": "String"
       }
     }
+  },
+  "settingsRowNavigation": "Navigation",
+  "@settingsRowNavigation": {
+    "description": "Settings root row and subpage large title: navigation settings."
+  },
+  "settingsRowReminders": "Reminders",
+  "@settingsRowReminders": {
+    "description": "Settings root row and subpage large title: leave-by reminders."
+  },
+  "settingsRowCalendars": "Calendars",
+  "@settingsRowCalendars": {
+    "description": "Settings root row and subpage large title: calendar source and calendars."
+  },
+  "settingsRowGroups": "Groups",
+  "@settingsRowGroups": {
+    "description": "Settings root row title: opens the groups hub."
+  },
+  "settingsRowAssistedCare": "Assisted Care",
+  "@settingsRowAssistedCare": {
+    "description": "Settings root row and subpage large title: Assisted Care."
+  },
+  "settingsRowAppearance": "Appearance",
+  "@settingsRowAppearance": {
+    "description": "Settings root row and subpage large title: appearance."
+  },
+  "settingsRowAbout": "About & support",
+  "@settingsRowAbout": {
+    "description": "Settings root row and subpage large title: about and support."
+  },
+  "settingsValueOn": "On",
+  "@settingsValueOn": {
+    "description": "Settings root row value for an enabled feature."
+  },
+  "settingsValueOff": "Off",
+  "@settingsValueOff": {
+    "description": "Settings root row value for a disabled feature."
+  },
+  "settingsRemindersValueOn": "On, {minutes} min",
+  "@settingsRemindersValueOn": {
+    "description": "Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.",
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "settingsGroupsCount": "{count, plural, =0{No groups} =1{1 group} other{{count} groups}}",
+  "@settingsGroupsCount": {
+    "description": "Settings root Groups row value; count is the number of groups.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "settingsRowSemanticLabel": "{title}, {value}",
+  "@settingsRowSemanticLabel": {
+    "description": "Screen reader label of a settings root row.",
+    "placeholders": {"title": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "settingsDefaultTravelModeSection": "Default travel mode",
+  "@settingsDefaultTravelModeSection": {
+    "description": "Section label above the travel mode segmented control."
+  },
+  "settingsTravelSegmentDrive": "Drive",
+  "@settingsTravelSegmentDrive": {
+    "description": "Short travel mode segment label: driving."
+  },
+  "settingsTravelSegmentTransit": "Transit",
+  "@settingsTravelSegmentTransit": {
+    "description": "Short travel mode segment label: public transit."
+  },
+  "settingsTravelSegmentWalk": "Walk",
+  "@settingsTravelSegmentWalk": {
+    "description": "Short travel mode segment label: walking."
+  },
+  "settingsTravelSegmentBike": "Bike",
+  "@settingsTravelSegmentBike": {
+    "description": "Short travel mode segment label: cycling."
+  },
+  "settingsLeadChip": "{minutes} min",
+  "@settingsLeadChip": {
+    "description": "Visible label of a leave-by lead time chip; minutes is the lead time.",
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "settingsLeadChipSemantic": "{minutes} minutes before leave-by",
+  "@settingsLeadChipSemantic": {
+    "description": "Screen reader label of a lead time chip; minutes is the lead time.",
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "settingsLeadChipsDisabledHint": "Turn on leave-by alerts to change this",
+  "@settingsLeadChipsDisabledHint": {
+    "description": "Screen reader hint on the lead time chips while leave-by alerts are off."
+  },
+  "settingsNotificationsRowTitle": "Notifications",
+  "@settingsNotificationsRowTitle": {
+    "description": "Title of the notification permission status row on the Reminders page."
+  },
+  "settingsNotificationsAllowed": "Allowed",
+  "@settingsNotificationsAllowed": {
+    "description": "Value of the notification status row when permission is granted."
+  },
+  "settingsNotificationsDeniedBanner": "Notifications are off. Turn them on in Settings to get leave-by alerts.",
+  "@settingsNotificationsDeniedBanner": {
+    "description": "Warning banner on the Reminders page when notification permission is denied; paired with an Open settings action."
+  },
+  "settingsNotificationsNotAskedBanner": "Allow notifications to get leave-by alerts",
+  "@settingsNotificationsNotAskedBanner": {
+    "description": "Banner on the Reminders page when notification permission has not been asked; paired with an Allow action."
+  },
+  "settingsNotificationsAllowedAnnouncement": "Notifications allowed",
+  "@settingsNotificationsAllowedAnnouncement": {
+    "description": "Polite screen reader announcement after the user allows notifications."
+  },
+  "settingsNotificationsOffAnnouncement": "Notifications are off",
+  "@settingsNotificationsOffAnnouncement": {
+    "description": "Polite screen reader announcement after the user does not allow notifications."
+  },
+  "settingsTurnOffRemindersTitle": "Turn off reminders?",
+  "@settingsTurnOffRemindersTitle": {
+    "description": "Title of the confirmation sheet shown when turning off leave-by alerts."
+  },
+  "settingsTurnOffRemindersBody": "You won't get leave-by alerts, and any scheduled reminders will be cancelled.",
+  "@settingsTurnOffRemindersBody": {
+    "description": "Body of the turn off reminders confirmation sheet."
+  },
+  "settingsTurnOffRemindersConfirm": "Turn off",
+  "@settingsTurnOffRemindersConfirm": {
+    "description": "Confirm button of the turn off reminders sheet."
+  },
+  "settingsAccountNotConnected": "Not connected",
+  "@settingsAccountNotConnected": {
+    "description": "Calendar source row text when the account is not connected."
+  },
+  "settingsAccountNeedsSignIn": "Needs sign-in",
+  "@settingsAccountNeedsSignIn": {
+    "description": "Calendar source row text when the account needs to sign in again."
+  },
+  "settingsAccountChecking": "Checking…",
+  "@settingsAccountChecking": {
+    "description": "Calendar source row text while the account state is being refreshed."
+  },
+  "settingsSourceRowSemantic": "{source}, {state}",
+  "@settingsSourceRowSemantic": {
+    "description": "Screen reader label of a calendar source row; state is the account label or connection state.",
+    "placeholders": {"source": {"type": "String"}, "state": {"type": "String"}}
+  },
+  "settingsDefaultCalendarTitle": "Default for new events",
+  "@settingsDefaultCalendarTitle": {
+    "description": "Calendars page row: the calendar new events are added to."
+  },
+  "settingsDefaultCalendarNone": "None",
+  "@settingsDefaultCalendarNone": {
+    "description": "Value of the default calendar row when no default is set."
+  },
+  "settingsDefaultCalendarDisabledNote": "Check a calendar you can edit to choose a default",
+  "@settingsDefaultCalendarDisabledNote": {
+    "description": "Note under the disabled default calendar row when no checked calendar is writable."
+  },
+  "settingsChooseCalendarsTitle": "Choose calendars",
+  "@settingsChooseCalendarsTitle": {
+    "description": "Calendars page row: opens the calendar picker."
+  },
+  "settingsChooseCalendarsValue": "{count, plural, =0{None selected} other{{count} selected}}",
+  "@settingsChooseCalendarsValue": {
+    "description": "Value of the Choose calendars row; count is the number of checked calendars.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "settingsCalendarRowSemantic": "{calendar}, {account}",
+  "@settingsCalendarRowSemantic": {
+    "description": "Screen reader label of a calendar picker row.",
+    "placeholders": {"calendar": {"type": "String"}, "account": {"type": "String"}}
+  },
+  "settingsDisconnectSource": "Disconnect {source}",
+  "@settingsDisconnectSource": {
+    "description": "Text button that removes a calendar account; source is the provider name.",
+    "placeholders": {"source": {"type": "String"}}
+  },
+  "settingsManageInIosSettings": "Manage in iOS Settings",
+  "@settingsManageInIosSettings": {
+    "description": "Text button that opens the iOS settings for Apple calendar access."
+  },
+  "settingsCalendarAccessRestricted": "Calendar access is restricted",
+  "@settingsCalendarAccessRestricted": {
+    "description": "Banner on the Calendars page when Apple calendar access is restricted."
+  },
+  "settingsRemoveAccountTitle": "Remove calendar account?",
+  "@settingsRemoveAccountTitle": {
+    "description": "Title of the remove calendar account confirmation sheet."
+  },
+  "settingsRemoveAccountBody": "Events from {source} will disappear from NavigateMyDay. Nothing is deleted from your calendar.",
+  "@settingsRemoveAccountBody": {
+    "description": "Body of the remove calendar account sheet; source is the provider name.",
+    "placeholders": {"source": {"type": "String"}}
+  },
+  "settingsRemoveAccountConfirm": "Remove",
+  "@settingsRemoveAccountConfirm": {
+    "description": "Confirm button of the remove calendar account sheet."
+  },
+  "settingsAssistedCareRowsAvailableAnnouncement": "Show later today, Show navigation pill and Assisted group are now available",
+  "@settingsAssistedCareRowsAvailableAnnouncement": {
+    "description": "Polite screen reader announcement after the Assisted Care toggle is switched on."
+  },
+  "settingsAssistedCareRowsAvailableNoGroupAnnouncement": "Show later today and Show navigation pill are now available",
+  "@settingsAssistedCareRowsAvailableNoGroupAnnouncement": {
+    "description": "Polite screen reader announcement after the Assisted Care toggle is switched on when there are no groups (no Assisted group row)."
+  },
+  "settingsColorThemeSection": "Color theme",
+  "@settingsColorThemeSection": {
+    "description": "Section label above the color theme cards."
+  },
+  "settingsModeSection": "Mode",
+  "@settingsModeSection": {
+    "description": "Section label above the Light, Dark, System segmented control."
+  },
+  "settingsThemeCardSemantic": "{scheme}, {description}",
+  "@settingsThemeCardSemantic": {
+    "description": "Screen reader label of a color theme card.",
+    "placeholders": {"scheme": {"type": "String"}, "description": {"type": "String"}}
+  },
+  "settingsThemeDescriptionDefault": "Default",
+  "@settingsThemeDescriptionDefault": {
+    "description": "Description read for the default color theme card."
+  },
+  "settingsPrivacy": "Privacy",
+  "@settingsPrivacy": {
+    "description": "About page row: opens the privacy page in the browser."
+  },
+  "settingsVersion": "Version {version} ({build})",
+  "@settingsVersion": {
+    "description": "About page static row; version is the app version, build is the build number.",
+    "placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}
+  },
+  "settingsVersionSemantic": "Version {version}, build {build}",
+  "@settingsVersionSemantic": {
+    "description": "Screen reader label of the About version row.",
+    "placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}
+  },
+  "settingsDebugSection": "Debug",
+  "@settingsDebugSection": {
+    "description": "About page section label for debug rows (dev and demo only)."
   }
 }

@@ -52,6 +52,13 @@ class StoredSettings extends Table {
   /// JSON, see the class comment.
   TextColumn get calendarChoices => text().withDefault(const Constant('{}'))();
 
+  /// JSON object `{ "<CalendarSource.name>": "<calendarId>" }`: the calendar
+  /// a new event is created in (V-SET-10, added in schema v9). Read through
+  /// `resolveDefaultCalendarId`, so a stale id is harmless. Backfilled from
+  /// each source's `primaryId` in the v8 -> v9 migration.
+  TextColumn get defaultCalendarIds =>
+      text().withDefault(const Constant('{}'))();
+
   BoolColumn get assistedCareEnabled =>
       boolean().withDefault(const Constant(false))();
 

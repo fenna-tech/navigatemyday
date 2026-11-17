@@ -836,6 +836,18 @@ class $StoredSettingsTable extends StoredSettings
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _defaultCalendarIdsMeta =
+      const VerificationMeta('defaultCalendarIds');
+  @override
+  late final GeneratedColumn<String> defaultCalendarIds =
+      GeneratedColumn<String>(
+        'default_calendar_ids',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
   static const VerificationMeta _assistedCareEnabledMeta =
       const VerificationMeta('assistedCareEnabled');
   @override
@@ -983,6 +995,7 @@ class $StoredSettingsTable extends StoredSettings
     leaveByLeadMinutes,
     activeSource,
     calendarChoices,
+    defaultCalendarIds,
     assistedCareEnabled,
     simpleDisplay,
     showLaterToday,
@@ -1070,6 +1083,15 @@ class $StoredSettingsTable extends StoredSettings
         calendarChoices.isAcceptableOrUnknown(
           data['calendar_choices']!,
           _calendarChoicesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_calendar_ids')) {
+      context.handle(
+        _defaultCalendarIdsMeta,
+        defaultCalendarIds.isAcceptableOrUnknown(
+          data['default_calendar_ids']!,
+          _defaultCalendarIdsMeta,
         ),
       );
     }
@@ -1206,6 +1228,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.string,
         data['${effectivePrefix}calendar_choices'],
       )!,
+      defaultCalendarIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_calendar_ids'],
+      )!,
       assistedCareEnabled: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}assisted_care_enabled'],
@@ -1280,6 +1306,12 @@ class StoredSettingsRow extends DataClass
 
   /// JSON, see the class comment.
   final String calendarChoices;
+
+  /// JSON object `{ "<CalendarSource.name>": "<calendarId>" }`: the calendar
+  /// a new event is created in (V-SET-10, added in schema v9). Read through
+  /// `resolveDefaultCalendarId`, so a stale id is harmless. Backfilled from
+  /// each source's `primaryId` in the v8 -> v9 migration.
+  final String defaultCalendarIds;
   final bool assistedCareEnabled;
   final bool simpleDisplay;
   final bool showLaterToday;
@@ -1305,6 +1337,7 @@ class StoredSettingsRow extends DataClass
     required this.leaveByLeadMinutes,
     required this.activeSource,
     required this.calendarChoices,
+    required this.defaultCalendarIds,
     required this.assistedCareEnabled,
     required this.simpleDisplay,
     required this.showLaterToday,
@@ -1327,6 +1360,7 @@ class StoredSettingsRow extends DataClass
     map['leave_by_lead_minutes'] = Variable<int>(leaveByLeadMinutes);
     map['active_source'] = Variable<String>(activeSource);
     map['calendar_choices'] = Variable<String>(calendarChoices);
+    map['default_calendar_ids'] = Variable<String>(defaultCalendarIds);
     map['assisted_care_enabled'] = Variable<bool>(assistedCareEnabled);
     map['simple_display'] = Variable<bool>(simpleDisplay);
     map['show_later_today'] = Variable<bool>(showLaterToday);
@@ -1352,6 +1386,7 @@ class StoredSettingsRow extends DataClass
       leaveByLeadMinutes: Value(leaveByLeadMinutes),
       activeSource: Value(activeSource),
       calendarChoices: Value(calendarChoices),
+      defaultCalendarIds: Value(defaultCalendarIds),
       assistedCareEnabled: Value(assistedCareEnabled),
       simpleDisplay: Value(simpleDisplay),
       showLaterToday: Value(showLaterToday),
@@ -1383,6 +1418,9 @@ class StoredSettingsRow extends DataClass
       leaveByLeadMinutes: serializer.fromJson<int>(json['leaveByLeadMinutes']),
       activeSource: serializer.fromJson<String>(json['activeSource']),
       calendarChoices: serializer.fromJson<String>(json['calendarChoices']),
+      defaultCalendarIds: serializer.fromJson<String>(
+        json['defaultCalendarIds'],
+      ),
       assistedCareEnabled: serializer.fromJson<bool>(
         json['assistedCareEnabled'],
       ),
@@ -1411,6 +1449,7 @@ class StoredSettingsRow extends DataClass
       'leaveByLeadMinutes': serializer.toJson<int>(leaveByLeadMinutes),
       'activeSource': serializer.toJson<String>(activeSource),
       'calendarChoices': serializer.toJson<String>(calendarChoices),
+      'defaultCalendarIds': serializer.toJson<String>(defaultCalendarIds),
       'assistedCareEnabled': serializer.toJson<bool>(assistedCareEnabled),
       'simpleDisplay': serializer.toJson<bool>(simpleDisplay),
       'showLaterToday': serializer.toJson<bool>(showLaterToday),
@@ -1433,6 +1472,7 @@ class StoredSettingsRow extends DataClass
     int? leaveByLeadMinutes,
     String? activeSource,
     String? calendarChoices,
+    String? defaultCalendarIds,
     bool? assistedCareEnabled,
     bool? simpleDisplay,
     bool? showLaterToday,
@@ -1452,6 +1492,7 @@ class StoredSettingsRow extends DataClass
     leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
     activeSource: activeSource ?? this.activeSource,
     calendarChoices: calendarChoices ?? this.calendarChoices,
+    defaultCalendarIds: defaultCalendarIds ?? this.defaultCalendarIds,
     assistedCareEnabled: assistedCareEnabled ?? this.assistedCareEnabled,
     simpleDisplay: simpleDisplay ?? this.simpleDisplay,
     showLaterToday: showLaterToday ?? this.showLaterToday,
@@ -1487,6 +1528,9 @@ class StoredSettingsRow extends DataClass
       calendarChoices: data.calendarChoices.present
           ? data.calendarChoices.value
           : this.calendarChoices,
+      defaultCalendarIds: data.defaultCalendarIds.present
+          ? data.defaultCalendarIds.value
+          : this.defaultCalendarIds,
       assistedCareEnabled: data.assistedCareEnabled.present
           ? data.assistedCareEnabled.value
           : this.assistedCareEnabled,
@@ -1531,6 +1575,7 @@ class StoredSettingsRow extends DataClass
           ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
           ..write('calendarChoices: $calendarChoices, ')
+          ..write('defaultCalendarIds: $defaultCalendarIds, ')
           ..write('assistedCareEnabled: $assistedCareEnabled, ')
           ..write('simpleDisplay: $simpleDisplay, ')
           ..write('showLaterToday: $showLaterToday, ')
@@ -1555,6 +1600,7 @@ class StoredSettingsRow extends DataClass
     leaveByLeadMinutes,
     activeSource,
     calendarChoices,
+    defaultCalendarIds,
     assistedCareEnabled,
     simpleDisplay,
     showLaterToday,
@@ -1578,6 +1624,7 @@ class StoredSettingsRow extends DataClass
           other.leaveByLeadMinutes == this.leaveByLeadMinutes &&
           other.activeSource == this.activeSource &&
           other.calendarChoices == this.calendarChoices &&
+          other.defaultCalendarIds == this.defaultCalendarIds &&
           other.assistedCareEnabled == this.assistedCareEnabled &&
           other.simpleDisplay == this.simpleDisplay &&
           other.showLaterToday == this.showLaterToday &&
@@ -1599,6 +1646,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<int> leaveByLeadMinutes;
   final Value<String> activeSource;
   final Value<String> calendarChoices;
+  final Value<String> defaultCalendarIds;
   final Value<bool> assistedCareEnabled;
   final Value<bool> simpleDisplay;
   final Value<bool> showLaterToday;
@@ -1618,6 +1666,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.leaveByLeadMinutes = const Value.absent(),
     this.activeSource = const Value.absent(),
     this.calendarChoices = const Value.absent(),
+    this.defaultCalendarIds = const Value.absent(),
     this.assistedCareEnabled = const Value.absent(),
     this.simpleDisplay = const Value.absent(),
     this.showLaterToday = const Value.absent(),
@@ -1638,6 +1687,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.leaveByLeadMinutes = const Value.absent(),
     required String activeSource,
     this.calendarChoices = const Value.absent(),
+    this.defaultCalendarIds = const Value.absent(),
     this.assistedCareEnabled = const Value.absent(),
     this.simpleDisplay = const Value.absent(),
     this.showLaterToday = const Value.absent(),
@@ -1660,6 +1710,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<int>? leaveByLeadMinutes,
     Expression<String>? activeSource,
     Expression<String>? calendarChoices,
+    Expression<String>? defaultCalendarIds,
     Expression<bool>? assistedCareEnabled,
     Expression<bool>? simpleDisplay,
     Expression<bool>? showLaterToday,
@@ -1682,6 +1733,8 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
         'leave_by_lead_minutes': leaveByLeadMinutes,
       if (activeSource != null) 'active_source': activeSource,
       if (calendarChoices != null) 'calendar_choices': calendarChoices,
+      if (defaultCalendarIds != null)
+        'default_calendar_ids': defaultCalendarIds,
       if (assistedCareEnabled != null)
         'assisted_care_enabled': assistedCareEnabled,
       if (simpleDisplay != null) 'simple_display': simpleDisplay,
@@ -1706,6 +1759,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<int>? leaveByLeadMinutes,
     Value<String>? activeSource,
     Value<String>? calendarChoices,
+    Value<String>? defaultCalendarIds,
     Value<bool>? assistedCareEnabled,
     Value<bool>? simpleDisplay,
     Value<bool>? showLaterToday,
@@ -1726,6 +1780,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
       activeSource: activeSource ?? this.activeSource,
       calendarChoices: calendarChoices ?? this.calendarChoices,
+      defaultCalendarIds: defaultCalendarIds ?? this.defaultCalendarIds,
       assistedCareEnabled: assistedCareEnabled ?? this.assistedCareEnabled,
       simpleDisplay: simpleDisplay ?? this.simpleDisplay,
       showLaterToday: showLaterToday ?? this.showLaterToday,
@@ -1765,6 +1820,9 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     }
     if (calendarChoices.present) {
       map['calendar_choices'] = Variable<String>(calendarChoices.value);
+    }
+    if (defaultCalendarIds.present) {
+      map['default_calendar_ids'] = Variable<String>(defaultCalendarIds.value);
     }
     if (assistedCareEnabled.present) {
       map['assisted_care_enabled'] = Variable<bool>(assistedCareEnabled.value);
@@ -1812,6 +1870,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
           ..write('calendarChoices: $calendarChoices, ')
+          ..write('defaultCalendarIds: $defaultCalendarIds, ')
           ..write('assistedCareEnabled: $assistedCareEnabled, ')
           ..write('simpleDisplay: $simpleDisplay, ')
           ..write('showLaterToday: $showLaterToday, ')
@@ -4100,6 +4159,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       Value<int> leaveByLeadMinutes,
       required String activeSource,
       Value<String> calendarChoices,
+      Value<String> defaultCalendarIds,
       Value<bool> assistedCareEnabled,
       Value<bool> simpleDisplay,
       Value<bool> showLaterToday,
@@ -4121,6 +4181,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<int> leaveByLeadMinutes,
       Value<String> activeSource,
       Value<String> calendarChoices,
+      Value<String> defaultCalendarIds,
       Value<bool> assistedCareEnabled,
       Value<bool> simpleDisplay,
       Value<bool> showLaterToday,
@@ -4179,6 +4240,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<String> get calendarChoices => $composableBuilder(
     column: $table.calendarChoices,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultCalendarIds => $composableBuilder(
+    column: $table.defaultCalendarIds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4282,6 +4348,11 @@ class $$StoredSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get defaultCalendarIds => $composableBuilder(
+    column: $table.defaultCalendarIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get assistedCareEnabled => $composableBuilder(
     column: $table.assistedCareEnabled,
     builder: (column) => ColumnOrderings(column),
@@ -4375,6 +4446,11 @@ class $$StoredSettingsTableAnnotationComposer
 
   GeneratedColumn<String> get calendarChoices => $composableBuilder(
     column: $table.calendarChoices,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get defaultCalendarIds => $composableBuilder(
+    column: $table.defaultCalendarIds,
     builder: (column) => column,
   );
 
@@ -4474,6 +4550,7 @@ class $$StoredSettingsTableTableManager
                 Value<int> leaveByLeadMinutes = const Value.absent(),
                 Value<String> activeSource = const Value.absent(),
                 Value<String> calendarChoices = const Value.absent(),
+                Value<String> defaultCalendarIds = const Value.absent(),
                 Value<bool> assistedCareEnabled = const Value.absent(),
                 Value<bool> simpleDisplay = const Value.absent(),
                 Value<bool> showLaterToday = const Value.absent(),
@@ -4493,6 +4570,7 @@ class $$StoredSettingsTableTableManager
                 leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,
                 calendarChoices: calendarChoices,
+                defaultCalendarIds: defaultCalendarIds,
                 assistedCareEnabled: assistedCareEnabled,
                 simpleDisplay: simpleDisplay,
                 showLaterToday: showLaterToday,
@@ -4514,6 +4592,7 @@ class $$StoredSettingsTableTableManager
                 Value<int> leaveByLeadMinutes = const Value.absent(),
                 required String activeSource,
                 Value<String> calendarChoices = const Value.absent(),
+                Value<String> defaultCalendarIds = const Value.absent(),
                 Value<bool> assistedCareEnabled = const Value.absent(),
                 Value<bool> simpleDisplay = const Value.absent(),
                 Value<bool> showLaterToday = const Value.absent(),
@@ -4533,6 +4612,7 @@ class $$StoredSettingsTableTableManager
                 leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,
                 calendarChoices: calendarChoices,
+                defaultCalendarIds: defaultCalendarIds,
                 assistedCareEnabled: assistedCareEnabled,
                 simpleDisplay: simpleDisplay,
                 showLaterToday: showLaterToday,
@@ -5378,22 +5458,20 @@ typedef $$CalendarCacheOwnersTableProcessedTableManager =
       CalendarCacheOwnerRow,
       PrefetchHooks Function()
     >;
-typedef $$PlacePinsTableCreateCompanionBuilder =
-    PlacePinsCompanion Function({
-      required String placeId,
-      required int pinOrder,
-      Value<String?> groupId,
-      Value<DateTime?> missingSince,
-      Value<int> rowid,
-    });
-typedef $$PlacePinsTableUpdateCompanionBuilder =
-    PlacePinsCompanion Function({
-      Value<String> placeId,
-      Value<int> pinOrder,
-      Value<String?> groupId,
-      Value<DateTime?> missingSince,
-      Value<int> rowid,
-    });
+typedef $$PlacePinsTableCreateCompanionBuilder = PlacePinsCompanion Function({
+  required String placeId,
+  required int pinOrder,
+  Value<String?> groupId,
+  Value<DateTime?> missingSince,
+  Value<int> rowid,
+});
+typedef $$PlacePinsTableUpdateCompanionBuilder = PlacePinsCompanion Function({
+  Value<String> placeId,
+  Value<int> pinOrder,
+  Value<String?> groupId,
+  Value<DateTime?> missingSince,
+  Value<int> rowid,
+});
 
 class $$PlacePinsTableFilterComposer
     extends Composer<_$AppDatabase, $PlacePinsTable> {

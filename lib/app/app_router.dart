@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/app/pending_reminder_event.dart';
-import 'package:navigatemyday/app/settings_route_page.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -12,7 +11,15 @@ import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
+import 'package:navigatemyday/features/settings/appearance_page.dart';
+import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
+import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/features/settings/settings_page.dart';
 
 /// The root navigator: pushed pages, sheets, dialogs and onboarding (spec 2.1).
 /// Every pushed page uses it as `parentNavigatorKey`, so it covers the shell
@@ -174,8 +181,54 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'settings',
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        page(state, const SettingsRoutePage()),
+                        page(state, const SettingsPage()),
+                    // Settings subpages and the calendar picker (spec 2.1,
+                    // V-SET-3), all on the root navigator above the shell.
                     routes: [
+                      GoRoute(
+                        path: 'navigation',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const NavigationSettingsPage()),
+                      ),
+                      GoRoute(
+                        path: 'reminders',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const RemindersSettingsPage()),
+                      ),
+                      GoRoute(
+                        path: 'calendars',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const CalendarsSettingsPage()),
+                        routes: [
+                          GoRoute(
+                            path: 'choose',
+                            parentNavigatorKey: rootNavigatorKey,
+                            pageBuilder: (context, state) =>
+                                page(state, const CalendarPickerPage()),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'assisted-care',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const AssistedCareSettingsPage()),
+                      ),
+                      GoRoute(
+                        path: 'appearance',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const AppearancePage()),
+                      ),
+                      GoRoute(
+                        path: 'about',
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) =>
+                            page(state, const AboutSettingsPage()),
+                      ),
                       GoRoute(
                         path: 'groups',
                         name: 'groups',

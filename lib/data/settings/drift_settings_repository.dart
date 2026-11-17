@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:drift/drift.dart' show Value;
@@ -7,10 +6,13 @@ import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/db/app_settings_table.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/settings/calendar_choice_codec.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
 import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+
+export 'package:navigatemyday/data/settings/calendar_choice_codec.dart';
 
 /// Maps a storage error to [AppFailure.storage]. Only the exception type is
 /// kept: SQLite messages can quote stored values (group ids).
@@ -112,6 +114,7 @@ class DriftSettingsRepository implements SettingsRepository {
           ? source
           : CalendarSource.platformDefault(_platform),
       choicesBySource: decodeCalendarChoices(row.calendarChoices),
+      defaultCalendarIds: decodeDefaultCalendarIds(row.defaultCalendarIds),
       assistedCareEnabled: row.assistedCareEnabled,
       simpleDisplay: row.simpleDisplay,
       showLaterToday: row.showLaterToday,
@@ -138,6 +141,9 @@ class DriftSettingsRepository implements SettingsRepository {
         announceDestination: Value(s.announceDestination),
         activeSource: s.activeSource.name,
         calendarChoices: Value(encodeCalendarChoices(s.choicesBySource)),
+        defaultCalendarIds: Value(
+          encodeDefaultCalendarIds(s.defaultCalendarIds),
+        ),
         assistedCareEnabled: Value(s.assistedCareEnabled),
         simpleDisplay: Value(s.simpleDisplay),
         showLaterToday: Value(s.showLaterToday),
@@ -156,43 +162,4 @@ TravelMode? _tryTravelMode(String name) {
     if (mode.name == name) return mode;
   }
   return null;
-}
-
-/// The JSON stored in `calendar_choices`: source name to the choice, with the
-/// extras sorted so the text is stable.
-String encodeCalendarChoices(Map<CalendarSource, CalendarChoice> choices) {
-  return jsonEncode({
-    for (final entry in choices.entries)
-      entry.key.name: {
-        'primaryId': entry.value.primaryId,
-        'extraIds': entry.value.extraIds.toList()..sort(),
-      },
-  });
-}
-
-/// Reads [encodeCalendarChoices] output. Anything unreadable (not JSON, wrong
-/// shape, an unknown source name, a malformed entry) is skipped, so the
-/// affected source simply has no choice: an unknown stored value reads as the
-/// default (S-R43).
-Map<CalendarSource, CalendarChoice> decodeCalendarChoices(String stored) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(stored);
-  } on FormatException {
-    return const {};
-  }
-  if (decoded is! Map<String, dynamic>) return const {};
-  final result = <CalendarSource, CalendarChoice>{};
-  for (final entry in decoded.entries) {
-    final source = CalendarSource.tryParse(entry.key);
-    if (source == null) continue;
-    try {
-      result[source] = CalendarChoice.fromJson(
-        entry.value as Map<String, dynamic>,
-      );
-    } on Object {
-      continue;
-    }
-  }
-  return result;
 }

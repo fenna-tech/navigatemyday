@@ -11,12 +11,15 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/ui/app_button.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 
-// Component dimensions with no token.
-const double _handleWidth = 36;
-const double _handleHeight = 5;
-const double _warningIconSize = 24;
+// Component dimension with no token.
 const double _stepBadgeSize = 24;
+
+/// Leading "1. " numbering of a step title; the screen-reader label says
+/// "Step 1 of 3" instead, so the number is not read twice.
+final RegExp _leadingStepNumber = RegExp(r'^\d+\.\s*');
 
 /// What the recovery sheet helps the user re-allow.
 enum PermissionRecoveryKind { calendar, notifications }
@@ -25,6 +28,7 @@ enum PermissionRecoveryKind { calendar, notifications }
 /// permission in the OS settings, with platform-specific steps (S15, S-R36).
 ///
 /// "Grant Full Access (Preview)" is built only in dev and demo (S-R37).
+/// Styled as a v2 [SheetContainer] (V-SET-19, A11Y-SET-12).
 class PermissionRecoverySheet extends ConsumerWidget {
   const PermissionRecoverySheet({
     super.key,
@@ -44,11 +48,9 @@ class PermissionRecoverySheet extends ConsumerWidget {
     String? descriptionOverride,
     PermissionRecoveryKind kind = PermissionRecoveryKind.calendar,
   }) {
-    return showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    // `showAppSheet` presents on the root navigator (useRootNavigator: true).
+    return showAppSheet<void>(
+      context,
       builder: (ctx) => PermissionRecoverySheet(
         titleOverride: titleOverride,
         descriptionOverride: descriptionOverride,
@@ -126,159 +128,117 @@ class PermissionRecoverySheet extends ConsumerWidget {
         ? l10n.permissionRecoveryIosOpenSettings
         : l10n.permissionRecoveryAndroidOpenSettings;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.xl),
-        ),
-        border: Border(
-          top: BorderSide(color: palette.border, width: AppStroke.hairline),
-          left: BorderSide(color: palette.border, width: AppStroke.hairline),
-          right: BorderSide(color: palette.border, width: AppStroke.hairline),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.md,
-            AppSpacing.xl,
-            AppSpacing.xxl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              // Sheet pull handle
-              Center(
-                child: Container(
-                  width: _handleWidth,
-                  height: _handleHeight,
-                  decoration: BoxDecoration(
-                    color: palette.border,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                ),
+    return SheetContainer(
+      semanticTitle: headline,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Warning status card: icon and text (A11Y-SET-12).
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: palette.warningSoft,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: palette.warning,
+                width: AppStroke.hairline,
               ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Warning status card
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: palette.warningSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(
-                    color: palette.warning,
-                    width: AppStroke.hairline,
-                  ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  AppIcons.warning.fill,
+                  color: palette.warning,
+                  size: AppSizes.iconLg,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Icon(
-                      AppIcons.warning.fill,
-                      color: palette.warning,
-                      size: _warningIconSize,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            headline,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: palette.foreground,
-                            ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          headline,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: palette.foreground,
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            description,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: palette.foreground,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-
-              // Steps header
-              Text(
-                l10n.permissionRecoveryHeader.toUpperCase(),
-                style: AppTextStyles.tabular(
-                  textTheme.labelSmall!.copyWith(
-                    color: palette.mutedForeground,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              // Step cards
-              for (var i = 0; i < steps.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.sm),
-                _StepItem(
-                  stepNumber: '${i + 1}',
-                  text: steps[i].$1,
-                  subtext: steps[i].$2,
-                ),
-              ],
-              const SizedBox(height: AppSpacing.xxl),
-
-              // Action buttons
-              FilledButton(
-                onPressed: () => ref
-                    .read(permissionStatusNotifierProvider.notifier)
-                    .openAppSettings(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.primaryFill,
-                  foregroundColor: palette.primaryForeground,
-                  minimumSize: const Size.fromHeight(AppSizes.minTapTarget),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(openSettingsLabel, style: textTheme.titleMedium),
-              ),
-              if (showDebug) ...[
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton(
-                  onPressed: () {
-                    final permissions = ref.read(
-                      permissionStatusNotifierProvider.notifier,
-                    );
-                    if (isNotifications) {
-                      permissions.requestNotifications();
-                    } else {
-                      permissions.requestCalendar();
-                    }
-                    Navigator.of(context).pop();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(AppSizes.minTapTarget),
-                    side: BorderSide(color: palette.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    foregroundColor: palette.primary,
-                  ),
-                  child: Text(
-                    l10n.permissionRecoveryGrantPreview,
-                    style: textTheme.titleMedium,
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        description,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.foreground,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // Steps header
+          Text(
+            l10n.permissionRecoveryHeader.toUpperCase(),
+            style: AppTextStyles.tabular(
+              textTheme.labelSmall!.copyWith(color: palette.mutedForeground),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Step cards, each one node "Step n of 3: <text>" (A11Y-SET-12).
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            _StepItem(
+              stepNumber: '${i + 1}',
+              stepOf: l10n.onboardingStepLabel(i + 1, steps.length),
+              text: steps[i].$1,
+              subtext: steps[i].$2,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xxl),
+
+          // Actions, each >= 48 dp.
+          AppButton(
+            label: openSettingsLabel,
+            expand: true,
+            onPressed: () => ref
+                .read(permissionStatusNotifierProvider.notifier)
+                .openAppSettings(),
+          ),
+          if (showDebug) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: l10n.permissionRecoveryGrantPreview,
+              kind: AppButtonKind.secondary,
+              expand: true,
+              onPressed: () {
+                final permissions = ref.read(
+                  permissionStatusNotifierProvider.notifier,
+                );
+                if (isNotifications) {
+                  permissions.requestNotifications();
+                } else {
+                  permissions.requestCalendar();
+                }
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: l10n.commonCancel,
+            kind: AppButtonKind.text,
+            expand: true,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ],
       ),
     );
   }
@@ -287,11 +247,15 @@ class PermissionRecoverySheet extends ConsumerWidget {
 class _StepItem extends StatelessWidget {
   const _StepItem({
     required this.stepNumber,
+    required this.stepOf,
     required this.text,
     required this.subtext,
   });
 
   final String stepNumber;
+
+  /// "Step n of 3", the start of the step's screen-reader label.
+  final String stepOf;
   final String text;
   final String subtext;
 
@@ -300,23 +264,26 @@ class _StepItem extends StatelessWidget {
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // The number is already part of [text]; keep it out of the
-          // accessibility tree so it is not read twice.
-          ExcludeSemantics(
-            child: Container(
+    final title = text.replaceFirst(_leadingStepNumber, '');
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '$stepOf: $title\n$subtext',
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: palette.background,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            // The badge, title and body are read through the label above.
+            Container(
               width: _stepBadgeSize,
               height: _stepBadgeSize,
               decoration: BoxDecoration(
@@ -335,30 +302,30 @@ class _StepItem extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  text,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: palette.foreground,
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    text,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: palette.foreground,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  subtext,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: palette.mutedForeground,
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    subtext,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.mutedForeground,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

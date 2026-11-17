@@ -20,6 +20,7 @@ import 'package:navigatemyday/features/settings/settings_page.dart';
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../support/app_harness.dart';
+import '../../support/back_button_finder.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 
@@ -109,7 +110,8 @@ void main() {
         expect(currentLocation(h.container), '/home/settings');
         expect(find.byType(SettingsPage), findsOneWidget);
 
-        await tester.pageBack();
+        // The v2 large-title bar has no CupertinoNavigationBarBackButton.
+        await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(currentLocation(h.container), '/home');
         expect(find.text('Dentist Appointment'), findsOneWidget);

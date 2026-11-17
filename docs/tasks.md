@@ -52,7 +52,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | DONE |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
-| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
+| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
@@ -569,8 +569,46 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: v2 list/state/Undo suites (694fb73), detail/editor suites + cross-feature labels (ac4abc9), shared-widget tests (437f162); fixes found by tests and review (a2bf17f, 572fe92, 6db6b5d, 7bbcc3c, 1e4fcae, 8ae5164); analyze clean, 5335 pass, 13 skips (3 Events: V-EV-9 until R10-1, offline announcement wording, LargeTitleBar order); reviews A and B APPROVE after fixes
 
 ### R7: Settings v2
+- **Contract:** `docs/design/v2/spec.md` section 6 (V-SET-1..21), V-NAV-23, V-NAV-28 and the route table 2.1; `docs/design/v2/a11y.md` A11Y-SET-1..13; the R-series decisions above.
 - **Carried from R3:** move the "Show navigation pill" row from Appearance to the Assisted Care page, shown only while Assisted Care is on (V-NAV-23, V-SET-13); restyle the temporary "Always show navigation" row (V-SET-21); route the Settings subpages and the calendar picker (still `Navigator.push`); fix the Leave-by "Remind me" row overflow at 390 dp (found in R3 tests).
-- **Subtasks:** R7-1 root with 7 grouped rows; R7-2 Navigation, Reminders (lead-time chips, permission hint), Calendars (+ disconnect sheet), Assisted Care, Appearance (theme cards, mode, 24 h), About & support pages; R7-3 tests → review → PR. Files: `lib/features/settings/**`.
+- **Decided (Marcus, 2026-11-17):**
+  - **Version row:** add `package_info_plus` (approved in PD-13) for "Version x.y.z (build)" only; never for signatures. The `AGENTS.md` dependency note is updated.
+  - **Official logos (V-SET-16):** fetched from each vendor's own brand/identity guideline pages and committed under `assets/branding/logos/` with `README.md` (source URL, license/usage terms, date). Google "G" mark, Microsoft four-square logo, Apple logo or Apple Calendar mark only if Apple's guidelines permit it for a "connect your account" row; otherwise the row keeps its current icon (Open item). R9 onboarding reuses these assets.
+  - **Default calendar:** persisted as a new setting (drift schema **v9**, owned by R7; R6 does not touch the schema). The event editor is **not** wired to it in R7 (R6 owns `lib/features/events/**` tonight): follow-up.
+  - **Overnight rule:** no stops for questions; the PM picks the option most consistent with the spec and lists it under the PR's Open items.
+- **Decided (PM, 2026-11-17):**
+  - **Default calendar model:** new column `default_calendar_ids` (TEXT JSON, `{source: calendarId}`, default `'{}'`), `AppSettings.defaultCalendarIds` (`Map<CalendarSource, String>`), backfilled in the v9 migration from each source's `CalendarChoice.primaryId` (so today's editor default carries over). `CalendarChoice` keeps meaning "checked calendars" (primary + extras) and is not otherwise changed. A pure `resolveDefaultCalendarId` applies the V-SET-10 prune fallback (stored id if checked, in the catalog and writable; else the first checked writable calendar in catalog order; else `''` = "None").
+  - **Files:** one page per file under `lib/features/settings/pages/`; `settings_page.dart` becomes the root; `appearance_page.dart` and `calendar_picker_page.dart` keep their paths. Every page uses a shared `SettingsScaffold` (`LargeTitleBar` + 48 dp back, 16 dp margins, no pill). `lib/app/settings_route_page.dart` is removed; the router builds the pages directly.
+  - **Routes:** `AppRoutes.settingsNavigation|Reminders|Calendars|CalendarPicker|AssistedCare|Appearance|About` (paths from spec 2.1), all `parentNavigatorKey: rootNavigatorKey`, children of `/home/settings` (picker a child of `calendars`).
+  - **Privacy link:** a small `ExternalUrlLauncher` in `lib/data/links/` (`url_launcher`, external mode) so the row is testable with a fake.
+  - Strings are added up front (R7-0) so the page slices run in parallel without touching `app_en.arb`.
+- **Subtasks:**
+  - [x] **R7-0** Settings v2 strings (root values, page titles and sections, chips, banners, sheets, About, a11y labels) · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: 49 Settings v2 strings (reused existing keys where copy matched); Figma not viewable from the cloud session, so sheet/banner copy is unverified (341e99c)
+  - [x] **R7-0b** Default calendar setting: column + drift v9 migration (backfill from `primaryId`), `AppSettings.defaultCalendarIds`, repository mapping, `resolveDefaultCalendarId`, `SettingsNotifier.setDefaultCalendar` · agent: api-integrator (effort high) · files: `lib/data/settings/**`, `lib/data/db/**`, `lib/data/calendars/calendar_catalog.dart`, `lib/data/fakes/` settings fakes, `lib/features/settings/providers/settings_notifier.dart`, `lib/features/settings/models/app_settings.dart`, `test/data/settings/**`, `test/data/db/**`, `test/data/calendars/calendar_catalog*` · depends on: —
+        Done: `default_calendar_ids` (schema v9, backfilled from `primaryId`), `AppSettings.defaultCalendarIds`, `resolveDefaultCalendarId`/`defaultCalendarCandidates`, `SettingsNotifier.setDefaultCalendar`; codec moved to `calendar_choice_codec.dart`; 2145 data tests pass (d6fb4f0)
+  - [x] **R7-0c** `package_info_plus` + `appVersionProvider`; `ExternalUrlLauncher`; `AGENTS.md` dependency note · agent: feature-builder · files: `pubspec.yaml`, `pubspec.lock`, `lib/data/app_info/**`, `lib/data/links/external_url_launcher.dart`, `AGENTS.md` · depends on: —
+        Done: `package_info_plus` ^10.2.2 (SPM, no new transitive packages), `appVersionProvider`, `ExternalUrlLauncher` + `ExternalLinks.privacyPolicy`, AGENTS.md note (8b884a0)
+  - [x] **R7-0d** `SettingsScaffold` + `AppRoutes` settings paths · agent: feature-builder · files: `lib/features/settings/widgets/settings_scaffold.dart`, `lib/app/app_routes.dart` · depends on: —
+        Done: `SettingsScaffold` (large title, 48 dp back, 16 dp margins, `fallbackLocation`) and seven `AppRoutes.settings*` paths (b896e82); plus `SettingsSectionLabel` (f3bbc45)
+  - [x] **R7-0e** Official logo assets + `README.md` (sources, terms, date) + pubspec asset entry · agent: quick-edit · files: `assets/branding/logos/**`, `pubspec.yaml` (assets only) · depends on: R7-0c
+        Done: official Microsoft logo (SVG + exact 21/42/63 px PNGs) and README; Google not added (proxy blocks download; bare G not covered by Google's terms), Apple logo not allowed (08a017e)
+  - [x] **R7-1** Root: large title + 7 `SettingRow`s with values (V-SET-1, 2, 12; A11Y-SET-1, 13) · agent: feature-builder · files: `lib/features/settings/settings_page.dart` · depends on: R7-0, R7-0d
+        Done: root with seven `SettingRow`s, values and one button node per row (5bc00b0)
+  - [x] **R7-2a** Navigation and Reminders pages, "Turn off reminders?" sheet, chips wrap (390 dp fix) (V-SET-4..7, 17, 20; A11Y-SET-2, 3, 5, 6) · agent: feature-builder · files: `lib/features/settings/pages/navigation_settings_page.dart`, `lib/features/settings/pages/reminders_settings_page.dart`, `lib/features/settings/widgets/turn_off_reminders_sheet.dart` · depends on: R7-0, R7-0d
+        Done: Navigation and Reminders pages, Turn off reminders? sheet, wrapping chips (390 dp fix), permission row/banners (9b7b034); focus returns to the toggle via `SettingsToggleRow.focusNode` (1b4a12e)
+  - [x] **R7-2c** Assisted Care page with "Show navigation pill" (V-SET-13, V-NAV-23; A11Y-SET-11) · agent: feature-builder · files: `lib/features/settings/pages/assisted_care_settings_page.dart` · depends on: R7-0, R7-0d
+        Done: Assisted Care page; dependent rows incl. Show navigation pill only while on; announcement on enable (4b60fab)
+  - [x] **R7-2d** Appearance page: theme cards, mode, 24 h, restyled "Always show navigation"; "Show navigation pill" removed (V-SET-14, 20, 21; A11Y-SET-3, 8, 9) · agent: feature-builder · files: `lib/features/settings/appearance_page.dart` · depends on: R7-0, R7-0d
+        Done: Appearance with theme-card radio group, mode segmented, 24 h, restyled Always show navigation; Show navigation pill removed (f960e77)
+  - [x] **R7-2e** About & support page: Replay onboarding, Privacy link, Version, dev/demo debug rows (V-SET-15, 19; A11Y-SET-10) · agent: feature-builder · files: `lib/features/settings/pages/about_settings_page.dart` · depends on: R7-0, R7-0c, R7-0d
+        Done: About & support with Replay onboarding, Privacy, static Version row, dev/demo debug rows (83f4f77)
+  - [x] **R7-2b** Calendars page (source radio rows with logos, Default for new events row + sheet, Choose calendars, Disconnect sheet, banners) and checkbox picker (V-SET-8..11, 16; A11Y-SET-4, 7) · agent: feature-builder (effort high) · files: `lib/features/settings/pages/calendars_settings_page.dart`, `lib/features/settings/widgets/remove_calendar_account_sheet.dart`, `lib/features/settings/widgets/default_calendar_sheet.dart`, `lib/features/settings/calendar_picker_page.dart` · depends on: R7-0, R7-0b, R7-0d, R7-0e
+        Done: Calendars page (source radio rows, Microsoft logo, Default for new events + sheet, Choose calendars, Disconnect sheet, Manage in iOS Settings, banners) and checkbox picker with `CalendarPickerPage.nextChoice` (08794e7)
+  - [x] **R7-1b** Router: settings subpage and picker routes, remove `settings_route_page.dart` (V-SET-3, spec 2.1) · agent: feature-builder · files: `lib/app/app_router.dart`, `lib/app/settings_route_page.dart` (delete) · depends on: R7-1, R7-2a..e
+        Done: seven settings subroutes + `calendars/choose` on the root navigator; `SettingsRoutePage` removed (64e0314)
+  - [x] **R7-3** Tests (V-SET rules, A11Y-SET, router, existing settings tests moved to v2) → tester → integration-verifier (dependency, disconnect) → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/settings/**`, `test/app/**`, tests broken by the rewrite · depends on: R7-1b
+        Done: V-SET/A11Y-SET rule suites + route tests (5c20491), existing suites moved to v2 (2581a3d); tests found 4 bugs, fixed (9996ff7); review findings fixed (de79e69); integration-verifier READY; code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 5232 pass, 11 skips (R6 editor follow-up + older known)
 
 ### R8: Groups v2
 - **Subtasks:** R8-1 hub (roles shown, empty); R8-2 create (name, invite with QR/share); R8-3 join (code, error, QR scan, flashlight); R8-4 detail (members with role chips, shared places/events) and leave; the last owner gets "Delete the group instead" (check the delete endpoint first: `NEEDS API` via api-integrator); R8-5 tests → integration-verifier if an endpoint changes → review → PR. Files: `lib/features/groups/**`, `lib/data/groups/**` (R8-4 only).
@@ -669,3 +707,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R4 | Merged (PR #35); set DONE | https://github.com/mfan88/nmd/pull/35 |
 | 2026-11-17 | R6 | Started overnight in parallel with R7; pending delete in `Events` driven by the toast close callback, sync-status model, no schema change | |
 | 2026-11-17 | R6 | Ready for review: Events v2 list, detail, editor, delete with Undo (pending delete in `Events`), skeleton and sync banners; reviews APPROVE; analyze clean; 5335 tests pass, 13 skips | |
+| 2026-11-17 | R7 | Started from main (overnight, parallel with R6); Marcus's R7 decisions recorded (package_info_plus, official logos, default calendar on schema v9) | |
+| 2026-11-17 | R7 | Ready for review: Settings v2 root + 6 pages, routed subpages, default calendar (schema v9), package_info_plus, Microsoft logo; verifier READY; reviews APPROVE; 5232 tests pass | |
+| 2026-11-17 | R7 | Merged (PR #37); set DONE | https://github.com/mfan88/nmd/pull/37 |
+| 2026-11-17 | R6 | Second review fixes (6ec064e, acfb1c8); merged main after R7 | |

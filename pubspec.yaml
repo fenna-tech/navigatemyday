@@ -63,6 +63,7 @@ dependencies:
   timezone: ^0.11.2
   workmanager: ^0.10.10
   go_router: ^18.1.4
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
@@ -99,6 +100,8 @@ flutter:
     # docs/integrations/microsoft.md.
     - assets/msal/android_options.json
     - assets/fonts/phosphor/LICENSE
+    # Official vendor logos; terms in assets/branding/logos/README.md
+    - assets/branding/logos/
 
   fonts:
     - family: PhosphorRegular

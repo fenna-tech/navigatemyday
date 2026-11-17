@@ -118,6 +118,19 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state.copyWith(choicesBySource: {...state.choicesBySource, source: choice}),
   );
 
+  /// Sets the default calendar for new events of [source] (V-SET-10).
+  /// [calendarId] `''` removes the entry. An unchanged value is not written
+  /// (V-SET-18). The UI reads the value through `resolveDefaultCalendarId`.
+  void setDefaultCalendar(CalendarSource source, String calendarId) {
+    final next = {...state.defaultCalendarIds};
+    if (calendarId.isEmpty) {
+      next.remove(source);
+    } else {
+      next[source] = calendarId;
+    }
+    _update(state.copyWith(defaultCalendarIds: next));
+  }
+
   /// Makes [calendarId] the primary calendar of [source] (default: the active
   /// source); it stops being an extra.
   void setPrimaryCalendar(String calendarId, {CalendarSource? source}) {

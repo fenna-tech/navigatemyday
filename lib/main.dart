@@ -184,6 +184,8 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
       theme: AppTheme.build(settings.colorScheme, Brightness.light),
       darkTheme: AppTheme.build(settings.colorScheme, Brightness.dark),
       themeMode: themeMode,
+      // A scheme or mode change re-themes at once (V-GLB-2).
+      themeAnimationDuration: Duration.zero,
       debugShowCheckedModeBanner: false,
     );
   }

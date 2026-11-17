@@ -1,4 +1,5 @@
-// Settings > Announce destination (M12). The v3 -> v4 migration is covered in
+// Settings > Navigation > Announce destination (M12, V-SET-4: the row moved
+// from the long Settings page to the Navigation page). The v3 -> v4 migration is covered in
 // test/data/db/app_database_migration_test.dart.
 import 'dart:ui' show Tristate;
 
@@ -10,7 +11,7 @@ import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/settings/drift_settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
-import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -36,7 +37,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester, TestSettings s) async {
     await useTallSurface(tester);
-    await tester.pumpWidget(s.app(const SettingsPage()));
+    await tester.pumpWidget(s.app(const NavigationSettingsPage()));
     await tester.pumpAndSettle();
   }
 
@@ -52,20 +53,20 @@ void main() {
       expect(switchInRow(_title), findsOneWidget);
     });
 
-    testWidgetsOn(
-      'sits right after Leave-by alerts in the Navigation section',
-      (tester) async {
-        await pump(tester, build());
+    // S-R18 changed (spec 6.4): Leave-by alerts moved to Reminders, so the
+    // row now closes the Navigation page, after the travel mode and Maps app.
+    testWidgetsOn('sits last on the Navigation page, after the travel mode '
+        'and the Maps app choices', (tester) async {
+      await pump(tester, build());
 
-        final leaveBy = tester.getTopLeft(find.text('Leave-by alerts')).dy;
-        final announce = tester.getTopLeft(find.text(_title)).dy;
-        final calendarsHeader = tester
-            .getTopLeft(find.text('CALENDARS & GROUPS'))
-            .dy;
-        expect(announce, greaterThan(leaveBy));
-        expect(announce, lessThan(calendarsHeader));
-      },
-    );
+      final announce = tester.getTopLeft(find.text(_title)).dy;
+      expect(announce, greaterThan(tester.getTopLeft(find.text('Drive')).dy));
+      expect(
+        announce,
+        greaterThan(tester.getTopLeft(find.text('Google Maps')).dy),
+      );
+      expect(find.text('Leave-by alerts'), findsNothing);
+    });
 
     testWidgetsOn('reads as one merged toggle with title and subtitle', (
       tester,
@@ -100,14 +101,14 @@ void main() {
       final s = build();
       await pump(tester, s);
 
-      await tester.tap(switchInRow(_title));
+      await tapToggleRow(tester, find.text(_title));
       await tester.pumpAndSettle();
 
       expect(switchValue(tester), isTrue);
       expect(s.state.announceDestination, isTrue);
       expect(repository.saved.last.announceDestination, isTrue);
 
-      await tester.tap(switchInRow(_title));
+      await tapToggleRow(tester, find.text(_title));
       await tester.pumpAndSettle();
 
       expect(switchValue(tester), isFalse);
@@ -120,7 +121,7 @@ void main() {
       await pump(tester, s);
       final before = s.state;
 
-      await tester.tap(switchInRow(_title));
+      await tapToggleRow(tester, find.text(_title));
       await tester.pumpAndSettle();
 
       expect(s.state, before.copyWith(announceDestination: true));
@@ -143,15 +144,15 @@ void main() {
                   .copyWith(textScaler: const TextScaler.linear(2.0)),
               child: child!,
             ),
-            home: const SettingsPage(),
+            home: const NavigationSettingsPage(),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text(_title), findsOneWidget);
-      await tester.ensureVisible(switchInRow(_title));
-      await tester.tap(switchInRow(_title));
+      await tester.ensureVisible(find.text(_title));
+      await tapToggleRow(tester, find.text(_title));
       await tester.pumpAndSettle();
       expect(s.state.announceDestination, isTrue);
     });
