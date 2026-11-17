@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, debugPrint, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
+import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -73,14 +74,31 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
     final l10n = AppLocalizations.of(context);
     final permissions = ref.read(permissionStatusNotifierProvider.notifier);
     setState(() => _connecting = source);
-    final result = await ref
-        .read(calendarAccountsProvider.notifier)
-        .connect(source);
-    if (source == CalendarSource.apple) {
-      // Re-read the OS status so the access state follows the prompt.
-      await permissions.onAppResumed();
+    final Result<ProviderAccount, AppFailure> result;
+    try {
+      result = await ref
+          .read(calendarAccountsProvider.notifier)
+          .connect(source);
+    } on Object catch (error) {
+      // A thrown platform error counts as a failed connect.
+      debugPrint('Calendar connect for ${source.name} threw: $error');
+      if (mounted) {
+        setState(() => _connecting = null);
+        _showError(l10n.calendarConnectFailed);
+      }
+      return;
     }
-    if (mounted) setState(() => _connecting = null);
+    try {
+      if (source == CalendarSource.apple) {
+        // Re-read the OS status so the access state follows the prompt.
+        await permissions.onAppResumed();
+      }
+    } on Object catch (error) {
+      // The connect result decides; the status re-reads on the next resume.
+      debugPrint('Permission refresh after connect threw: $error');
+    } finally {
+      if (mounted) setState(() => _connecting = null);
+    }
     if (result case Err(:final error)) {
       // A dismissed prompt is not an error; admin consent shows as a banner.
       if (error is CancelledFailure || _isAdminConsent(error)) return;
@@ -101,7 +119,17 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
     final result = await ref
         .read(calendarAccountsProvider.notifier)
         .disconnect(source);
-    if (mounted && result.isErr) _showError(l10n.calendarDisconnectFailed);
+    if (!mounted || result.isOk) return;
+    // Sign-out can succeed and only the cache clean-up fail: the account is
+    // gone then, so there is nothing to retry and no error to show.
+    final connection = ref.read(calendarAccountsProvider)[source]?.connection;
+    const stillThere = {
+      CalendarConnection.connected,
+      CalendarConnection.needsReauth,
+    };
+    if (stillThere.contains(connection)) {
+      _showError(l10n.calendarDisconnectFailed);
+    }
   }
 
   Future<void> _chooseDefault(

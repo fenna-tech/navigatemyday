@@ -109,6 +109,7 @@ Map<CalendarSource, AccountStatus> _accounts({
 };
 
 const String _calendars = '/home/settings/calendars';
+const String _reminders = '/home/settings/reminders';
 
 /// A permission status notifier whose first read fails, so
 /// `permissionStatusNotifierProvider.future` throws (R7-5 b).
@@ -116,6 +117,69 @@ class _FailingPermissionStatusNotifier extends PermissionStatusNotifier {
   @override
   FutureOr<PermissionStatuses> build() =>
       Future<PermissionStatuses>.error(StateError('status unavailable'));
+}
+
+/// A permission service whose notification request throws (PR #37 review).
+class _ThrowingNotificationsPermissionService extends FakePermissionService {
+  _ThrowingNotificationsPermissionService()
+    : super(notifications: AppPermissionStatus.notDetermined);
+
+  @override
+  Future<AppPermissionStatus> requestNotifications() async {
+    requests.add(FakePermissionRequest.notifications);
+    throw StateError('notification prompt failed');
+  }
+}
+
+/// A permission service whose resume re-read throws (PR #37 review).
+class _ThrowingResumePermissionService extends FakePermissionService {
+  @override
+  Future<void> onAppResumed() async {
+    resumeCalls++;
+    throw StateError('status re-read failed');
+  }
+}
+
+/// Body of the V-SET-6 "permission request throws" test.
+Future<void> _requestThrowsQuietly(WidgetTester tester) async {
+  final log = AnnouncementLog(tester);
+  // The prompt-result announcements (the banner announces itself on show).
+  List<String> results() => [
+    for (final e in log.entries)
+      if (e.message == 'Notifications allowed' ||
+          e.message == 'Notifications are off')
+        e.message,
+  ];
+  // Turning the toggle on asks (no announcement by design).
+  final turnOn = SettingsV2Harness(
+    settings: _settings(reminders: false),
+    permissions: _ThrowingNotificationsPermissionService(),
+  );
+  await withHarness(tester, turnOn, location: _reminders, (h) async {
+    await tapText(tester, 'Leave-by alerts');
+    expect(tester.takeException(), isNull);
+    expect(h.permissions.requests, [FakePermissionRequest.notifications]);
+    expect(h.state.leaveByReminders, isTrue);
+    expect(find.text('Turn off reminders?'), findsNothing);
+    expect(results(), isEmpty);
+    expect(h.toasts.current, isNull);
+  });
+
+  // "Allow" in the banner announces on success; a throw announces nothing.
+  final allow = SettingsV2Harness(
+    permissions: _ThrowingNotificationsPermissionService(),
+  );
+  await withHarness(tester, allow, location: _reminders, (h) async {
+    await tapText(tester, 'Allow');
+    expect(tester.takeException(), isNull);
+    expect(h.permissions.requests, [FakePermissionRequest.notifications]);
+    expect(h.state.leaveByReminders, isTrue);
+    expect(results(), isEmpty);
+    expect(h.toasts.current, isNull);
+    // The request guard was cleared: a second tap asks again.
+    await tapText(tester, 'Allow');
+    expect(h.permissions.requests, hasLength(2));
+  });
 }
 
 /// Body of the "re-theme is immediate" test (V-SET-14, V-GLB-2).
@@ -528,6 +592,14 @@ void main() {
         });
       },
     );
+
+    // Regression (PR #37 review): a throwing permission request escaped
+    // `_requestNotifications`, which had only a `finally`.
+    settingsTest(
+      'V-SET-6: a notification permission request that throws keeps '
+      'reminders on, announces nothing and throws nothing',
+      _requestThrowsQuietly,
+    );
   });
 
   // -- Calendars page ---------------------------------------------------------
@@ -685,6 +757,106 @@ void main() {
           );
           await tapText(tester, 'Disconnect Google');
           await tapButton(tester, 'Remove');
+          expect(h.toasts.current?.kind, AppStatusKind.error);
+          expect(h.toasts.current?.text, "Couldn't disconnect. Try again.");
+        });
+      },
+    );
+
+    // Regression (PR #37 review): a thrown connect left `_connecting` set, so
+    // every source row ignored taps afterwards.
+    settingsTest(
+      'V-SET-8: a connect that throws shows the error toast, keeps the '
+      'previous source and leaves the rows tappable',
+      (tester) async {
+        final h = SettingsV2Harness(accounts: _accounts());
+        await withHarness(tester, h, location: _calendars, (h) async {
+          final gate = Completer<void>();
+          h.accounts.connectGate = gate;
+          await tester.tap(find.text('Microsoft'), warnIfMissed: false);
+          await tester.pump();
+          gate.completeError(StateError('platform sign-in crashed'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(h.accounts.connectCalls, [CalendarSource.microsoft]);
+          expect(h.state.activeSource, CalendarSource.google);
+          expect(h.toasts.current?.kind, AppStatusKind.error);
+          expect(
+            h.toasts.current?.text,
+            "Couldn't connect. Check your connection and try again.",
+          );
+
+          // The connecting guard was cleared: a connected row still switches.
+          await tapText(tester, 'Apple');
+          expect(h.state.activeSource, CalendarSource.apple);
+        });
+      },
+    );
+
+    settingsTest(
+      'V-SET-8: Apple connects even when re-reading the permission status '
+      'throws; the connect result decides',
+      (tester) async {
+        final h = SettingsV2Harness(
+          permissions: _ThrowingResumePermissionService(),
+          accounts: {
+            ..._accounts(),
+            CalendarSource.apple: fxStatus(
+              CalendarSource.apple,
+              CalendarConnection.signedOut,
+            ),
+          },
+        );
+        await withHarness(tester, h, location: _calendars, (h) async {
+          await tapText(tester, 'Apple');
+          expect(tester.takeException(), isNull);
+          expect(h.accounts.connectCalls, [CalendarSource.apple]);
+          expect(h.permissions.resumeCalls, 1);
+          expect(h.state.activeSource, CalendarSource.apple);
+          expect(h.toasts.current, isNull);
+
+          // Not stuck: another connected row still switches.
+          await tapText(tester, 'Google');
+          expect(h.state.activeSource, CalendarSource.google);
+        });
+      },
+    );
+
+    // Regression (PR #37 review): sign-out can succeed and only the cache
+    // clean-up fail; the row then reads "Not connected", so an error toast
+    // saying the disconnect failed was wrong.
+    settingsTest(
+      'V-SET-9: a disconnect error shows the toast only when the account is '
+      'still connected',
+      (tester) async {
+        // Signed out, then the clean-up failed: no toast.
+        final partial = SettingsV2Harness(accounts: _accounts());
+        await withHarness(tester, partial, location: _calendars, (h) async {
+          h.accounts.disconnectResult = const Err<void, AppFailure>(
+            AppFailure.storage(),
+          );
+          await tapText(tester, 'Disconnect Google');
+          // The real accounts sign out before the clean-up fails; the fake
+          // leaves the state alone on Err, so sign out here.
+          h.accounts.setConnection(
+            CalendarSource.google,
+            CalendarConnection.signedOut,
+          );
+          await tapButton(tester, 'Remove');
+          expect(h.accounts.disconnectCalls, [CalendarSource.google]);
+          expect(nodesLabelled(tester, 'Google, Not connected'), hasLength(1));
+          expect(h.toasts.current, isNull);
+        });
+
+        // Still connected after the error: the toast shows.
+        final failed = SettingsV2Harness(accounts: _accounts());
+        await withHarness(tester, failed, location: _calendars, (h) async {
+          h.accounts.disconnectResult = const Err<void, AppFailure>(
+            AppFailure.offline(),
+          );
+          await tapText(tester, 'Disconnect Google');
+          await tapButton(tester, 'Remove');
+          expect(h.accounts.disconnectCalls, [CalendarSource.google]);
           expect(h.toasts.current?.kind, AppStatusKind.error);
           expect(h.toasts.current?.text, "Couldn't disconnect. Try again.");
         });

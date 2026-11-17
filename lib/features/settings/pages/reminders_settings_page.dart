@@ -81,6 +81,9 @@ class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
             ? l10n.settingsNotificationsAllowedAnnouncement
             : l10n.settingsNotificationsOffAnnouncement,
       );
+    } on Object catch (error) {
+      // The prompt failed: nothing to announce; the banner keeps its state.
+      debugPrint('Notification permission request threw: $error');
     } finally {
       _requesting = false;
     }
