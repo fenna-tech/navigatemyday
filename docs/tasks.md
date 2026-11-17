@@ -45,7 +45,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
-| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | IN PROGRESS |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | TODO |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
@@ -419,8 +419,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `docs/design/v2/a11y.md`: verdict BLOCK with 3 vetoes (hidden-pill semantics in V-NAV-10/11, custom date/time wheels in V-EV-14, hero ETA chip contrast 3.7 to 4.0), 122 rules, 25 SPEC CHANGE, 13 FIGMA CHANGE, 2 PRODUCT DECISION
   - [x] **R0-4** Figma fixes from R0-1..3 (`FIGMA CHANGE:` items, remove the all-day row) · agent: canvas-designer · files: Figma page `v2`, `docs/design/v2/flow.md` · depends on: R0-3
         Done: 31 FIGMA CHANGE items, a11y vetoes and component asks applied on page v2 (3 parallel canvas-designers + component pass); F1 SVG masters in `assets/branding/`
-  - [ ] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
-        Done:
+  - [x] **R0-5** PM: resolve `NEEDS API`/`CONFLICT`/`PRODUCT DECISION` items with Marcus, refresh `docs/app-map.md` (stale on deep links and notifications), open PR · agent: PM · files: `docs/tasks.md`, `docs/app-map.md` · depends on: R0-4
+        Done: decisions recorded; `docs/app-map.md` rewritten against the code; `AGENTS.md` dependencies and data domains corrected; PR opened
 
 ### R1: Theme foundation
 - **Goal:** the four schemes in code, selectable and persisted; no screen redesign yet.
@@ -540,3 +540,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | R0 | Started on `feature/redesign-storyboard` (stacked on unmerged D1 PR #28 at Marcus's request); runs locally because it needs Figma | |
 | 2026-11-16 | R0 | R0-1 feasibility done; PD-1..PD-13 decided (go_router, accept recommendations, package_info_plus + real logos) | |
 | 2026-11-16 | R0 | a11y audit BLOCK (3 vetoes, fixes accepted); PD-A1/A2 decided; privacy URL; F1 SVG + build_assets plan | |
+| 2026-11-16 | R0 | Ready for review: feasibility, spec (199 rules), a11y audit (vetoes resolved), 31 Figma fixes, F1 SVGs, app-map refresh | |
