@@ -14,7 +14,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HomeStopsState {
 
- bool get hasCalendarAccess; List<HomeStop> get stops;
+ bool get hasCalendarAccess;/// True until Home knows what to show: the calendar access is not read
+/// yet, or (with full access) the events cache has not emitted yet
+/// (V-HOME-12).
+ bool get isLoading; List<HomeStop> get stops;
 /// Create a copy of HomeStopsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +28,16 @@ $HomeStopsStateCopyWith<HomeStopsState> get copyWith => _$HomeStopsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&const DeepCollectionEquality().equals(other.stops, stops));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.stops, stops));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,hasCalendarAccess,const DeepCollectionEquality().hash(stops));
+int get hashCode => Object.hash(runtimeType,hasCalendarAccess,isLoading,const DeepCollectionEquality().hash(stops));
 
 @override
 String toString() {
-  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, stops: $stops)';
+  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, isLoading: $isLoading, stops: $stops)';
 }
 
 
@@ -45,7 +48,7 @@ abstract mixin class $HomeStopsStateCopyWith<$Res>  {
   factory $HomeStopsStateCopyWith(HomeStopsState value, $Res Function(HomeStopsState) _then) = _$HomeStopsStateCopyWithImpl;
 @useResult
 $Res call({
- bool hasCalendarAccess, List<HomeStop> stops
+ bool hasCalendarAccess, bool isLoading, List<HomeStop> stops
 });
 
 
@@ -62,9 +65,10 @@ class _$HomeStopsStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeStopsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? hasCalendarAccess = null,Object? stops = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? hasCalendarAccess = null,Object? isLoading = null,Object? stops = null,}) {
   return _then(_self.copyWith(
 hasCalendarAccess: null == hasCalendarAccess ? _self.hasCalendarAccess : hasCalendarAccess // ignore: cast_nullable_to_non_nullable
+as bool,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,stops: null == stops ? _self.stops : stops // ignore: cast_nullable_to_non_nullable
 as List<HomeStop>,
   ));
@@ -151,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool hasCalendarAccess,  List<HomeStop> stops)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool hasCalendarAccess,  bool isLoading,  List<HomeStop> stops)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeStopsState() when $default != null:
-return $default(_that.hasCalendarAccess,_that.stops);case _:
+return $default(_that.hasCalendarAccess,_that.isLoading,_that.stops);case _:
   return orElse();
 
 }
@@ -172,10 +176,10 @@ return $default(_that.hasCalendarAccess,_that.stops);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool hasCalendarAccess,  List<HomeStop> stops)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool hasCalendarAccess,  bool isLoading,  List<HomeStop> stops)  $default,) {final _that = this;
 switch (_that) {
 case _HomeStopsState():
-return $default(_that.hasCalendarAccess,_that.stops);case _:
+return $default(_that.hasCalendarAccess,_that.isLoading,_that.stops);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +196,10 @@ return $default(_that.hasCalendarAccess,_that.stops);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool hasCalendarAccess,  List<HomeStop> stops)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool hasCalendarAccess,  bool isLoading,  List<HomeStop> stops)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeStopsState() when $default != null:
-return $default(_that.hasCalendarAccess,_that.stops);case _:
+return $default(_that.hasCalendarAccess,_that.isLoading,_that.stops);case _:
   return null;
 
 }
@@ -207,10 +211,14 @@ return $default(_that.hasCalendarAccess,_that.stops);case _:
 
 
 class _HomeStopsState implements HomeStopsState {
-  const _HomeStopsState({required this.hasCalendarAccess, this.stops = const <HomeStop>[]});
+  const _HomeStopsState({required this.hasCalendarAccess, this.isLoading = false, this.stops = const <HomeStop>[]});
   
 
 @override final  bool hasCalendarAccess;
+/// True until Home knows what to show: the calendar access is not read
+/// yet, or (with full access) the events cache has not emitted yet
+/// (V-HOME-12).
+@override@JsonKey() final  bool isLoading;
 @override@JsonKey() final  List<HomeStop> stops;
 
 /// Create a copy of HomeStopsState
@@ -223,16 +231,16 @@ _$HomeStopsStateCopyWith<_HomeStopsState> get copyWith => __$HomeStopsStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&const DeepCollectionEquality().equals(other.stops, stops));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.stops, stops));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,hasCalendarAccess,const DeepCollectionEquality().hash(stops));
+int get hashCode => Object.hash(runtimeType,hasCalendarAccess,isLoading,const DeepCollectionEquality().hash(stops));
 
 @override
 String toString() {
-  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, stops: $stops)';
+  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, isLoading: $isLoading, stops: $stops)';
 }
 
 
@@ -243,7 +251,7 @@ abstract mixin class _$HomeStopsStateCopyWith<$Res> implements $HomeStopsStateCo
   factory _$HomeStopsStateCopyWith(_HomeStopsState value, $Res Function(_HomeStopsState) _then) = __$HomeStopsStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool hasCalendarAccess, List<HomeStop> stops
+ bool hasCalendarAccess, bool isLoading, List<HomeStop> stops
 });
 
 
@@ -260,9 +268,10 @@ class __$HomeStopsStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeStopsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? hasCalendarAccess = null,Object? stops = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? hasCalendarAccess = null,Object? isLoading = null,Object? stops = null,}) {
   return _then(_HomeStopsState(
 hasCalendarAccess: null == hasCalendarAccess ? _self.hasCalendarAccess : hasCalendarAccess // ignore: cast_nullable_to_non_nullable
+as bool,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,stops: null == stops ? _self.stops : stops // ignore: cast_nullable_to_non_nullable
 as List<HomeStop>,
   ));

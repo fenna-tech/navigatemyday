@@ -10,6 +10,7 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
@@ -463,7 +464,12 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(
+        find.ancestor(
+          of: find.byIcon(AppIcons.settings.regular),
+          matching: find.byType(AppPressable),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(currentLocation(controller.container), AppRoutes.settings);
       expect(find.text('NAVIGATION'), findsOneWidget);
@@ -801,9 +807,7 @@ void main() {
               todayStop('a', 10, 0, location: '5 Hero Rd'),
             ]);
             await pumpHome(tester, h);
-            await tester.tap(
-              find.widgetWithText(ElevatedButton, 'Start directions'),
-            );
+            await tester.tap(find.widgetWithText(AppPressable, 'Directions'));
             await tester.pumpAndSettle();
 
             expect(h.maps.calls.single.address, '5 Hero Rd');

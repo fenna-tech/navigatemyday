@@ -29,7 +29,9 @@ import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
 
 import 'support/shell_harness.dart';
 
@@ -151,7 +153,11 @@ void main() {
 
         // The gear scrolled off the top at 60? Scroll back for the tap, then
         // restore the offset through the same position.
-        final gear = find.byTooltip(_l10n.settingsTitle);
+        // The v2 gear has a "Settings" semantics label and no tooltip.
+        final gear = find.ancestor(
+          of: find.byIcon(AppIcons.settings.regular),
+          matching: find.byType(AppPressable),
+        );
         if (!tester.any(gear.hitTestable())) {
           scroll.position.jumpTo(0);
           await tester.pump();

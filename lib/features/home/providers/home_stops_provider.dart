@@ -1,12 +1,14 @@
 import 'package:riverpod/riverpod.dart';
 
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/eta/eta_reading.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/home/next_up_selection.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
 import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
 // Hand-written (not `@riverpod`) on purpose: it reads `eventsProvider` and
@@ -29,9 +31,25 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
   final eventsNotifier = ref.read(eventsProvider.notifier);
   final now = ref.watch(currentNowProvider);
 
-  // Not full access, or not read yet: no stops (H-R31).
+  // Not read yet: loading (V-HOME-12).
+  if (calendarAccess == null) {
+    // A failed Apple permission read never resolves: show the body with no
+    // stops from that source rather than the skeleton forever.
+    final read = ref.watch(permissionStatusNotifierProvider);
+    if (settings.activeSource == CalendarSource.apple &&
+        read.hasError &&
+        read.valueOrNull == null) {
+      return const HomeStopsState(hasCalendarAccess: false);
+    }
+    return const HomeStopsState(hasCalendarAccess: false, isLoading: true);
+  }
+  // Not full access: no stops (H-R31).
   if (calendarAccess != CalendarPermissionState.fullAccess) {
     return const HomeStopsState(hasCalendarAccess: false);
+  }
+  // Full access, but the events cache has not emitted yet (V-HOME-12).
+  if (!eventsNotifier.hasLoadedCache) {
+    return const HomeStopsState(hasCalendarAccess: true, isLoading: true);
   }
 
   final choice = settings.activeChoice;
@@ -54,6 +72,11 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
       () {
         final address = event.location!.trim();
         final mode = eventsNotifier.effectiveTravelMode(event);
+        final reading = eventsNotifier.etaReadingFor(
+          location: address,
+          mode: mode,
+          eventStart: event.startsAt,
+        );
         return HomeStop(
           eventId: event.id,
           title: event.title,
@@ -61,11 +84,8 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
           startsAt: event.startsAt,
           endsAt: event.endsAt,
           travelMode: mode,
-          etaMinutes: eventsNotifier.etaMinutesFor(
-            location: address,
-            mode: mode,
-            eventStart: event.startsAt,
-          ),
+          etaMinutes: reading.minutes,
+          etaPending: reading is EtaPending,
           calendarName: event.calendarName,
         );
       }(),

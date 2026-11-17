@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
@@ -86,6 +87,27 @@ class ToastController extends ChangeNotifier {
   /// True while [current] is displayed; false while it fades out.
   bool get visible => _visible;
 
+  /// Height of the toast card now on screen, measured by [ToastHost] after
+  /// layout; 0 when no toast is shown, while it fades out, or before its first
+  /// layout. Changes do not notify listeners. Read by `AppScrollReveal` so a
+  /// focused control is revealed above the toast (A11Y-GLB-12).
+  double get visibleHeight =>
+      _current != null && _visible ? _measuredHeight : 0;
+
+  /// Distance from the host's bottom edge to the bottom of the toast card
+  /// ([ToastHost.bottomClearance] + bottom view padding + [AppSpacing.lg]);
+  /// 0 when no toast is shown. The top of the toast is therefore
+  /// `visibleBottomOffset + visibleHeight` above the host's bottom edge.
+  double get visibleBottomOffset =>
+      _current != null && _visible ? _hostBottom : 0;
+
+  double _measuredHeight = 0;
+  double _hostBottom = 0;
+
+  // Called by the host's size reporter after layout; deliberately silent so the
+  // host is not rebuilt in a loop.
+  void _reportHeight(double height) => _measuredHeight = height;
+
   /// Enqueues a toast; it shows now when none is active.
   void show({
     required AppStatusKind kind,
@@ -121,6 +143,7 @@ class ToastController extends ChangeNotifier {
     if (_current == null) return;
     _current = null;
     _visible = false;
+    _measuredHeight = 0;
     notifyListeners();
   }
 
@@ -188,6 +211,7 @@ class ToastController extends ChangeNotifier {
     final next = _queue.removeFirst();
     _current = next;
     _visible = true;
+    _measuredHeight = 0;
     _remaining = _scaled(next.duration);
     _cancelTimers();
     _syncCountdown();
@@ -205,6 +229,7 @@ class ToastController extends ChangeNotifier {
     _exitTimer = null;
     _current = null;
     _visible = false;
+    _measuredHeight = 0;
     notifyListeners();
     _showNext();
   }
@@ -370,6 +395,7 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
         widget.bottomClearance +
         MediaQuery.viewPaddingOf(context).bottom +
         AppSpacing.lg;
+    controller._hostBottom = bottom;
     final persistent =
         current != null && controller.persistTasks && current.isTaskRelevant;
     return _ToastScope(
@@ -389,19 +415,24 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
                 child: _ToastEntry(
                   key: ObjectKey(current),
                   visible: controller.visible,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: AppToast(
-                      kind: current.kind,
-                      text: current.text,
-                      actionLabel: current.actionLabel,
-                      onAction: current.actionLabel == null
-                          ? null
-                          : () {
-                              current.onAction?.call();
-                              controller.dismissCurrent();
-                            },
-                      onDismiss: persistent ? controller.dismissCurrent : null,
+                  child: _ToastHeightReporter(
+                    onHeight: controller._reportHeight,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: AppToast(
+                        kind: current.kind,
+                        text: current.text,
+                        actionLabel: current.actionLabel,
+                        onAction: current.actionLabel == null
+                            ? null
+                            : () {
+                                current.onAction?.call();
+                                controller.dismissCurrent();
+                              },
+                        onDismiss: persistent
+                            ? controller.dismissCurrent
+                            : null,
+                      ),
                     ),
                   ),
                 ),
@@ -410,6 +441,38 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
         ],
       ),
     );
+  }
+}
+
+/// Reports its child's laid-out height to [onHeight] without changing layout,
+/// painting or semantics.
+class _ToastHeightReporter extends SingleChildRenderObjectWidget {
+  const _ToastHeightReporter({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderToastHeightReporter(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderToastHeightReporter renderObject,
+  ) {
+    renderObject.onHeight = onHeight;
+  }
+}
+
+class _RenderToastHeightReporter extends RenderProxyBox {
+  _RenderToastHeightReporter(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
   }
 }
 

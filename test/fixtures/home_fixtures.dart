@@ -35,6 +35,7 @@ import 'package:navigatemyday/features/home/widgets/home_refresher.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 
 import 'events_fixtures.dart';
 import 'places_fixtures.dart';
@@ -246,38 +247,66 @@ class HomeHarness {
   }
 }
 
-/// Pumps [HomePage] for [h], wrapped as `AppShell` wraps it (`NowRefresher`
-/// and `HomeRefresher` mounted above the page). Phone-sized surface.
+/// The widget tree [pumpHome] pumps: [HomePage] for [h], wrapped as `AppShell`
+/// wraps it (`NowRefresher` and `HomeRefresher` mounted above the page).
+/// [clearance] > 0 publishes a `NavPillClearance` (the shell does when the pill
+/// is on).
+Widget homeApp(
+  HomeHarness h, {
+  double textScale = 1.0,
+  ThemeData? theme,
+  double clearance = 0,
+}) {
+  Widget page = HomePage();
+  if (clearance > 0) {
+    page = NavPillClearance(extent: clearance, child: page);
+  }
+  return UncontrolledProviderScope(
+    container: h.container,
+    child: MaterialApp(
+      theme: theme ?? AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: NowRefresher(
+        child: HomeRefresher(child: Scaffold(body: page)),
+      ),
+    ),
+  );
+}
+
+/// Pumps [HomePage] for [h] on a phone-sized surface (see [homeApp]).
 Future<void> pumpHome(
   WidgetTester tester,
   HomeHarness h, {
   double textScale = 1.0,
   ThemeData? theme,
   Size size = const Size(800, 1400),
+
+  /// Published as `NavPillClearance` when > 0 (A11Y-GLB-12).
+  double clearance = 0,
+
+  /// False when the page shows an endless animation (the hero's "Updating
+  /// travel time…" spinner): pumps one second instead of settling.
+  bool settle = true,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   // Unmount any earlier harness first (a test may pump several).
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: theme ?? AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
-        home: NowRefresher(
-          child: HomeRefresher(child: Scaffold(body: HomePage())),
-        ),
-      ),
-    ),
+    homeApp(h, textScale: textScale, theme: theme, clearance: clearance),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 /// Moves [h]'s clock to [to] and lets the pending Home timer (fake time) fire.

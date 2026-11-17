@@ -7,6 +7,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/places_selection.dart';
+import 'package:navigatemyday/features/places/providers/places_add_request.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/places/widgets/place_confirm_sheets.dart';
@@ -50,6 +51,9 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
 
   bool _syncRequested = false;
 
+  /// True while an editor opened by this page is on screen.
+  bool _editorOpen = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -67,6 +71,24 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // A request made before this (lazily built) branch existed is pending.
+    if (ref.read(placesAddRequestProvider)) _scheduleAddRequest();
+  }
+
+  /// Opens the add editor once per request, after the frame.
+  void _scheduleAddRequest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pending = ref.read(placesAddRequestProvider.notifier).consume();
+      if (pending && !_editorOpen) {
+        unawaited(_openEditor(null));
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _searchTimer?.cancel();
     _search.dispose();
@@ -74,7 +96,13 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   }
 
   Future<void> _openEditor(PlaceEntry? entry) async {
-    final result = await PlaceEditorSheet.show(context, entry: entry);
+    _editorOpen = true;
+    final PlaceEditorResult? result;
+    try {
+      result = await PlaceEditorSheet.show(context, entry: entry);
+    } finally {
+      _editorOpen = false;
+    }
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     final toast = ToastController.of(context);
@@ -160,6 +188,9 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final entries = ref.watch(placeEntriesProvider);
+    ref.listen<bool>(placesAddRequestProvider, (_, pending) {
+      if (pending) _scheduleAddRequest();
+    });
 
     return SafeArea(
       child: RefreshIndicator(

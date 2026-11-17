@@ -14,7 +14,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HomeStop {
 
- String get eventId; String get title; String get address; DateTime get startsAt; DateTime get endsAt; TravelMode get travelMode; int? get etaMinutes;/// Name of the event's calendar; shown in the detail sheet when not empty
+ String get eventId; String get title; String get address; DateTime get startsAt; DateTime get endsAt; TravelMode get travelMode; int? get etaMinutes;/// True while the first ETA lookup for the stop is in flight; [etaMinutes]
+/// is then null (V-HOME-8).
+ bool get etaPending;/// Name of the event's calendar; shown in the detail sheet when not empty
 /// (H-R29).
  String get calendarName;
 /// Create a copy of HomeStop
@@ -27,16 +29,16 @@ $HomeStopCopyWith<HomeStop> get copyWith => _$HomeStopCopyWithImpl<HomeStop>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.etaPending, etaPending) || other.etaPending == etaPending)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,calendarName);
+int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,etaPending,calendarName);
 
 @override
 String toString() {
-  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, calendarName: $calendarName)';
+  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, etaPending: $etaPending, calendarName: $calendarName)';
 }
 
 
@@ -47,7 +49,7 @@ abstract mixin class $HomeStopCopyWith<$Res>  {
   factory $HomeStopCopyWith(HomeStop value, $Res Function(HomeStop) _then) = _$HomeStopCopyWithImpl;
 @useResult
 $Res call({
- String eventId, String title, String address, DateTime startsAt, DateTime endsAt, TravelMode travelMode, int? etaMinutes, String calendarName
+ String eventId, String title, String address, DateTime startsAt, DateTime endsAt, TravelMode travelMode, int? etaMinutes, bool etaPending, String calendarName
 });
 
 
@@ -64,7 +66,7 @@ class _$HomeStopCopyWithImpl<$Res>
 
 /// Create a copy of HomeStop
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? eventId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? travelMode = null,Object? etaMinutes = freezed,Object? calendarName = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? eventId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? travelMode = null,Object? etaMinutes = freezed,Object? etaPending = null,Object? calendarName = null,}) {
   return _then(_self.copyWith(
 eventId: null == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -73,7 +75,8 @@ as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast
 as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,travelMode: null == travelMode ? _self.travelMode : travelMode // ignore: cast_nullable_to_non_nullable
 as TravelMode,etaMinutes: freezed == etaMinutes ? _self.etaMinutes : etaMinutes // ignore: cast_nullable_to_non_nullable
-as int?,calendarName: null == calendarName ? _self.calendarName : calendarName // ignore: cast_nullable_to_non_nullable
+as int?,etaPending: null == etaPending ? _self.etaPending : etaPending // ignore: cast_nullable_to_non_nullable
+as bool,calendarName: null == calendarName ? _self.calendarName : calendarName // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -159,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  String calendarName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  bool etaPending,  String calendarName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeStop() when $default != null:
-return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.calendarName);case _:
+return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.etaPending,_that.calendarName);case _:
   return orElse();
 
 }
@@ -180,10 +183,10 @@ return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.end
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  String calendarName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  bool etaPending,  String calendarName)  $default,) {final _that = this;
 switch (_that) {
 case _HomeStop():
-return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.calendarName);case _:
+return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.etaPending,_that.calendarName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +203,10 @@ return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.end
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  String calendarName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String eventId,  String title,  String address,  DateTime startsAt,  DateTime endsAt,  TravelMode travelMode,  int? etaMinutes,  bool etaPending,  String calendarName)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeStop() when $default != null:
-return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.calendarName);case _:
+return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.endsAt,_that.travelMode,_that.etaMinutes,_that.etaPending,_that.calendarName);case _:
   return null;
 
 }
@@ -215,7 +218,7 @@ return $default(_that.eventId,_that.title,_that.address,_that.startsAt,_that.end
 
 
 class _HomeStop implements HomeStop {
-  const _HomeStop({required this.eventId, required this.title, required this.address, required this.startsAt, required this.endsAt, required this.travelMode, this.etaMinutes, this.calendarName = ''});
+  const _HomeStop({required this.eventId, required this.title, required this.address, required this.startsAt, required this.endsAt, required this.travelMode, this.etaMinutes, this.etaPending = false, this.calendarName = ''});
   
 
 @override final  String eventId;
@@ -225,6 +228,9 @@ class _HomeStop implements HomeStop {
 @override final  DateTime endsAt;
 @override final  TravelMode travelMode;
 @override final  int? etaMinutes;
+/// True while the first ETA lookup for the stop is in flight; [etaMinutes]
+/// is then null (V-HOME-8).
+@override@JsonKey() final  bool etaPending;
 /// Name of the event's calendar; shown in the detail sheet when not empty
 /// (H-R29).
 @override@JsonKey() final  String calendarName;
@@ -239,16 +245,16 @@ _$HomeStopCopyWith<_HomeStop> get copyWith => __$HomeStopCopyWithImpl<_HomeStop>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.etaPending, etaPending) || other.etaPending == etaPending)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,calendarName);
+int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,etaPending,calendarName);
 
 @override
 String toString() {
-  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, calendarName: $calendarName)';
+  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, etaPending: $etaPending, calendarName: $calendarName)';
 }
 
 
@@ -259,7 +265,7 @@ abstract mixin class _$HomeStopCopyWith<$Res> implements $HomeStopCopyWith<$Res>
   factory _$HomeStopCopyWith(_HomeStop value, $Res Function(_HomeStop) _then) = __$HomeStopCopyWithImpl;
 @override @useResult
 $Res call({
- String eventId, String title, String address, DateTime startsAt, DateTime endsAt, TravelMode travelMode, int? etaMinutes, String calendarName
+ String eventId, String title, String address, DateTime startsAt, DateTime endsAt, TravelMode travelMode, int? etaMinutes, bool etaPending, String calendarName
 });
 
 
@@ -276,7 +282,7 @@ class __$HomeStopCopyWithImpl<$Res>
 
 /// Create a copy of HomeStop
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? eventId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? travelMode = null,Object? etaMinutes = freezed,Object? calendarName = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? eventId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? travelMode = null,Object? etaMinutes = freezed,Object? etaPending = null,Object? calendarName = null,}) {
   return _then(_HomeStop(
 eventId: null == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -285,7 +291,8 @@ as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast
 as DateTime,endsAt: null == endsAt ? _self.endsAt : endsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,travelMode: null == travelMode ? _self.travelMode : travelMode // ignore: cast_nullable_to_non_nullable
 as TravelMode,etaMinutes: freezed == etaMinutes ? _self.etaMinutes : etaMinutes // ignore: cast_nullable_to_non_nullable
-as int?,calendarName: null == calendarName ? _self.calendarName : calendarName // ignore: cast_nullable_to_non_nullable
+as int?,etaPending: null == etaPending ? _self.etaPending : etaPending // ignore: cast_nullable_to_non_nullable
+as bool,calendarName: null == calendarName ? _self.calendarName : calendarName // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

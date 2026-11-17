@@ -1025,15 +1025,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeLaterSubtitleEta(String time, int minutes) {
-    return '$time · ${minutes}m';
-  }
-
-  @override
   String get homeStartDirections => 'Start directions';
-
-  @override
-  String get homeGo => 'Go';
 
   @override
   String homeDetailModeEta(String mode, int minutes) {
@@ -1052,6 +1044,112 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSavedPlaces => 'Saved Places';
+
+  @override
+  String get homeHeaderEyebrow => 'Today';
+
+  @override
+  String homeHeaderDateSemantics(String date) {
+    return 'Today, $date';
+  }
+
+  @override
+  String homeLeaveBy(String time) {
+    return 'Leave by $time';
+  }
+
+  @override
+  String get homeLeaveNow => 'Leave now';
+
+  @override
+  String homeEtaLive(int minutes) {
+    return 'Live ETA $minutes min';
+  }
+
+  @override
+  String homeEtaPlain(int minutes) {
+    return 'ETA $minutes min';
+  }
+
+  @override
+  String homeEtaLiveSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Live ETA $_temp0';
+  }
+
+  @override
+  String homeEtaPlainSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'ETA $_temp0';
+  }
+
+  @override
+  String homeEtaMinutesSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeHeroOverlineSpoken(String mode) {
+    return 'Next stop, $mode';
+  }
+
+  @override
+  String get homeEtaUpdating => 'Updating travel time…';
+
+  @override
+  String get homeEtaUpdatingLabel => 'Updating travel time';
+
+  @override
+  String get homeDirections => 'Directions';
+
+  @override
+  String homeDirectionsTo(String title) {
+    return 'Directions to $title';
+  }
+
+  @override
+  String get homeLaterTodayHeading => 'Later today';
+
+  @override
+  String homeLaterSubtitle(String time, String location) {
+    return '$time · $location';
+  }
+
+  @override
+  String homeNextStopAnnouncement(String title) {
+    return 'Next stop: $title';
+  }
+
+  @override
+  String get homeOfflineBannerTitle => 'You\'re offline';
+
+  @override
+  String get homeOfflineBanner => 'Showing saved events and places.';
+
+  @override
+  String get homeLocationOffBannerTitle => 'Location is off';
+
+  @override
+  String get homeLocationOffBanner => 'Turn it on for live travel time.';
+
+  @override
+  String get homeOpenSettings => 'Open settings';
 
   @override
   String groupsRemovedNotice(String name) {
@@ -1206,4 +1304,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiPlaceIconDog => 'Dog';
+
+  @override
+  String homePinnedPillSemantics(String name) {
+    return '$name, directions';
+  }
+
+  @override
+  String get homePinAddSemantics => 'Pin a place to Home';
+
+  @override
+  String get homePinSheetTitle => 'Pin a place';
+
+  @override
+  String get homePinEmptyTitle => 'Nothing left to pin';
+
+  @override
+  String get homePinEmptyBody => 'Add a place to pin it to Home.';
+
+  @override
+  String homePinRowSemantics(String name, String address) {
+    return '$name, $address';
+  }
 }

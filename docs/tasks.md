@@ -49,8 +49,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | DONE |
-| R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
-| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | PR OPEN |
+| R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | PR OPEN |
+| R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | TODO |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
@@ -484,7 +484,34 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Open (device checks, Marcus):** `a11y.md` section 8 items 1 and 2: which assistive tools set `accessibleNavigation` (VoiceOver, Switch Control, TalkBack, Switch Access) and the spoken pill label.
 
 ### R4: Home v2
-- **Subtasks:** R4-1 header + date + gear; R4-2 pinned place pills row (+ Pin) from R5's model; R4-3 hero (leave-by, updating, empty) and Later today; R4-4 skeleton and banners; R4-5 tests → review → PR. Agents: feature-builder slices, test-writer. Files: `lib/features/home/**`.
+- **Contract:** `docs/design/v2/spec.md` section 3 (V-HOME-1..19) plus V-NAV-14 / V-NAV-21; `docs/design/v2/a11y.md` A11Y-HOME-1..12 and A11Y-GLB-12; R-series decisions above (hero ETA OI-1, leave-by PD-6, ETA chip `scrim` 0.20).
+- **Decided (Marcus, 2026-11-17):** R4 runs in parallel with R5 instead of waiting for R5-1; its dependency is R3 only. **R4-2** (pinned place pills row and "+ Pin") moves out of this PR into a follow-up (queue row R4-2, branch `feature/redesign-home-pins`) that depends on R5 merging, because it needs R5-1's place model (`icon`, `pinned`, `pinOrder`, `pinnedPlacesProvider`). R4 leaves the layout slot for the row ready and adds no place model or drift change (R5 owns `lib/data/places/**` and `lib/data/db/**`).
+- **Decided (PM, 2026-11-17):**
+  - `HomeHeader` and `HeroNextStop` (deferred from R2) live in `lib/ui/` (plain values, no feature imports); `AppScrollReveal` (A11Y-GLB-12) is built here in `lib/ui/app_scroll_reveal.dart` and used by Home; Places/Events adopt it in R5/R6.
+  - ETA tri-state (M-7): `EtaReading` (pending / known / unavailable) from a new `Events.etaReadingFor`; `etaMinutesFor` delegates to it. `HomeStop.etaPending`. Loading (M-8): `HomeStopsState.isLoading` while calendar access is unread or the events cache has not emitted yet (`Events.hasLoadedCache`). Offline (M-9, Home only): the last refresh failed offline or by timeout, the same predicate as the Events page; the watchable sync-status model stays with R6.
+  - Location-off banner shows when the location status is `denied`. Visual order header then banner (frames `141:5713`/`141:5805`); traversal reads the banner first (V-HOME-1) via semantic sort keys.
+  - Hero and Later-today Directions keep today's hand-off until R10-1 builds the Starting directions sheet (V-DIR); the Home detail sheet (H-R29) is kept as is.
+- **Subtasks:**
+  - [x] **R4-0** ETA tri-state, cache-loaded flag, `HomeStop.etaPending`, `HomeStopsState.isLoading` · agent: feature-builder · files: `lib/features/events/providers/events_provider.dart`, `lib/data/eta/eta_reading.dart`, `lib/features/home/models/**`, `lib/features/home/providers/**` · depends on: —
+        Done: `EtaReading` (pending/known/unavailable) via `Events.etaReadingFor`, `Events.hasLoadedCache` (true also with no calendars chosen), `HomeStop.etaPending`, `HomeStopsState.isLoading` (8f85078)
+  - [x] **R4-0b** Home v2 strings · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: Home v2 strings (header, leave-by, ETA lines, updating, Later today, banners with Figma copy, announcement) (66b08eb)
+  - [x] **R4-0c** `AppScrollReveal` (A11Y-GLB-12) and the visible toast height it needs · agent: feature-builder · files: `lib/ui/app_scroll_reveal.dart`, `lib/ui/app_toast.dart`, `lib/ui/ui.dart` · depends on: —
+        Done: `AppScrollReveal` (render proxy inflates `showOnScreen` by pill clearance + visible toast; focus path), `ToastController.visibleHeight`/`visibleBottomOffset` (e6f968a, ad904ef)
+  - [x] **R4-1a** `HomeHeader` (eyebrow, date heading, gear 48) · agent: feature-builder · files: `lib/ui/home_header.dart` · depends on: R4-0b
+        Done: `HomeHeader` in `lib/ui/`: one header node (spoken date), 48 dp Settings gear (b1deeb9)
+  - [x] **R4-3a** `HeroNextStop` (default / updating / empty; leave-by headline helper) · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/home_headline.dart` · depends on: R4-0b
+        Done: `HeroNextStop.stop`/`.empty` in `lib/ui/` (merged text node, own Directions and spinner nodes, scrim 0.20 chip) and `homeHeadline`/`isLiveEta` in `lib/features/home/home_headline.dart` (c02edb3)
+  - [x] **R4-1/3/4** Home page rewrite: header + gear to `AppRoutes.settings`, banner slot, pinned-row slot, hero, Later today with `EventRow`, skeleton timing, banners, auto-advance announcement, `AppScrollReveal`; remove the old cards · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/home/widgets/**`, `lib/ui/ui.dart` · depends on: R4-0, R4-0c, R4-1a, R4-3a
+        Done: `HomePage` rebuilt on `HomeHeader`, `HeroNextStop`, `EventRow` Later today, banners, `AppLoadingSwitcher` skeleton, auto-advance announcement and `AppScrollReveal`; pinned row slot left for R4-2; v1 cards and unused `homeGo`/`homeLaterSubtitleEta` removed (c927831, b3534e4, ad904ef)
+  - [x] **R4-5** Tests (V-HOME rules, A11Y-HOME, goldens for header and hero) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/home_header*`, `test/ui/hero_next_stop*`, `test/ui/app_scroll_reveal*`, `test/features/events/**` (ETA tri-state only), tests broken by the rewrite · depends on: R4-1/3/4
+        Done: v2 rule tests (V-HOME-3..5 skipped for R4-2), widget/golden tests for `HomeHeader`/`HeroNextStop`, `AppScrollReveal`, ETA tri-state and loading tests, existing suites moved to v2 finders (3545b9c, 0cdd64c, c1f13fc, 56827bd, 366b79a); tester 4890 pass / 12 skips; review A APPROVE, review B fixed (ad904ef) and re-review APPROVE
+  - [x] **R4-2** Pinned place pills row (V-HOME-3..5, A11Y-HOME-3, 4, 11): `HomePinnedRowSlot` renders `pinnedPlacesProvider` as `PlacePill`s + trailing `AddPinPill`; tap = today's directions hand-off (`PlacesActions.go`) until R10-1; "+ Pin" opens the pick-a-place sheet over `unpinnedPlacesProvider` (A to Z), pick → `PlacesActions.pin` + "Pinned to Home" toast; empty sheet → "Add a place" → `goBranch(places)` + add editor via a new `placesAddRequestProvider`; wraps at 2.0 · agent: feature-builder · files: `lib/features/home/widgets/home_pinned_row_slot.dart`, `lib/features/home/widgets/pick_place_sheet.dart`, `lib/features/places/providers/places_add_request.dart`, `lib/features/places/places_page.dart` (listener only), `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: R5 (merged)
+        Done: `HomePinnedRowSlot` pills from `pinnedPlacesProvider` + `AddPinPill`, `Wrap` at 2.0, pick-a-place sheet (A to Z, pin + toast, focus back to "+ Pin", loading/error, empty → Places add editor via pending `placesAddRequestProvider`) (f371693, 78bd7ec, 2ab78f9, 3ef45a7)
+  - [x] **R4-6** PM-review fixes: keep the last loaded Home body while re-loading (no hero blink), a failed calendar-permission read ends loading instead of a forever skeleton, "Updating travel time" spoken once · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/home/providers/**`, `lib/features/home/widgets/home_hero.dart`, `lib/ui/hero_next_stop.dart` · depends on: —
+        Done: kept body on same-source reload (cleared on source switch), failed permission read ends loading and shows the permission empty state, "Updating travel time" spoken once (ca27ee1, 0e09e80, 4f52ea1, 305a5e0)
+  - [x] **R4-7** Tests for R4-2 and R4-6 (un-skip V-HOME-3..5) → tester → code-reviewer → push · agent: test-writer, then PM · files: `test/features/home/**`, `test/ui/hero_next_stop*` · depends on: R4-2, R4-6
+        Done: pinned-row and pick-sheet tests, V-HOME-3..5 un-skipped, regressions for every fix (5a58811, b661388, cccb0d5, b69b2c5); 5097 pass / 0 fail; code-reviewer APPROVE (findings fixed)
 
 ### R5: Places v2
 - **Contract:** `docs/design/v2/spec.md` section 4 (V-PL-1..23, states 4.2, old rules 4.4); `docs/design/v2/a11y.md` A11Y-PL-1..14 (a11y wins where it is more specific, e.g. the icon-clear hint and announcement in A11Y-PL-8).
@@ -606,3 +633,9 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R3 | Merged (PR #34); set DONE | https://github.com/mfan88/nmd/pull/34 |
 | 2026-11-17 | R5 | Started from main; one pin table for private + shared pins (schema v8), strings first, R4 API (`pinnedPlacesProvider`, `PlacesActions.pin/unpin`) | |
 | 2026-11-17 | R5 | Ready for review: shared pin table (schema v8), v2 list + editor + sheets; reviews APPROVE; 4875 tests pass | |
+| 2026-11-17 | R4 | Started in parallel with R5 (Marcus); depends on R3 only; R4-2 pinned pills split to a follow-up after R5 | |
+| 2026-11-17 | R4-2 | Queued: pinned pills + "+ Pin", depends on R4 and R5 (needs R5-1 place model) | |
+| 2026-11-17 | R4 | Ready for review: Home v2 header, hero (leave-by, ETA tri-state), Later today, skeleton, banners, AppScrollReveal; reviews APPROVE; analyze clean; 4890 tests pass, 12 skips | |
+| 2026-11-17 | R5 | Pin-safety fixes after PM review (positive evidence, 24 h two-miss rule); merged (PR #36); set DONE | https://github.com/mfan88/nmd/pull/36 |
+| 2026-11-17 | R4 | Main (R5) merged in; R4-2 folded back into this PR at Marcus's request, with the three PM-review fixes | |
+| 2026-11-17 | R4 | Ready for review again: R4-2 pinned pills + PM-review fixes on top of main (R5); reviews APPROVE; 5097 tests pass | |

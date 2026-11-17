@@ -20,17 +20,27 @@ class PlacePill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.semanticLabel,
+    this.focusNode,
   });
 
   final AppIcon icon;
   final String label;
   final VoidCallback? onTap;
 
+  /// Spoken label; defaults to [label].
+  final String? semanticLabel;
+
+  /// Focus node of the pill's press target (e.g. to return focus to it).
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     return _PillShell(
       label: label,
+      semanticLabel: semanticLabel,
+      focusNode: focusNode,
       onTap: onTap,
       fill: palette.surface,
       outline: palette.border,
@@ -43,15 +53,28 @@ class PlacePill extends StatelessWidget {
 
 /// v2 `pill/add-pin` (Figma 121:152): the "Pin" pill that adds a place.
 class AddPinPill extends StatelessWidget {
-  const AddPinPill({super.key, required this.onTap});
+  const AddPinPill({
+    super.key,
+    required this.onTap,
+    this.semanticLabel,
+    this.focusNode,
+  });
 
   final VoidCallback? onTap;
+
+  /// Spoken label; defaults to the visible "Pin" label.
+  final String? semanticLabel;
+
+  /// Focus node of the pill's press target (e.g. to return focus to it).
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     return _PillShell(
       label: AppLocalizations.of(context).uiAddPin,
+      semanticLabel: semanticLabel,
+      focusNode: focusNode,
       onTap: onTap,
       fill: palette.primarySoft,
       outline: null,
@@ -65,6 +88,8 @@ class AddPinPill extends StatelessWidget {
 class _PillShell extends StatelessWidget {
   const _PillShell({
     required this.label,
+    required this.semanticLabel,
+    required this.focusNode,
     required this.onTap,
     required this.fill,
     required this.outline,
@@ -74,6 +99,8 @@ class _PillShell extends StatelessWidget {
   });
 
   final String label;
+  final String? semanticLabel;
+  final FocusNode? focusNode;
   final VoidCallback? onTap;
   final Color fill;
   final Color? outline;
@@ -87,6 +114,7 @@ class _PillShell extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.pill);
     final visual = AppPressable(
       onPressed: onTap,
+      focusNode: focusNode,
       borderRadius: radius,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -127,7 +155,7 @@ class _PillShell extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticLabel ?? label,
       onTap: onTap,
       child: ExcludeSemantics(
         child: Opacity(

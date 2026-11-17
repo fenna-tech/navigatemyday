@@ -2,6 +2,7 @@
 // ETA until the estimate lands, then gets it; the event start is forwarded.
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -120,21 +121,37 @@ void main() {
   });
 
   group('HomePage with an asynchronous estimator', () {
-    testWidgets('shows the ETA only after the estimate lands', (tester) async {
-      final eta = _ManualEta();
-      final h = HomeHarness(
-        events: threeStopsToday().take(2).toList(),
-        eta: eta,
-      );
-      await pumpHome(tester, h);
+    testWidgets(
+      'V-HOME-8: shows "Updating travel time…" first, then the ETA once the '
+      'estimate lands',
+      (tester) async {
+        final eta = _ManualEta();
+        final h = HomeHarness(
+          events: threeStopsToday().take(2).toList(),
+          eta: eta,
+        );
+        await pumpHome(tester, h, settle: false);
 
-      expect(find.text('11:00 AM'), findsOneWidget);
-      expect(find.textContaining('· 18m'), findsNothing);
+        // Pending: updating line and spinner, headline falls back to
+        // "Starts at" (V-HOME-7), no ETA chip or ETA line, no row ETA badge.
+        expect(find.text('Updating travel time…'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Starts at 9:45 AM'), findsOneWidget);
+        expect(find.text('18 min'), findsNothing);
+        expect(find.text('ETA 18 min'), findsNothing);
+        expect(find.text('11:00 AM'), findsOneWidget);
 
-      await tester.runAsync(() => eta.answerAll((_) => 18));
-      await tester.pumpAndSettle();
+        await tester.runAsync(() => eta.answerAll((_) => 18));
+        await tester.pump();
+        await tester.pumpAndSettle();
 
-      expect(find.text('11:00 AM · 18m'), findsOneWidget);
-    });
+        expect(find.text('Updating travel time…'), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.text('Leave by 9:27 AM'), findsOneWidget);
+        expect(find.text('ETA 18 min'), findsOneWidget);
+        // Hero chip and the later row's badge.
+        expect(find.text('18 min'), findsNWidgets(2));
+      },
+    );
   });
 }

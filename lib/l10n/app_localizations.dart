@@ -1828,23 +1828,11 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String homeEtaPill(int minutes);
 
-  /// Later row subtitle: start time and ETA in minutes.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} · {minutes}m'**
-  String homeLaterSubtitleEta(String time, int minutes);
-
   /// Directions button on the hero card and the detail sheet.
   ///
   /// In en, this message translates to:
   /// **'Start directions'**
   String get homeStartDirections;
-
-  /// Later row directions button.
-  ///
-  /// In en, this message translates to:
-  /// **'Go'**
-  String get homeGo;
 
   /// Detail sheet compass row: travel mode label and ETA in minutes.
   ///
@@ -1875,6 +1863,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved Places'**
   String get homeSavedPlaces;
+
+  /// Home header eyebrow above the date.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeHeaderEyebrow;
+
+  /// Screen reader label for the Home header; date is the full spoken date.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {date}'**
+  String homeHeaderDateSemantics(String date);
+
+  /// Hero line telling when to leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave by {time}'**
+  String homeLeaveBy(String time);
+
+  /// Hero line when it is time to leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave now'**
+  String get homeLeaveNow;
+
+  /// Hero ETA chip with live traffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Live ETA {minutes} min'**
+  String homeEtaLive(int minutes);
+
+  /// Hero ETA chip without live traffic.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {minutes} min'**
+  String homeEtaPlain(int minutes);
+
+  /// Spoken label for the live ETA chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Live ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaLiveSpoken(int minutes);
+
+  /// Spoken label for the plain ETA chip.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaPlainSpoken(int minutes);
+
+  /// Spoken duration in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String homeEtaMinutesSpoken(int minutes);
+
+  /// Spoken hero overline with the travel mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop, {mode}'**
+  String homeHeroOverlineSpoken(String mode);
+
+  /// Visible text while the ETA refreshes.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating travel time…'**
+  String get homeEtaUpdating;
+
+  /// Spoken label while the ETA refreshes.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating travel time'**
+  String get homeEtaUpdatingLabel;
+
+  /// Directions button label.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get homeDirections;
+
+  /// Spoken directions button label for a stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to {title}'**
+  String homeDirectionsTo(String title);
+
+  /// Heading of the later stops list.
+  ///
+  /// In en, this message translates to:
+  /// **'Later today'**
+  String get homeLaterTodayHeading;
+
+  /// Later row subtitle: start time and location.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {location}'**
+  String homeLaterSubtitle(String time, String location);
+
+  /// Screen reader announcement when the next stop changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stop: {title}'**
+  String homeNextStopAnnouncement(String title);
+
+  /// Title of Home's offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get homeOfflineBannerTitle;
+
+  /// Offline banner body text on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved events and places.'**
+  String get homeOfflineBanner;
+
+  /// Title of Home's location-off banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off'**
+  String get homeLocationOffBannerTitle;
+
+  /// Location-off banner body text on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on for live travel time.'**
+  String get homeLocationOffBanner;
+
+  /// Banner action that opens system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get homeOpenSettings;
 
   /// One-time notice when a group disappears.
   ///
@@ -2151,6 +2271,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dog'**
   String get uiPlaceIconDog;
+
+  /// Spoken label of a pinned place pill on Home; tapping it starts directions.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, directions'**
+  String homePinnedPillSemantics(String name);
+
+  /// Spoken label of the + Pin pill on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a place to Home'**
+  String get homePinAddSemantics;
+
+  /// Title of the sheet that lists places to pin to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a place'**
+  String get homePinSheetTitle;
+
+  /// Heading of the pin sheet when every place is already pinned or none exist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to pin'**
+  String get homePinEmptyTitle;
+
+  /// Line under the heading of the pin sheet when there is nothing to pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a place to pin it to Home.'**
+  String get homePinEmptyBody;
+
+  /// Spoken label of a place row in the pin sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {address}'**
+  String homePinRowSemantics(String name, String address);
 }
 
 class _AppLocalizationsDelegate

@@ -22,6 +22,10 @@ abstract class HomeStop with _$HomeStop {
     required TravelMode travelMode,
     int? etaMinutes,
 
+    /// True while the first ETA lookup for the stop is in flight; [etaMinutes]
+    /// is then null (V-HOME-8).
+    @Default(false) bool etaPending,
+
     /// Name of the event's calendar; shown in the detail sheet when not empty
     /// (H-R29).
     @Default('') String calendarName,

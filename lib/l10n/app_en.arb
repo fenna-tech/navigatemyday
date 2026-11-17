@@ -1326,25 +1326,9 @@
       }
     }
   },
-  "homeLaterSubtitleEta": "{time} · {minutes}m",
-  "@homeLaterSubtitleEta": {
-    "description": "Later row subtitle: start time and ETA in minutes.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "homeStartDirections": "Start directions",
   "@homeStartDirections": {
     "description": "Directions button on the hero card and the detail sheet."
-  },
-  "homeGo": "Go",
-  "@homeGo": {
-    "description": "Later row directions button."
   },
   "homeDetailModeEta": "{mode} · {minutes} min ETA",
   "@homeDetailModeEta": {
@@ -1373,6 +1357,152 @@
   "homeSavedPlaces": "Saved Places",
   "@homeSavedPlaces": {
     "description": "Next Up empty state button that opens the Places tab."
+  },
+  "homeHeaderEyebrow": "Today",
+  "@homeHeaderEyebrow": {
+    "description": "Home header eyebrow above the date."
+  },
+  "homeHeaderDateSemantics": "Today, {date}",
+  "@homeHeaderDateSemantics": {
+    "description": "Screen reader label for the Home header; date is the full spoken date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLeaveBy": "Leave by {time}",
+  "@homeLeaveBy": {
+    "description": "Hero line telling when to leave.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLeaveNow": "Leave now",
+  "@homeLeaveNow": {
+    "description": "Hero line when it is time to leave."
+  },
+  "homeEtaLive": "Live ETA {minutes} min",
+  "@homeEtaLive": {
+    "description": "Hero ETA chip with live traffic.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEtaPlain": "ETA {minutes} min",
+  "@homeEtaPlain": {
+    "description": "Hero ETA chip without live traffic.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEtaLiveSpoken": "Live ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@homeEtaLiveSpoken": {
+    "description": "Spoken label for the live ETA chip.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEtaPlainSpoken": "ETA {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@homeEtaPlainSpoken": {
+    "description": "Spoken label for the plain ETA chip.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEtaMinutesSpoken": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@homeEtaMinutesSpoken": {
+    "description": "Spoken duration in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeHeroOverlineSpoken": "Next stop, {mode}",
+  "@homeHeroOverlineSpoken": {
+    "description": "Spoken hero overline with the travel mode.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEtaUpdating": "Updating travel time…",
+  "@homeEtaUpdating": {
+    "description": "Visible text while the ETA refreshes."
+  },
+  "homeEtaUpdatingLabel": "Updating travel time",
+  "@homeEtaUpdatingLabel": {
+    "description": "Spoken label while the ETA refreshes."
+  },
+  "homeDirections": "Directions",
+  "@homeDirections": {
+    "description": "Directions button label."
+  },
+  "homeDirectionsTo": "Directions to {title}",
+  "@homeDirectionsTo": {
+    "description": "Spoken directions button label for a stop.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLaterTodayHeading": "Later today",
+  "@homeLaterTodayHeading": {
+    "description": "Heading of the later stops list."
+  },
+  "homeLaterSubtitle": "{time} · {location}",
+  "@homeLaterSubtitle": {
+    "description": "Later row subtitle: start time and location.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNextStopAnnouncement": "Next stop: {title}",
+  "@homeNextStopAnnouncement": {
+    "description": "Screen reader announcement when the next stop changes.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeOfflineBannerTitle": "You're offline",
+  "@homeOfflineBannerTitle": {
+    "description": "Title of Home's offline banner."
+  },
+  "homeOfflineBanner": "Showing saved events and places.",
+  "@homeOfflineBanner": {
+    "description": "Offline banner body text on Home."
+  },
+  "homeLocationOffBannerTitle": "Location is off",
+  "@homeLocationOffBannerTitle": {
+    "description": "Title of Home's location-off banner."
+  },
+  "homeLocationOffBanner": "Turn it on for live travel time.",
+  "@homeLocationOffBanner": {
+    "description": "Location-off banner body text on Home."
+  },
+  "homeOpenSettings": "Open settings",
+  "@homeOpenSettings": {
+    "description": "Banner action that opens system settings."
   },
   "groupsRemovedNotice": "You're no longer in \"{name}\".",
   "@groupsRemovedNotice": {
@@ -1580,5 +1710,42 @@
   "uiPlaceIconDog": "Dog",
   "@uiPlaceIconDog": {
     "description": "Place picker icon name: dog."
+  },
+  "homePinnedPillSemantics": "{name}, directions",
+  "@homePinnedPillSemantics": {
+    "description": "Spoken label of a pinned place pill on Home; tapping it starts directions.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePinAddSemantics": "Pin a place to Home",
+  "@homePinAddSemantics": {
+    "description": "Spoken label of the + Pin pill on Home."
+  },
+  "homePinSheetTitle": "Pin a place",
+  "@homePinSheetTitle": {
+    "description": "Title of the sheet that lists places to pin to Home."
+  },
+  "homePinEmptyTitle": "Nothing left to pin",
+  "@homePinEmptyTitle": {
+    "description": "Heading of the pin sheet when every place is already pinned or none exist."
+  },
+  "homePinEmptyBody": "Add a place to pin it to Home.",
+  "@homePinEmptyBody": {
+    "description": "Line under the heading of the pin sheet when there is nothing to pin."
+  },
+  "homePinRowSemantics": "{name}, {address}",
+  "@homePinRowSemantics": {
+    "description": "Spoken label of a place row in the pin sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
   }
 }

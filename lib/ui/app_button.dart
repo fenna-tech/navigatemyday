@@ -143,6 +143,7 @@ class AppButton extends StatelessWidget {
     if (expand) button = SizedBox(width: double.infinity, child: button);
 
     return Semantics(
+      container: true,
       button: true,
       enabled: onPressed != null || loading,
       onTap: loading ? () {} : onPressed,
