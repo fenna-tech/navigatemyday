@@ -18,6 +18,7 @@ import 'package:navigatemyday/features/home/widgets/home_mode_icon.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_motion.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/sheet_container.dart';
@@ -142,6 +143,13 @@ Future<void> showStartDirections(
     );
   }
 
+  if (screenReader && announce && sentence == null) {
+    A11yAnnouncer.announce(
+      announcerContext,
+      l10n.directionsPreparingAnnouncement,
+    );
+  }
+
   final result = await directions.open(
     target: destination.target,
     address: destination.address,
@@ -158,6 +166,11 @@ Future<void> showStartDirections(
   _removeIfActive(navigator, handoff);
 
   if (result == AnnouncedOpenResult.failed) {
+    if (handoff != null) {
+      // Let the pop settle so the error is spoken after the route change.
+      await Future<void>.delayed(AppMotion.announceAfterPop);
+      if (!navigator.mounted) return;
+    }
     toasts.show(kind: AppStatusKind.error, text: l10n.mapsOpenFailed);
   }
 }
