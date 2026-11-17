@@ -31,8 +31,15 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
 
   final FocusNode _addPinFocus = FocusNode(debugLabel: 'HomeAddPin');
 
+  /// One node per pinned place id, so focus returns to the pill that opened
+  /// the directions sheet (D-4).
+  final Map<String, FocusNode> _pillFocus = <String, FocusNode>{};
+
   @override
   void dispose() {
+    for (final node in _pillFocus.values) {
+      node.dispose();
+    }
     _addPinFocus.dispose();
     super.dispose();
   }
@@ -42,6 +49,13 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
     final l10n = AppLocalizations.of(context);
     final pinned =
         ref.watch(pinnedPlacesProvider).valueOrNull ?? const <PlaceEntry>[];
+    final ids = pinned.map((e) => e.id).toSet();
+    final removed = _pillFocus.keys.where((id) => !ids.contains(id)).toList();
+    for (final id in removed) {
+      final node = _pillFocus.remove(id)!;
+      // Disposed after the frame: the old pill still holds it this build.
+      WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
+    }
     final maxPillWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.lg;
 
     Widget limited(Widget pill) => ConstrainedBox(
@@ -54,6 +68,10 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
         limited(
           PlacePill(
             key: ValueKey<String>(entry.id),
+            focusNode: _pillFocus.putIfAbsent(
+              entry.id,
+              () => FocusNode(debugLabel: 'HomePinnedPill'),
+            ),
             icon: AppIcons.placeIcon(entry.icon),
             label: entry.name,
             semanticLabel: l10n.homePinnedPillSemantics(entry.name),
@@ -67,6 +85,7 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
                       .read(settingsNotifierProvider)
                       .defaultTravelMode,
                 ),
+                returnFocusTo: _pillFocus[entry.id],
               ),
             ),
           ),

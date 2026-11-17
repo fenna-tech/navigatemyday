@@ -54,6 +54,16 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
   /// The removed-while-open handling already ran (announce once, pop once).
   bool _removalHandled = false;
 
+  /// The Directions button: where focus returns after the directions sheet
+  /// closes (D-4).
+  final FocusNode _directionsFocus = FocusNode(debugLabel: 'EventDirections');
+
+  @override
+  void dispose() {
+    _directionsFocus.dispose();
+    super.dispose();
+  }
+
   static AppIcon _modeIcon(TravelMode mode) => switch (mode) {
     TravelMode.driving => AppIcons.car,
     TravelMode.walking => AppIcons.walk,
@@ -350,6 +360,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
             label: l10n.eventDetailDirections,
             leading: AppIcons.navigation,
             expand: true,
+            focusNode: _directionsFocus,
             disabledHint: hasLocation ? null : l10n.eventDetailNoLocationHint,
             onPressed: hasLocation
                 ? () => showStartDirections(
@@ -363,6 +374,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                       etaMinutes: event.isAllDay ? null : etaMinutes,
                       now: DateTime.now(),
                     ),
+                    returnFocusTo: _directionsFocus,
                   )
                 : null,
           ),

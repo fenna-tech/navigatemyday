@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +30,7 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_banner.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_scroll_reveal.dart';
 import 'package:navigatemyday/ui/app_skeleton.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
@@ -35,6 +38,7 @@ import 'package:navigatemyday/ui/hero_next_stop.dart';
 import 'package:navigatemyday/ui/home_header.dart';
 import 'package:navigatemyday/ui/nav_pill.dart';
 import 'package:navigatemyday/ui/nav_pill_clearance.dart';
+import 'package:navigatemyday/ui/sheet_container.dart';
 
 /// Next Up primary itinerary view (v2 Home): today's remaining stops with an
 /// address, derived from the events data (H-R1) by [homeStopsProvider].
@@ -60,44 +64,47 @@ class _HomePageState extends ConsumerState<HomePage> {
   ({HomeStopsState state, CalendarPermissionState permission})? _lastLoaded;
   CalendarSource? _lastSource;
 
-  void _showStopDetailSheet(HomeStop stop, EventTimeFormat timeFormat) {
+  /// The hero's Directions button: where focus returns after the directions
+  /// sheet (or the detail sheet opened from the hero) closes (D-4).
+  final FocusNode _heroDirectionsFocus = FocusNode(
+    debugLabel: 'HomeHeroDirections',
+  );
+
+  @override
+  void dispose() {
+    _heroDirectionsFocus.dispose();
+    super.dispose();
+  }
+
+  void _showStopDetailSheet(
+    HomeStop stop,
+    EventTimeFormat timeFormat, {
+    FocusNode? returnFocusTo,
+  }) {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+    unawaited(
+      showAppSheet<void>(
+        context,
+        returnFocusTo: returnFocusTo,
+        builder: (sheetContext) {
+          return SheetContainer(
+            semanticTitle: stop.title,
+            onDismiss: () => Navigator.of(sheetContext).pop(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: palette.border,
-                      borderRadius: BorderRadius.circular(2),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    stop.title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.3,
+                      color: palette.foreground,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  stop.title,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.3,
-                    color: palette.foreground,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -127,12 +134,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ],
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
+                AppButton(
+                  label: l10n.homeStartDirections,
+                  leading: AppIcons.navigation,
+                  expand: true,
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(
                       showStartDirections(
                         context,
                         ref,
@@ -140,28 +148,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                           stop,
                           now: DateTime.now(),
                         ),
-                      );
-                    },
-                    icon: Icon(AppIcons.navigation.regular, size: 16),
-                    label: Text(l10n.homeStartDirections),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: palette.primaryFill,
-                      foregroundColor: palette.primaryForeground,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        returnFocusTo: returnFocusTo,
                       ),
-                      textStyle: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -274,6 +270,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             stop: stops.first,
             now: now,
             timeFormat: timeFormat,
+            directionsFocusNode: _heroDirectionsFocus,
             onDirections: () => showStartDirections(
               context,
               ref,
@@ -281,8 +278,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 stops.first,
                 now: DateTime.now(),
               ),
+              returnFocusTo: _heroDirectionsFocus,
             ),
-            onTap: () => _showStopDetailSheet(stops.first, timeFormat),
+            onTap: () => _showStopDetailSheet(
+              stops.first,
+              timeFormat,
+              returnFocusTo: _heroDirectionsFocus,
+            ),
           ),
         ),
         if (stops.length >= 2) ...[
