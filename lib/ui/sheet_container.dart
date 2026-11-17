@@ -94,23 +94,28 @@ class SheetContainer extends StatelessWidget {
                         ),
                       if (header case final pinned?)
                         Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                            AppSpacing.xl,
-                            AppSpacing.xl,
-                            AppSpacing.xl,
-                            0,
+                          padding: const EdgeInsetsDirectional.only(
+                            start: AppSpacing.xl,
+                            top: AppSpacing.xl,
+                            end: AppSpacing.xl,
                           ),
                           child: pinned,
                         ),
                       Flexible(
                         child: SingleChildScrollView(
                           child: Padding(
-                            padding: EdgeInsetsDirectional.fromSTEB(
-                              AppSpacing.xl,
-                              header == null ? AppSpacing.xl : 0,
-                              AppSpacing.xl,
-                              AppSpacing.xl + bottomInset,
-                            ),
+                            padding: header == null
+                                ? EdgeInsetsDirectional.fromSTEB(
+                                    AppSpacing.xl,
+                                    AppSpacing.xl,
+                                    AppSpacing.xl,
+                                    AppSpacing.xl + bottomInset,
+                                  )
+                                : EdgeInsetsDirectional.only(
+                                    start: AppSpacing.xl,
+                                    end: AppSpacing.xl,
+                                    bottom: AppSpacing.xl + bottomInset,
+                                  ),
                             child: child,
                           ),
                         ),
