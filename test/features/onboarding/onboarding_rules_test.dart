@@ -1088,6 +1088,48 @@ void main() {
         expect(h.stored?.hasOnboarded, isTrue, reason: 'a restart skips it');
       },
     );
+
+    onbTest('V-ONB-12: replay with a connected calendar continues without '
+        'signing in again', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxReplaySettings(),
+        accounts: {
+          ...fxSignedOutAccounts(),
+          CalendarSource.microsoft: fxStatus(
+            CalendarSource.microsoft,
+            CalendarConnection.connected,
+          ),
+        },
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 3);
+      expect(h.accounts.connectCalls, isEmpty);
+      expect(h.settings.activeSource, CalendarSource.microsoft);
+    });
+
+    onbTest('V-ONB-12: replay with a different, not connected calendar '
+        'selected still signs in', (tester) async {
+      final h = OnboardingHarness(
+        settings: fxReplaySettings(),
+        accounts: {
+          ...fxSignedOutAccounts(),
+          CalendarSource.microsoft: fxStatus(
+            CalendarSource.microsoft,
+            CalendarConnection.connected,
+          ),
+        },
+      );
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 2);
+      await tester.tap(find.text(l10n.onboardingCalendarGoogle));
+      await tester.pumpAndSettle();
+      await tapButton(tester, l10n.onboardingContinue);
+      expectStep(tester, 3);
+      expect(h.accounts.connectCalls, [CalendarSource.google]);
+      expect(h.settings.activeSource, CalendarSource.google);
+    });
   });
 
   // ---------------------------------------------------------------------------

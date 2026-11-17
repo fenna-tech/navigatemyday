@@ -82,6 +82,13 @@ class _CalendarStepState extends ConsumerState<CalendarStep> {
   Future<void> _continue() async {
     if (_connecting) return;
     final source = _selected;
+    // Already connected (a replay): keep it and move on, no second sign-in.
+    if (ref.read(calendarAccountsProvider)[source]?.connection ==
+        CalendarConnection.connected) {
+      ref.read(settingsNotifierProvider.notifier).setActiveSource(source);
+      widget.onNext();
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     setState(() {
       _connecting = true;
