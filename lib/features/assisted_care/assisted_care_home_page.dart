@@ -20,6 +20,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 // Component dimensions with no spacing or size token.
 const double _heroButtonMinHeight = 56;
@@ -114,7 +115,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
             scrolledUnderElevation: 0,
             elevation: 0,
             leading: IconButton(
-              icon: Icon(CupertinoIcons.back, color: ctx.palette.foreground),
+              icon: Icon(AppIcons.back.regular, color: ctx.palette.foreground),
               tooltip: AppLocalizations.of(ctx).assistedCareBackTooltip,
               constraints: const BoxConstraints(
                 minWidth: AppSizes.minTapTarget,
@@ -133,18 +134,18 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
     // English name heuristics are kept as-is (Q16).
     final name = place.name.toLowerCase();
     if (place.category == PlaceCategory.home || name.contains('home')) {
-      return CupertinoIcons.house_fill;
+      return AppIcons.home.regular;
     }
     if (place.category == PlaceCategory.clinic || name.contains('clinic')) {
-      return CupertinoIcons.bandage_fill;
+      return AppIcons.bandage.regular;
     }
     if (place.category == PlaceCategory.fitness || name.contains('gym')) {
-      return CupertinoIcons.bolt_fill;
+      return AppIcons.flash.regular;
     }
     if (place.category == PlaceCategory.work) {
-      return CupertinoIcons.briefcase_fill;
+      return AppIcons.briefcase.regular;
     }
-    return CupertinoIcons.map_pin_ellipse;
+    return AppIcons.place.regular;
   }
 
   @override
@@ -201,7 +202,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(CupertinoIcons.gear),
+                  icon: Icon(AppIcons.settings.regular),
                   iconSize: _gearIconSize,
                   tooltip: l10n.assistedCareSettingsTooltip,
                   color: palette.foreground,
@@ -342,8 +343,8 @@ class _HeroCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    icon: const Icon(
-                      CupertinoIcons.location_fill,
+                    icon: Icon(
+                      AppIcons.navigation.regular,
                       size: _buttonIconSize,
                     ),
                     label: Text(l10n.assistedCareTakeMeThere),
@@ -358,7 +359,7 @@ class _HeroCard extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Icon(
-                      CupertinoIcons.checkmark_circle_fill,
+                      AppIcons.success.fill,
                       color: palette.success,
                       size: _placeIconSize,
                     ),
@@ -439,7 +440,7 @@ class _LaterTodayCard extends StatelessWidget {
                     child: Row(
                       children: <Widget>[
                         Icon(
-                          CupertinoIcons.circle_fill,
+                          AppIcons.dot.fill,
                           size: _dotSize,
                           color: palette.primary,
                         ),
@@ -460,7 +461,7 @@ class _LaterTodayCard extends StatelessWidget {
                           ),
                         ),
                         Icon(
-                          CupertinoIcons.chevron_right,
+                          AppIcons.chevronForward.regular,
                           size: _chevronSize,
                           color: palette.mutedForeground,
                         ),

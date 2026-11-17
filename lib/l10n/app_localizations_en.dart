@@ -1022,4 +1022,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupsFailureStorage =>
       'Couldn\'t read secure storage on this device.';
+
+  @override
+  String get uiLoading => 'Loading';
+
+  @override
+  String get uiDismiss => 'Dismiss';
+
+  @override
+  String get uiRequired => 'Required';
+
+  @override
+  String uiRequiredLabel(String label) {
+    return '$label, required';
+  }
+
+  @override
+  String get uiCharacterLimitReached => 'Character limit reached';
+
+  @override
+  String get uiReadOnly => 'Read-only';
+
+  @override
+  String uiStepProgress(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get uiRoleOwner => 'Owner';
+
+  @override
+  String get uiRoleEditor => 'Editor';
+
+  @override
+  String get uiRoleViewer => 'Viewer';
+
+  @override
+  String get uiClearText => 'Clear text';
+
+  @override
+  String get uiBack => 'Back';
+
+  @override
+  String get uiStatusInfo => 'Info';
+
+  @override
+  String get uiStatusSuccess => 'Success';
+
+  @override
+  String get uiStatusWarning => 'Warning';
+
+  @override
+  String get uiStatusError => 'Error';
+
+  @override
+  String uiPinToHome(String place) {
+    return 'Pin to Home: $place';
+  }
+
+  @override
+  String get uiAddPin => 'Pin';
+
+  @override
+  String get uiFlashlight => 'Flashlight';
+
+  @override
+  String get uiPlaceIconHouse => 'House';
+
+  @override
+  String get uiPlaceIconBriefcase => 'Briefcase';
+
+  @override
+  String get uiPlaceIconGraduationCap => 'Graduation cap';
+
+  @override
+  String get uiPlaceIconBarbell => 'Barbell';
+
+  @override
+  String get uiPlaceIconCoffee => 'Coffee';
+
+  @override
+  String get uiPlaceIconFirstAid => 'First aid';
+
+  @override
+  String get uiPlaceIconShoppingCart => 'Shopping cart';
+
+  @override
+  String get uiPlaceIconTree => 'Tree';
+
+  @override
+  String get uiPlaceIconAirplane => 'Airplane';
+
+  @override
+  String get uiPlaceIconForkKnife => 'Fork and knife';
+
+  @override
+  String get uiPlaceIconHeart => 'Heart';
+
+  @override
+  String get uiPlaceIconStar => 'Star';
+
+  @override
+  String get uiPlaceIconChurch => 'Church';
+
+  @override
+  String get uiPlaceIconBookOpen => 'Book';
+
+  @override
+  String get uiPlaceIconBaby => 'Baby';
+
+  @override
+  String get uiPlaceIconDog => 'Dog';
 }

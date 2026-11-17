@@ -1827,6 +1827,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t read secure storage on this device.'**
   String get groupsFailureStorage;
+
+  /// Polite skeleton label.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get uiLoading;
+
+  /// Button that dismisses a toast or banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get uiDismiss;
+
+  /// Visible marker for a required field.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get uiRequired;
+
+  /// Spoken label of a required field.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, required'**
+  String uiRequiredLabel(String label);
+
+  /// Announcement when a field hits its maximum length.
+  ///
+  /// In en, this message translates to:
+  /// **'Character limit reached'**
+  String get uiCharacterLimitReached;
+
+  /// Label for read-only state.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get uiReadOnly;
+
+  /// Step progress label.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String uiStepProgress(int step, int total);
+
+  /// Role label: owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get uiRoleOwner;
+
+  /// Role label: editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get uiRoleEditor;
+
+  /// Role label: viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get uiRoleViewer;
+
+  /// Semantic label for the clear-text button.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear text'**
+  String get uiClearText;
+
+  /// Semantic label for the back button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get uiBack;
+
+  /// Semantic label for the info banner or toast icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get uiStatusInfo;
+
+  /// Semantic label for the success banner or toast icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get uiStatusSuccess;
+
+  /// Semantic label for the warning banner or toast icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get uiStatusWarning;
+
+  /// Semantic label for the error banner or toast icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get uiStatusError;
+
+  /// Semantic label for pinning a place to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to Home: {place}'**
+  String uiPinToHome(String place);
+
+  /// Pin action label.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get uiAddPin;
+
+  /// Flashlight toggle label.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashlight'**
+  String get uiFlashlight;
+
+  /// Place picker icon name: house.
+  ///
+  /// In en, this message translates to:
+  /// **'House'**
+  String get uiPlaceIconHouse;
+
+  /// Place picker icon name: briefcase.
+  ///
+  /// In en, this message translates to:
+  /// **'Briefcase'**
+  String get uiPlaceIconBriefcase;
+
+  /// Place picker icon name: graduation cap.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation cap'**
+  String get uiPlaceIconGraduationCap;
+
+  /// Place picker icon name: barbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Barbell'**
+  String get uiPlaceIconBarbell;
+
+  /// Place picker icon name: coffee.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee'**
+  String get uiPlaceIconCoffee;
+
+  /// Place picker icon name: first aid.
+  ///
+  /// In en, this message translates to:
+  /// **'First aid'**
+  String get uiPlaceIconFirstAid;
+
+  /// Place picker icon name: shopping cart.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping cart'**
+  String get uiPlaceIconShoppingCart;
+
+  /// Place picker icon name: tree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree'**
+  String get uiPlaceIconTree;
+
+  /// Place picker icon name: airplane.
+  ///
+  /// In en, this message translates to:
+  /// **'Airplane'**
+  String get uiPlaceIconAirplane;
+
+  /// Place picker icon name: fork and knife.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork and knife'**
+  String get uiPlaceIconForkKnife;
+
+  /// Place picker icon name: heart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get uiPlaceIconHeart;
+
+  /// Place picker icon name: star.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get uiPlaceIconStar;
+
+  /// Place picker icon name: church.
+  ///
+  /// In en, this message translates to:
+  /// **'Church'**
+  String get uiPlaceIconChurch;
+
+  /// Place picker icon name: open book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get uiPlaceIconBookOpen;
+
+  /// Place picker icon name: baby.
+  ///
+  /// In en, this message translates to:
+  /// **'Baby'**
+  String get uiPlaceIconBaby;
+
+  /// Place picker icon name: dog.
+  ///
+  /// In en, this message translates to:
+  /// **'Dog'**
+  String get uiPlaceIconDog;
 }
 
 class _AppLocalizationsDelegate

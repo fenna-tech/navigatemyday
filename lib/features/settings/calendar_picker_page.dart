@@ -16,6 +16,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 // Component dimensions with no spacing token.
 const double _bannerIconSize = 20;
@@ -73,7 +74,7 @@ class CalendarPickerPage extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(CupertinoIcons.chevron_back, color: palette.foreground),
+          icon: Icon(AppIcons.back.regular, color: palette.foreground),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -135,7 +136,7 @@ class CalendarPickerPage extends ConsumerWidget {
               child: Row(
                 children: <Widget>[
                   Icon(
-                    CupertinoIcons.info_circle,
+                    AppIcons.info.regular,
                     size: _bannerIconSize,
                     color: palette.primarySoftForeground,
                   ),
@@ -582,7 +583,7 @@ class _PermissionBanner extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(
-            CupertinoIcons.exclamationmark_triangle_fill,
+            AppIcons.warning.fill,
             size: _bannerIconSize,
             color: palette.warning,
           ),
@@ -694,8 +695,8 @@ class _PrimaryCalendarRow extends StatelessWidget {
                 ),
                 Icon(
                   isSelected
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.circle,
+                      ? AppIcons.radioOn.fill
+                      : AppIcons.radioOff.regular,
                   color: isSelected ? palette.primary : palette.mutedForeground,
                   size: _radioIconSize,
                 ),
@@ -751,7 +752,7 @@ class _ExtraCalendarRow extends StatelessWidget {
                   if (!calendar.isWritable) ...[
                     const SizedBox(width: AppSpacing.sm),
                     Icon(
-                      CupertinoIcons.lock,
+                      AppIcons.lock.regular,
                       size: _lockIconSize,
                       color: palette.mutedForeground,
                       semanticLabel: l10n.calendarPickerReadOnly,

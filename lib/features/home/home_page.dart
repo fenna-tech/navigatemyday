@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -14,6 +13,7 @@ import 'package:navigatemyday/features/home/widgets/next_stop_hero_card.dart';
 import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Next Up primary itinerary view: today's remaining stops with an address,
 /// derived from the events data (H-R1) by [homeStopsProvider].
@@ -112,18 +112,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 const SizedBox(height: 16),
                 _DetailRow(
-                  icon: CupertinoIcons.clock,
+                  icon: AppIcons.clock.regular,
                   text: timeFormat.timeRange(stop.startsAt, stop.endsAt),
                   isTabular: true,
                 ),
                 const SizedBox(height: 12),
-                _DetailRow(
-                  icon: CupertinoIcons.map_pin_ellipse,
-                  text: stop.address,
-                ),
+                _DetailRow(icon: AppIcons.place.regular, text: stop.address),
                 const SizedBox(height: 12),
                 _DetailRow(
-                  icon: CupertinoIcons.compass,
+                  icon: AppIcons.compass.regular,
                   text: stop.etaMinutes == null
                       ? stop.travelMode.label
                       : l10n.homeDetailModeEta(
@@ -135,7 +132,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 if (stop.calendarName.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 12),
                   _DetailRow(
-                    icon: CupertinoIcons.calendar,
+                    icon: AppIcons.calendar.regular,
                     text: stop.calendarName,
                   ),
                 ],
@@ -148,7 +145,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       Navigator.of(sheetContext).pop();
                       _startDirections(stop);
                     },
-                    icon: const Icon(CupertinoIcons.location_fill, size: 16),
+                    icon: Icon(AppIcons.navigation.regular, size: 16),
                     label: Text(l10n.homeStartDirections),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.primaryFill,
@@ -244,9 +241,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 NextStopHeroCard(
                   stop: stops.first,
                   headline: stops.first.startsAt.isAfter(now)
-                      ? l10n.homeStartsAt(
-                          timeFormat.time(stops.first.startsAt),
-                        )
+                      ? l10n.homeStartsAt(timeFormat.time(stops.first.startsAt))
                       : l10n.homeStartedAt(
                           timeFormat.time(stops.first.startsAt),
                         ),
@@ -322,7 +317,7 @@ class _EmptyScheduleCard extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              CupertinoIcons.checkmark_seal,
+              AppIcons.verified.regular,
               size: 28,
               color: palette.primary,
             ),
@@ -355,7 +350,7 @@ class _EmptyScheduleCard extends StatelessWidget {
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(1),
-                icon: const Icon(CupertinoIcons.calendar, size: 16),
+                icon: Icon(AppIcons.calendar.regular, size: 16),
                 label: Text(l10n.homeViewEvents),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(130, 48),
@@ -368,7 +363,7 @@ class _EmptyScheduleCard extends StatelessWidget {
               ),
               OutlinedButton.icon(
                 onPressed: () => onSwitchTab?.call(2),
-                icon: const Icon(CupertinoIcons.map_pin, size: 16),
+                icon: Icon(AppIcons.place.regular, size: 16),
                 label: Text(l10n.homeSavedPlaces),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(130, 48),

@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Single calendar event row card used in the 30-day itinerary lookahead (S3).
 class EventRowCard extends StatelessWidget {
@@ -26,13 +26,13 @@ class EventRowCard extends StatelessWidget {
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
       case TravelMode.driving:
-        return CupertinoIcons.car;
+        return AppIcons.car.regular;
       case TravelMode.walking:
-        return CupertinoIcons.person;
+        return AppIcons.walk.regular;
       case TravelMode.transit:
-        return CupertinoIcons.tram_fill;
+        return AppIcons.transit.regular;
       case TravelMode.cycling:
-        return CupertinoIcons.arrow_right_circle;
+        return AppIcons.directions.regular;
     }
   }
 
@@ -43,7 +43,7 @@ class EventRowCard extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(CupertinoIcons.lock, size: 13, color: palette.mutedForeground),
+          Icon(AppIcons.lock.regular, size: 13, color: palette.mutedForeground),
           const SizedBox(width: 4),
           Text(
             'Read-only',

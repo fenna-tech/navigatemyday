@@ -15,6 +15,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 // Component dimensions with no token.
 const int _stepCount = 4;
@@ -127,7 +128,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         ? IconButton(
                             tooltip: l10n.onboardingBackTooltip,
                             icon: Icon(
-                              CupertinoIcons.chevron_back,
+                              AppIcons.back.regular,
                               color: palette.foreground,
                             ),
                             onPressed: _prevStep,
@@ -239,7 +240,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             child: Center(
               child: ExcludeSemantics(
                 child: Icon(
-                  CupertinoIcons.compass_fill,
+                  AppIcons.compass.fill,
                   size: _logoIconSize,
                   color: palette.primary,
                 ),
@@ -262,21 +263,21 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         const SizedBox(height: AppSpacing.xl),
         _FeatureCard(
           badgeColor: palette.badgeBlue,
-          icon: CupertinoIcons.calendar_today,
+          icon: AppIcons.calendarToday.regular,
           title: l10n.onboardingFeatureCalendarTitle,
           description: l10n.onboardingFeatureCalendarBody,
         ),
         const SizedBox(height: AppSpacing.md),
         _FeatureCard(
           badgeColor: palette.badgeAmber,
-          icon: CupertinoIcons.bell_fill,
+          icon: AppIcons.bell.regular,
           title: l10n.onboardingFeatureRemindersTitle,
           description: l10n.onboardingFeatureRemindersBody,
         ),
         const SizedBox(height: AppSpacing.md),
         _FeatureCard(
           badgeColor: palette.badgePurple,
-          icon: CupertinoIcons.person_3_fill,
+          icon: AppIcons.groups.regular,
           title: l10n.onboardingFeatureGroupsTitle,
           description: l10n.onboardingFeatureGroupsBody,
         ),
@@ -320,9 +321,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       CalendarSource.microsoft => l10n.onboardingCalendarMicrosoftSubtitle,
     };
     IconData icon(CalendarSource s) => switch (s) {
-      CalendarSource.apple => CupertinoIcons.calendar,
-      CalendarSource.google => CupertinoIcons.calendar_badge_plus,
-      CalendarSource.microsoft => CupertinoIcons.mail,
+      CalendarSource.apple => AppIcons.calendar.regular,
+      CalendarSource.google => AppIcons.calendarAdd.regular,
+      CalendarSource.microsoft => AppIcons.mail.regular,
     };
 
     return ListView(
@@ -352,7 +353,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 minimumSize: const Size(0, AppSizes.minTapTarget),
               ),
               onPressed: () => PermissionRecoverySheet.show(context),
-              icon: const Icon(CupertinoIcons.shield_lefthalf_fill),
+              icon: Icon(AppIcons.privacy.regular),
               label: Text(l10n.onboardingPreviewRecovery),
             ),
           ),
@@ -391,7 +392,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  CupertinoIcons.lock_shield_fill,
+                  AppIcons.privacy.regular,
                   size: _noteIconSize,
                   color: palette.primary,
                 ),
@@ -434,7 +435,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             children: <Widget>[
               _PermissionRow(
                 badgeColor: palette.badgeGreen,
-                icon: CupertinoIcons.location_fill,
+                icon: AppIcons.navigation.regular,
                 title: l10n.onboardingLocationTitle,
                 subtitle: l10n.onboardingLocationSubtitle,
                 value: _permissions?.location.isGranted ?? false,
@@ -449,7 +450,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               ),
               _PermissionRow(
                 badgeColor: palette.badgeAmber,
-                icon: CupertinoIcons.bell_fill,
+                icon: AppIcons.bell.regular,
                 title: l10n.onboardingAlertsTitle,
                 subtitle: l10n.onboardingAlertsSubtitle,
                 value: _permissions?.notifications.isGranted ?? false,
@@ -554,7 +555,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
           child: _PermissionRow(
             badgeColor: palette.badgePink,
-            icon: CupertinoIcons.heart_fill,
+            icon: AppIcons.assistedCare.regular,
             title: l10n.onboardingAssistedCareTitle,
             subtitle: l10n.onboardingAssistedCareSubtitle,
             value: _settings.assistedCareEnabled,
@@ -877,8 +878,8 @@ class _CalendarOptionCard extends StatelessWidget {
                 ExcludeSemantics(
                   child: Icon(
                     isSelected
-                        ? CupertinoIcons.checkmark_circle_fill
-                        : CupertinoIcons.circle,
+                        ? AppIcons.radioOn.fill
+                        : AppIcons.radioOff.regular,
                     size: _checkSize,
                     color: isSelected
                         ? palette.primary

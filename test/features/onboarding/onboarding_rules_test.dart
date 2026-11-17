@@ -21,6 +21,7 @@ import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/settings_fixtures.dart';
@@ -276,7 +277,7 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(InkWell, 'Microsoft Outlook'),
-          matching: find.byIcon(CupertinoIcons.checkmark_circle_fill),
+          matching: find.byIcon(AppIcons.radioOn.fill),
         ),
         findsOneWidget,
       );
@@ -411,7 +412,7 @@ void main() {
       for (var step = 1; step <= 4; step++) {
         expect(find.text('Step $step of 4'), findsOneWidget);
         expect(
-          find.byIcon(CupertinoIcons.chevron_back),
+          find.byIcon(AppIcons.back.regular),
           step == 1 ? findsNothing : findsOneWidget,
         );
         final colors = _pillColors(tester);
@@ -427,7 +428,7 @@ void main() {
       }
       expect(find.text('Finish setup'), findsOneWidget);
 
-      await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
+      await tester.tap(find.byIcon(AppIcons.back.regular));
       await tester.pumpAndSettle();
       expect(find.text('Step 3 of 4'), findsOneWidget);
       expect(controller.hasOnboarded, isFalse);
@@ -456,7 +457,7 @@ void main() {
         final controller = TestSettings(onboarded: false);
         await _pumpFlow(tester, controller);
 
-        expect(find.byIcon(CupertinoIcons.compass_fill), findsOneWidget);
+        expect(find.byIcon(AppIcons.compass.fill), findsOneWidget);
         expect(find.text('Know when to leave'), findsOneWidget);
         expect(find.text('Apple, Google, or Outlook'), findsOneWidget);
         expect(find.text('Smart leave-by reminders'), findsOneWidget);
@@ -492,7 +493,7 @@ void main() {
         expect(
           find.descendant(
             of: find.widgetWithText(InkWell, entry.key),
-            matching: find.byIcon(CupertinoIcons.checkmark_circle_fill),
+            matching: find.byIcon(AppIcons.radioOn.fill),
           ),
           findsOneWidget,
         );
@@ -719,7 +720,7 @@ void main() {
 
       Finder checkIn(String title) => find.descendant(
         of: find.widgetWithText(InkWell, title),
-        matching: find.byIcon(CupertinoIcons.checkmark_circle_fill),
+        matching: find.byIcon(AppIcons.radioOn.fill),
       );
       expect(checkIn('Google Calendar'), findsOneWidget);
 

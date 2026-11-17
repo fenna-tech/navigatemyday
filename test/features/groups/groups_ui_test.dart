@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
@@ -64,7 +65,7 @@ void main() {
       final repo = FakeGroupsRepository();
       await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(CupertinoIcons.add));
+      await tester.tap(find.byIcon(AppIcons.add.regular));
       await tester.pumpAndSettle();
       expect(find.text('Create group'), findsOneWidget);
       await tester.enterText(

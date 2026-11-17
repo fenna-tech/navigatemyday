@@ -12,6 +12,7 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Modal bottom sheet displaying detailed event information and route settings (S4).
 class EventDetailSheet extends ConsumerStatefulWidget {
@@ -36,13 +37,13 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
   static IconData _getModeIcon(TravelMode mode) {
     switch (mode) {
       case TravelMode.driving:
-        return CupertinoIcons.car;
+        return AppIcons.car.regular;
       case TravelMode.walking:
-        return CupertinoIcons.person;
+        return AppIcons.walk.regular;
       case TravelMode.transit:
-        return CupertinoIcons.tram_fill;
+        return AppIcons.transit.regular;
       case TravelMode.cycling:
-        return CupertinoIcons.arrow_right_circle;
+        return AppIcons.directions.regular;
     }
   }
 
@@ -313,7 +314,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
-                                CupertinoIcons.map_pin_ellipse,
+                                AppIcons.place.regular,
                                 size: 20,
                                 color: palette.primary,
                               ),
@@ -491,7 +492,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                CupertinoIcons.location_fill,
+                                AppIcons.navigation.regular,
                                 size: 18,
                                 color: palette.primaryForeground,
                               ),

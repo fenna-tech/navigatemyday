@@ -25,6 +25,7 @@ import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
@@ -143,7 +144,7 @@ void main() {
           for (final m in TravelMode.values) m.label,
           'Cancel',
         ]);
-        expect(find.byIcon(CupertinoIcons.checkmark), findsOneWidget);
+        expect(find.byIcon(AppIcons.check.regular), findsOneWidget);
         final selected = tester.widget<Text>(
           find.descendant(
             of: find.byType(CupertinoActionSheetAction),
@@ -269,7 +270,7 @@ void main() {
 
         controller.setActiveSource(CalendarSource.microsoft);
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
+        await tester.tap(find.byIcon(AppIcons.back.regular));
         await tester.pumpAndSettle();
         expect(find.text('Microsoft'), findsOneWidget);
       },
@@ -590,7 +591,7 @@ void main() {
         controller.activeChoice.extraIds,
         isNot(contains('google_family')),
       );
-      expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
+      expect(find.byIcon(AppIcons.radioOn.fill), findsOneWidget);
     });
 
     testWidgetsOn('S-R28: a read-only calendar cannot be chosen as primary', (
@@ -613,7 +614,7 @@ void main() {
         find.byType(CupertinoSwitch),
         findsNWidgets(controller.activeCalendars.length - 1),
       );
-      expect(find.byIcon(CupertinoIcons.lock), findsOneWidget);
+      expect(find.byIcon(AppIcons.lock.regular), findsOneWidget);
 
       // Family is on (demo default), Holidays is off.
       final switches = tester
@@ -1080,10 +1081,7 @@ void main() {
     // Events owns its empty states (events_rules_test R25/R26 open the sheet
     // for notDetermined, writeOnly and denied); Home's three are here.
     for (final (state, action) in [
-      (
-        CalendarPermissionState.notDetermined,
-        _l10nEn.eventsPermissionAllow,
-      ),
+      (CalendarPermissionState.notDetermined, _l10nEn.eventsPermissionAllow),
       (CalendarPermissionState.writeOnly, _l10nEn.eventsPermissionFix),
       (CalendarPermissionState.denied, _l10nEn.eventsPermissionFix),
     ]) {

@@ -45,9 +45,9 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | DONE |
-| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | DONE |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
-| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
+| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | PR OPEN |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
@@ -441,13 +441,21 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 
 ### R2: Icons and shared components
 - **Goal:** Phosphor everywhere, plus the v2 component library as Flutter widgets mapped to the Figma components.
+- **Decided (Marcus, D1 / R2 brief, 2026-11-17):** `phosphor_flutter` approved; Regular by default, Fill for selected or active. Shared widgets live in `lib/ui/`. Out of scope: the nav pill and auto-hide (R3), feature screen restyles (R4–R9), converting existing widgets beyond the icon swap, the official Apple/Google/Microsoft logos (R7/R9 assets). The R0 a11y audit isn't pushed yet, so spec.md (R0 branch, section 12 and V-SYS) is the contract; Marcus runs a follow-up if `a11y.md` changes anything.
+- **Decided (PM, 2026-11-17):**
+  - `AppIcons` (`lib/theme/app_icons.dart`): one semantic `AppIcon` per use with `regular` + `fill` Phosphor constants (`PhosphorIconsRegular`/`PhosphorIconsFill`, const for icon tree-shaking), a `mirrorInRtl` flag for directional glyphs, and `AppIcons.placeIcon(key)` for the 16 V-PL-12 picker keys (unknown/null → map pin). Status glyphs (success, warning, error) and selected/on states use `fill`; everything else `regular`. `cupertino_icons` is removed from `pubspec.yaml` once unused.
+  - Section 12 components built in R2: `AppButton`, `AppSwitch`, `AppSegmented`, `AppRadioRow`, `AppCheckboxRow`, `AppChip`, `AppField`, `StepProgress`, `LargeTitleBar`, `SheetContainer`, `SheetWithActions`, `AppBanner`, `AppToast`/`ToastHost`/`ToastController`, `AppSkeleton`, `PlacePill`/`AddPinPill`, `PinButton`, `EventRow`, `PlaceRow`, `SettingRow`, `SettingsToggleRow`, `ThemeCard`, `IconPickerCell`, `SuggestionRow`, `InviteQr`, `TorchButton`, `RoleChip`, `AvatarInitial`. Deferred: `NavPill` and `CoachMark` (R3, anchored to the pill), `HomeHeader` and `HeroNextStop` (R4, need Home's ETA states), `DateTimeChip` (R6, events-local per spec), `StartDirectionsSheet` (R10-1).
+  - New tokens only where these widgets need them: `AppRadius.xxl`/`sheet`, `AppSizes` component sizes, `AppMotion` durations/curves/timers/press scale, `AppOpacity`, `AppTextStyles.largeTitle`/`rowTitle`/`sheetTitle`/`buttonLabel`. Widget strings in `app_en.arb` under the `ui` prefix.
+  - Icon-finder updates in existing tests go to `test-writer` (R2-1b) so `feature-builder` never edits tests.
 - **Subtasks:**
-  - [ ] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
-        Done:
-  - [ ] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1
-        Done:
-  - [ ] **R2-3** Widget and golden tests for every shared widget (light/dark, 1.3× text) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/ui/**` · depends on: R2-2
-        Done:
+  - [x] **R2-1** Add `phosphor_flutter` (approved). Build an icon map `lib/theme/app_icons.dart` (regular + fill), then replace every `CupertinoIcons` use · agent: feature-builder · files: `pubspec.yaml`, `lib/theme/app_icons.dart`, all icon call sites · depends on: —
+        Done: All 133 CupertinoIcons uses in 21 files now go through the new AppIcons map (Phosphor); placeOff uses mapPinLine because the package has no slash pin; cupertino_icons removed. Phosphor fonts then vendored (the package doesn't compile on Flutter 3.47) (681c185, 311fe01)
+  - [x] **R2-1b** Update existing tests that find icons by `CupertinoIcons` to the `AppIcons` glyphs · agent: test-writer · files: `test/features/**` (icon finders only) · depends on: R2-1
+        Done: 16 test files find `AppIcons` glyphs; no `CupertinoIcons` left in `test/` (fa225b4)
+  - [x] **R2-2** Shared widgets in `lib/ui/` (decide the folder in the work order): buttons (4 kinds × states), toggle row, segmented, radio/checkbox rows, chip, field, `SheetWithActions`, sheet container, banner, toast host, skeletons, large-title app bar, role chip, avatar initial, icon picker cell · agent: feature-builder (several parallel slices) · files: `lib/ui/**` · depends on: R2-1
+        Done: tokens + `ui` strings (2d7b3cd); 31 widget files in `lib/ui/` plus barrel `ui.dart` in 8 slices (6c98388, 707547f, fee4bd3, d3ced4a, 1656ccd, bea42d8, 3bd14c9, ffb36ae, 1d6bab7); RTL mirroring via glyphs (809329d)
+  - [x] **R2-3** Widget and golden tests for every shared widget (light/dark, 1.3× text) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/ui/**` · depends on: R2-2
+        Done: `test/ui` harness, guards, widget/a11y tests and 20 goldens (5751792..c3ab13e); 4 bugs fixed by bug-fixer; R0 a11y audit applied to the shared widgets (4300031..a94c520); reviews A APPROVE, B/C fixed and re-reviewed APPROVE; analyze clean, 4566 + 12 tests pass, 9 pre-existing skips
 
 ### R3: App shell and navigation
 - **Needs Marcus first:** the routing model (see the R-series gate).
@@ -540,5 +548,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
 | 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
-| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
-| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
+| 2026-11-16 | R1 | Started, stacked on `feature/redesign-storyboard` (approved by Marcus); runs in parallel with R0; added R1-6 (white-on-`primaryFill` call sites) | |
+| 2026-11-16 | R1 | Ready for review (code-reviewer APPROVE; analyze clean; 3829 tests, 9 skips); PR against `feature/redesign-storyboard` | |
+| 2026-11-17 | R2 | Started from main (R1 merged in #30); no open decisions; component scope and deferrals recorded in R2 | |
+| 2026-11-17 | R2 | Ready for review: Phosphor fonts vendored (package doesn't compile on 3.47), 33 widgets in `lib/ui/`, R0 a11y audit applied; code-reviewer APPROVE; analyze clean; all tests pass | |
+| 2026-11-16 | R0 | Started on `feature/redesign-storyboard` (stacked on unmerged D1 PR #28 at Marcus's request); runs locally because it needs Figma | |
+| 2026-11-16 | R0 | R0-1 feasibility done; PD-1..PD-13 decided (go_router, accept recommendations, package_info_plus + real logos) | |
+| 2026-11-16 | R0 | a11y audit BLOCK (3 vetoes, fixes accepted); PD-A1/A2 decided; privacy URL; F1 SVG + build_assets plan | |
+| 2026-11-16 | R0 | Ready for review: feasibility, spec (199 rules), a11y audit (vetoes resolved), 31 Figma fixes, F1 SVGs, app-map refresh | |
+| 2026-11-16 | D1 | Merged (PR #28); set DONE | https://github.com/mfan88/nmd/pull/28 |
+| 2026-11-16 | R1 | Merged (PR #29 into storyboard, #30 into main); set DONE | https://github.com/mfan88/nmd/pull/30 |
+| 2026-11-17 | R0 | Merged (PR #32); set DONE | https://github.com/mfan88/nmd/pull/32 |
+| 2026-11-17 | R2 | Review fix: goldens compared on Linux only; merged main (R0) | |

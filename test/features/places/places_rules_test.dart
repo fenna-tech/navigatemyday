@@ -48,6 +48,7 @@ import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/features/places/widgets/place_row_card.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -65,7 +66,7 @@ final RegExp _uuidV4 = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
 );
 
-Finder get _suggestionTiles => find.byIcon(CupertinoIcons.location_solid);
+Finder get _suggestionTiles => find.byIcon(AppIcons.navigation.regular);
 
 Finder _dialogButton(String label) => find.descendant(
   of: find.byType(AlertDialog),
@@ -125,7 +126,7 @@ Future<void> _pumpEvents(
 /// Opens the Events editor's location picker on [tab] ("Search" or
 /// "Saved places").
 Future<void> _openEventLocation(WidgetTester tester, String tab) async {
-  await tester.tap(find.byIcon(CupertinoIcons.add));
+  await tester.tap(find.byIcon(AppIcons.add.regular));
   await tester.pumpAndSettle();
   await tester.tap(find.text(tab));
   await tester.pumpAndSettle();
@@ -261,7 +262,7 @@ void main() {
         expect(find.text('Places'), findsOneWidget);
         expect(find.text('Search saved places'), findsOneWidget);
         expect(find.text('All'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.add), findsOneWidget);
+        expect(find.byIcon(AppIcons.add.regular), findsOneWidget);
         await _unmount(tester);
 
         final some = PlacesHarness(places: fxDefaultPlaces());
@@ -273,7 +274,7 @@ void main() {
           find.text('Try a different filter or add a new place.'),
           findsOneWidget,
         );
-        expect(find.byIcon(CupertinoIcons.map_pin_slash), findsOneWidget);
+        expect(find.byIcon(AppIcons.placeOff.regular), findsOneWidget);
         expect(fieldText(tester, searchField), 'zzzzzz');
         expect(find.text('Places'), findsOneWidget);
       },
@@ -506,17 +507,17 @@ void main() {
       (tester) async {
         final h = PlacesHarness(places: fxDefaultPlaces());
         await pumpPlacesPage(tester, h);
-        expect(find.byIcon(CupertinoIcons.clear_circled_solid), findsNothing);
+        expect(find.byIcon(AppIcons.clear.regular), findsNothing);
 
         await tester.enterText(searchField, 'gym');
         await tester.pumpAndSettle();
-        expect(find.byIcon(CupertinoIcons.clear_circled_solid), findsOneWidget);
+        expect(find.byIcon(AppIcons.clear.regular), findsOneWidget);
         expect(find.text('Home'), findsNothing);
 
-        await tester.tap(find.byIcon(CupertinoIcons.clear_circled_solid));
+        await tester.tap(find.byIcon(AppIcons.clear.regular));
         await tester.pumpAndSettle();
         expect(fieldText(tester, searchField), '');
-        expect(find.byIcon(CupertinoIcons.clear_circled_solid), findsNothing);
+        expect(find.byIcon(AppIcons.clear.regular), findsNothing);
         expect(find.text('Home'), findsOneWidget);
         expect(find.byTooltip('Clear search'), findsNothing);
       },
@@ -576,12 +577,12 @@ void main() {
   // -------------------------------------------------------------------- 2.3
   group('2.3 row, Go, navigation', () {
     testWidgets('P-R12: the row icon follows the category', (tester) async {
-      const icons = {
-        PlaceCategory.home: CupertinoIcons.house,
-        PlaceCategory.clinic: CupertinoIcons.heart,
-        PlaceCategory.fitness: CupertinoIcons.flame,
-        PlaceCategory.work: CupertinoIcons.briefcase,
-        PlaceCategory.other: CupertinoIcons.map_pin_ellipse,
+      final icons = {
+        PlaceCategory.home: AppIcons.placeHouse.regular,
+        PlaceCategory.clinic: AppIcons.placeHeart.regular,
+        PlaceCategory.fitness: AppIcons.flame.regular,
+        PlaceCategory.work: AppIcons.placeBriefcase.regular,
+        PlaceCategory.other: AppIcons.place.regular,
       };
       for (final entry in icons.entries) {
         await tester.pumpWidget(
@@ -617,7 +618,7 @@ void main() {
           ),
         );
         expect(find.text('"Take me to Gym"'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.mic), findsOneWidget);
+        expect(find.byIcon(AppIcons.microphone.regular), findsOneWidget);
 
         await tester.pumpWidget(
           placesApp(
@@ -628,7 +629,7 @@ void main() {
             ),
           ),
         );
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
       },
     );
 
@@ -768,10 +769,7 @@ void main() {
         await tapSave(tester);
 
         expect(find.text('Place name is required'), findsOneWidget);
-        expect(
-          find.byIcon(CupertinoIcons.exclamationmark_circle),
-          findsOneWidget,
-        );
+        expect(find.byIcon(AppIcons.error.fill), findsOneWidget);
         expect(find.byType(PlaceEditorSheet), findsOneWidget);
         expect(await h.stored(), isEmpty);
 
@@ -1368,7 +1366,7 @@ void main() {
         await pumpPlacesPage(tester, h);
         await openRow(tester, 'Shared Clinic');
         expect(find.text('Pin to top'), findsNothing);
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
 
         await tester.enterText(nameField, ' Shared Clinic East ');
         await tester.enterText(addressField, '2 B St');
@@ -1392,7 +1390,7 @@ void main() {
         await tester.tap(find.text('Move to shared group'));
         await tester.pumpAndSettle();
         expect(find.text('Family'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.person_2), findsOneWidget);
+        expect(find.byIcon(AppIcons.users.regular), findsOneWidget);
         await tester.tap(find.text('Family'));
         await tester.pumpAndSettle();
         expect(find.textContaining('Move to Family?'), findsOneWidget);
@@ -1425,8 +1423,8 @@ void main() {
         expect(find.text('PINNED'), findsNothing);
         expect(find.text('MY PLACES'), findsNothing);
         expect(find.text('"Take me to Gym"'), findsNothing);
-        expect(find.byIcon(CupertinoIcons.flame), findsNothing);
-        expect(find.byIcon(CupertinoIcons.map_pin_ellipse), findsOneWidget);
+        expect(find.byIcon(AppIcons.flame.regular), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsOneWidget);
         await openRow(tester, 'Gym');
         expect(find.text('Move to shared group'), findsNothing);
         expect(find.byType(CupertinoSwitch), findsNothing);
@@ -1463,9 +1461,9 @@ void main() {
           places: [(id: 's1', name: 'Shared Clinic', address: '1 A St')],
         );
         await pumpPlacesPage(tester, h);
-        expect(find.byIcon(CupertinoIcons.map_pin_ellipse), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
-        expect(find.byIcon(CupertinoIcons.heart), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsOneWidget);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
+        expect(find.byIcon(AppIcons.placeHeart.regular), findsNothing);
       },
     );
 
@@ -1794,13 +1792,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(CupertinoIcons.add));
+        await tester.tap(find.byIcon(AppIcons.add.regular));
         await tester.pumpAndSettle();
 
         final location = find.byType(TextField).at(1);
         await tester.enterText(location, 'o');
         await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byIcon(CupertinoIcons.placemark), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsNothing);
         expect(search.suggestCalls, isEmpty);
 
         await tester.enterText(location, 'Oak');
@@ -1810,7 +1808,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump();
         expect(search.suggestCalls.map((c) => c.query), ['Oak']);
-        expect(find.byIcon(CupertinoIcons.placemark), findsNWidgets(4));
+        expect(find.byIcon(AppIcons.place.regular), findsNWidgets(4));
         expect(find.text('450 oak ave'), findsNothing, reason: 'duplicate');
         expect(
           _readingOrder(tester, [
@@ -1832,7 +1830,7 @@ void main() {
           '1 Oak St, Boston',
         );
         expect(search.detailsCalls, isEmpty);
-        expect(find.byIcon(CupertinoIcons.placemark), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsNothing);
       },
     );
 

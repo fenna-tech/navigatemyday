@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart' show CancelToken;
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +29,7 @@ import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../../fixtures/announce_fixtures.dart';
@@ -197,7 +197,7 @@ Future<void> openRow(WidgetTester tester, String name) async {
 
 /// Taps "+" and waits for the sheet.
 Future<void> openAddSheet(WidgetTester tester) async {
-  await tester.tap(find.byIcon(CupertinoIcons.add));
+  await tester.tap(find.byIcon(AppIcons.add.regular));
   await tester.pumpAndSettle();
 }
 

@@ -1,0 +1,36 @@
+/// Shared v2 widgets (R2).
+library;
+
+export 'package:navigatemyday/ui/a11y_announcer.dart';
+export 'package:navigatemyday/ui/app_banner.dart';
+export 'package:navigatemyday/ui/app_button.dart';
+export 'package:navigatemyday/ui/app_checkbox_row.dart';
+export 'package:navigatemyday/ui/app_chip.dart';
+export 'package:navigatemyday/ui/app_field.dart';
+export 'package:navigatemyday/ui/app_pressable.dart';
+export 'package:navigatemyday/ui/app_radio_group.dart';
+export 'package:navigatemyday/ui/app_radio_row.dart';
+export 'package:navigatemyday/ui/app_segmented.dart';
+export 'package:navigatemyday/ui/app_skeleton.dart';
+export 'package:navigatemyday/ui/app_status_kind.dart';
+export 'package:navigatemyday/ui/app_switch.dart';
+export 'package:navigatemyday/ui/app_toast.dart';
+export 'package:navigatemyday/ui/avatar_initial.dart';
+export 'package:navigatemyday/ui/color_dot.dart';
+export 'package:navigatemyday/ui/event_row.dart';
+export 'package:navigatemyday/ui/icon_picker_cell.dart';
+export 'package:navigatemyday/ui/invite_qr.dart';
+export 'package:navigatemyday/ui/large_title_bar.dart';
+export 'package:navigatemyday/ui/pin_button.dart';
+export 'package:navigatemyday/ui/place_pill.dart';
+export 'package:navigatemyday/ui/place_row.dart';
+export 'package:navigatemyday/ui/role_chip.dart';
+export 'package:navigatemyday/ui/setting_badge.dart';
+export 'package:navigatemyday/ui/setting_row.dart';
+export 'package:navigatemyday/ui/settings_toggle_row.dart';
+export 'package:navigatemyday/ui/sheet_container.dart';
+export 'package:navigatemyday/ui/sheet_with_actions.dart';
+export 'package:navigatemyday/ui/step_progress.dart';
+export 'package:navigatemyday/ui/suggestion_row.dart';
+export 'package:navigatemyday/ui/theme_card.dart';
+export 'package:navigatemyday/ui/torch_button.dart';

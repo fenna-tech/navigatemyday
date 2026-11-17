@@ -19,6 +19,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 // Component dimensions with no spacing token.
 const double _badgeSize = 28;
@@ -51,7 +52,7 @@ Widget _sheetOption(
         ),
         if (isSelected) ...[
           const SizedBox(width: AppSpacing.sm),
-          const Icon(CupertinoIcons.checkmark, size: _checkSize),
+          Icon(AppIcons.check.regular, size: _checkSize),
         ],
       ],
     ),
@@ -308,7 +309,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: <Widget>[
                 _SettingsNavRow(
                   badgeColor: palette.badgeBlue,
-                  icon: CupertinoIcons.car_detailed,
+                  icon: AppIcons.car.regular,
                   title: l10n.settingsTravelModeTitle,
                   trailingText: l10n.travelModeLabel(
                     settings.defaultTravelMode,
@@ -319,7 +320,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _buildDivider(context),
                   _SettingsNavRow(
                     badgeColor: palette.badgeGreen,
-                    icon: CupertinoIcons.map_pin_ellipse,
+                    icon: AppIcons.place.regular,
                     title: l10n.settingsMapsAppTitle,
                     trailingText: l10n.mapsAppLabel(settings.mapsApp),
                     onTap: () => _showMapsAppSheet(context, ref),
@@ -328,7 +329,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _buildDivider(context),
                 _SettingsSwitchRow(
                   badgeColor: palette.badgeAmber,
-                  icon: CupertinoIcons.bell_fill,
+                  icon: AppIcons.bell.regular,
                   title: l10n.settingsLeaveByTitle,
                   value: settings.leaveByReminders,
                   onChanged: (value) => _onLeaveByChanged(context, ref, value),
@@ -352,7 +353,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     onTap: () => _showLeadTimeSheet(context, ref),
                     child: _SettingsNavRow(
                       badgeColor: palette.badgeAmber,
-                      icon: CupertinoIcons.timer,
+                      icon: AppIcons.timer.regular,
                       title: l10n.settingsLeaveByLeadLabel,
                       trailingText: l10n.settingsLeaveByLeadValue(
                         settings.leaveByLeadMinutes,
@@ -364,7 +365,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _buildDivider(context),
                 _SettingsSwitchRow(
                   badgeColor: palette.badgeBlue,
-                  icon: CupertinoIcons.speaker_2_fill,
+                  icon: AppIcons.speaker.regular,
                   title: l10n.settingsAnnounceDestination,
                   subtitle: l10n.settingsAnnounceDestinationSubtitle,
                   value: settings.announceDestination,
@@ -381,7 +382,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: <Widget>[
                 _SettingsNavRow(
                   badgeColor: palette.badgeRed,
-                  icon: CupertinoIcons.calendar,
+                  icon: AppIcons.calendar.regular,
                   title: l10n.settingsCalendarSourceTitle,
                   trailingText: l10n.calendarSourceShortLabel(
                     settings.activeSource,
@@ -397,7 +398,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 _buildDivider(context),
                 _SettingsNavRow(
                   badgeColor: palette.badgeBlueLight,
-                  icon: CupertinoIcons.person_3_fill,
+                  icon: AppIcons.groups.regular,
                   title: l10n.settingsSharedGroupsTitle,
                   subtitle: l10n.settingsGroupsActive(activeGroupsCount),
                   trailingText: '$activeGroupsCount',
@@ -423,7 +424,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: <Widget>[
                 _SettingsSwitchRow(
                   badgeColor: palette.badgePink,
-                  icon: CupertinoIcons.heart_fill,
+                  icon: AppIcons.assistedCare.regular,
                   title: l10n.settingsAssistedCareTitle,
                   value: settings.assistedCareEnabled,
                   onChanged: notifier.setAssistedCareEnabled,
@@ -432,7 +433,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _buildDivider(context),
                   _SettingsSwitchRow(
                     badgeColor: palette.badgeGreen,
-                    icon: CupertinoIcons.clock,
+                    icon: AppIcons.clock.regular,
                     title: l10n.settingsShowLaterTodayTitle,
                     value: settings.showLaterToday,
                     onChanged: notifier.setShowLaterToday,
@@ -441,7 +442,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     _buildDivider(context),
                     _SettingsNavRow(
                       badgeColor: palette.badgeBlueLight,
-                      icon: CupertinoIcons.person_2_fill,
+                      icon: AppIcons.users.regular,
                       title: l10n.settingsAssistedGroupTitle,
                       trailingText:
                           assistedGroup?.name ?? l10n.settingsAssistedGroupNone,
@@ -461,7 +462,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: <Widget>[
                 _SettingsNavRow(
                   badgeColor: palette.badgeIndigo,
-                  icon: CupertinoIcons.paintbrush_fill,
+                  icon: AppIcons.appearance.regular,
                   title: l10n.appearanceTitle,
                   onTap: () {
                     Navigator.of(context).push(
@@ -482,7 +483,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: <Widget>[
                 _SettingsNavRow(
                   badgeColor: palette.badgeSlate,
-                  icon: CupertinoIcons.arrow_counterclockwise,
+                  icon: AppIcons.undo.regular,
                   title: l10n.settingsReplayOnboardingTitle,
                   onTap: notifier.replayOnboarding,
                 ),
@@ -490,7 +491,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _buildDivider(context),
                   _SettingsNavRow(
                     badgeColor: palette.badgeAmber,
-                    icon: CupertinoIcons.shield_lefthalf_fill,
+                    icon: AppIcons.privacy.regular,
                     title: l10n.settingsPermissionPreviewTitle,
                     onTap: () {
                       PermissionRecoverySheet.show(context);
@@ -646,7 +647,7 @@ class _SettingsNavRow extends StatelessWidget {
                   const SizedBox(width: AppSpacing.xs),
                 ],
                 Icon(
-                  CupertinoIcons.chevron_right,
+                  AppIcons.chevronForward.regular,
                   size: _chevronSize,
                   color: palette.mutedForeground,
                 ),

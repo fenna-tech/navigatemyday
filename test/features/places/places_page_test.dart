@@ -4,7 +4,6 @@
 //
 // Rule-by-rule behavior is in places_rules_test.dart; the editor sheet is in
 // places_editor_test.dart.
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +16,7 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
 import 'package:navigatemyday/features/places/widgets/place_row_card.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/places_fixtures.dart';
@@ -109,7 +109,7 @@ void main() {
 
         expect(find.text('Home Sweet Home'), findsOneWidget);
         expect(find.text('123 Main St'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.house), findsOneWidget);
+        expect(find.byIcon(AppIcons.placeHouse.regular), findsOneWidget);
         expect(find.text('Go'), findsOneWidget);
 
         await tester.tap(find.text('Go'));
@@ -128,16 +128,16 @@ void main() {
     ) async {
       await _pumpRow(tester, PlaceEntry.private(fxGym));
       expect(find.text('"Take me to Gym"'), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.mic), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.flame), findsOneWidget);
+      expect(find.byIcon(AppIcons.microphone.regular), findsOneWidget);
+      expect(find.byIcon(AppIcons.flame.regular), findsOneWidget);
     });
 
     testWidgets(
       'P-R41: a shared place has the generic icon and no phrase pill',
       (tester) async {
         await _pumpRow(tester, _shared());
-        expect(find.byIcon(CupertinoIcons.map_pin_ellipse), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
+        expect(find.byIcon(AppIcons.place.regular), findsOneWidget);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
       },
     );
 
@@ -152,12 +152,12 @@ void main() {
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pumpRow(tester, PlaceEntry.private(fxHome));
-        expect(find.byIcon(CupertinoIcons.pin_fill), findsOneWidget);
+        expect(find.byIcon(AppIcons.pin.fill), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('Pinned')), findsOneWidget);
         handle.dispose();
 
         await _pumpRow(tester, PlaceEntry.private(fxGym));
-        expect(find.byIcon(CupertinoIcons.pin_fill), findsNothing);
+        expect(find.byIcon(AppIcons.pin.fill), findsNothing);
       },
     );
 
@@ -284,7 +284,7 @@ void main() {
         expect(find.text('Places'), findsOneWidget);
         expect(find.text('Search saved places'), findsOneWidget);
         expect(find.text('All'), findsOneWidget);
-        expect(find.byIcon(CupertinoIcons.add), findsOneWidget);
+        expect(find.byIcon(AppIcons.add.regular), findsOneWidget);
         expect(find.text('No saved places yet'), findsNothing);
         expect(find.text('No places found'), findsNothing);
         expect(find.text("Couldn't load your places."), findsNothing);
@@ -308,7 +308,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.byIcon(CupertinoIcons.map_pin_ellipse), findsOneWidget);
+        expect(find.byIcon(AppIcons.place.regular), findsOneWidget);
         expect(find.text('No places found'), findsNothing);
         expect(find.text('Places'), findsOneWidget);
         expect(find.text('All'), findsOneWidget);
@@ -328,7 +328,7 @@ void main() {
         find.text('Try a different filter or add a new place.'),
         findsOneWidget,
       );
-      expect(find.byIcon(CupertinoIcons.map_pin_slash), findsOneWidget);
+      expect(find.byIcon(AppIcons.placeOff.regular), findsOneWidget);
       expect(find.text('No saved places yet'), findsNothing);
       // Header, search and chips stay.
       expect(find.text('Places'), findsOneWidget);
@@ -758,7 +758,7 @@ void main() {
       final size = tester.getSize(
         find
             .ancestor(
-              of: find.byIcon(CupertinoIcons.add),
+              of: find.byIcon(AppIcons.add.regular),
               matching: find.byType(SizedBox),
             )
             .first,
@@ -777,7 +777,7 @@ void main() {
     ) async {
       final h = PlacesHarness();
       await pumpAccessible(tester, h);
-      final add = tester.getSemantics(find.byIcon(CupertinoIcons.add));
+      final add = tester.getSemantics(find.byIcon(AppIcons.add.regular));
       final title = tester.getSemantics(find.text('Places'));
       expect(add.id, isNot(title.id));
       expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);

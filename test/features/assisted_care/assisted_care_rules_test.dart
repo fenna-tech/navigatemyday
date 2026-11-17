@@ -28,6 +28,7 @@ import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/events_fixtures.dart';
@@ -469,7 +470,7 @@ void main() {
         find.text('Tap any saved place below for directions.'),
         findsOneWidget,
       );
-      expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
+      expect(find.byIcon(AppIcons.success.fill), findsOneWidget);
       expect(find.text('Take me there'), findsNothing);
       expect(find.byType(FilledButton), findsNothing);
       expect(find.text('LATER TODAY'), findsNothing);
@@ -684,8 +685,8 @@ void main() {
       final row = tester.widget<Text>(find.text('11:00 AM · Pharmacy Pickup'));
       expect(row.maxLines, 1);
       expect(row.overflow, TextOverflow.ellipsis);
-      expect(find.byIcon(CupertinoIcons.chevron_right), findsNWidgets(2));
-      expect(find.byIcon(CupertinoIcons.circle_fill), findsNWidgets(2));
+      expect(find.byIcon(AppIcons.chevronForward.regular), findsNWidgets(2));
+      expect(find.byIcon(AppIcons.radioOff.fill), findsNWidgets(2));
       expect(find.textContaining('450 Oak Ave'), findsNothing);
     });
 
@@ -996,13 +997,10 @@ void main() {
           ],
         ),
       );
-      expect(_iconIn('Nest', CupertinoIcons.house_fill), findsOneWidget);
-      expect(
-        _iconIn('Oak Clinic', CupertinoIcons.bandage_fill),
-        findsOneWidget,
-      );
-      expect(_iconIn('Downtown Gym', CupertinoIcons.bolt_fill), findsOneWidget);
-      expect(_iconIn('Office', CupertinoIcons.briefcase_fill), findsOneWidget);
+      expect(_iconIn('Nest', AppIcons.home.regular), findsOneWidget);
+      expect(_iconIn('Oak Clinic', AppIcons.bandage.regular), findsOneWidget);
+      expect(_iconIn('Downtown Gym', AppIcons.flash.regular), findsOneWidget);
+      expect(_iconIn('Office', AppIcons.briefcase.regular), findsOneWidget);
     });
 
     testWidgets('a place matching nothing gets the map pin', (tester) async {
@@ -1012,7 +1010,7 @@ void main() {
           seed: [fxSaved('i5', name: 'Park', isPinned: true)],
         ),
       );
-      expect(_iconIn('Park', CupertinoIcons.map_pin_ellipse), findsOneWidget);
+      expect(_iconIn('Park', AppIcons.place.regular), findsOneWidget);
     });
 
     testWidgets('name heuristics are substring matches and home wins over '
@@ -1027,9 +1025,9 @@ void main() {
           ],
         ),
       );
-      expect(_iconIn('Homestead', CupertinoIcons.house_fill), findsOneWidget);
-      expect(_iconIn('Gymnasium', CupertinoIcons.bolt_fill), findsOneWidget);
-      expect(_iconIn('Home Clinic', CupertinoIcons.house_fill), findsOneWidget);
+      expect(_iconIn('Homestead', AppIcons.home.regular), findsOneWidget);
+      expect(_iconIn('Gymnasium', AppIcons.flash.regular), findsOneWidget);
+      expect(_iconIn('Home Clinic', AppIcons.home.regular), findsOneWidget);
     });
   });
 

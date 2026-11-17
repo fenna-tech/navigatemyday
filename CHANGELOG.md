@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- New icon set across the app (Phosphor): outlined icons, filled for the selected tab or option and for status messages. Back and forward arrows mirror in right-to-left languages.
 - Assisted Care: dates follow your locale; larger tap targets and a layout that holds up at large text sizes.
 - Settings: the Simple display option is hidden (it had no effect).
 - Places: a place needs an address; deleting a place asks for confirmation; viewers of a group see its places read-only.

@@ -14,6 +14,7 @@ import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -142,7 +143,7 @@ void main() {
       await _openEditor(tester);
       _expectAtLeast48(tester, _buttonWith('Save'));
       final clear = find.ancestor(
-        of: find.byIcon(CupertinoIcons.clear_circled_solid),
+        of: find.byIcon(AppIcons.clear.regular),
         matching: find.byType(SizedBox),
       );
       expect(clear, findsWidgets);
@@ -262,7 +263,7 @@ void main() {
       );
 
       final add = find.ancestor(
-        of: find.byIcon(CupertinoIcons.add),
+        of: find.byIcon(AppIcons.add.regular),
         matching: find.byType(SizedBox),
       );
       final size = tester.getSize(add.first);

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
@@ -17,6 +16,7 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Places list screen (S6): pinned, private and shared places with live
 /// search, filter chips and row actions (P-R1..P-R17).
@@ -195,7 +195,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
                       child: InkWell(
                         onTap: () => _openEditor(null),
                         child: Icon(
-                          CupertinoIcons.add,
+                          AppIcons.add.regular,
                           color: palette.primaryForeground,
                         ),
                       ),
@@ -222,7 +222,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
             entries.when(
               loading: () => const _SkeletonRows(),
               error: (_, _) => _MessageCard(
-                icon: CupertinoIcons.exclamationmark_circle,
+                icon: AppIcons.error.fill,
                 title: l10n.placesLoadFailed,
                 actionLabel: l10n.placesRetry,
                 onAction: () => ref.invalidate(savedPlacesProvider),
@@ -239,7 +239,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     final l10n = AppLocalizations.of(context);
     if (list.isEmpty) {
       return _MessageCard(
-        icon: CupertinoIcons.map_pin_ellipse,
+        icon: AppIcons.place.regular,
         title: l10n.placesNoneTitle,
         body: l10n.placesNoneBody,
       );
@@ -251,7 +251,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     );
     if (sections.isEmpty) {
       return _MessageCard(
-        icon: CupertinoIcons.map_pin_slash,
+        icon: AppIcons.placeOff.regular,
         title: l10n.placesEmptyTitle,
         body: l10n.placesEmptyBody,
       );
@@ -355,7 +355,7 @@ class _SearchBar extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(
-            CupertinoIcons.search,
+            AppIcons.search.regular,
             size: _iconSize,
             color: palette.mutedForeground,
           ),
@@ -383,7 +383,7 @@ class _SearchBar extends StatelessWidget {
               ),
               onPressed: onClear,
               icon: Icon(
-                CupertinoIcons.clear_circled_solid,
+                AppIcons.clear.regular,
                 size: _iconSize,
                 color: palette.mutedForeground,
               ),

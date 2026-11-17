@@ -8,6 +8,7 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Appearance, theme, and visual customization page (S14).
 class AppearancePage extends ConsumerWidget {
@@ -28,7 +29,7 @@ class AppearancePage extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(CupertinoIcons.chevron_back, color: palette.foreground),
+          icon: Icon(AppIcons.back.regular, color: palette.foreground),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(

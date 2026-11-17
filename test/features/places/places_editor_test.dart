@@ -17,6 +17,7 @@ import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import 'support/places_test_support.dart';
@@ -30,7 +31,7 @@ Finder _dialogButton(String label) => find.descendant(
   matching: find.widgetWithText(TextButton, label),
 );
 
-Finder get _suggestionTiles => find.byIcon(CupertinoIcons.location_solid);
+Finder get _suggestionTiles => find.byIcon(AppIcons.navigation.regular);
 
 Future<void> _openAdd(WidgetTester tester, PlacesHarness h) async {
   await pumpPlacesPage(tester, h);
@@ -63,10 +64,7 @@ void main() {
         await tapSave(tester);
 
         expect(find.text('Place name is required'), findsOneWidget);
-        expect(
-          find.byIcon(CupertinoIcons.exclamationmark_circle),
-          findsOneWidget,
-        );
+        expect(find.byIcon(AppIcons.error.fill), findsOneWidget);
         expect(find.byType(PlaceEditorSheet), findsOneWidget);
         expect(await h.stored(), isEmpty);
       },
@@ -854,7 +852,7 @@ void main() {
         await openRow(tester, 'Oak Clinic');
         expect(find.text('Pin to top'), findsNothing);
         expect(find.byType(CupertinoSwitch), findsNothing);
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
         expect(
           find.descendant(
             of: find.byType(PlaceEditorSheet),
@@ -1018,8 +1016,8 @@ void main() {
         expect(find.text('Family'), findsOneWidget);
         expect(find.text('Care Team'), findsOneWidget);
         expect(find.text('Read only'), findsNothing);
-        expect(find.byIcon(CupertinoIcons.person_2), findsNWidgets(2));
-        expect(find.byIcon(CupertinoIcons.chevron_forward), findsNWidgets(2));
+        expect(find.byIcon(AppIcons.users.regular), findsNWidgets(2));
+        expect(find.byIcon(AppIcons.chevronForward.regular), findsNWidgets(2));
 
         await tester.tap(find.text('Cancel').last);
         await tester.pumpAndSettle();
@@ -1068,8 +1066,8 @@ void main() {
         expect(find.text('SHARED · FAMILY'), findsOneWidget);
         expect(find.text('Gym'), findsOneWidget);
         expect(find.text('"Take me to Gym"'), findsNothing);
-        expect(find.byIcon(CupertinoIcons.mic), findsNothing);
-        expect(find.byIcon(CupertinoIcons.flame), findsNothing);
+        expect(find.byIcon(AppIcons.microphone.regular), findsNothing);
+        expect(find.byIcon(AppIcons.flame.regular), findsNothing);
         expect(find.text('MY PLACES'), findsNothing);
 
         // No way back to private: the shared editor has no Move action.
