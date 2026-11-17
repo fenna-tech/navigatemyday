@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Places redesign: each place has an icon (pick one of 16 in the place editor; the map pin is the default) and a pin button that pins it to Home, including places shared in a group (pins stay on this device). Unpinning asks first. The editor shows Save only once a name and an address are filled in, confirms before discarding changes and before deleting, and shows "Place saved" when done. The Pinned / Private / Groups filter chips and the Go button on rows are gone; search stays.
 - New navigation: a floating pill with Places, Home and Events replaces the bottom tab bar. Home is where the app opens. The pill fades after 5 seconds without activity and comes back on any touch or key; it stays on screen with VoiceOver or TalkBack, and with the new Settings → Appearance → "Always show navigation" switch (which also keeps Undo and Retry messages open until dismissed).
 - Settings now opens from the gear on Home (and on the Assisted Care screen); Groups is under Settings.
 - Android: back from Places or Events returns to Home.
