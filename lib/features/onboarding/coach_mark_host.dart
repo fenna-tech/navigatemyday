@@ -77,7 +77,7 @@ class _CoachMarkHostState extends ConsumerState<CoachMarkHost> {
   }
 
   bool _onKeyEvent(KeyEvent event) {
-    if (!_wantShow ||
+    if (!_active ||
         event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
       return false;

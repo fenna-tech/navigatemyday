@@ -20,12 +20,16 @@ class LocationStep extends ConsumerStatefulWidget {
     required this.headingFocusNode,
     required this.onNext,
     required this.onBack,
+    this.onBusyChanged,
     this.reverse = false,
   });
 
   final FocusNode headingFocusNode;
   final VoidCallback onNext;
   final VoidCallback onBack;
+
+  /// Reports a pending request so the flow can swallow Back meanwhile.
+  final ValueChanged<bool>? onBusyChanged;
   final bool reverse;
 
   @override
@@ -38,6 +42,7 @@ class _LocationStepState extends ConsumerState<LocationStep> {
   Future<void> _allow() async {
     if (_requesting) return;
     setState(() => _requesting = true);
+    widget.onBusyChanged?.call(true);
     try {
       await ref
           .read(permissionStatusNotifierProvider.notifier)

@@ -25,12 +25,16 @@ class CalendarStep extends ConsumerStatefulWidget {
     required this.headingFocusNode,
     required this.onNext,
     required this.onBack,
+    this.onBusyChanged,
     this.reverse = false,
   });
 
   final FocusNode headingFocusNode;
   final VoidCallback onNext;
   final VoidCallback onBack;
+
+  /// Reports a pending request so the flow can swallow Back meanwhile.
+  final ValueChanged<bool>? onBusyChanged;
   final bool reverse;
 
   @override
@@ -79,23 +83,26 @@ class _CalendarStepState extends ConsumerState<CalendarStep> {
     if (_connecting) return;
     final source = _selected;
     final l10n = AppLocalizations.of(context);
-    ref.read(settingsNotifierProvider.notifier).setActiveSource(source);
     setState(() {
       _connecting = true;
       _error = null;
     });
+    widget.onBusyChanged?.call(true);
     final result = await ref
         .read(calendarAccountsProvider.notifier)
         .connect(source);
     if (!mounted) return;
     switch (result) {
       case Ok():
+        // Only a successful connect changes the stored source.
+        ref.read(settingsNotifierProvider.notifier).setActiveSource(source);
         setState(() => _connecting = false);
         widget.onNext();
       case Err(:final error):
         // A dismissed prompt or sign-in is not a failure: stay, no message.
         if (error is CancelledFailure) {
           setState(() => _connecting = false);
+          widget.onBusyChanged?.call(false);
           return;
         }
         final message = l10n.onbCalendarConnectError(_name(l10n, source));
@@ -103,6 +110,7 @@ class _CalendarStepState extends ConsumerState<CalendarStep> {
           _connecting = false;
           _error = message;
         });
+        widget.onBusyChanged?.call(false);
         A11yAnnouncer.announce(context, message, assertive: true);
     }
   }

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/features/onboarding/steps/calendar_step.dart';
@@ -30,6 +33,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _step = 0;
   bool _reverse = false;
 
+  // A step reports a pending connect or permission request; Back and Android
+  // back do nothing meanwhile.
+  bool _busy = false;
+
+  // True for kDoubleTapTimeout after each step change: a fast double tap must
+  // not land on the next step's button, which sits at the same position.
+  bool _settling = false;
+  Timer? _settleTimer;
+
   // One heading focus node per step (V-ONB-2).
   final List<FocusNode> _headingFocus = List.generate(
     _stepCount,
@@ -38,6 +50,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   @override
   void dispose() {
+    _settleTimer?.cancel();
     for (final node in _headingFocus) {
       node.dispose();
     }
@@ -60,6 +73,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     setState(() {
       _reverse = target < _step;
       _step = target;
+      _busy = false;
+      _settling = true;
+    });
+    _settleTimer?.cancel();
+    _settleTimer = Timer(kDoubleTapTimeout, () {
+      if (mounted) setState(() => _settling = false);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -74,7 +93,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   void _next() => _goTo(_step + 1);
 
-  void _back() => _goTo(_step - 1);
+  void _back() {
+    if (_busy) return;
+    _goTo(_step - 1);
+  }
+
+  void _setBusy(bool busy) {
+    if (_busy == busy) return;
+    setState(() => _busy = busy);
+  }
 
   void _complete() =>
       ref.read(settingsNotifierProvider.notifier).completeOnboarding();
@@ -105,6 +132,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         reverse: _reverse,
         onNext: _next,
         onBack: _back,
+        onBusyChanged: _setBusy,
       ),
       2 => LocationStep(
         key: key,
@@ -112,6 +140,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         reverse: _reverse,
         onNext: _next,
         onBack: _back,
+        onBusyChanged: _setBusy,
       ),
       3 => NotificationsStep(
         key: key,
@@ -119,6 +148,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         reverse: _reverse,
         onNext: _next,
         onBack: _back,
+        onBusyChanged: _setBusy,
       ),
       4 => MapsModeStep(
         key: key,
@@ -141,11 +171,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   Widget build(BuildContext context) {
     // Android back goes to the previous step; on Welcome it exits (V-ONB-10).
     return PopScope(
-      canPop: _step == 0,
+      canPop: _step == 0 && !_busy,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: _buildStep(),
+      child: IgnorePointer(ignoring: _settling, child: _buildStep()),
     );
   }
 }
