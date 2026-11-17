@@ -119,6 +119,8 @@ class DriftSettingsRepository implements SettingsRepository {
       themePreference:
           AppThemePreference.tryParse(row.themePreference) ??
           fallback.themePreference,
+      colorScheme:
+          AppColorScheme.tryParse(row.colorScheme) ?? fallback.colorScheme,
       use24HourTime: row.use24HourTime,
       showPageBar: row.showPageBar,
       hasOnboarded: row.hasOnboarded,
@@ -140,6 +142,7 @@ class DriftSettingsRepository implements SettingsRepository {
         showLaterToday: Value(s.showLaterToday),
         assistedGroupId: Value(s.assistedGroupId),
         themePreference: Value(s.themePreference.name),
+        colorScheme: Value(s.colorScheme.name),
         use24HourTime: s.use24HourTime,
         showPageBar: Value(s.showPageBar),
         hasOnboarded: Value(s.hasOnboarded),

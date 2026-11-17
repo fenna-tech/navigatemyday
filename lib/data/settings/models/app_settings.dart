@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/maps/maps_app_preference.dart';
+import 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
 import 'package:navigatemyday/data/settings/models/leave_by_lead_time.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -11,6 +12,7 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 export 'package:navigatemyday/data/calendars/models/calendar_choice.dart';
 export 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 export 'package:navigatemyday/data/maps/maps_app_preference.dart';
+export 'package:navigatemyday/data/settings/models/app_color_scheme.dart';
 export 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
 export 'package:navigatemyday/data/settings/models/leave_by_lead_time.dart';
 
@@ -58,6 +60,7 @@ abstract class AppSettings with _$AppSettings {
 
     // Appearance
     @Default(AppThemePreference.system) AppThemePreference themePreference,
+    @Default(AppColorScheme.earth) AppColorScheme colorScheme,
     required bool use24HourTime,
     @Default(false) bool showPageBar,
 
