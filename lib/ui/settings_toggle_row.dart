@@ -20,6 +20,7 @@ class SettingsToggleRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.disabledHint,
+    this.focusNode,
   });
 
   final AppIcon? icon;
@@ -31,6 +32,10 @@ class SettingsToggleRow extends StatelessWidget {
 
   /// Spoken as the semantics hint only while the row is disabled.
   final String? disabledHint;
+
+  /// Optional focus node of the row's pressable area, so a caller can return
+  /// focus to the control (for example after a confirmation sheet).
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +96,7 @@ class SettingsToggleRow extends StatelessWidget {
             Positioned.fill(
               child: AppPressable(
                 onPressed: toggle,
+                focusNode: focusNode,
                 scaleOnPress: false,
                 ringInside: true,
                 child: const SizedBox.shrink(),

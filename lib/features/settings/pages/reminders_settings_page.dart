@@ -27,10 +27,7 @@ class RemindersSettingsPage extends ConsumerStatefulWidget {
 
 class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
   /// Focus target of the toggle row; the sheet returns focus here.
-  final FocusNode _toggleFocus = FocusNode(
-    debugLabel: 'leaveByToggle',
-    skipTraversal: true,
-  );
+  final FocusNode _toggleFocus = FocusNode(debugLabel: 'leaveByToggle');
 
   /// True while a notification permission request is running.
   bool _requesting = false;
@@ -104,14 +101,11 @@ class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
       title: l10n.settingsRowReminders,
       children: [
         const SizedBox(height: AppSpacing.lg),
-        Focus(
+        SettingsToggleRow(
           focusNode: _toggleFocus,
-          includeSemantics: false,
-          child: SettingsToggleRow(
-            title: l10n.settingsLeaveByTitle,
-            value: enabled,
-            onChanged: _onToggle,
-          ),
+          title: l10n.settingsLeaveByTitle,
+          value: enabled,
+          onChanged: _onToggle,
         ),
         _LeadTimeChips(
           selectedMinutes: settings.leaveByLeadMinutes,
