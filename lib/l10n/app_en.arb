@@ -1346,5 +1346,142 @@
   "groupsFailureStorage": "Couldn't read secure storage on this device.",
   "@groupsFailureStorage": {
     "description": "Friendly copy for a secure storage failure."
+  },
+  "uiLoading": "Loading",
+  "@uiLoading": {
+    "description": "Polite skeleton label."
+  },
+  "uiReadOnly": "Read-only",
+  "@uiReadOnly": {
+    "description": "Label for read-only state."
+  },
+  "uiStepProgress": "Step {step} of {total}",
+  "@uiStepProgress": {
+    "description": "Step progress label.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "uiRoleOwner": "Owner",
+  "@uiRoleOwner": {
+    "description": "Role label: owner."
+  },
+  "uiRoleEditor": "Editor",
+  "@uiRoleEditor": {
+    "description": "Role label: editor."
+  },
+  "uiRoleViewer": "Viewer",
+  "@uiRoleViewer": {
+    "description": "Role label: viewer."
+  },
+  "uiClearText": "Clear text",
+  "@uiClearText": {
+    "description": "Semantic label for the clear-text button."
+  },
+  "uiBack": "Back",
+  "@uiBack": {
+    "description": "Semantic label for the back button."
+  },
+  "uiStatusInfo": "Info",
+  "@uiStatusInfo": {
+    "description": "Semantic label for the info banner or toast icon."
+  },
+  "uiStatusSuccess": "Success",
+  "@uiStatusSuccess": {
+    "description": "Semantic label for the success banner or toast icon."
+  },
+  "uiStatusWarning": "Warning",
+  "@uiStatusWarning": {
+    "description": "Semantic label for the warning banner or toast icon."
+  },
+  "uiStatusError": "Error",
+  "@uiStatusError": {
+    "description": "Semantic label for the error banner or toast icon."
+  },
+  "uiPinToHome": "Pin to Home: {place}",
+  "@uiPinToHome": {
+    "description": "Semantic label for pinning a place to Home.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAddPin": "Pin",
+  "@uiAddPin": {
+    "description": "Pin action label."
+  },
+  "uiFlashlight": "Flashlight",
+  "@uiFlashlight": {
+    "description": "Flashlight toggle label."
+  },
+  "uiPlaceIconHouse": "House",
+  "@uiPlaceIconHouse": {
+    "description": "Place picker icon name: house."
+  },
+  "uiPlaceIconBriefcase": "Briefcase",
+  "@uiPlaceIconBriefcase": {
+    "description": "Place picker icon name: briefcase."
+  },
+  "uiPlaceIconGraduationCap": "Graduation cap",
+  "@uiPlaceIconGraduationCap": {
+    "description": "Place picker icon name: graduation cap."
+  },
+  "uiPlaceIconBarbell": "Barbell",
+  "@uiPlaceIconBarbell": {
+    "description": "Place picker icon name: barbell."
+  },
+  "uiPlaceIconCoffee": "Coffee",
+  "@uiPlaceIconCoffee": {
+    "description": "Place picker icon name: coffee."
+  },
+  "uiPlaceIconFirstAid": "First aid",
+  "@uiPlaceIconFirstAid": {
+    "description": "Place picker icon name: first aid."
+  },
+  "uiPlaceIconShoppingCart": "Shopping cart",
+  "@uiPlaceIconShoppingCart": {
+    "description": "Place picker icon name: shopping cart."
+  },
+  "uiPlaceIconTree": "Tree",
+  "@uiPlaceIconTree": {
+    "description": "Place picker icon name: tree."
+  },
+  "uiPlaceIconAirplane": "Airplane",
+  "@uiPlaceIconAirplane": {
+    "description": "Place picker icon name: airplane."
+  },
+  "uiPlaceIconForkKnife": "Fork and knife",
+  "@uiPlaceIconForkKnife": {
+    "description": "Place picker icon name: fork and knife."
+  },
+  "uiPlaceIconHeart": "Heart",
+  "@uiPlaceIconHeart": {
+    "description": "Place picker icon name: heart."
+  },
+  "uiPlaceIconStar": "Star",
+  "@uiPlaceIconStar": {
+    "description": "Place picker icon name: star."
+  },
+  "uiPlaceIconChurch": "Church",
+  "@uiPlaceIconChurch": {
+    "description": "Place picker icon name: church."
+  },
+  "uiPlaceIconBookOpen": "Book",
+  "@uiPlaceIconBookOpen": {
+    "description": "Place picker icon name: open book."
+  },
+  "uiPlaceIconBaby": "Baby",
+  "@uiPlaceIconBaby": {
+    "description": "Place picker icon name: baby."
+  },
+  "uiPlaceIconDog": "Dog",
+  "@uiPlaceIconDog": {
+    "description": "Place picker icon name: dog."
   }
 }

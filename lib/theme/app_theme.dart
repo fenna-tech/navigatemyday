@@ -31,6 +31,33 @@ abstract final class AppTextStyles {
     letterSpacing: AppFontSize.footnote * 0.06,
     color: palette.mutedForeground,
   );
+
+  /// v2 `text/large-title`: 34 bold, foreground.
+  static TextStyle largeTitle(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.display1,
+    fontWeight: FontWeight.w700,
+    color: palette.foreground,
+  );
+
+  /// v2 `text/sheet-title`: 20 semibold, foreground.
+  static TextStyle sheetTitle(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.title3,
+    fontWeight: FontWeight.w600,
+    color: palette.foreground,
+  );
+
+  /// v2 `text/row-title`: 17 semibold, foreground.
+  static TextStyle rowTitle(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.headline,
+    fontWeight: FontWeight.w600,
+    color: palette.foreground,
+  );
+
+  /// v2 `text/button-label`: 17 semibold. Color is set by the button.
+  static const TextStyle buttonLabel = TextStyle(
+    fontSize: AppFontSize.headline,
+    fontWeight: FontWeight.w600,
+  );
 }
 
 /// NavigateMyDay theme definitions for Light and Dark modes.
