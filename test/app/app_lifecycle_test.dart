@@ -1,16 +1,15 @@
 // App resume: the calendar sessions are restored again, then the events of
 // the active source are refreshed (lib/main.dart `_refreshCalendars`).
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
-import 'package:navigatemyday/main.dart';
 
 import '../fixtures/settings_fixtures.dart';
+import '../support/app_harness.dart';
 import '../support/calendar_test_overrides.dart';
 
 /// Records `restoreAll` in a log shared with the repository.
@@ -50,20 +49,14 @@ Future<void> _pumpApp(WidgetTester tester, {bool hasOnboarded = true}) async {
   _log = [];
   _accounts = _LoggingAccounts(_log);
   final fx = fxCalendar(repository: _LoggingRepository(_log));
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        ...fxSettingsOverrides(
-          settings: fxDemoSettings(hasOnboarded: hasOnboarded),
-        ),
-        secureStoreProvider.overrideWithValue(FakeSecureStore()),
-        ...fx.overrides,
-        calendarAccountsProvider.overrideWith(() => _accounts),
-      ],
-      child: const NavigateMyDayApp(),
+  await pumpAppWithOverrides(tester, [
+    ...fxSettingsOverrides(
+      settings: fxDemoSettings(hasOnboarded: hasOnboarded),
     ),
-  );
-  await tester.pumpAndSettle();
+    secureStoreProvider.overrideWithValue(FakeSecureStore()),
+    ...fx.overrides,
+    calendarAccountsProvider.overrideWith(() => _accounts),
+  ]);
 }
 
 Future<void> _resume(WidgetTester tester) async {
@@ -100,9 +93,7 @@ void main() {
       'prompt', (tester) async {
     await _pumpApp(tester);
     final states = <CalendarConnection?>[];
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(NavigateMyDayApp)),
-    );
+    final container = containerOf(tester);
     final subscription = container.listen(calendarAccountsProvider, (_, next) {
       states.add(next[CalendarSource.google]?.connection);
     });

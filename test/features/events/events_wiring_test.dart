@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
@@ -13,11 +11,12 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/main.dart';
+import 'package:navigatemyday/ui/nav_pill.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
 
 /// Returns a different instant on every call.
@@ -102,31 +101,19 @@ void main() {
       'keeps events when the Events tab is unmounted (assisted care, no page '
       'bar)',
       (tester) async {
-        await tester.binding.setSurfaceSize(const Size(800, 1200));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ...fxPlacesOverrides(),
-              ...fxSettingsOverrides(
-                settings: fxDemoSettings().copyWith(
-                  assistedCareEnabled: true,
-                  showPageBar: false,
-                ),
-              ),
-              ...fxCalendarOverrides(),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.light,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: const AppShell(),
+        final container = await pumpAppWithOverrides(tester, [
+          ...fxPlacesOverrides(),
+          ...fxSettingsOverrides(
+            settings: fxDemoSettings().copyWith(
+              assistedCareEnabled: true,
+              showPageBar: false,
             ),
           ),
-        );
-        expect(find.text('Events'), findsNothing); // no tab bar
+          ...fxCalendarOverrides(),
+        ], size: const Size(800, 1200));
+        expect(find.text('Events'), findsNothing); // no nav pill
+        expect(find.byType(NavPill), findsNothing);
 
-        final container = _containerOf(tester, AppShell);
         // A group event: it lives in the notifier's local list.
         await container
             .read(eventsProvider.notifier)
@@ -147,20 +134,12 @@ void main() {
 
     testWidgets('resets events after onboarding is replayed and the shell '
         'remounts', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            ...fxPlacesOverrides(),
-            ...fxSettingsOverrides(settings: fxDemoSettings()),
-            ...fxCalendarOverrides(),
-            secureStoreProvider.overrideWithValue(FakeSecureStore()),
-          ],
-          child: const NavigateMyDayApp(),
-        ),
-      );
+      await pumpAppWithOverrides(tester, [
+        ...fxPlacesOverrides(),
+        ...fxSettingsOverrides(settings: fxDemoSettings()),
+        ...fxCalendarOverrides(),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+      ], size: const Size(800, 1200));
       expect(find.byType(AppShell), findsOneWidget);
 
       var container = _containerOf(tester, AppShell);

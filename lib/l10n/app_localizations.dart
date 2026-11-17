@@ -235,14 +235,26 @@ abstract class AppLocalizations {
   /// Switch title for showing the page bar.
   ///
   /// In en, this message translates to:
-  /// **'Show page bar'**
+  /// **'Show navigation pill'**
   String get appearanceShowPageBarTitle;
 
   /// Switch subtitle for showing the page bar.
   ///
   /// In en, this message translates to:
-  /// **'Display floating step scrubber during travel'**
+  /// **'Shows Places and Events in Assisted Care'**
   String get appearanceShowPageBarSubtitle;
+
+  /// Switch title for keeping the navigation pill and message actions always on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Always show navigation'**
+  String get appearanceAlwaysShowNavigationTitle;
+
+  /// Switch subtitle for always showing the navigation pill and message actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the navigation pill and message actions on screen'**
+  String get appearanceAlwaysShowNavigationSubtitle;
 
   /// Section header for app icon choice; shown uppercased.
   ///
@@ -298,6 +310,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get commonClose;
 
+  /// Tooltip and accessibility label of the 48 dp back chevron on pushed pages (Settings).
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBackTooltip;
+
   /// SnackBar shown when no maps app could be opened.
   ///
   /// In en, this message translates to:
@@ -315,6 +333,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Events'**
   String get navTabEvents;
+
+  /// Nav pill item label: the Places branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get navPillPlaces;
+
+  /// Nav pill item label: the Home branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navPillHome;
+
+  /// Nav pill item label: the Events branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get navPillEvents;
+
+  /// Screen reader label of a nav pill item. The selected state is announced separately.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, tab {index} of {count}'**
+  String navPillItemSemantics(String name, int index, int count);
 
   /// Title of the Places page.
   ///

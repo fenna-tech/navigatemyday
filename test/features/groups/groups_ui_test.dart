@@ -2,62 +2,49 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/app_harness.dart';
 import 'support/groups_test_support.dart';
 
 void main() {
   setUp(GroupsHubPage.resetColdStartForTest);
 
   group('Groups UI (S8-S11) widget tests', () {
-    testWidgets(
-      'AppShell opens the hub from the Settings tab and the count follows the sync',
-      (tester) async {
-        final repo = FakeGroupsRepository();
-        await tester.pumpWidget(
-          ProviderScope(
-            // Places (the shell's third tab) run on fakes, with this repo.
-            overrides: [
-              ...fxPlacesOverrides(groups: repo),
-              ...fxSettingsOverrides(settings: fxDemoSettings()),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.light,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: const AppShell(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Settings'));
-        await tester.pumpAndSettle();
+    testWidgets('the app opens Settings from the Home gear, then the hub at '
+        '/home/settings/groups; the count follows the sync', (tester) async {
+      final repo = FakeGroupsRepository();
+      // Places (the shell's first branch) run on fakes, with this repo.
+      final container = await pumpAppWithOverrides(tester, [
+        ...fxPlacesOverrides(groups: repo),
+        ...fxSettingsOverrides(settings: fxDemoSettings()),
+      ]);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/home/settings');
 
-        expect(find.text('Shared groups'), findsOneWidget);
-        expect(find.text('0 active groups'), findsOneWidget);
+      expect(find.text('Shared groups'), findsOneWidget);
+      expect(find.text('0 active groups'), findsOneWidget);
 
-        await tester.tap(find.text('Shared groups'));
-        await tester.pumpAndSettle();
-        expect(find.text('YOUR GROUPS'), findsOneWidget);
-        expect(find.text('Family Care'), findsOneWidget);
-        expect(find.text('JOIN A GROUP'), findsOneWidget);
-        expect(find.text('Join group'), findsOneWidget);
+      await tester.tap(find.text('Shared groups'));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/home/settings/groups');
+      expect(find.text('YOUR GROUPS'), findsOneWidget);
+      expect(find.text('Family Care'), findsOneWidget);
+      expect(find.text('JOIN A GROUP'), findsOneWidget);
+      expect(find.text('Join group'), findsOneWidget);
 
-        await tester.tap(find.text('Back'));
-        await tester.pumpAndSettle();
-        expect(find.text('1 active group'), findsOneWidget);
-      },
-    );
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 active group'), findsOneWidget);
+    });
 
     testWidgets('hub creates a group and lands on its detail page', (
       tester,

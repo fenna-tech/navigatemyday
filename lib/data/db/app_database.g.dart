@@ -945,6 +945,20 @@ class $StoredSettingsTable extends StoredSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _alwaysShowNavigationMeta =
+      const VerificationMeta('alwaysShowNavigation');
+  @override
+  late final GeneratedColumn<bool> alwaysShowNavigation = GeneratedColumn<bool>(
+    'always_show_navigation',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("always_show_navigation" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _hasOnboardedMeta = const VerificationMeta(
     'hasOnboarded',
   );
@@ -978,6 +992,7 @@ class $StoredSettingsTable extends StoredSettings
     colorScheme,
     use24HourTime,
     showPageBar,
+    alwaysShowNavigation,
     hasOnboarded,
   ];
   @override
@@ -1133,6 +1148,15 @@ class $StoredSettingsTable extends StoredSettings
         ),
       );
     }
+    if (data.containsKey('always_show_navigation')) {
+      context.handle(
+        _alwaysShowNavigationMeta,
+        alwaysShowNavigation.isAcceptableOrUnknown(
+          data['always_show_navigation']!,
+          _alwaysShowNavigationMeta,
+        ),
+      );
+    }
     if (data.containsKey('has_onboarded')) {
       context.handle(
         _hasOnboardedMeta,
@@ -1215,6 +1239,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.bool,
         data['${effectivePrefix}show_page_bar'],
       )!,
+      alwaysShowNavigation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}always_show_navigation'],
+      )!,
       hasOnboarded: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}has_onboarded'],
@@ -1267,6 +1295,7 @@ class StoredSettingsRow extends DataClass
   /// writes it.
   final bool use24HourTime;
   final bool showPageBar;
+  final bool alwaysShowNavigation;
   final bool hasOnboarded;
   const StoredSettingsRow({
     required this.id,
@@ -1285,6 +1314,7 @@ class StoredSettingsRow extends DataClass
     required this.colorScheme,
     required this.use24HourTime,
     required this.showPageBar,
+    required this.alwaysShowNavigation,
     required this.hasOnboarded,
   });
   @override
@@ -1308,6 +1338,7 @@ class StoredSettingsRow extends DataClass
     map['color_scheme'] = Variable<String>(colorScheme);
     map['use24_hour_time'] = Variable<bool>(use24HourTime);
     map['show_page_bar'] = Variable<bool>(showPageBar);
+    map['always_show_navigation'] = Variable<bool>(alwaysShowNavigation);
     map['has_onboarded'] = Variable<bool>(hasOnboarded);
     return map;
   }
@@ -1332,6 +1363,7 @@ class StoredSettingsRow extends DataClass
       colorScheme: Value(colorScheme),
       use24HourTime: Value(use24HourTime),
       showPageBar: Value(showPageBar),
+      alwaysShowNavigation: Value(alwaysShowNavigation),
       hasOnboarded: Value(hasOnboarded),
     );
   }
@@ -1362,6 +1394,9 @@ class StoredSettingsRow extends DataClass
       colorScheme: serializer.fromJson<String>(json['colorScheme']),
       use24HourTime: serializer.fromJson<bool>(json['use24HourTime']),
       showPageBar: serializer.fromJson<bool>(json['showPageBar']),
+      alwaysShowNavigation: serializer.fromJson<bool>(
+        json['alwaysShowNavigation'],
+      ),
       hasOnboarded: serializer.fromJson<bool>(json['hasOnboarded']),
     );
   }
@@ -1385,6 +1420,7 @@ class StoredSettingsRow extends DataClass
       'colorScheme': serializer.toJson<String>(colorScheme),
       'use24HourTime': serializer.toJson<bool>(use24HourTime),
       'showPageBar': serializer.toJson<bool>(showPageBar),
+      'alwaysShowNavigation': serializer.toJson<bool>(alwaysShowNavigation),
       'hasOnboarded': serializer.toJson<bool>(hasOnboarded),
     };
   }
@@ -1406,6 +1442,7 @@ class StoredSettingsRow extends DataClass
     String? colorScheme,
     bool? use24HourTime,
     bool? showPageBar,
+    bool? alwaysShowNavigation,
     bool? hasOnboarded,
   }) => StoredSettingsRow(
     id: id ?? this.id,
@@ -1426,6 +1463,7 @@ class StoredSettingsRow extends DataClass
     colorScheme: colorScheme ?? this.colorScheme,
     use24HourTime: use24HourTime ?? this.use24HourTime,
     showPageBar: showPageBar ?? this.showPageBar,
+    alwaysShowNavigation: alwaysShowNavigation ?? this.alwaysShowNavigation,
     hasOnboarded: hasOnboarded ?? this.hasOnboarded,
   );
   StoredSettingsRow copyWithCompanion(StoredSettingsCompanion data) {
@@ -1474,6 +1512,9 @@ class StoredSettingsRow extends DataClass
       showPageBar: data.showPageBar.present
           ? data.showPageBar.value
           : this.showPageBar,
+      alwaysShowNavigation: data.alwaysShowNavigation.present
+          ? data.alwaysShowNavigation.value
+          : this.alwaysShowNavigation,
       hasOnboarded: data.hasOnboarded.present
           ? data.hasOnboarded.value
           : this.hasOnboarded,
@@ -1499,6 +1540,7 @@ class StoredSettingsRow extends DataClass
           ..write('colorScheme: $colorScheme, ')
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
+          ..write('alwaysShowNavigation: $alwaysShowNavigation, ')
           ..write('hasOnboarded: $hasOnboarded')
           ..write(')'))
         .toString();
@@ -1522,6 +1564,7 @@ class StoredSettingsRow extends DataClass
     colorScheme,
     use24HourTime,
     showPageBar,
+    alwaysShowNavigation,
     hasOnboarded,
   );
   @override
@@ -1544,6 +1587,7 @@ class StoredSettingsRow extends DataClass
           other.colorScheme == this.colorScheme &&
           other.use24HourTime == this.use24HourTime &&
           other.showPageBar == this.showPageBar &&
+          other.alwaysShowNavigation == this.alwaysShowNavigation &&
           other.hasOnboarded == this.hasOnboarded);
 }
 
@@ -1564,6 +1608,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<String> colorScheme;
   final Value<bool> use24HourTime;
   final Value<bool> showPageBar;
+  final Value<bool> alwaysShowNavigation;
   final Value<bool> hasOnboarded;
   const StoredSettingsCompanion({
     this.id = const Value.absent(),
@@ -1582,6 +1627,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.colorScheme = const Value.absent(),
     this.use24HourTime = const Value.absent(),
     this.showPageBar = const Value.absent(),
+    this.alwaysShowNavigation = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
   });
   StoredSettingsCompanion.insert({
@@ -1601,6 +1647,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.colorScheme = const Value.absent(),
     required bool use24HourTime,
     this.showPageBar = const Value.absent(),
+    this.alwaysShowNavigation = const Value.absent(),
     this.hasOnboarded = const Value.absent(),
   }) : mapsApp = Value(mapsApp),
        activeSource = Value(activeSource),
@@ -1622,6 +1669,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<String>? colorScheme,
     Expression<bool>? use24HourTime,
     Expression<bool>? showPageBar,
+    Expression<bool>? alwaysShowNavigation,
     Expression<bool>? hasOnboarded,
   }) {
     return RawValuesInsertable({
@@ -1644,6 +1692,8 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       if (colorScheme != null) 'color_scheme': colorScheme,
       if (use24HourTime != null) 'use24_hour_time': use24HourTime,
       if (showPageBar != null) 'show_page_bar': showPageBar,
+      if (alwaysShowNavigation != null)
+        'always_show_navigation': alwaysShowNavigation,
       if (hasOnboarded != null) 'has_onboarded': hasOnboarded,
     });
   }
@@ -1665,6 +1715,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<String>? colorScheme,
     Value<bool>? use24HourTime,
     Value<bool>? showPageBar,
+    Value<bool>? alwaysShowNavigation,
     Value<bool>? hasOnboarded,
   }) {
     return StoredSettingsCompanion(
@@ -1684,6 +1735,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       colorScheme: colorScheme ?? this.colorScheme,
       use24HourTime: use24HourTime ?? this.use24HourTime,
       showPageBar: showPageBar ?? this.showPageBar,
+      alwaysShowNavigation: alwaysShowNavigation ?? this.alwaysShowNavigation,
       hasOnboarded: hasOnboarded ?? this.hasOnboarded,
     );
   }
@@ -1739,6 +1791,11 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     if (showPageBar.present) {
       map['show_page_bar'] = Variable<bool>(showPageBar.value);
     }
+    if (alwaysShowNavigation.present) {
+      map['always_show_navigation'] = Variable<bool>(
+        alwaysShowNavigation.value,
+      );
+    }
     if (hasOnboarded.present) {
       map['has_onboarded'] = Variable<bool>(hasOnboarded.value);
     }
@@ -1764,6 +1821,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('colorScheme: $colorScheme, ')
           ..write('use24HourTime: $use24HourTime, ')
           ..write('showPageBar: $showPageBar, ')
+          ..write('alwaysShowNavigation: $alwaysShowNavigation, ')
           ..write('hasOnboarded: $hasOnboarded')
           ..write(')'))
         .toString();
@@ -3714,6 +3772,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       Value<String> colorScheme,
       required bool use24HourTime,
       Value<bool> showPageBar,
+      Value<bool> alwaysShowNavigation,
       Value<bool> hasOnboarded,
     });
 typedef $$StoredSettingsTableUpdateCompanionBuilder =
@@ -3734,6 +3793,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<String> colorScheme,
       Value<bool> use24HourTime,
       Value<bool> showPageBar,
+      Value<bool> alwaysShowNavigation,
       Value<bool> hasOnboarded,
     });
 
@@ -3823,6 +3883,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<bool> get showPageBar => $composableBuilder(
     column: $table.showPageBar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get alwaysShowNavigation => $composableBuilder(
+    column: $table.alwaysShowNavigation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3921,6 +3986,11 @@ class $$StoredSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get alwaysShowNavigation => $composableBuilder(
+    column: $table.alwaysShowNavigation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get hasOnboarded => $composableBuilder(
     column: $table.hasOnboarded,
     builder: (column) => ColumnOrderings(column),
@@ -4012,6 +4082,11 @@ class $$StoredSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get alwaysShowNavigation => $composableBuilder(
+    column: $table.alwaysShowNavigation,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get hasOnboarded => $composableBuilder(
     column: $table.hasOnboarded,
     builder: (column) => column,
@@ -4071,6 +4146,7 @@ class $$StoredSettingsTableTableManager
                 Value<String> colorScheme = const Value.absent(),
                 Value<bool> use24HourTime = const Value.absent(),
                 Value<bool> showPageBar = const Value.absent(),
+                Value<bool> alwaysShowNavigation = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
               }) => StoredSettingsCompanion(
                 id: id,
@@ -4089,6 +4165,7 @@ class $$StoredSettingsTableTableManager
                 colorScheme: colorScheme,
                 use24HourTime: use24HourTime,
                 showPageBar: showPageBar,
+                alwaysShowNavigation: alwaysShowNavigation,
                 hasOnboarded: hasOnboarded,
               ),
           createCompanionCallback:
@@ -4109,6 +4186,7 @@ class $$StoredSettingsTableTableManager
                 Value<String> colorScheme = const Value.absent(),
                 required bool use24HourTime,
                 Value<bool> showPageBar = const Value.absent(),
+                Value<bool> alwaysShowNavigation = const Value.absent(),
                 Value<bool> hasOnboarded = const Value.absent(),
               }) => StoredSettingsCompanion.insert(
                 id: id,
@@ -4127,6 +4205,7 @@ class $$StoredSettingsTableTableManager
                 colorScheme: colorScheme,
                 use24HourTime: use24HourTime,
                 showPageBar: showPageBar,
+                alwaysShowNavigation: alwaysShowNavigation,
                 hasOnboarded: hasOnboarded,
               ),
           withReferenceMapper: (p0) => p0

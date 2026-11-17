@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
@@ -18,6 +14,7 @@ import 'package:navigatemyday/features/settings/settings_page.dart';
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../support/app_harness.dart';
 
 /// Assisted Care (tab 0 replacement) reads Home's stops provider (H-R36):
 /// same selection and order (plus the assisted group's events), no leave-by,
@@ -30,8 +27,6 @@ Future<HomeHarness> _pump(
   FakePlacesRepository? places,
   FakeGroupsRepository? groups,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1200));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
   final h = HomeHarness(
     places: places,
     groups: groups,
@@ -43,18 +38,7 @@ Future<HomeHarness> _pump(
       configure?.call(s);
     },
   );
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AppShell(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  await pumpAppAt(tester, h.container, size: const Size(800, 1200));
   if (groups != null) {
     // AppShell does not sync Groups itself in this mode (the Places tab is
     // not mounted); load the seeded groups as a sync would.

@@ -205,7 +205,7 @@ void main() {
       // Display toggles
       expect(find.text('24-hour time'), findsOneWidget);
       expect(find.text('Emphasize places'), findsNothing);
-      expect(find.text('Show page bar'), findsOneWidget);
+      expect(find.text('Show navigation pill'), findsOneWidget);
 
       final switches = find.byType(CupertinoSwitch);
       await tester.tap(switches.first);

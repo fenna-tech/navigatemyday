@@ -95,6 +95,7 @@ class PlaceEditorSheet extends ConsumerStatefulWidget {
     PlaceEntry? entry,
   }) {
     return showModalBottomSheet<PlaceEditorResult>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: context.palette.background,
@@ -463,6 +464,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
     return showModalBottomSheet<SharedGroup>(
+      useRootNavigator: true,
       context: context,
       backgroundColor: palette.surface,
       clipBehavior: Clip.antiAlias,

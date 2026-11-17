@@ -20,11 +20,13 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
+import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../settings/support/settings_test_support.dart';
 
 Future<void> _pumpFlow(
@@ -45,16 +47,9 @@ Future<void> _continue(WidgetTester tester, [int times = 1]) async {
   }
 }
 
-int _shellTabIndex(WidgetTester tester) => tester
-    .widget<IndexedStack>(
-      find
-          .descendant(
-            of: find.byType(AppShell),
-            matching: find.byType(IndexedStack),
-          )
-          .first,
-    )
-    .index!;
+/// The current branch of the shell (0 Places, 1 Home, 2 Events).
+int _shellBranch(WidgetTester tester) =>
+    tester.widget<AppShell>(find.byType(AppShell)).navigationShell.currentIndex;
 
 /// The four progress pills (height 4), in tree order.
 List<Color?> _pillColors(WidgetTester tester) => tester
@@ -102,16 +97,17 @@ void main() {
 
     testWidgetsOn(
       'S-R1: replaying onboarding drops AppShell state; completing recreates '
-      'it at tab 0',
+      'it on Home',
       (tester) async {
         await useTallSurface(tester);
         final controller = TestSettings(onboarded: true);
 
         await tester.pumpWidget(controller.root());
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Settings'));
+        await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
-        expect(_shellTabIndex(tester), 3);
+        expect(find.byType(SettingsPage), findsOneWidget);
+        expect(currentLocation(controller.container), '/home/settings');
 
         controller.replayOnboarding();
         await tester.pumpAndSettle();
@@ -119,7 +115,10 @@ void main() {
 
         controller.completeOnboarding();
         await tester.pumpAndSettle();
-        expect(_shellTabIndex(tester), 0);
+        // Home is branch 1; the pushed Settings page is gone with the shell.
+        expect(_shellBranch(tester), 1);
+        expect(currentLocation(controller.container), '/home');
+        expect(find.byType(SettingsPage), findsNothing);
       },
     );
 
@@ -143,6 +142,7 @@ void main() {
       await useTallSurface(tester);
       final controller = TestSettings(settings: fxFreshSettings());
       await tester.pumpWidget(controller.root());
+      await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingFlow), findsOneWidget);
       expect(find.byType(AppShell), findsNothing);

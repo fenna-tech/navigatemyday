@@ -2,10 +2,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
-import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
@@ -402,16 +403,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: l10n.settingsSharedGroupsTitle,
                   subtitle: l10n.settingsGroupsActive(activeGroupsCount),
                   trailingText: '$activeGroupsCount',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      CupertinoPageRoute<void>(
-                        settings: const RouteSettings(
-                          name: GroupsHubPage.routeName,
-                        ),
-                        builder: (ctx) => const GroupsHubPage(),
-                      ),
-                    );
-                  },
+                  onTap: () => context.go(AppRoutes.groups),
                 ),
               ],
             ),

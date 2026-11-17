@@ -49,6 +49,7 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
 
   void _openEditor(BuildContext context, CalendarEvent event) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

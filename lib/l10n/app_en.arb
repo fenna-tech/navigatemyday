@@ -92,13 +92,21 @@
   "@appearanceEmphasizePlacesSubtitle": {
     "description": "Switch subtitle for emphasizing places."
   },
-  "appearanceShowPageBarTitle": "Show page bar",
+  "appearanceShowPageBarTitle": "Show navigation pill",
   "@appearanceShowPageBarTitle": {
     "description": "Switch title for showing the page bar."
   },
-  "appearanceShowPageBarSubtitle": "Display floating step scrubber during travel",
+  "appearanceShowPageBarSubtitle": "Shows Places and Events in Assisted Care",
   "@appearanceShowPageBarSubtitle": {
     "description": "Switch subtitle for showing the page bar."
+  },
+  "appearanceAlwaysShowNavigationTitle": "Always show navigation",
+  "@appearanceAlwaysShowNavigationTitle": {
+    "description": "Switch title for keeping the navigation pill and message actions always on screen."
+  },
+  "appearanceAlwaysShowNavigationSubtitle": "Keeps the navigation pill and message actions on screen",
+  "@appearanceAlwaysShowNavigationSubtitle": {
+    "description": "Switch subtitle for always showing the navigation pill and message actions."
   },
   "appearanceSectionAppIcon": "App icon",
   "@appearanceSectionAppIcon": {
@@ -136,6 +144,10 @@
   "@commonClose": {
     "description": "Shared button label: close a read-only sheet."
   },
+  "commonBackTooltip": "Back",
+  "@commonBackTooltip": {
+    "description": "Tooltip and accessibility label of the 48 dp back chevron on pushed pages (Settings)."
+  },
   "mapsOpenFailed": "Couldn't open Maps. Try again or check that a maps app is installed.",
   "@mapsOpenFailed": {
     "description": "SnackBar shown when no maps app could be opened."
@@ -147,6 +159,27 @@
   "navTabEvents": "Events",
   "@navTabEvents": {
     "description": "Bottom navigation tab label: the Events tab."
+  },
+  "navPillPlaces": "Places",
+  "@navPillPlaces": {
+    "description": "Nav pill item label: the Places branch."
+  },
+  "navPillHome": "Home",
+  "@navPillHome": {
+    "description": "Nav pill item label: the Home branch."
+  },
+  "navPillEvents": "Events",
+  "@navPillEvents": {
+    "description": "Nav pill item label: the Events branch."
+  },
+  "navPillItemSemantics": "{name}, tab {index} of {count}",
+  "@navPillItemSemantics": {
+    "description": "Screen reader label of a nav pill item. The selected state is announced separately.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Home"},
+      "index": {"type": "int", "example": "2"},
+      "count": {"type": "int", "example": "3"}
+    }
   },
   "placesTitle": "Places",
   "@placesTitle": {

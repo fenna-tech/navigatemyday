@@ -81,11 +81,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Highlight pinned places and favorite hubs';
 
   @override
-  String get appearanceShowPageBarTitle => 'Show page bar';
+  String get appearanceShowPageBarTitle => 'Show navigation pill';
 
   @override
   String get appearanceShowPageBarSubtitle =>
-      'Display floating step scrubber during travel';
+      'Shows Places and Events in Assisted Care';
+
+  @override
+  String get appearanceAlwaysShowNavigationTitle => 'Always show navigation';
+
+  @override
+  String get appearanceAlwaysShowNavigationSubtitle =>
+      'Keeps the navigation pill and message actions on screen';
 
   @override
   String get appearanceSectionAppIcon => 'App icon';
@@ -115,6 +122,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClose => 'Close';
 
   @override
+  String get commonBackTooltip => 'Back';
+
+  @override
   String get mapsOpenFailed =>
       'Couldn\'t open Maps. Try again or check that a maps app is installed.';
 
@@ -123,6 +133,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navTabEvents => 'Events';
+
+  @override
+  String get navPillPlaces => 'Places';
+
+  @override
+  String get navPillHome => 'Home';
+
+  @override
+  String get navPillEvents => 'Events';
+
+  @override
+  String navPillItemSemantics(String name, int index, int count) {
+    return '$name, tab $index of $count';
+  }
 
   @override
   String get placesTitle => 'Places';

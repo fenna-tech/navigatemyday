@@ -106,7 +106,7 @@ High-frequency interactions (tab switch, chip, toggle, row press) respond at onc
 ### 1.5 Large text (1.3x and above), 200 %, long strings, RTL
 
 - Every screen is tested at text scale 1.0, 1.3 and 2.0 on a 320 x 640 dp surface: no overflow, no clipped or hidden action, vertical scrolling available everywhere, no fixed heights on text containers (use `minHeight`).
-- At >= 1.3: rows wrap to 2 lines (title) and 3 (subtitle) before ellipsizing; trailing values in settings rows move under the title; two-button rows stack (primary on top); `segmented/3` and `segmented/4` become vertical radio rows when any label would not fit on one line (checked with the real text, not a fixed 1.5 threshold); the icon grid stays 4 columns (icons only); the Home pinned row stays one scrolling row up to 1.99x and wraps into rows at 2.0, pill labels wrap to two lines from 1.3; the nav pill grows (V-NAV-15).
+- At >= 1.3: rows wrap to 2 lines (title) and 3 (subtitle) before ellipsizing; trailing values in settings rows move under the title; two-button rows stack (primary on top); `segmented/3` and `segmented/4` become vertical radio rows when any label would not fit on one line (checked with the real text, not a fixed 1.5 threshold); the icon grid stays 4 columns (icons only); the Home pinned row stays one scrolling row up to 1.99x and wraps into rows at 2.0, place pill labels (not the nav pill) wrap to two lines from 1.3; the nav pill keeps one-line labels and grows (V-NAV-15).
 - Home at 1.3x (frame [`123:275`](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=123-275)): date wraps, hero text wraps, the Directions button grows; Oak Clinic pill is off-screen and reachable by scroll.
 - Large titles (`LargeTitleBar`, 34 pt) wrap by character rather than clip and the bar has a `minHeight`, not a fixed height (a11y SC22).
 - Pinned action bars (onboarding, Groups hub, sheet buttons) scroll with the content when they would take more than a third of the viewport (2.0 on 320 x 640, or landscape; a11y SC17).
@@ -1046,7 +1046,7 @@ None, and no vetoes are open: the three accessibility vetoes (pill semantics, na
 - New persisted setting `alwaysShowNavigation` (bool, default false) joins the shared drift schema counter with `colorScheme` and `coachMarkSeen`.
 - `EtaEstimator` is unchanged: no fetch time is exposed (V-HOME-8); the "updated" age is dropped.
 - The F1 app-icon and mark SVG masters are exported from the Figma Branding card (FIGMA CHANGE 31, R9-3). The privacy URL is decided (V-SET-15).
-- The Android launch screen, `PopScope`/back handling and `go_router` land in R3; `package_info_plus` in R7.
+- `PopScope`/back handling and `go_router` land in R3; the native launch screens (iOS and Android) land in R9; `package_info_plus` in R7.
 
 ### 14.3 Decision trace (conflicts from `feasibility.md`)
 

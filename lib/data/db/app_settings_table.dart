@@ -75,5 +75,8 @@ class StoredSettings extends Table {
 
   BoolColumn get showPageBar => boolean().withDefault(const Constant(false))();
 
+  BoolColumn get alwaysShowNavigation =>
+      boolean().withDefault(const Constant(false))();
+
   BoolColumn get hasOnboarded => boolean().withDefault(const Constant(false))();
 }

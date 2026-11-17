@@ -1,7 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -13,7 +15,6 @@ import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -105,31 +106,6 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
     _showFailure();
   }
 
-  void _openSettings() {
-    Navigator.of(context).push(
-      CupertinoPageRoute<void>(
-        builder: (ctx) => Scaffold(
-          backgroundColor: ctx.palette.background,
-          appBar: AppBar(
-            backgroundColor: ctx.palette.background,
-            scrolledUnderElevation: 0,
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(AppIcons.back.regular, color: ctx.palette.foreground),
-              tooltip: AppLocalizations.of(ctx).assistedCareBackTooltip,
-              constraints: const BoxConstraints(
-                minWidth: AppSizes.minTapTarget,
-                minHeight: AppSizes.minTapTarget,
-              ),
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ),
-          body: const SettingsPage(),
-        ),
-      ),
-    );
-  }
-
   IconData _iconForPlace(PlaceEntry place) {
     // English name heuristics are kept as-is (Q16).
     final name = place.name.toLowerCase();
@@ -150,6 +126,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final clearance = NavPillClearance.of(context);
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
@@ -171,7 +148,12 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
         onRefresh: () => ref.read(assistedCareSyncProvider.notifier).refresh(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            clearance > 0 ? clearance : AppSpacing.xl,
+          ),
           children: <Widget>[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +193,7 @@ class _AssistedCareHomePageState extends ConsumerState<AssistedCareHomePage> {
                     minWidth: AppSizes.minTapTarget,
                     minHeight: AppSizes.minTapTarget,
                   ),
-                  onPressed: _openSettings,
+                  onPressed: () => context.go(AppRoutes.settings),
                 ),
               ],
             ),

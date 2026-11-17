@@ -72,17 +72,42 @@ abstract final class AppSizes {
   /// Maximum content width on wide layouts.
   static const double contentMaxWidth = 640;
 
-  // Nav bar metrics are legacy values kept until the redesign.
+  // Nav pill (v2, V-NAV-3, V-NAV-15).
 
-  /// Bottom navigation bar minimum height, in logical pixels.
-  static const double navBarHeight = 52;
+  /// Minimum nav pill height; the pill grows with text.
+  static const double navPillHeight = 68;
 
-  /// Bottom navigation bar icon size.
-  static const double navBarIconSize = 22;
+  /// Nav pill width at 393 dp; the pill is at most screen width minus
+  /// 2 x [navPillScreenMargin].
+  static const double navPillWidth = 296;
 
-  /// Gap between the nav bar icon and its label.
-  static const double navBarLabelGap = 3;
+  /// Minimum width of one nav pill item.
+  static const double navPillItemWidth = 92;
 
-  /// Bottom navigation bar label font size.
-  static const double navBarLabelFontSize = 10;
+  /// Gap between the nav pill and the bottom safe inset.
+  static const double navPillBottomGap = 8;
+
+  /// Minimum margin between the nav pill and each screen edge.
+  static const double navPillScreenMargin = 16;
+
+  /// Horizontal padding inside a nav pill item.
+  static const double navPillItemPadding = 8;
+
+  /// Horizontal item padding when a label measures wider (V-NAV-15).
+  static const double navPillItemPaddingTight = 4;
+
+  /// Padding between the nav pill edge and its items.
+  static const double navPillPadding = 6;
+
+  /// Nav pill item icon size.
+  static const double navPillIconSize = 22;
+
+  /// Nav pill background blur (sigma; Figma background blur radius 20 / 2).
+  static const double navPillBlurSigma = 10;
+
+  /// Nav pill shadow blur.
+  static const double navPillShadowBlur = 24;
+
+  /// Nav pill shadow vertical offset.
+  static const double navPillShadowY = 8;
 }

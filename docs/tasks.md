@@ -47,8 +47,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | DONE |
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | DONE |
 | R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
-| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | PR OPEN |
-| R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
+| R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | DONE |
+| R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | PR OPEN |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | TODO |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
@@ -56,6 +56,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
+| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -458,16 +459,29 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `test/ui` harness, guards, widget/a11y tests and 20 goldens (5751792..c3ab13e); 4 bugs fixed by bug-fixer; R0 a11y audit applied to the shared widgets (4300031..a94c520); reviews A APPROVE, B/C fixed and re-reviewed APPROVE; analyze clean, 4566 + 12 tests pass, 9 pre-existing skips
 
 ### R3: App shell and navigation
-- **Needs Marcus first:** the routing model (see the R-series gate).
+- **Contract:** `docs/design/v2/spec.md` section 2 (V-NAV-1..28, route table 2.1, back 2.2, pill visibility 2.4), section 11 (V-AC-2..4, V-AC-10); `docs/design/v2/a11y.md` D-1 and A11Y-NAV-1..12.
+- **Decided (Marcus, 2026-11-16):**
+  - Routing: `go_router` with `StatefulShellRoute.indexedStack` (PD, dependency approved).
+  - The coach mark moves to **R9** (with its `coachMarkSeen` flag, keeping the schema order). R3 only leaves a "hold the pill visible" hook for it.
+  - R3 adds the persisted `alwaysShowNavigation` setting (drift schema **v7**; R5-1 bumps after it), a temporary toggle row in Appearance (R7 restyles it), and wires it into the pill timer and persistent toasts. "Show page bar" is renamed "Show navigation pill" (copy only; column unchanged).
+  - Route scope: shell branches, `/onboarding`, `/home/settings`, `/home/settings/groups`, `/join/:code`, and the reminder entries `/events/:id` and `/home/event/:id`. Settings subpages, the calendar picker and group detail stay `Navigator` pushes on the root navigator until R7/R8 convert them.
+- **Decided (PM, 2026-11-16):**
+  - `/events/:id`, `/home/event/:id` and `/join/:code` are entry routes handled in the router `redirect`: they store the id or code (shell-level `pendingReminderEventProvider` in `lib/app/`, existing `pendingJoinCodeProvider`) and redirect to `/events`, `/home` or `/home/settings/groups`. The shell opens the event detail sheet on the root navigator once the event is in `eventsProvider` (one refresh, then drop). `pendingEventIdProvider` and the Events page listener are removed.
+  - Every `showModalBottomSheet` in `lib/features/**` and `lib/ui/` uses `useRootNavigator: true`, so sheets cover the pill (V-NAV-25).
+  - `AppScrollReveal` (A11Y-GLB-12 focus reveal) is built with the lists it serves in R4–R6; R3 provides `NavPillClearance` and pads the existing branch roots with it.
+  - Home gets a temporary 48 dp gear in its current header (R4 rebuilds the header).
 - **Subtasks:**
-  - [ ] **R3-1** Floating pill Places | Home | Events, Home the default; selected-state semantics ("Home, tab 2 of 3"); grows with text; content bottom padding (NC-10..12) · agent: feature-builder · files: `lib/app/**` · depends on: —
-        Done:
-  - [ ] **R3-2** Auto-hide: 5 s idle fade, any pointer restores it (the tap still acts); never hides with an accessible navigation service on, with a sheet or keyboard open, or on pushed pages; Reduce Motion means no fade · agent: feature-builder · files: `lib/app/**` · depends on: R3-1
-        Done:
-  - [ ] **R3-3** Home header gear → Settings push; Groups via Settings; Android back (PopScope: back from Places/Events returns to Home, then exits); reminder-tap and join deep links; Assisted Care modes and what "Show page bar" means now · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/assisted_care/**` · depends on: R3-1
-        Done:
-  - [ ] **R3-4** Tests for the R0 V-NAV rules → tester → integration-verifier (deep links) → code-reviewer → PR · agent: test-writer, then PM · files: `test/app/**` · depends on: R3-2, R3-3
-        Done:
+  - [x] **R3-0** Persisted `alwaysShowNavigation` (bool, default false): table column, drift schema v7 + migration test, `AppSettings` field, repository mapping, `SettingsNotifier.setAlwaysShowNavigation` · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**`, `lib/features/settings/providers/settings_notifier.dart`, `test/data/settings/**`, `test/data/db/**` · depends on: —
+        Done: `alwaysShowNavigation` (default false) persisted, drift schema v7 with migration + round-trip tests; `SettingsNotifier.setAlwaysShowNavigation` (058cdd5)
+  - [x] **R3-1** Add `go_router`; `NavPill` widget (V-NAV-2..4, 10, 11, 15; A11Y-NAV-1..5, 9) with the hidden-pill hit-test render object; `NavPillClearance`; pill tokens and strings · agent: feature-builder · files: `pubspec.yaml`, `pubspec.lock`, `lib/ui/nav_pill.dart`, `lib/ui/nav_pill_clearance.dart`, `lib/ui/ui.dart`, `lib/theme/app_sizes.dart`, `lib/theme/app_motion.dart`, `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+        Done: `go_router` ^18.1.4; `NavPill` (hit-test gate, semantics tab roles, fade keeping semantics, text-scale sizing) and `NavPillClearance` in `lib/ui/`; `navPill*` tokens, `pillIdle`, nav alphas in `AppOpacity`; pill strings (102dd7b)
+  - [x] **R3-2** Router and shell: `GoRouter` (routes, redirects, keys), shell with the three branches, pill auto-hide controller (V-NAV-9..12, 28), shell-level state (V-NAV-24), ToastHost, Android back (V-NAV-16), reminder and join link handling (V-NAV-18, 19, 22), `MaterialApp.router` · agent: feature-builder (effort high) · files: `lib/app/**`, `lib/main.dart` · depends on: R3-0, R3-1
+        Done: `GoRouter` (`StatefulShellRoute.indexedStack`, redirects for onboarding/AC/entry routes), `AppShell` with pill auto-hide (`PillVisibilityController`), shell-level services, app-wide `ToastHost`, Android back, reminder/link entry via `goDismissingOverlays`; covered state from `ModalRoute.isCurrent` instead of an observer; A11Y-NAV-11 initial focus deferred to R6 (event sheet) and R8 (hub) (dec7b4a)
+  - [x] **R3-3** Call sites: Home gear + empty-state branch links, AC gear, Settings Groups row, remove `pendingEventIdProvider`, `NavPillClearance` on branch roots, `useRootNavigator: true` on sheets, temporary "Always show navigation" row, "Show navigation pill" copy · agent: feature-builder · files: `lib/features/home/home_page.dart`, `lib/features/events/events_page.dart`, `lib/features/events/providers/pending_event_provider.dart` (delete), `lib/features/places/places_page.dart`, `lib/features/assisted_care/assisted_care_home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/features/settings/appearance_page.dart`, files under `lib/features/**` and `lib/ui/sheet_container.dart` that call `showModalBottomSheet` (that argument only), `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: R3-1
+        Done: Home gear + empty-state `goBranch`, AC gear and Settings Groups row via `context.go`, `pendingEventIdProvider` removed, `NavPillClearance` on branch roots, `useRootNavigator: true` on all 10 sheets, temporary "Always show navigation" row, "Show navigation pill" copy (64707f2)
+  - [x] **R3-4** Tests for V-NAV/V-AC rules and A11Y-NAV, plus fixing existing tests broken by the shell change → tester → integration-verifier (deep links, reminder payload) → code-reviewer → PR · agent: test-writer, then PM · files: `test/app/**`, `test/ui/nav_pill*`, existing tests that pump `AppShell`, `HomePage(onSwitchTab:)` or `pendingEventIdProvider` · depends on: R3-2, R3-3
+        Done: existing suite adapted (d4f67a3); pill/shell/router rule tests (d17029b) and review-fix regressions (737e9e0, a4b2100); tests found 4 shell bugs, fixed (84f4df0, 28a90c6, 3685e94); integration-verifier READY; code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 4733 pass, 17 skips (goldens on macOS + older known bugs)
+- **Open (device checks, Marcus):** `a11y.md` section 8 items 1 and 2: which assistive tools set `accessibleNavigation` (VoiceOver, Switch Control, TalkBack, Switch Access) and the spoken pill label.
 
 ### R4: Home v2
 - **Subtasks:** R4-1 header + date + gear; R4-2 pinned place pills row (+ Pin) from R5's model; R4-3 hero (leave-by, updating, empty) and Later today; R4-4 skeleton and banners; R4-5 tests → review → PR. Agents: feature-builder slices, test-writer. Files: `lib/features/home/**`.
@@ -482,16 +496,22 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
 
 ### R7: Settings v2
+- **Carried from R3:** move the "Show navigation pill" row from Appearance to the Assisted Care page, shown only while Assisted Care is on (V-NAV-23, V-SET-13); restyle the temporary "Always show navigation" row (V-SET-21); route the Settings subpages and the calendar picker (still `Navigator.push`); fix the Leave-by "Remind me" row overflow at 390 dp (found in R3 tests).
 - **Subtasks:** R7-1 root with 7 grouped rows; R7-2 Navigation, Reminders (lead-time chips, permission hint), Calendars (+ disconnect sheet), Assisted Care, Appearance (theme cards, mode, 24 h), About & support pages; R7-3 tests → review → PR. Files: `lib/features/settings/**`.
 
 ### R8: Groups v2
 - **Subtasks:** R8-1 hub (roles shown, empty); R8-2 create (name, invite with QR/share); R8-3 join (code, error, QR scan, flashlight); R8-4 detail (members with role chips, shared places/events) and leave; the last owner gets "Delete the group instead" (check the delete endpoint first: `NEEDS API` via api-integrator); R8-5 tests → integration-verifier if an endpoint changes → review → PR. Files: `lib/features/groups/**`, `lib/data/groups/**` (R8-4 only).
 
 ### R9: Onboarding v2 and app icon
-- **Subtasks:** R9-1 splash/launch with F1 (legibility-tuned version from `v2` `122:118`); R9-2 the 6 steps (welcome, calendar, location, maps + mode, theme pick) and the coach mark; R9-3 F1 app icon assets (iOS light/dark/tinted, Android adaptive): **Needs Marcus first** for the exported artwork; R9-4 tests → review → PR. Files: `lib/features/onboarding/**`, `ios/Runner/Assets.xcassets/**`, `android/app/src/main/res/**`.
+- **Subtasks:** R9-1 splash/launch with F1 (legibility-tuned version from `v2` `122:118`); R9-2 the 6 steps (welcome, calendar, location, maps + mode, theme pick) and the coach mark (moved from R3: `CoachMark` widget, `coachMarkSeen` drift flag after R5-1, held-visible pill hook from R3); R9-3 F1 app icon assets (iOS light/dark/tinted, Android adaptive): **Needs Marcus first** for the exported artwork; R9-4 tests → review → PR. Files: `lib/features/onboarding/**`, `ios/Runner/Assets.xcassets/**`, `android/app/src/main/res/**`.
 
 ### R10: Start directions, system states and final pass
 - **Subtasks:** R10-1 the "Starting directions" sheet (announce line, maps app) before hand-off; R10-2 banner/toast/confirmation-sheet usage sweep across features; R10-3 a11y-designer audit of the built app against `a11y.md`; R10-4 full tester run + integration-verifier + code-reviewer → PR; then a beta release.
+
+### B1: Slow Google calendar connect on iOS
+- **Report (Marcus, 2026-11-16, TestFlight build 414, iPhone):** after the Google consent screen the app shows "Connecting" for an unreasonably long time, then connects and loads calendars. Latency, not a hard failure. Marcus: fix after the redesign (before the beta release).
+- **Suspects (PM read, unverified):** `GoogleAuth.signIn` (`lib/data/calendars/google/google_auth.dart`) always calls `authorizeScopes` after `authenticate(scopeHint:)` before checking `authorizationForScopes` (a second round trip on iOS); no timeout on the non-interactive connect steps (`GoogleAuth.signIn`, `CalendarAccounts._connect`, first catalog/events fetch); check whether the first fetch runs before the status turns `connected`.
+- **Flow:** bug-fixer (effort high) → tester → integration-verifier → code-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
 
 ## Log
 
@@ -560,3 +580,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | R1 | Merged (PR #29 into storyboard, #30 into main); set DONE | https://github.com/mfan88/nmd/pull/30 |
 | 2026-11-17 | R0 | Merged (PR #32); set DONE | https://github.com/mfan88/nmd/pull/32 |
 | 2026-11-17 | R2 | Review fix: goldens compared on Linux only; merged main (R0) | |
+| 2026-11-16 | R2 | Merged (PR #33); set DONE | https://github.com/mfan88/nmd/pull/33 |
+| 2026-11-16 | R3 | Started; coach mark moved to R9, `alwaysShowNavigation` + temp row in R3 (schema v7), entry-route scope decided | |
+| 2026-11-16 | B1 | Queued after R10 at Marcus's request (slow Google connect, build 414) | |
+| 2026-11-17 | R3 | Ready for review: go_router shell, auto-hiding NavPill, alwaysShowNavigation (schema v7); verifier READY; reviews APPROVE; 4733 tests pass | |

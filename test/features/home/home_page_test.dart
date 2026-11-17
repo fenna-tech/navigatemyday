@@ -2,43 +2,28 @@
 // spec.md). Rule-by-rule behavior is in home_rules_test.dart.
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
-import 'package:navigatemyday/main.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AppShell(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  await pumpAppAt(tester, h.container);
 }
 
 void main() {
@@ -46,22 +31,16 @@ void main() {
     testWidgets(
       'renders Next Up with the all-clear empty state and no sample stops',
       (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ...fxSettingsOverrides(
-                settings: fxDemoSettings(),
-                catalog: FakeCalendarCatalog.empty(),
-              ),
-              // A connected account, so the no-sample-data empty state shows
-              // (without one the Connect state would).
-              ...fxCalendarOverrides(),
-              secureStoreProvider.overrideWithValue(FakeSecureStore()),
-            ],
-            child: const NavigateMyDayApp(),
+        await pumpAppWithOverrides(tester, [
+          ...fxSettingsOverrides(
+            settings: fxDemoSettings(),
+            catalog: FakeCalendarCatalog.empty(),
           ),
-        );
-        await tester.pumpAndSettle();
+          // A connected account, so the no-sample-data empty state shows
+          // (without one the Connect state would).
+          ...fxCalendarOverrides(),
+          secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        ]);
 
         expect(find.text('Next Up'), findsWidgets);
         expect(find.text(_l10nEn.homeEmptyTitle), findsOneWidget);
@@ -77,22 +56,16 @@ void main() {
       (tester) async {
         // The dev and prod builds have no live providers until the sign-in
         // plugins are wired at the app root: every source is unavailable.
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ...fxSettingsOverrides(
-                settings: fxDemoSettings(),
-                catalog: FakeCalendarCatalog.empty(),
-              ),
-              calendarSyncRepositoryProvider.overrideWithValue(
-                FakeCalendarSyncRepository(),
-              ),
-              secureStoreProvider.overrideWithValue(FakeSecureStore()),
-            ],
-            child: const NavigateMyDayApp(),
+        await pumpAppWithOverrides(tester, [
+          ...fxSettingsOverrides(
+            settings: fxDemoSettings(),
+            catalog: FakeCalendarCatalog.empty(),
           ),
-        );
-        await tester.pumpAndSettle();
+          calendarSyncRepositoryProvider.overrideWithValue(
+            FakeCalendarSyncRepository(),
+          ),
+          secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        ]);
 
         expect(find.text("Calendar sync isn't set up yet"), findsOneWidget);
         expect(find.text(_l10nEn.homeEmptyTitle), findsNothing);
@@ -103,34 +76,32 @@ void main() {
 
   group('HomePage in AppShell', () {
     testWidgets(
-      'shows the events data and keeps it when switching tabs and back',
+      'shows the events data and keeps it when switching branches and back',
       (tester) async {
         final h = HomeHarness(events: threeStopsToday());
         await _pumpShell(tester, h);
 
-        final indexedStackFinder = find.byType(IndexedStack);
-        IndexedStack stack() => tester.widget(indexedStackFinder);
-        expect(stack().index, 0);
+        expect(currentLocation(h.container), '/home');
         expect(find.text('Dentist Appointment'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Events'));
-        await tester.pumpAndSettle();
-        expect(stack().index, 1);
-        expect(find.byType(EventsPage), findsOneWidget);
+        await tapPill(tester, 'Events');
+        expect(currentLocation(h.container), '/events');
+        expect(find.byType(EventsPage).hitTestable(), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Places'));
-        await tester.pumpAndSettle();
-        expect(stack().index, 2);
-        expect(find.byType(PlacesPage), findsOneWidget);
+        await tapPill(tester, 'Places');
+        expect(currentLocation(h.container), '/places');
+        expect(find.byType(PlacesPage).hitTestable(), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Settings'));
+        // Settings is a pushed page from the Home gear, not a pill branch.
+        await tapPill(tester, 'Home');
+        await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
-        expect(stack().index, 3);
+        expect(currentLocation(h.container), '/home/settings');
         expect(find.byType(SettingsPage), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Next Up'));
+        await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(stack().index, 0);
+        expect(currentLocation(h.container), '/home');
         expect(find.text('Dentist Appointment'), findsOneWidget);
       },
     );
@@ -183,10 +154,18 @@ void main() {
         expect(find.text('Short Stop'), findsOneWidget);
 
         h.clock.current = fixtureDay(0, 10);
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        tester.binding.handleAppLifecycleStateChanged(
+        // The real order is paused, hidden, inactive, resumed; the shell's
+        // AppLifecycleListener asserts on a skipped transition.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
           AppLifecycleState.resumed,
-        );
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
         await tester.pumpAndSettle();
 
         expect(find.text('Short Stop'), findsNothing);

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/ui/nav_pill.dart';
+import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/features/announce/announced_directions.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -21,9 +26,7 @@ import 'package:navigatemyday/theme/app_icons.dart';
 /// Read-only (H-R30): directions open the maps app (H-R23); nothing edits
 /// events.
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key, this.onSwitchTab});
-
-  final ValueChanged<int>? onSwitchTab;
+  const HomePage({super.key});
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -75,6 +78,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: palette.surface,
@@ -214,21 +218,45 @@ class _HomePageState extends ConsumerState<HomePage> {
       child: Builder(
         builder: (context) {
           final stops = homeState.stops;
+          final clearance = NavPillClearance.of(context);
           final timeFormat = EventTimeFormat(
             use24HourTime: settings.use24HourTime,
           );
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              clearance > 0 ? clearance : 32,
+            ),
             children: <Widget>[
-              Text(
-                l10n.navTabNextUp,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
-                  color: palette.foreground,
-                ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      l10n.navTabNextUp,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.5,
+                        color: palette.foreground,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      AppIcons.settings.regular,
+                      color: palette.foreground,
+                    ),
+                    tooltip: l10n.settingsTitle,
+                    constraints: const BoxConstraints(
+                      minWidth: AppSizes.minTapTarget,
+                      minHeight: AppSizes.minTapTarget,
+                    ),
+                    onPressed: () => context.go(AppRoutes.settings),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               if (calendarPermission == null)
@@ -236,7 +264,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               else if (!homeState.hasCalendarAccess)
                 _buildPermissionEmptyState(calendarPermission)
               else if (stops.isEmpty)
-                _EmptyScheduleCard(onSwitchTab: widget.onSwitchTab)
+                const _EmptyScheduleCard()
               else ...<Widget>[
                 NextStopHeroCard(
                   stop: stops.first,
@@ -289,9 +317,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class _EmptyScheduleCard extends StatelessWidget {
-  const _EmptyScheduleCard({this.onSwitchTab});
-
-  final ValueChanged<int>? onSwitchTab;
+  const _EmptyScheduleCard();
 
   @override
   Widget build(BuildContext context) {
@@ -349,7 +375,9 @@ class _EmptyScheduleCard extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: <Widget>[
               OutlinedButton.icon(
-                onPressed: () => onSwitchTab?.call(1),
+                onPressed: () =>
+                    StatefulNavigationShell.maybeOf(context)
+                        ?.goBranch(NavPillDestination.events.index),
                 icon: Icon(AppIcons.calendar.regular, size: 16),
                 label: Text(l10n.homeViewEvents),
                 style: OutlinedButton.styleFrom(
@@ -362,7 +390,9 @@ class _EmptyScheduleCard extends StatelessWidget {
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: () => onSwitchTab?.call(2),
+                onPressed: () =>
+                    StatefulNavigationShell.maybeOf(context)
+                        ?.goBranch(NavPillDestination.places.index),
                 icon: Icon(AppIcons.place.regular, size: 16),
                 label: Text(l10n.homeSavedPlaces),
                 style: OutlinedButton.styleFrom(

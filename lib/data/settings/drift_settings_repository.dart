@@ -123,6 +123,7 @@ class DriftSettingsRepository implements SettingsRepository {
           AppColorScheme.tryParse(row.colorScheme) ?? fallback.colorScheme,
       use24HourTime: row.use24HourTime,
       showPageBar: row.showPageBar,
+      alwaysShowNavigation: row.alwaysShowNavigation,
       hasOnboarded: row.hasOnboarded,
     );
   }
@@ -145,6 +146,7 @@ class DriftSettingsRepository implements SettingsRepository {
         colorScheme: Value(s.colorScheme.name),
         use24HourTime: s.use24HourTime,
         showPageBar: Value(s.showPageBar),
+        alwaysShowNavigation: Value(s.alwaysShowNavigation),
         hasOnboarded: Value(s.hasOnboarded),
       );
 }

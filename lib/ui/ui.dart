@@ -21,6 +21,8 @@ export 'package:navigatemyday/ui/event_row.dart';
 export 'package:navigatemyday/ui/icon_picker_cell.dart';
 export 'package:navigatemyday/ui/invite_qr.dart';
 export 'package:navigatemyday/ui/large_title_bar.dart';
+export 'package:navigatemyday/ui/nav_pill.dart';
+export 'package:navigatemyday/ui/nav_pill_clearance.dart';
 export 'package:navigatemyday/ui/pin_button.dart';
 export 'package:navigatemyday/ui/place_pill.dart';
 export 'package:navigatemyday/ui/place_row.dart';

@@ -11,4 +11,13 @@ abstract final class AppOpacity {
 
   /// Sheet scrim (`color/alpha/scrim-54`).
   static const double scrim = 0.54;
+
+  /// Nav pill surface (`navSurface`) alpha (V-NAV-3).
+  static const double navSurface = 0.92;
+
+  /// Nav pill shadow (`navShadow`) alpha in light mode.
+  static const double navShadowLight = 0.18;
+
+  /// Nav pill shadow (`navShadow`) alpha in dark mode.
+  static const double navShadowDark = 0.5;
 }

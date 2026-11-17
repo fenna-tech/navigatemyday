@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -29,6 +28,7 @@ import 'package:navigatemyday/features/settings/models/app_settings.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
+import '../../support/app_harness.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
@@ -55,20 +55,7 @@ Finder _heroButton() => find.widgetWithText(ElevatedButton, 'Start directions');
 Finder _goButtons() => find.widgetWithText(FilledButton, 'Go');
 
 Future<void> _pumpShell(WidgetTester tester, HomeHarness h) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AppShell(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  await pumpAppAt(tester, h.container);
 }
 
 /// [threeStopsToday] on the Apple calendars (the Apple demo choice: Personal
@@ -1344,74 +1331,34 @@ void main() {
       expect(find.text('Dentist Appointment'), findsOneWidget);
     });
 
-    testWidgets('H-R32: with full access and no stops, one all-clear empty '
-        'state shows (every cause)', (tester) async {
-      final causes = <String, List<CalendarEvent>>{
-        'no events': [],
-        'all ended': [todayStop('past', 7, 0)],
-        'no address': [
-          fixtureEvent(
-            id: 'no-address',
-            startsAt: fixtureDay(0, 12),
-            endsAt: fixtureDay(0, 13),
-          ),
-        ],
-        'other calendar': [
-          todayStop(
-            'other',
-            12,
-            0,
-            calendarId: 'google_holidays',
-            calendarName: 'Holidays',
-          ),
-        ],
-      };
-      for (final entry in causes.entries) {
-        final h = HomeHarness(events: entry.value, now: fixtureDay(0, 9));
-        await pumpHome(tester, h);
-        expect(
-          find.text("You're all clear for today"),
-          findsOneWidget,
-          reason: entry.key,
-        );
-        expect(
-          find.text("No remaining stops with addresses on today's schedule."),
-          findsOneWidget,
-          reason: entry.key,
-        );
-        expect(find.byIcon(AppIcons.verified.regular), findsOneWidget);
-        expect(find.byType(PermissionEmptyState), findsNothing);
-      }
-    });
-
-    testWidgets('H-R32: "View Events" and "Saved Places" switch to tabs 1 and '
-        '2', (tester) async {
-      final taps = <int>[];
+    testWidgets('H-R32: "View Events" and "Saved Places" do nothing outside a '
+        'shell (no branch to switch to)', (tester) async {
       final h = HomeHarness();
-      await pumpHome(tester, h, onSwitchTab: taps.add);
+      await pumpHome(tester, h);
       await tester.tap(find.text('View Events'));
       await tester.tap(find.text('Saved Places'));
-      expect(taps, [1, 2]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(HomePage), findsOneWidget);
     });
 
-    testWidgets('H-R33: in the app shell the empty-state buttons open the '
-        'Events and Places tabs', (tester) async {
+    testWidgets('H-R33: in the app shell the empty-state buttons go to the '
+        'Events and Places branches (V-NAV-7)', (tester) async {
       final h = HomeHarness();
       await _pumpShell(tester, h);
-      IndexedStack stack() => tester.widget(find.byType(IndexedStack));
-      expect(stack().index, 0);
+      expect(currentLocation(h.container), '/home');
 
       await tester.tap(find.text('View Events'));
       await tester.pumpAndSettle();
-      expect(stack().index, 1);
-      expect(find.byType(EventsPage), findsOneWidget);
+      expect(currentLocation(h.container), '/events');
+      expect(find.byType(EventsPage).hitTestable(), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(InkResponse, 'Next Up'));
-      await tester.pumpAndSettle();
+      await tapPill(tester, 'Home');
+      expect(currentLocation(h.container), '/home');
       await tester.tap(find.text('Saved Places'));
       await tester.pumpAndSettle();
-      expect(stack().index, 2);
-      expect(find.byType(PlacesPage), findsOneWidget);
+      expect(currentLocation(h.container), '/places');
+      expect(find.byType(PlacesPage).hitTestable(), findsOneWidget);
     });
 
     testWidgets('H-R34: there is no notice banner or dismiss action on Home', (

@@ -16,9 +16,11 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/main.dart';
+import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/app_harness.dart';
 
 class _FakeLinks implements DeepLinkSource {
   final StreamController<Uri> controller = StreamController<Uri>.broadcast();
@@ -67,24 +69,15 @@ void main() {
     links = _FakeLinks();
     repo = _CountingGroups();
     addTearDown(links.controller.close);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...fxSettingsOverrides(
-            settings: fxDemoSettings(hasOnboarded: hasOnboarded),
-            catalog: FakeCalendarCatalog.empty(),
-          ),
-          secureStoreProvider.overrideWithValue(FakeSecureStore()),
-          deepLinkSourceProvider.overrideWithValue(source ?? links),
-          groupsRepositoryProvider.overrideWithValue(repo),
-        ],
-        child: const NavigateMyDayApp(),
+    container = await pumpAppWithOverrides(tester, [
+      ...fxSettingsOverrides(
+        settings: fxDemoSettings(hasOnboarded: hasOnboarded),
+        catalog: FakeCalendarCatalog.empty(),
       ),
-    );
-    container = ProviderScope.containerOf(
-      tester.element(find.byType(MaterialApp)),
-    );
-    await tester.pumpAndSettle();
+      secureStoreProvider.overrideWithValue(FakeSecureStore()),
+      deepLinkSourceProvider.overrideWithValue(source ?? links),
+      groupsRepositoryProvider.overrideWithValue(repo),
+    ]);
   }
 
   Future<void> send(WidgetTester tester, String url) async {
@@ -106,6 +99,7 @@ void main() {
     expect(find.byType(GroupsHubPage), findsNothing);
     await send(tester, link);
     expect(find.byType(GroupsHubPage), findsOneWidget);
+    expect(currentLocation(container), '/home/settings/groups');
     expect(codeField(tester), 'ABC123');
     expect(container.read(pendingJoinCodeProvider), isNull);
   });
@@ -142,7 +136,7 @@ void main() {
     (tester) async {
       await pumpApp(tester);
       await send(tester, link);
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final navigator = rootNavigatorKey.currentState!;
       unawaited(
         navigator.push(
           MaterialPageRoute<void>(
@@ -160,17 +154,28 @@ void main() {
     },
   );
 
-  testWidgets('invite link before onboarding completes it and shows the hub', (
-    tester,
-  ) async {
-    await pumpApp(tester, hasOnboarded: false);
-    expect(container.read(settingsNotifierProvider).hasOnboarded, isFalse);
-    await send(tester, link);
-    expect(container.read(settingsNotifierProvider).hasOnboarded, isTrue);
-    expect(find.byType(GroupsHubPage), findsOneWidget);
-    expect(codeField(tester), 'ABC123');
-    expect(repo.joinCalls, 0);
-  });
+  testWidgets(
+    'invite link before onboarding keeps the code, finishes onboarding, then '
+    'shows the hub (V-NAV-19)',
+    (tester) async {
+      await pumpApp(tester, hasOnboarded: false);
+      expect(container.read(settingsNotifierProvider).hasOnboarded, isFalse);
+      await send(tester, link);
+      // Onboarding stays up with the code kept; nothing joined.
+      expect(currentLocation(container), '/onboarding');
+      expect(find.byType(OnboardingFlow), findsOneWidget);
+      expect(container.read(pendingJoinCodeProvider), 'ABC123');
+      expect(find.byType(GroupsHubPage), findsNothing);
+
+      container.read(settingsNotifierProvider.notifier).completeOnboarding();
+      await tester.pumpAndSettle();
+      expect(container.read(settingsNotifierProvider).hasOnboarded, isTrue);
+      expect(currentLocation(container), '/home/settings/groups');
+      expect(find.byType(GroupsHubPage), findsOneWidget);
+      expect(codeField(tester), 'ABC123');
+      expect(repo.joinCalls, 0);
+    },
+  );
 
   testWidgets('a link that is not an invite changes nothing', (tester) async {
     await pumpApp(tester);
@@ -190,16 +195,22 @@ void main() {
   });
 
   testWidgets(
-    'cold-start link before onboarding completes it and shows the hub',
+    'cold-start link before onboarding keeps the code, then shows the hub '
+    'once onboarding completes',
     (tester) async {
       await pumpApp(
         tester,
         hasOnboarded: false,
         source: _ColdLinks(Uri.parse(link)),
       );
-      expect(container.read(settingsNotifierProvider).hasOnboarded, isTrue);
+      expect(currentLocation(container), '/onboarding');
+      expect(container.read(pendingJoinCodeProvider), 'ABC123');
+
+      container.read(settingsNotifierProvider.notifier).completeOnboarding();
+      await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
       expect(codeField(tester), 'ABC123');
+      expect(repo.joinCalls, 0);
     },
   );
 
@@ -208,11 +219,12 @@ void main() {
     (tester) async {
       await pumpApp(tester);
       await send(tester, link);
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final navigator = rootNavigatorKey.currentState!;
       Object? sheetResult = 'unset';
       unawaited(
         showModalBottomSheet<String>(
           context: navigator.context,
+          useRootNavigator: true,
           builder: (_) => const SizedBox(height: 200, child: Text('A sheet')),
         ).then((r) => sheetResult = r),
       );
@@ -231,7 +243,7 @@ void main() {
     'invite link with a non-hub route on top and no hub pushes exactly one hub',
     (tester) async {
       await pumpApp(tester);
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final navigator = rootNavigatorKey.currentState!;
       unawaited(
         navigator.push(
           MaterialPageRoute<void>(
