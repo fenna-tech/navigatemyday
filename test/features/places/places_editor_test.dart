@@ -8,6 +8,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -17,7 +18,11 @@ import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/places/widgets/place_editor_sheet.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_toast.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_switch.dart';
 import 'package:navigatemyday/ui/icon_picker_cell.dart';
@@ -27,6 +32,7 @@ import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/ui/suggestion_row.dart';
 
 import '../../fixtures/places_fixtures.dart';
+import '../../ui/support/semantics_probe.dart';
 import 'support/places_test_support.dart';
 
 const String _suggestionsFailed =
@@ -1190,4 +1196,301 @@ void main() {
       },
     );
   });
+
+  group('R5 review fixes (V-PL-13, 15, 16, 18, 19)', () {
+    const pinFailed = "Couldn't update the pin. Try again.";
+    const pinWriteFailure = AppFailure.storage(debugMessage: 'locked');
+
+    /// Pumps the Places page with an observer that records every
+    /// [PlaceEditorResult] a sheet pops with.
+    Future<List<PlaceEditorResult>> pumpWithResults(
+      WidgetTester tester,
+      PlacesHarness h, {
+      Size size = const Size(800, 2400),
+    }) async {
+      final results = <PlaceEditorResult>[];
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            navigatorObservers: [_ResultObserver(results)],
+            builder: (context, child) =>
+                ToastHost(controller: h.toasts, child: child!),
+            home: const Scaffold(body: PlacesPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return results;
+    }
+
+    Future<PlacesHarness> sharedHarness(
+      GroupRole role, {
+      FakePlacesRepository? repo,
+    }) async {
+      final h = PlacesHarness(repo: repo);
+      await fxAddGroup(
+        h.groups,
+        'Family',
+        role: role,
+        places: [(id: 'sp', name: 'Oak Clinic', address: '450 Oak Ave')],
+      );
+      return h;
+    }
+
+    bool pinSwitchOn(WidgetTester tester) =>
+        tester.widget<AppSwitch>(find.byType(AppSwitch)).value;
+
+    placesWidgets(
+      'V-PL-19: a failed pin in the read-only editor reverts the toggle, shows the inline message and announces it assertively',
+      (tester) async {
+        final log = AnnouncementLog(tester);
+        final repo = FakePlacesRepository();
+        final h = await sharedHarness(GroupRole.viewer, repo: repo);
+        await pumpPlacesPage(tester, h);
+        await openRow(tester, 'Oak Clinic');
+        expect(find.text('Place details'), findsOneWidget);
+
+        repo.pins.writeFailure = pinWriteFailure;
+        await tester.tap(find.text('Pin to Home'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PlaceEditorSheet), findsOneWidget);
+        expect(pinSwitchOn(tester), isFalse);
+        expect(find.text(pinFailed), findsOneWidget);
+        expect(find.textContaining('locked'), findsNothing);
+        expect(
+          log.entries.where((e) => e.assertive).map((e) => e.message),
+          contains(pinFailed),
+        );
+        expect(repo.pins.orderOf('sp'), isNull);
+      },
+    );
+
+    placesWidgets(
+      'V-PL-13/15: a private place saved with a failed pin pops savedPinFailed, keeps the name and shows the pin error toast, not "Place saved"',
+      (tester) async {
+        final repo = FakePlacesRepository(seed: [fxGym]);
+        final h = PlacesHarness(repo: repo);
+        final results = await pumpWithResults(tester, h);
+        await openRow(tester, 'Gym');
+        await tester.enterText(nameField, 'Gym East');
+        await tester.tap(find.text('Pin to Home'));
+        await tester.pump();
+        repo.pins.writeFailure = pinWriteFailure;
+        await tapSave(tester);
+
+        expect(find.byType(PlaceEditorSheet), findsNothing);
+        expect(results, [PlaceEditorResult.savedPinFailed]);
+        expect((await h.stored()).single.name, 'Gym East');
+        expect(find.text(pinFailed), findsOneWidget);
+        expect(find.text('Place saved'), findsNothing);
+      },
+    );
+
+    placesWidgets(
+      'V-PL-13/15: a shared place saved with a failed pin pops savedPinFailed, keeps the name and shows the pin error toast',
+      (tester) async {
+        final repo = FakePlacesRepository();
+        final h = await sharedHarness(GroupRole.editor, repo: repo);
+        final results = await pumpWithResults(tester, h);
+        await openRow(tester, 'Oak Clinic');
+        await tester.enterText(nameField, 'Oak Clinic East');
+        await tester.tap(find.text('Pin to Home'));
+        await tester.pump();
+        repo.pins.writeFailure = pinWriteFailure;
+        await tapSave(tester);
+
+        expect(find.byType(PlaceEditorSheet), findsNothing);
+        expect(results, [PlaceEditorResult.savedPinFailed]);
+        expect(h.sharedPlaces.single.name, 'Oak Clinic East');
+        expect(find.text(pinFailed), findsOneWidget);
+        expect(find.text('Place saved'), findsNothing);
+      },
+    );
+
+    placesWidgets(
+      'V-PL-13: a save with a working pin still pops saved and shows "Place saved"',
+      (tester) async {
+        final repo = FakePlacesRepository(seed: [fxGym]);
+        final h = PlacesHarness(repo: repo);
+        final results = await pumpWithResults(tester, h);
+        await openRow(tester, 'Gym');
+        await tester.tap(find.text('Pin to Home'));
+        await tester.pump();
+        await tapSave(tester);
+
+        expect(results, [PlaceEditorResult.saved]);
+        expect(repo.pins.orderOf('place-gym'), isNotNull);
+        expect(find.text('Place saved'), findsOneWidget);
+        expect(find.text(pinFailed), findsNothing);
+      },
+    );
+
+    Future<PlacesHarness> moveHarness(WidgetTester tester) async {
+      final h = PlacesHarness(repo: FakePlacesRepository(seed: [fxGym]));
+      await fxAddGroup(h.groups, 'Family');
+      return h;
+    }
+
+    Future<void> togglePinThenMove(WidgetTester tester, PlacesHarness h) async {
+      await openRow(tester, 'Gym');
+      await tester.tap(find.text('Pin to Home'));
+      await tester.pump();
+      await tester.tap(find.text('Move to shared group'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Family'));
+      await tester.pumpAndSettle();
+    }
+
+    placesWidgets(
+      'V-PL-18: a pending Pin to Home toggle is applied to the shared copy under the same id on Move',
+      (tester) async {
+        final h = await moveHarness(tester);
+        final results = await pumpWithResults(tester, h);
+        expect(h.repo.pins.orderOf('place-gym'), isNull);
+        await togglePinThenMove(tester, h);
+        await tester.tap(sheetButton('Move'));
+        await tester.pumpAndSettle();
+
+        expect(results, [PlaceEditorResult.moved]);
+        expect(h.sharedPlaces.single.id, 'place-gym');
+        expect(h.repo.pins.orderOf('place-gym'), isNotNull);
+      },
+    );
+
+    placesWidgets(
+      'V-PL-18: Move without a toggle leaves an unpinned place unpinned',
+      (tester) async {
+        final h = await moveHarness(tester);
+        await pumpWithResults(tester, h);
+        await openRow(tester, 'Gym');
+        await tester.tap(find.text('Move to shared group'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Family'));
+        await tester.pumpAndSettle();
+        await tester.tap(sheetButton('Move'));
+        await tester.pumpAndSettle();
+
+        expect(h.sharedPlaces.single.id, 'place-gym');
+        expect(h.repo.pins.orderOf('place-gym'), isNull);
+      },
+    );
+
+    placesWidgets(
+      'V-PL-18: when the pin call fails after a move the result is still moved',
+      (tester) async {
+        final h = await moveHarness(tester);
+        final results = await pumpWithResults(tester, h);
+        await togglePinThenMove(tester, h);
+        h.repo.pins.writeFailure = pinWriteFailure;
+        await tester.tap(sheetButton('Move'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PlaceEditorSheet), findsNothing);
+        expect(results, [PlaceEditorResult.moved]);
+        expect(h.sharedPlaces.single.id, 'place-gym');
+        expect(h.repo.pins.orderOf('place-gym'), isNull);
+      },
+    );
+
+    group('V-PL-16 swipe fling on a scrolling editor', () {
+      // Short surface so the editor content scrolls.
+      const small = Size(800, 420);
+
+      Future<ScrollableState> openScrolling(
+        WidgetTester tester,
+        PlacesHarness h,
+      ) async {
+        await pumpPlacesPage(tester, h, size: small);
+        await openRow(tester, 'Gym');
+        final scrollable = tester.state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(PlaceEditorSheet),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(
+          scrollable.position.maxScrollExtent,
+          greaterThan(0),
+          reason: 'the editor must scroll on this surface',
+        );
+        return scrollable;
+      }
+
+      placesWidgets(
+        'a fast flick back toward the top, lifted mid-scroll, keeps a clean editor open with no discard sheet',
+        (tester) async {
+          final h = PlacesHarness(places: [fxGym]);
+          final scrollable = await openScrolling(tester, h);
+
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.text('Edit place')),
+          );
+          for (var i = 0; i < 10; i++) {
+            await gesture.moveBy(const Offset(0, -20));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(scrollable.position.pixels, greaterThan(100));
+          for (var i = 0; i < 4; i++) {
+            await gesture.moveBy(const Offset(0, 30));
+            await tester.pump(const Duration(milliseconds: 8));
+          }
+          expect(
+            scrollable.position.pixels,
+            greaterThan(0),
+            reason: 'lifted before reaching the top',
+          );
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          expect(find.byType(PlaceEditorSheet), findsOneWidget);
+          expect(find.byType(SheetWithActions), findsNothing);
+          expect(find.text('Discard changes?'), findsNothing);
+        },
+      );
+
+      placesWidgets(
+        'a pull past the top from the top still closes a clean editor',
+        (tester) async {
+          final h = PlacesHarness(places: [fxGym]);
+          await openScrolling(tester, h);
+
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.text('Edit place')),
+          );
+          for (var i = 0; i < 10; i++) {
+            await gesture.moveBy(const Offset(0, 20));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          expect(find.byType(PlaceEditorSheet), findsNothing);
+          expect(find.text('Discard changes?'), findsNothing);
+        },
+      );
+    });
+  });
+}
+
+class _ResultObserver extends NavigatorObserver {
+  _ResultObserver(this.results);
+
+  final List<PlaceEditorResult> results;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    route.popped.then((result) {
+      if (result is PlaceEditorResult) results.add(result);
+    });
+  }
 }
