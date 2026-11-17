@@ -251,7 +251,6 @@ class HomeHarness {
 Future<void> pumpHome(
   WidgetTester tester,
   HomeHarness h, {
-  ValueChanged<int>? onSwitchTab,
   double textScale = 1.0,
   ThemeData? theme,
   Size size = const Size(800, 1400),
@@ -273,9 +272,7 @@ Future<void> pumpHome(
           child: child!,
         ),
         home: NowRefresher(
-          child: HomeRefresher(
-            child: Scaffold(body: HomePage(onSwitchTab: onSwitchTab)),
-          ),
+          child: HomeRefresher(child: Scaffold(body: HomePage())),
         ),
       ),
     ),

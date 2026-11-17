@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/app/reminder_coordinator.dart';
 import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
@@ -14,7 +13,7 @@ import 'package:navigatemyday/data/reminders/reminder_sync_provider.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/main.dart';
 
 import '../fixtures/events_fixtures.dart';
 import '../fixtures/home_fixtures.dart';
@@ -60,12 +59,7 @@ void main() {
   Future<void> pumpShell(WidgetTester tester) => tester.pumpWidget(
     UncontrolledProviderScope(
       container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AppShell(),
-      ),
+      child: const NavigateMyDayApp(),
     ),
   );
 

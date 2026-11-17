@@ -18,7 +18,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
@@ -54,6 +53,7 @@ import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../groups/support/groups_test_support.dart';
 import 'support/places_test_support.dart';
 
@@ -309,33 +309,17 @@ void main() {
       'P-R6: search and filter survive a tab switch, but not a fresh page',
       (tester) async {
         final h = HomeHarness(events: const []);
-        await tester.binding.setSurfaceSize(const Size(800, 2000));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: h.container,
-            child: MaterialApp(
-              theme: AppTheme.light,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: const AppShell(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+        await pumpAppAt(tester, h.container, size: const Size(800, 2000));
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Places'));
-        await tester.pumpAndSettle();
+        await tapPill(tester, 'Places');
         await tester.enterText(searchField, 'gym');
         await tester.tap(find.text('Private'));
         await tester.pumpAndSettle();
         expect(find.text('Gym'), findsOneWidget);
         expect(find.text('Downtown Pharmacy'), findsNothing);
 
-        await tester.tap(find.widgetWithText(InkResponse, 'Events'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(InkResponse, 'Places'));
-        await tester.pumpAndSettle();
+        await tapPill(tester, 'Events');
+        await tapPill(tester, 'Places');
         expect(fieldText(tester, searchField), 'gym');
         expect(find.text('Gym'), findsOneWidget);
         expect(find.text('Downtown Pharmacy'), findsNothing);
@@ -1975,7 +1959,9 @@ void main() {
       final shell = File('lib/app/app_shell.dart').readAsStringSync();
       expect(shell, isNot(contains('PlacesController')));
       expect(shell, isNot(contains('models/place.dart')));
-      expect(shell, contains('const PlacesPage()'));
+      // The Places branch builds the page without a controller.
+      final router = File('lib/app/app_router.dart').readAsStringSync();
+      expect(router, contains('const PlacesPage()'));
     });
   });
 }

@@ -44,12 +44,15 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
+import 'package:navigatemyday/ui/nav_pill.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
 import 'support/settings_test_support.dart';
 
@@ -279,15 +282,18 @@ void main() {
     testWidgetsOn('S-R20: Shared groups row shows the group count and opens '
         'the Groups hub', (tester) async {
       final repo = FakeGroupsRepository();
-      await _pumpSettings(
+      final controller = _controller(
+        overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
+      );
+      // Settings is a pushed page of the router (V-NAV-7), so the row's
+      // navigation needs the app's router.
+      await pumpAppAt(
         tester,
-        _controller(
-          overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
-        ),
+        controller.container,
+        location: AppRoutes.settings,
+        size: const Size(800, 1600),
       );
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(SettingsPage)),
-      );
+      final container = controller.container;
 
       expect(find.text('0 active groups'), findsOneWidget);
       await container.read(groupsNotifierProvider.notifier).syncAll();
@@ -302,6 +308,7 @@ void main() {
       await tester.tap(find.text('Shared groups'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
+      expect(currentLocation(container), AppRoutes.groups);
     });
 
     testWidgetsOn('S-R21: Assisted Care switch defaults off; turning it on '
@@ -347,18 +354,37 @@ void main() {
     );
 
     testWidgetsOn(
-      'S-R21: Assisted Care with the page bar swaps tab 0 and keeps the bar',
+      'S-R21: Assisted Care with the navigation pill swaps the Home page and '
+      'keeps the pill (V-NAV-22)',
       (tester) async {
-        await useTallSurface(tester);
         final controller = _controller()
           ..setAssistedCareEnabled(true)
           ..setShowPageBar(true);
-        await tester.pumpWidget(controller.root());
-        await tester.pumpAndSettle();
+        await pumpAppAt(
+          tester,
+          controller.container,
+          size: const Size(800, 1600),
+        );
 
         expect(find.byType(AssistedCareHomePage), findsOneWidget);
-        expect(find.text('Events'), findsOneWidget);
-        expect(find.text('Settings'), findsOneWidget);
+        for (final label in ['Places', 'Home', 'Events']) {
+          expect(
+            find.descendant(
+              of: find.byType(NavPill),
+              matching: find.text(label),
+            ),
+            findsOneWidget,
+            reason: label,
+          );
+        }
+        // Settings is no longer a destination of the bar.
+        expect(
+          find.descendant(
+            of: find.byType(NavPill),
+            matching: find.text('Settings'),
+          ),
+          findsNothing,
+        );
       },
     );
 
@@ -367,7 +393,12 @@ void main() {
       'gone with the app-icon option, Q2)',
       (tester) async {
         final controller = _controller();
-        await _pumpSettings(tester, controller);
+        await pumpAppAt(
+          tester,
+          controller.container,
+          location: AppRoutes.settings,
+          size: const Size(800, 1600),
+        );
 
         expect(find.text('Appearance'), findsOneWidget);
         expect(find.text('Appearance & icon'), findsNothing);
@@ -415,30 +446,42 @@ void main() {
       expect(find.text('Permission recovery preview'), findsNothing);
     });
 
-    testWidgetsOn('S-R24: Settings is reachable from tab 4 of the shell', (
-      tester,
-    ) async {
-      await useTallSurface(tester);
+    testWidgetsOn('S-R24: Settings is reachable from the Home gear, not from '
+        'the pill (V-NAV-7)', (tester) async {
       final controller = _controller();
-      await tester.pumpWidget(controller.root());
-      await tester.pumpAndSettle();
+      await pumpAppAt(
+        tester,
+        controller.container,
+        size: const Size(800, 1600),
+      );
 
-      expect(find.byType(SettingsPage), findsNothing); // offstage tab
-      await tester.tap(find.text('Settings'));
+      expect(find.byType(SettingsPage), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(NavPill),
+          matching: find.text('Settings'),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
+      expect(currentLocation(controller.container), AppRoutes.settings);
       expect(find.text('NAVIGATION'), findsOneWidget);
     });
 
     testWidgetsOn('S-R24: the Assisted Care gear pushes a full Settings page', (
       tester,
     ) async {
-      await useTallSurface(tester);
       final controller = _controller()..setAssistedCareEnabled(true);
-      await tester.pumpWidget(controller.root());
-      await tester.pumpAndSettle();
+      await pumpAppAt(
+        tester,
+        controller.container,
+        size: const Size(800, 1600),
+      );
 
       await tester.tap(find.byTooltip('Open settings'));
       await tester.pumpAndSettle();
+      expect(currentLocation(controller.container), AppRoutes.settings);
       expect(find.byType(SettingsPage), findsOneWidget);
       expect(find.text('NAVIGATION'), findsOneWidget);
     });
@@ -935,17 +978,22 @@ void main() {
       await _pumpAppearance(tester, controller);
 
       expect(find.text('24-hour time'), findsOneWidget);
-      expect(find.text('Show page bar'), findsOneWidget);
+      expect(find.text('Show navigation pill'), findsOneWidget);
+      expect(find.text('Always show navigation'), findsOneWidget);
       expect(controller.use24HourTime, isFalse);
+      expect(controller.state.alwaysShowNavigation, isFalse);
       expect(controller.showPageBar, isFalse);
 
-      // Order on the page: 24-hour, Show page bar (Emphasize places is gone,
-      // Q2).
+      // Order on the page: 24-hour, Always show navigation, Show navigation
+      // pill (Emphasize places is gone, Q2).
       final switches = find.byType(CupertinoSwitch);
       await tester.tap(switches.at(0));
       await tester.pumpAndSettle();
       expect(controller.use24HourTime, isTrue);
       await tester.tap(switches.at(1));
+      await tester.pumpAndSettle();
+      expect(controller.state.alwaysShowNavigation, isTrue);
+      await tester.tap(switches.at(2));
       await tester.pumpAndSettle();
       expect(controller.showPageBar, isTrue);
     });

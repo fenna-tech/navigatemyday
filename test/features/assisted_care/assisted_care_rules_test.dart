@@ -6,9 +6,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
@@ -27,13 +25,12 @@ import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
-import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
-import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../support/app_harness.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../settings/support/settings_test_support.dart';
 
@@ -55,8 +52,6 @@ Future<HomeHarness> _pump(
   FakeMapsLauncher? maps,
   double textScale = 1.0,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
   final h = HomeHarness(
     places: places,
     groups: groups,
@@ -69,23 +64,12 @@ Future<HomeHarness> _pump(
       configure?.call(s);
     },
   );
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
-        home: const AppShell(),
-      ),
-    ),
+  await pumpAppAt(
+    tester,
+    h.container,
+    size: const Size(800, 1400),
+    textScale: textScale,
   );
-  await tester.pumpAndSettle();
   if (groups != null && syncGroups) {
     await h.container.read(groupsNotifierProvider.notifier).syncAll();
     await tester.pumpAndSettle();

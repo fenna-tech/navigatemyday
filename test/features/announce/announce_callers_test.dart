@@ -6,7 +6,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -19,6 +18,7 @@ import 'package:navigatemyday/theme/app_theme.dart';
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/home_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
+import '../../support/app_harness.dart';
 
 const _mapsFailed =
     "Couldn't open Maps. Try again or check that a maps app is installed.";
@@ -48,20 +48,7 @@ Future<void> _pumpEvents(WidgetTester tester, HomeHarness h) async {
 }
 
 Future<void> _pumpAssisted(WidgetTester tester, HomeHarness h) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AppShell(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  await pumpAppAt(tester, h.container);
 }
 
 void main() {
