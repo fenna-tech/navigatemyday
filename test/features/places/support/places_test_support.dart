@@ -187,6 +187,9 @@ Future<void> pumpPlacesPage(
   double textScale = 1.0,
   ThemeData? theme,
   Size size = const Size(800, 2400),
+  EdgeInsets viewInsets = EdgeInsets.zero,
+  Widget Function(Widget page)? wrap,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -195,14 +198,15 @@ Future<void> pumpPlacesPage(
     UncontrolledProviderScope(
       container: h.container,
       child: placesApp(
-        const PlacesPage(),
+        wrap == null ? const PlacesPage() : wrap(const PlacesPage()),
         textScale: textScale,
         theme: theme,
         toasts: h.toasts,
+        viewInsets: viewInsets,
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 /// Pumps [PlaceEditorSheet] inline (not in a route), for tests that do not
@@ -412,6 +416,52 @@ class GatedGroupsRepository extends FakeGroupsRepository {
   ) async {
     await gate?.future;
     return super.deletePlace(groupId, placeId);
+  }
+}
+
+/// A [FakePlacesRepository] whose `create` and `update` wait for [gate] when
+/// it is set, so a test can look at the saving state.
+class GatedPlacesRepository extends FakePlacesRepository {
+  GatedPlacesRepository({super.seed, super.clock});
+
+  Completer<void>? gate;
+  int createCalls = 0;
+  int updateCalls = 0;
+
+  @override
+  Future<Result<SavedPlace, AppFailure>> create({
+    String? id,
+    required String name,
+    required String address,
+    double? lat,
+    double? lng,
+    String? googlePlaceId,
+    PlaceCategory category = PlaceCategory.other,
+    String? icon,
+    bool pin = false,
+    String? siriPhrase,
+  }) async {
+    createCalls++;
+    await gate?.future;
+    return super.create(
+      id: id,
+      name: name,
+      address: address,
+      lat: lat,
+      lng: lng,
+      googlePlaceId: googlePlaceId,
+      category: category,
+      icon: icon,
+      pin: pin,
+      siriPhrase: siriPhrase,
+    );
+  }
+
+  @override
+  Future<Result<SavedPlace, AppFailure>> update(SavedPlace place) async {
+    updateCalls++;
+    await gate?.future;
+    return super.update(place);
   }
 }
 

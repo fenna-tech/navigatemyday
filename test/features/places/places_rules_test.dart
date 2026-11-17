@@ -161,34 +161,35 @@ void main() {
       },
     );
 
-    placesWidgets('P-R2: shared sections sort by group name case-insensitively', (
-      tester,
-    ) async {
-      final h = PlacesHarness();
-      await fxAddGroup(
-        h.groups,
-        'Zeta team',
-        places: [(id: 'z', name: 'Clinic Z', address: '9 Z Rd')],
-      );
-      await fxAddGroup(
-        h.groups,
-        'beta team',
-        places: [
-          (id: 'b2', name: 'Clinic B', address: '8 B Rd'),
-          (id: 'b1', name: 'Alpha Pharmacy', address: '7 A Rd'),
-        ],
-      );
-      await pumpPlacesPage(tester, h);
+    placesWidgets(
+      'P-R2: shared sections sort by group name case-insensitively',
+      (tester) async {
+        final h = PlacesHarness();
+        await fxAddGroup(
+          h.groups,
+          'Zeta team',
+          places: [(id: 'z', name: 'Clinic Z', address: '9 Z Rd')],
+        );
+        await fxAddGroup(
+          h.groups,
+          'beta team',
+          places: [
+            (id: 'b2', name: 'Clinic B', address: '8 B Rd'),
+            (id: 'b1', name: 'Alpha Pharmacy', address: '7 A Rd'),
+          ],
+        );
+        await pumpPlacesPage(tester, h);
 
-      expect(
-        topOf(tester, find.text('SHARED · BETA TEAM')),
-        lessThan(topOf(tester, find.text('SHARED · ZETA TEAM'))),
-      );
-      expect(_topToBottom(tester, ['Clinic B', 'Alpha Pharmacy']), [
-        'Alpha Pharmacy',
-        'Clinic B',
-      ]);
-    });
+        expect(
+          topOf(tester, find.text('SHARED · BETA TEAM')),
+          lessThan(topOf(tester, find.text('SHARED · ZETA TEAM'))),
+        );
+        expect(_topToBottom(tester, ['Clinic B', 'Alpha Pharmacy']), [
+          'Alpha Pharmacy',
+          'Clinic B',
+        ]);
+      },
+    );
 
     placesWidgets(
       'P-R3/V-PL-6: headers are the uppercase of the stored text, including the group name, and a long name wraps',
@@ -269,32 +270,31 @@ void main() {
       },
     );
 
-    placesWidgets(
-      'P-R6: search survives a tab switch, but not a fresh page',
-      (tester) async {
-        final h = HomeHarness(events: const []);
-        await pumpAppAt(tester, h.container, size: const Size(800, 2000));
+    placesWidgets('P-R6: search survives a tab switch, but not a fresh page', (
+      tester,
+    ) async {
+      final h = HomeHarness(events: const []);
+      await pumpAppAt(tester, h.container, size: const Size(800, 2000));
 
-        await tapPill(tester, 'Places');
-        await tester.enterText(searchField, 'gym');
-        await tester.pumpAndSettle();
-        expect(find.text('Gym'), findsOneWidget);
-        expect(find.text('Downtown Pharmacy'), findsNothing);
+      await tapPill(tester, 'Places');
+      await tester.enterText(searchField, 'gym');
+      await tester.pumpAndSettle();
+      expect(find.text('Gym'), findsOneWidget);
+      expect(find.text('Downtown Pharmacy'), findsNothing);
 
-        await tapPill(tester, 'Events');
-        await tapPill(tester, 'Places');
-        expect(fieldText(tester, searchField), 'gym');
-        expect(find.text('Gym'), findsOneWidget);
-        expect(find.text('Downtown Pharmacy'), findsNothing);
+      await tapPill(tester, 'Events');
+      await tapPill(tester, 'Places');
+      expect(fieldText(tester, searchField), 'gym');
+      expect(find.text('Gym'), findsOneWidget);
+      expect(find.text('Downtown Pharmacy'), findsNothing);
 
-        // A new page (a new launch) starts clean.
-        await _unmount(tester);
-        final fresh = PlacesHarness(places: fxDefaultPlaces());
-        await pumpPlacesPage(tester, fresh);
-        expect(fieldText(tester, searchField), '');
-        expect(find.text('Downtown Pharmacy'), findsOneWidget);
-      },
-    );
+      // A new page (a new launch) starts clean.
+      await _unmount(tester);
+      final fresh = PlacesHarness(places: fxDefaultPlaces());
+      await pumpPlacesPage(tester, fresh);
+      expect(fieldText(tester, searchField), '');
+      expect(find.text('Downtown Pharmacy'), findsOneWidget);
+    });
   });
 
   // -------------------------------------------------------------------- 2.2
@@ -412,37 +412,38 @@ void main() {
 
   // -------------------------------------------------------------------- 2.3
   group('2.3 row and navigation', () {
-    placesWidgets('P-R12/V-PL-2: the row icon follows the place icon key; no key is the map pin', (
-      tester,
-    ) async {
-      final h = PlacesHarness(
-        places: [
-          fxSaved('a', name: 'Aaa', address: '1 A St', icon: 'house'),
-          fxSaved('b', name: 'Bbb', address: '2 B St', icon: 'briefcase'),
-          fxSaved('c', name: 'Ccc', address: '3 C St', icon: 'barbell'),
-          fxSaved('d', name: 'Ddd', address: '4 D St'),
-        ],
-      );
-      await pumpPlacesPage(tester, h);
-      for (final (name, icon) in [
-        ('Aaa', AppIcons.placeHouse.regular),
-        ('Bbb', AppIcons.placeBriefcase.regular),
-        ('Ccc', AppIcons.placeIcon('barbell').regular),
-        ('Ddd', AppIcons.place.regular),
-      ]) {
-        expect(
-          find.descendant(
-            of: find.ancestor(
-              of: find.text(name),
-              matching: find.byType(PlaceRow),
-            ),
-            matching: find.byIcon(icon),
-          ),
-          findsOneWidget,
-          reason: name,
+    placesWidgets(
+      'P-R12/V-PL-2: the row icon follows the place icon key; no key is the map pin',
+      (tester) async {
+        final h = PlacesHarness(
+          places: [
+            fxSaved('a', name: 'Aaa', address: '1 A St', icon: 'house'),
+            fxSaved('b', name: 'Bbb', address: '2 B St', icon: 'briefcase'),
+            fxSaved('c', name: 'Ccc', address: '3 C St', icon: 'barbell'),
+            fxSaved('d', name: 'Ddd', address: '4 D St'),
+          ],
         );
-      }
-    });
+        await pumpPlacesPage(tester, h);
+        for (final (name, icon) in [
+          ('Aaa', AppIcons.placeHouse.regular),
+          ('Bbb', AppIcons.placeBriefcase.regular),
+          ('Ccc', AppIcons.placeIcon('barbell').regular),
+          ('Ddd', AppIcons.place.regular),
+        ]) {
+          expect(
+            find.descendant(
+              of: find.ancestor(
+                of: find.text(name),
+                matching: find.byType(PlaceRow),
+              ),
+              matching: find.byIcon(icon),
+            ),
+            findsOneWidget,
+            reason: name,
+          );
+        }
+      },
+    );
 
     placesWidgets(
       'V-PL-20/P-R12: the Siri phrase is shown nowhere on the row',
@@ -455,20 +456,21 @@ void main() {
       },
     );
 
-    placesWidgets('P-R13/V-PL-2: a row tap opens the editor; the pin button does not and there is no Go', (
-      tester,
-    ) async {
-      final h = PlacesHarness(places: fxDefaultPlaces());
-      await pumpPlacesPage(tester, h);
-      expect(find.text('Go'), findsNothing);
+    placesWidgets(
+      'P-R13/V-PL-2: a row tap opens the editor; the pin button does not and there is no Go',
+      (tester) async {
+        final h = PlacesHarness(places: fxDefaultPlaces());
+        await pumpPlacesPage(tester, h);
+        expect(find.text('Go'), findsNothing);
 
-      await tapPin(tester, 'Gym');
-      expect(find.byType(PlaceEditorSheet), findsNothing);
+        await tapPin(tester, 'Gym');
+        expect(find.byType(PlaceEditorSheet), findsNothing);
 
-      await openRow(tester, 'Gym');
-      expect(find.byType(PlaceEditorSheet), findsOneWidget);
-      expect(find.text('Edit place'), findsOneWidget);
-    });
+        await openRow(tester, 'Gym');
+        expect(find.byType(PlaceEditorSheet), findsOneWidget);
+        expect(find.text('Edit place'), findsOneWidget);
+      },
+    );
 
     placesWidgets(
       'P-R16: a blank-address legacy place is still listed and the launcher is never called',
@@ -970,28 +972,27 @@ void main() {
       },
     );
 
-    placesWidgets(
-      'P-R34: coordinates are kept when only the name changes',
-      (tester) async {
-        final located = fxSaved(
-          'loc',
-          name: 'Located',
-          address: '1 Fixed St',
-          lat: 42.1,
-          lng: -71.1,
-          googlePlaceId: 'g-loc',
-        );
-        final h = PlacesHarness(places: [located]);
-        await pumpPlacesPage(tester, h);
-        await openRow(tester, 'Located');
-        await tester.enterText(nameField, 'Located 2');
-        await tapSave(tester);
-        expect(
-          ((await h.stored()).single.lat, (await h.stored()).single.lng),
-          (42.1, -71.1),
-        );
-      },
-    );
+    placesWidgets('P-R34: coordinates are kept when only the name changes', (
+      tester,
+    ) async {
+      final located = fxSaved(
+        'loc',
+        name: 'Located',
+        address: '1 Fixed St',
+        lat: 42.1,
+        lng: -71.1,
+        googlePlaceId: 'g-loc',
+      );
+      final h = PlacesHarness(places: [located]);
+      await pumpPlacesPage(tester, h);
+      await openRow(tester, 'Located');
+      await tester.enterText(nameField, 'Located 2');
+      await tapSave(tester);
+      expect(
+        ((await h.stored()).single.lat, (await h.stored()).single.lng),
+        (42.1, -71.1),
+      );
+    });
   });
 
   // -------------------------------------------------------------------- 2.6

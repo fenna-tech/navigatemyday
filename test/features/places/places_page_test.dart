@@ -493,20 +493,20 @@ void main() {
         expect(add.id, isNot(title.id));
         expect(add.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       },
-      skip:
-          'BUG: LargeTitleBar and its action merge into one node "Add place, Places" (button + header) inside a list; lib/ui/large_title_bar.dart needs container: true on the action',
+      skip: 'BUG: LargeTitleBar and its action merge into one node "Add place, Places" (button + header) inside a list; lib/ui/large_title_bar.dart needs container: true on the action',
     );
 
-    _a11yTest('the pin button is its own semantics node, separate from the row', (
-      tester,
-    ) async {
-      final h = PlacesHarness(places: [fxGym]);
-      await pumpAccessible(tester, h);
-      final pin = tester.getSemantics(pinButton('Gym'));
-      final row = tester.getSemantics(find.text('Gym'));
-      expect(pin.id, isNot(row.id));
-      expect(pin.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      expect(row.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    });
+    _a11yTest(
+      'the pin button is its own semantics node, separate from the row',
+      (tester) async {
+        final h = PlacesHarness(places: [fxGym]);
+        await pumpAccessible(tester, h);
+        final pin = tester.getSemantics(pinButton('Gym'));
+        final row = tester.getSemantics(find.text('Gym'));
+        expect(pin.id, isNot(row.id));
+        expect(pin.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        expect(row.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      },
+    );
   });
 }

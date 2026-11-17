@@ -95,12 +95,15 @@ void main() {
       expect(fxNames(sections.pinned), ['Home']);
     });
 
-    test('V-PL-6: a section with no matching places is empty, never padded', () {
-      final sections = _build([_private('a', name: 'Solo')]);
-      expect(sections.pinned, isEmpty);
-      expect(sections.shared, isEmpty);
-      expect(fxNames(sections.mine), ['Solo']);
-    });
+    test(
+      'V-PL-6: a section with no matching places is empty, never padded',
+      () {
+        final sections = _build([_private('a', name: 'Solo')]);
+        expect(sections.pinned, isEmpty);
+        expect(sections.shared, isEmpty);
+        expect(fxNames(sections.mine), ['Solo']);
+      },
+    );
 
     test('V-PL-4: a pinned shared place stays in its group section and is in pinned', () {
       final sections = _build([
@@ -130,29 +133,41 @@ void main() {
   });
 
   group('buildPlacesSections order', () {
-    test('P-R2: names sort case-insensitively within MY PLACES, pinned included', () {
-      final sections = _build([
-        for (final p in fxCaseSortPlaces()) PlaceEntry.private(p),
-      ]);
-      expect(fxNames(sections.mine), [
-        'Alpha',
-        'bravo',
-        'Charlie',
-        'Yankee',
-        'zulu',
-      ]);
-    });
+    test(
+      'P-R2: names sort case-insensitively within MY PLACES, pinned included',
+      () {
+        final sections = _build([
+          for (final p in fxCaseSortPlaces()) PlaceEntry.private(p),
+        ]);
+        expect(fxNames(sections.mine), [
+          'Alpha',
+          'bravo',
+          'Charlie',
+          'Yankee',
+          'zulu',
+        ]);
+      },
+    );
 
-    test('V-PL-4: pinned lists private and shared pins by pinOrder, then id', () {
-      final sections = _build([
-        _private('p-a', name: 'Alpha', pinOrder: 3),
-        _shared('s-b', groupId: 'g', groupName: 'G', name: 'Bravo', pinOrder: 1),
-        _private('p-c', name: 'Charlie', pinOrder: 2),
-        _private('p-d', name: 'Delta'),
-        _shared('s-e', groupId: 'g', groupName: 'G', name: 'Echo'),
-      ]);
-      expect(fxIds(sections.pinned), ['s-b', 'p-c', 'p-a']);
-    });
+    test(
+      'V-PL-4: pinned lists private and shared pins by pinOrder, then id',
+      () {
+        final sections = _build([
+          _private('p-a', name: 'Alpha', pinOrder: 3),
+          _shared(
+            's-b',
+            groupId: 'g',
+            groupName: 'G',
+            name: 'Bravo',
+            pinOrder: 1,
+          ),
+          _private('p-c', name: 'Charlie', pinOrder: 2),
+          _private('p-d', name: 'Delta'),
+          _shared('s-e', groupId: 'g', groupName: 'G', name: 'Echo'),
+        ]);
+        expect(fxIds(sections.pinned), ['s-b', 'p-c', 'p-a']);
+      },
+    );
 
     test('V-PL-4: pinned ties on pinOrder break by id', () {
       final sections = _build([
@@ -284,15 +299,18 @@ void main() {
       expect(_allNames(_build(_legacy())), hasLength(5));
     });
 
-    test('V-PL-7: the query alone narrows across private and shared sections', () {
-      final entries = _legacy();
-      expect(_allNames(_build(entries, query: 'oak')), [
-        'Oak Clinic',
-        'Oak Clinic',
-      ]);
-      expect(_build(entries, query: 'gym').shared, isEmpty);
-      expect(_build(entries, query: 'oak').shared, hasLength(1));
-      expect(fxNames(_build(entries, query: 'oak').mine), ['Oak Clinic']);
-    });
+    test(
+      'V-PL-7: the query alone narrows across private and shared sections',
+      () {
+        final entries = _legacy();
+        expect(_allNames(_build(entries, query: 'oak')), [
+          'Oak Clinic',
+          'Oak Clinic',
+        ]);
+        expect(_build(entries, query: 'gym').shared, isEmpty);
+        expect(_build(entries, query: 'oak').shared, hasLength(1));
+        expect(fxNames(_build(entries, query: 'oak').mine), ['Oak Clinic']);
+      },
+    );
   });
 }

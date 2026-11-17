@@ -111,21 +111,22 @@ void main() {
       expect(find.byIcon(AppIcons.error.fill), findsNothing);
     });
 
-    placesWidgets('Save enables once both fields have text and disables again when blanked', (
-      tester,
-    ) async {
-      final h = PlacesHarness(places: [fxGym]);
-      await pumpPlacesPage(tester, h);
-      await openRow(tester, 'Gym');
-      expect(saveEnabled(tester), isTrue);
-      await tester.enterText(addressField, '   ');
-      await tester.pump();
-      expect(saveEnabled(tester), isFalse);
-      await tester.enterText(addressField, '2 New St');
-      await tester.pump();
-      expect(saveEnabled(tester), isTrue);
-      expect((await h.stored()).single.address, fxGym.address);
-    });
+    placesWidgets(
+      'Save enables once both fields have text and disables again when blanked',
+      (tester) async {
+        final h = PlacesHarness(places: [fxGym]);
+        await pumpPlacesPage(tester, h);
+        await openRow(tester, 'Gym');
+        expect(saveEnabled(tester), isTrue);
+        await tester.enterText(addressField, '   ');
+        await tester.pump();
+        expect(saveEnabled(tester), isFalse);
+        await tester.enterText(addressField, '2 New St');
+        await tester.pump();
+        expect(saveEnabled(tester), isTrue);
+        expect((await h.stored()).single.address, fxGym.address);
+      },
+    );
 
     placesWidgets('a valid name and address save, trim and close the sheet', (
       tester,
@@ -608,7 +609,9 @@ void main() {
       },
     );
 
-    placesWidgets('the app locale is sent as the language code', (tester) async {
+    placesWidgets('the app locale is sent as the language code', (
+      tester,
+    ) async {
       final h = PlacesHarness();
       await _openAdd(tester, h);
       await typeAddress(tester, 'beacon');
@@ -751,21 +754,22 @@ void main() {
       },
     );
 
-    placesWidgets('V-PL-16: Cancel with no edits closes at once, with no sheet', (
-      tester,
-    ) async {
-      final h = PlacesHarness(places: [fxGym]);
-      await pumpPlacesPage(tester, h);
-      await openRow(tester, 'Gym');
-      expect(fieldText(tester, nameField), 'Gym');
-      expect(fieldText(tester, addressField), '200 Fitness Way, Boston');
-      expect(fieldText(tester, phraseField), 'Take me to Gym');
+    placesWidgets(
+      'V-PL-16: Cancel with no edits closes at once, with no sheet',
+      (tester) async {
+        final h = PlacesHarness(places: [fxGym]);
+        await pumpPlacesPage(tester, h);
+        await openRow(tester, 'Gym');
+        expect(fieldText(tester, nameField), 'Gym');
+        expect(fieldText(tester, addressField), '200 Fitness Way, Boston');
+        expect(fieldText(tester, phraseField), 'Take me to Gym');
 
-      await tester.tap(appButton('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.byType(PlaceEditorSheet), findsNothing);
-      expect(find.byType(SheetWithActions), findsNothing);
-    });
+        await tester.tap(appButton('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PlaceEditorSheet), findsNothing);
+        expect(find.byType(SheetWithActions), findsNothing);
+      },
+    );
 
     placesWidgets(
       'V-PL-16: Cancel with edits asks to discard; Keep editing stays, Discard closes and saves nothing',
@@ -1088,22 +1092,21 @@ void main() {
       },
     );
 
-    placesWidgets(
-      'V-PL-18: the pin carries over because the id is reused',
-      (tester) async {
-        final h = await moveHarness(tester);
-        expect(h.repo.pins.orderOf('place-home'), 1);
-        await openRow(tester, 'Home');
-        await chooseGroup(tester, 'Family');
-        await tester.tap(sheetButton('Move'));
-        await tester.pumpAndSettle();
+    placesWidgets('V-PL-18: the pin carries over because the id is reused', (
+      tester,
+    ) async {
+      final h = await moveHarness(tester);
+      expect(h.repo.pins.orderOf('place-home'), 1);
+      await openRow(tester, 'Home');
+      await chooseGroup(tester, 'Family');
+      await tester.tap(sheetButton('Move'));
+      await tester.pumpAndSettle();
 
-        expect(h.sharedPlaces.single.id, 'place-home');
-        expect(await h.stored(), hasLength(1));
-        expect(h.repo.pins.orderOf('place-home'), 1);
-        expect(tester.widget<PinButton>(pinButton('Home')).pinned, isTrue);
-      },
-    );
+      expect(h.sharedPlaces.single.id, 'place-home');
+      expect(await h.stored(), hasLength(1));
+      expect(h.repo.pins.orderOf('place-home'), 1);
+      expect(tester.widget<PinButton>(pinButton('Home')).pinned, isTrue);
+    });
 
     placesWidgets(
       'P-R40: the move uses the name and address the user sees, not the stored ones',
