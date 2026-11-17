@@ -70,8 +70,30 @@ class _HomePageState extends ConsumerState<HomePage> {
     debugLabel: 'HomeHeroDirections',
   );
 
+  /// One node per later-today stop (by event id), created lazily, so focus
+  /// returns to the row that opened a detail sheet (D-4).
+  final Map<String, FocusNode> _rowFocus = <String, FocusNode>{};
+
+  FocusNode _rowFocusFor(HomeStop stop) => _rowFocus.putIfAbsent(
+    stop.eventId,
+    () => FocusNode(debugLabel: 'HomeLaterTodayRow'),
+  );
+
+  void _pruneRowFocus(List<HomeStop> rows) {
+    final ids = rows.map((s) => s.eventId).toSet();
+    final removed = _rowFocus.keys.where((id) => !ids.contains(id)).toList();
+    for (final id in removed) {
+      final node = _rowFocus.remove(id)!;
+      // Disposed after the frame: the old row still holds it this build.
+      WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
+    }
+  }
+
   @override
   void dispose() {
+    for (final node in _rowFocus.values) {
+      node.dispose();
+    }
     _heroDirectionsFocus.dispose();
     super.dispose();
   }
@@ -261,6 +283,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       return AppScrollReveal(child: _buildPermissionEmptyState(permission));
     }
     final stops = state.stops;
+    _pruneRowFocus(stops.skip(1).toList());
     if (stops.isEmpty) return AppScrollReveal(child: _buildEmptyHero());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,7 +315,12 @@ class _HomePageState extends ConsumerState<HomePage> {
           HomeLaterToday(
             stops: stops.sublist(1),
             timeFormat: timeFormat,
-            onTap: (stop) => _showStopDetailSheet(stop, timeFormat),
+            focusNodeFor: _rowFocusFor,
+            onTap: (stop) => _showStopDetailSheet(
+              stop,
+              timeFormat,
+              returnFocusTo: _rowFocusFor(stop),
+            ),
           ),
         ],
       ],
