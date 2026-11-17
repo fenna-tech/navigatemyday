@@ -28,6 +28,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.leading,
     this.expand = false,
+    this.disabledHint,
   });
 
   final String label;
@@ -36,6 +37,9 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final AppIcon? leading;
   final bool expand;
+
+  /// Spoken hint explaining why the button is disabled (D-5.2).
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,6 @@ class AppButton extends StatelessWidget {
       AppButtonKind.destructive => (palette.error, palette.errorForeground),
       AppButtonKind.text => (Colors.transparent, palette.primary),
     };
-    final enabled = onPressed != null && !loading;
     final radius = BorderRadius.circular(AppRadius.lg);
 
     final labelWidget = Flexible(
@@ -109,7 +112,9 @@ class AppButton extends StatelessWidget {
           );
 
     Widget button = AppPressable(
-      onPressed: enabled ? onPressed : null,
+      // Loading keeps focus and semantics enabled; the tap is a no-op (D-5.4).
+      onPressed: loading ? () {} : onPressed,
+      scaleOnPress: !loading,
       borderRadius: radius,
       child: DecoratedBox(
         decoration: BoxDecoration(color: bg, borderRadius: radius),
@@ -122,7 +127,11 @@ class AppButton extends StatelessWidget {
             padding: EdgeInsetsDirectional.symmetric(
               horizontal: isText ? AppSpacing.md : AppSpacing.xl,
             ),
-            child: Center(widthFactor: expand ? null : 1, child: content),
+            child: Center(
+              widthFactor: expand ? null : 1,
+              heightFactor: 1,
+              child: content,
+            ),
           ),
         ),
       ),
@@ -135,9 +144,10 @@ class AppButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      enabled: enabled,
-      onTap: enabled ? onPressed : null,
+      enabled: onPressed != null || loading,
+      onTap: loading ? () {} : onPressed,
       label: label,
+      hint: onPressed == null && !loading ? disabledHint : null,
       value: loading ? l10n.uiLoading : null,
       child: ExcludeSemantics(child: button),
     );

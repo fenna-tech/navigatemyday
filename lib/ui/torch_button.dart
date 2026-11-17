@@ -44,7 +44,7 @@ class TorchButton extends StatelessWidget {
                   border: on
                       ? null
                       : Border.all(
-                          color: palette.border,
+                          color: palette.borderStrong,
                           width: AppStroke.hairline,
                         ),
                 ),

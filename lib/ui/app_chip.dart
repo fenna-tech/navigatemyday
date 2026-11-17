@@ -20,12 +20,16 @@ class AppChip extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.icon,
+    this.disabledHint,
   });
 
   final String label;
   final bool selected;
   final ValueChanged<bool>? onSelected;
   final AppIcon? icon;
+
+  /// Spoken hint explaining why the chip is disabled (D-5.2).
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +49,10 @@ class AppChip extends StatelessWidget {
           borderRadius: radius,
           border: selected
               ? null
-              : Border.all(color: palette.border, width: AppStroke.hairline),
+              : Border.all(
+                  color: palette.borderStrong,
+                  width: AppStroke.hairline,
+                ),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -89,6 +96,7 @@ class AppChip extends StatelessWidget {
       selected: selected,
       enabled: enabled,
       label: label,
+      hint: enabled ? null : disabledHint,
       onTap: enabled ? toggle : null,
       child: ExcludeSemantics(
         child: Opacity(
@@ -99,6 +107,7 @@ class AppChip extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: AppSizes.minTapTarget,
+                minWidth: AppSizes.minTapTarget,
               ),
               child: Center(widthFactor: 1, heightFactor: 1, child: visual),
             ),

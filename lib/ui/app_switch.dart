@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 
@@ -25,11 +26,23 @@ class AppSwitch extends StatelessWidget {
         minHeight: AppSizes.minTapTarget,
       ),
       child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
         child: CupertinoSwitch(
           value: value,
           onChanged: onChanged,
           activeTrackColor: palette.primaryFill,
           inactiveTrackColor: palette.borderStrong,
+          // On state is not color-only (A11Y-SYS-7).
+          thumbIcon: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Icon(
+                    AppIcons.check.regular,
+                    size: AppSizes.iconSm,
+                    color: palette.primaryFill,
+                  )
+                : null,
+          ),
         ),
       ),
     );
