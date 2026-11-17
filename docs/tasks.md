@@ -44,9 +44,9 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | M13 | Live travel times (ETA) | `feature/live-eta` | C1 | DONE |
 | M14 | Leave-by reminders and real OS permissions | `feature/leave-by-reminders` | M13 | DONE |
 | M15 | Leftover l10n/token debt | `misc/l10n-token-debt` | — | DONE |
-| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | PR OPEN |
+| D1 | Redesign storyboard: navigation without a bar, earth-tone themes, branding | `feature/redesign-storyboard` | M15 | DONE |
 | R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
-| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | TODO |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |
 | R2 | Phosphor icons + shared v2 component library | `feature/redesign-components` | R1 | TODO |
 | R3 | App shell: auto-hiding floating pill, Places/Home/Events, Settings via gear | `feature/redesign-shell` | R2 | TODO |
 | R4 | Home v2: header, pinned place pills, hero, later today, loading states | `feature/redesign-home` | R3, R5-1 | TODO |
@@ -424,17 +424,20 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 
 ### R1: Theme foundation
 - **Goal:** the four schemes in code, selectable and persisted; no screen redesign yet.
+- **Decided (Marcus, 2026-11-16):** started stacked on the unmerged design branch `feature/redesign-storyboard` (PR #28), in parallel with R0; the PR targets that branch. Earth default, Forest/Coast/Dusk selectable; all three color-designer calls accepted (dark `primaryFill` = light accent + dark `primaryForeground`; retuned badges; Earth/Forest status relies on icon + label under CVD). Type scale from the v2 sizes in `docs/design/v2/flow.md` (34/32/30/22/20/17/16/15/14/13/12 + `text/section-label`), platform system font (Inter was a Figma stand-in). Setting is enum `AppColorScheme { earth, forest, coast, dusk }`, default earth, drift schema v6 with a migration test. R1-4's Appearance row is temporary (full redesign in R7).
 - **Subtasks:**
-  - [ ] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
-        Done:
-  - [ ] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
-        Done:
-  - [ ] **R1-3** Type scale and spacing tokens from the v2 text styles (`text/section-label` and the others) · agent: feature-builder · files: `lib/theme/**` · depends on: R1-1
-        Done:
-  - [ ] **R1-4** Root wiring: `MaterialApp` reads the scheme and mode; a temporary scheme row in Appearance (the full Appearance redesign is R7) · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/settings/appearance_page.dart`, `lib/l10n/app_en.arb` · depends on: R1-1, R1-2
-        Done:
-  - [ ] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4
-        Done:
+  - [x] **R1-1** `AppPalette` instances for Earth/Forest/Coast/Dusk × light/dark per `tokens.md`, plus the roles `navSurface`/`navShadow`; the dark `primaryFill` model; retuned badges · agent: feature-builder · files: `lib/theme/**` · depends on: —
+        Done: `AppPalette` has 37 roles (+`navSurface`/`navShadow`); eight instances `earthLight`…`duskDark` from tokens.md; `light`/`dark` alias Earth
+  - [x] **R1-2** Persisted `colorScheme` setting (enum, default Earth; drift schema bump) · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**` · depends on: —
+        Done: `colorScheme` (earth/forest/coast/dusk, default earth) persisted in drift, schema v6 with migration and tests.
+  - [x] **R1-3** Type scale and spacing tokens from the v2 text styles (`text/section-label` and the others) · agent: feature-builder · files: `lib/theme/**` · depends on: R1-1
+        Done: `AppFontSize` (v2 sizes 12–34), `AppTextStyles.sectionLabel`, `AppPalette.of(scheme, brightness)`, `AppTheme.build(scheme, brightness)`; TextTheme slots unchanged, system font; no new spacing tokens (v2 uses the existing scale)
+  - [x] **R1-4** Root wiring: `MaterialApp` reads the scheme and mode; a temporary scheme row in Appearance (the full Appearance redesign is R7) · agent: feature-builder · files: `lib/app/**`, `lib/main.dart`, `lib/features/settings/appearance_page.dart`, `lib/l10n/app_en.arb` · depends on: R1-1, R1-2
+        Done: MaterialApp builds light/dark themes from settings.colorScheme; temporary scheme picker (CupertinoSlidingSegmentedControl) added to Appearance with l10n keys and SettingsNotifier.setColorScheme.
+  - [x] **R1-5** Tests (palette contrast rules, setting migration, scheme switch) → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/theme/**`, `test/data/settings/**` · depends on: R1-3, R1-4, R1-6
+        Done: palette values/contrast/theme-builder/type-scale tests (`test/theme/app_palette_v2_test.dart`), picker + scheme-switch widget tests (`test/features/settings/settings_color_scheme_test.dart`); migration tests came with R1-2; tester 3829 pass / 9 pre-existing skips; code-reviewer APPROVE (d9ad076, 6849d36)
+  - [x] **R1-6** Call sites with a white label on `primaryFill` (`onAccent`/`Colors.white`) switch to `primaryForeground`; the warning-filled action button switches to the tint model (`warningSoft` + `warning`), per tokens.md 3.1 · agent: feature-builder · files: `lib/features/places/places_page.dart`, `lib/features/events/widgets/event_detail_sheet.dart`, `lib/features/groups/groups_hub_page.dart`, `lib/features/groups/widgets/group_invite_members_sheet.dart`, `lib/features/settings/calendar_picker_page.dart` · depends on: —
+        Done: white labels on `primaryFill` (places, event detail, groups hub, invite sheet) now `primaryForeground`; calendar-picker warning button is `warningSoft` + `warning`
 
 ### R2: Icons and shared components
 - **Goal:** Phosphor everywhere, plus the v2 component library as Flutter widgets mapped to the Figma components.
@@ -537,7 +540,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-16 | D1 | Started; no-bar nav (3 options), Earth + 3 selectable themes, logo refine + new, connected Mobbin | |
 | 2026-11-16 | D1 | Decisions: auto-hiding pill Places/Home/Events, gear to Settings, pinned place pills, Earth + Forest/Coast/Dusk, colour calls accepted, logo F1 | |
 | 2026-11-16 | D1 | v2 confirmed by Marcus; split into R0–R10; review answers recorded (no all-day, Save disabled until titled, delete-group fallback, roles shown) | |
-| 2026-11-16 | R0 | Started on `feature/redesign-storyboard` (stacked on unmerged D1 PR #28 at Marcus's request); runs locally because it needs Figma | |
-| 2026-11-16 | R0 | R0-1 feasibility done; PD-1..PD-13 decided (go_router, accept recommendations, package_info_plus + real logos) | |
-| 2026-11-16 | R0 | a11y audit BLOCK (3 vetoes, fixes accepted); PD-A1/A2 decided; privacy URL; F1 SVG + build_assets plan | |
-| 2026-11-16 | R0 | Ready for review: feasibility, spec (199 rules), a11y audit (vetoes resolved), 31 Figma fixes, F1 SVGs, app-map refresh | |
+| R0 | v2 specs: behavior rules, a11y audit, feasibility | `feature/redesign-specs` | D1 | PR OPEN |
+| R1 | Theme foundation: Earth + 3 schemes, type scale, scheme setting | `feature/redesign-theme` | R0 | DONE |

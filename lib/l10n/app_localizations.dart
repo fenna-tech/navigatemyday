@@ -130,6 +130,36 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get appearanceThemeDark;
 
+  /// Accessibility label for the color scheme picker on the Appearance page.
+  ///
+  /// In en, this message translates to:
+  /// **'Color scheme'**
+  String get appearanceColorSchemeLabel;
+
+  /// Color scheme option: Earth (default, terracotta).
+  ///
+  /// In en, this message translates to:
+  /// **'Earth'**
+  String get appearanceColorSchemeEarth;
+
+  /// Color scheme option: Forest (pine green).
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get appearanceColorSchemeForest;
+
+  /// Color scheme option: Coast (sea-glass teal).
+  ///
+  /// In en, this message translates to:
+  /// **'Coast'**
+  String get appearanceColorSchemeCoast;
+
+  /// Color scheme option: Dusk (plum).
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk'**
+  String get appearanceColorSchemeDusk;
+
   /// Section header for contrast and density; shown uppercased.
   ///
   /// In en, this message translates to:

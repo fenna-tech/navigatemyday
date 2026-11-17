@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Color schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
 - Leave-by reminders: a notification before it's time to leave for each upcoming event with a location (10 minutes before leave-by by default; choose 5, 10, 15, 20 or 30 in Settings → Navigation → Remind me). The Leave-by reminders switch asks for notification permission when you turn it on; tapping a reminder opens the event. Reminders are refreshed in the background about every 30 minutes.
 - Live travel times: Next Up and Events show how long it takes to get to each event from where you are (Apple Maps with traffic on iPhone; on Android, without traffic). Needs location access, which onboarding and Settings now really ask for.
 - Announce destination: when the destination is in another state, province or country, the announcement says so, for example "…, Seattle, Washington."
@@ -67,6 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings: removed options that had no effect (auto-start navigation, speak destination, Siri, contrast, density, emphasize places, app icon).
 - Preview and debug controls are hidden in release builds.
 - Saving or deleting an event now waits for your calendar and shows an error inside the sheet if it fails.
+- New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
 
 ### Fixed
 

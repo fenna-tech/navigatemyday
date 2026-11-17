@@ -8,10 +8,10 @@ void main() {
   setUp(() => db = AppDatabase.inMemory());
   tearDown(() => db.close());
 
-  test('schema version is 4 and the tables are created', () async {
-    expect(db.schemaVersion, 5);
+  test('schema version is 6 and the tables are created', () async {
+    expect(db.schemaVersion, 6);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 5);
+    expect(version.read<int>('user_version'), 6);
 
     final columns = await db
         .customSelect('PRAGMA table_info(saved_places)')

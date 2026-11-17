@@ -175,6 +175,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setThemePreference(AppThemePreference preference) =>
       _update(state.copyWith(themePreference: preference));
 
+  void setColorScheme(AppColorScheme scheme) =>
+      _update(state.copyWith(colorScheme: scheme));
+
   void setUse24HourTime(bool value) =>
       _update(state.copyWith(use24HourTime: value));
 

@@ -196,7 +196,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
                         onTap: () => _openEditor(null),
                         child: Icon(
                           CupertinoIcons.add,
-                          color: palette.onAccent,
+                          color: palette.primaryForeground,
                         ),
                       ),
                     ),

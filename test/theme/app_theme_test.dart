@@ -94,10 +94,10 @@ void main() {
       expect(light.lerp(null, 0.5), same(light));
     });
 
-    test('dark primaryFill differs from primary with spec values', () {
-      expect(dark.primaryFill, isNot(dark.primary));
-      expect(dark.primaryFill, const Color(0xFF2563EB));
-      expect(dark.primary, const Color(0xFF4B93FF));
+    test('dark primaryFill and primary equal the Earth dark spec accent', () {
+      // v2 dark fill model: light accent fill, same hue as `primary`.
+      expect(dark.primaryFill, const Color(0xFFE39A74));
+      expect(dark.primary, const Color(0xFFE39A74));
     });
   });
 
