@@ -1,11 +1,14 @@
 // Migration v1 -> v2 (Settings S-R43): the settings table is added and the
 // saved places of a v1 database survive. Migration v2 -> v3: the calendar
-// cache tables are added and places and settings survive.
+// cache tables are added and places and settings survive. Migration v7 -> v8
+// (V-PL-21): place_pins and saved_places.icon.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
+import 'package:navigatemyday/data/places/drift_place_pins_repository.dart';
 import 'package:navigatemyday/data/places/models/place_category.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// The v1 schema: only `saved_places`, `PRAGMA user_version = 1`.
 AppDatabase _openV1({bool withPlace = true}) {
@@ -103,10 +106,12 @@ AppDatabase _openV2() {
 
 /// The v5 schema: `saved_places` is not needed here, only `app_settings` as it
 /// was at `user_version = 5` (no `color_scheme`), with one row.
-AppDatabase _openV5() {
+AppDatabase _openV5({bool withPlaces = false}) {
   return AppDatabase(
     NativeDatabase.memory(
       setup: (raw) {
+        raw.execute(_savedPlacesDdl);
+        if (withPlaces) _insertV7Places(raw);
         raw.execute('''
           CREATE TABLE app_settings (
             id INTEGER NOT NULL,
@@ -140,6 +145,62 @@ AppDatabase _openV5() {
   );
 }
 
+const _savedPlacesDdl = '''
+  CREATE TABLE saved_places (
+    id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 120),
+    address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 1 AND 400),
+    lat REAL NULL,
+    lng REAL NULL,
+    google_place_id TEXT NULL,
+    coordinates_fetched_at INTEGER NULL,
+    category TEXT NOT NULL DEFAULT 'other',
+    is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+    siri_phrase TEXT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (id)
+  )
+''';
+
+/// Places at schema 7: mixed pins and categories. Pin order by name
+/// (case-insensitive), then created_at, then id: Bravo (b-1, created 5),
+/// bravo (b-2, created 9), Charlie, delta.
+void _insertV7Places(dynamic raw) {
+  void insert(String id, String name, String category, int pinned, int at) {
+    raw.execute(
+      'INSERT INTO saved_places (id, name, address, category, is_pinned, '
+      'lat, siri_phrase, google_place_id, created_at, updated_at) '
+      "VALUES ('$id', '$name', '1 A St', '$category', $pinned, "
+      "1.5, 'phrase $id', 'g-$id', $at, $at + 1)",
+    );
+  }
+
+  insert('d', 'delta', 'fitness', 1, 1);
+  insert('c', 'Charlie', 'clinic', 1, 2);
+  insert('b-2', 'bravo', 'work', 1, 9);
+  insert('b-1', 'Bravo', 'home', 1, 5);
+  insert('u', 'Unpinned', 'other', 0, 3);
+  insert('x', 'Legacy', 'gone-category', 0, 4);
+}
+
+/// The schema-7 database: `saved_places` with `is_pinned`, no `place_pins`.
+AppDatabase _openV7() {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute(_savedPlacesDdl);
+        _insertV7Places(raw);
+        raw.execute('PRAGMA user_version = 7');
+      },
+    ),
+  );
+}
+
+Future<Map<String, int>> _pins(AppDatabase db) async => {
+  for (final r in await db.select(db.placePins).get()) r.placeId: r.pinOrder,
+};
+
 Future<List<String>> _tables(AppDatabase db) async {
   final rows = await db
       .customSelect(
@@ -161,6 +222,7 @@ void main() {
     'cached_events',
     'calendar_cache_owners',
     'calendar_sync_states',
+    'place_pins',
     'saved_places',
   ];
 
@@ -168,7 +230,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 7);
+    expect(version.read<int>('user_version'), 8);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -178,7 +240,8 @@ void main() {
     expect(place.name, 'Home');
     expect(place.address, '1 A St');
     expect(place.category, PlaceCategory.home);
-    expect(place.isPinned, isTrue);
+    expect(await _pins(db), {'p1': 1});
+    expect(place.icon, 'house');
     expect(place.createdAt, DateTime.utc(1970, 1, 1, 0, 0, 1));
     expect(place.updatedAt, DateTime.utc(1970, 1, 1, 0, 0, 2));
   });
@@ -219,7 +282,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all five tables at version 6', () async {
+  test('a new database has all six tables at version 8', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -229,7 +292,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 7);
+      expect(version.read<int>('user_version'), 8);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -240,7 +303,7 @@ void main() {
       final place = await db.select(db.savedPlaces).getSingle();
       expect(place.id, 'p1');
       expect(place.name, 'Home');
-      expect(place.isPinned, isTrue);
+      expect(await _pins(db), {'p1': 1});
       final settings = await db.select(db.storedSettings).getSingle();
       expect(settings.activeSource, 'google');
       expect(settings.themePreference, 'dark');
@@ -317,11 +380,11 @@ void main() {
     expect(settings.themePreference, 'dark');
   });
 
-  group('v5 -> v7 (color_scheme, always_show_navigation)', () {
-    test('a new database is at version 7', () async {
+  group('v5 -> v8 (color_scheme, always_show_navigation)', () {
+    test('a new database is at version 8', () async {
       db = AppDatabase.inMemory();
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 7);
+      expect(version.read<int>('user_version'), 8);
     });
 
     test('the row survives and colorScheme reads earth', () async {
@@ -335,7 +398,7 @@ void main() {
       expect(row.use24HourTime, isTrue);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 7);
+      expect(version.read<int>('user_version'), 8);
     });
 
     test('the upgraded table has the same columns as a new one', () async {
@@ -368,7 +431,98 @@ void main() {
       expect(row.leaveByLeadMinutes, 20);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 7);
+      expect(version.read<int>('user_version'), 8);
+    });
+  });
+
+  group('v7 -> v8 (place_pins, saved_places.icon)', () {
+    test('pins are backfilled by name, then createdAt, then id', () async {
+      db = _openV7();
+      expect(await _pins(db), {'b-1': 1, 'b-2': 2, 'c': 3, 'd': 4});
+    });
+
+    test('icon is backfilled from the category', () async {
+      db = _openV7();
+      final icons = {
+        for (final p in await db.select(db.savedPlaces).get()) p.id: p.icon,
+      };
+      expect(icons, {
+        'd': 'barbell',
+        'c': 'first-aid',
+        'b-2': 'briefcase',
+        'b-1': 'house',
+        'u': isNull,
+        'x': isNull,
+      });
+    });
+
+    test('every backfilled icon is one of the picker keys', () async {
+      db = _openV7();
+      for (final p in await db.select(db.savedPlaces).get()) {
+        if (p.icon != null) expect(AppIcons.placeIconKeys, contains(p.icon));
+      }
+    });
+
+    test('is_pinned is gone and the other data is kept', () async {
+      db = _openV7();
+      final columns = await db
+          .customSelect('PRAGMA table_info(saved_places)')
+          .get();
+      final names = columns.map((r) => r.read<String>('name')).toList();
+      expect(names, isNot(contains('is_pinned')));
+      expect(names, contains('icon'));
+      final rows = await db.select(db.savedPlaces).get();
+      expect(rows, hasLength(6));
+      final b1 = rows.firstWhere((p) => p.id == 'b-1');
+      expect(b1.name, 'Bravo');
+      expect(b1.category, PlaceCategory.home);
+      expect(b1.lat, 1.5);
+      expect(b1.googlePlaceId, 'g-b-1');
+      expect(b1.siriPhrase, 'phrase b-1');
+      expect(b1.createdAt, DateTime.utc(1970, 1, 1, 0, 0, 0, 5));
+      expect(b1.updatedAt, DateTime.utc(1970, 1, 1, 0, 0, 0, 6));
+    });
+
+    test('the upgraded table has the same columns as a new one', () async {
+      db = _openV7();
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
+      for (final table in ['saved_places', 'place_pins']) {
+        Future<List<String>> describe(AppDatabase d) async {
+          final rows = await d.customSelect('PRAGMA table_info($table)').get();
+          return [
+            for (final r in rows)
+              '${r.read<String>('name')} ${r.read<String>('type')} '
+                  'notnull=${r.read<int>('notnull')} '
+                  'pk=${r.read<int>('pk')}',
+          ];
+        }
+
+        expect(await describe(db), await describe(fresh), reason: table);
+      }
+    });
+
+    test('a database with no pinned places gets an empty place_pins', () async {
+      db = _openV1(withPlace: false);
+      expect(await _pins(db), isEmpty);
+    });
+
+    test('a pin appended after the upgrade follows the backfill', () async {
+      db = _openV7();
+      final repo = DriftPlacePinsRepository(db);
+      expect((await repo.pin('u')).valueOrNull, 5);
+    });
+
+    test('v5 -> v8: places and settings migrate through every step', () async {
+      db = _openV5(withPlaces: true);
+      expect(await _pins(db), {'b-1': 1, 'b-2': 2, 'c': 3, 'd': 4});
+      expect(await db.select(db.savedPlaces).get(), hasLength(6));
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.colorScheme, 'earth');
+      expect(row.alwaysShowNavigation, isFalse);
+      expect(row.leaveByLeadMinutes, 20);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 8);
     });
   });
 
@@ -416,6 +570,7 @@ AppDatabase _openV6() {
   return AppDatabase(
     NativeDatabase.memory(
       setup: (raw) {
+        raw.execute(_savedPlacesDdl);
         raw.execute('''
           CREATE TABLE app_settings (
             id INTEGER NOT NULL,

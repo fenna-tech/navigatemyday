@@ -10,6 +10,7 @@ import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/place_validation.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -347,6 +348,23 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     });
   }
 
+  /// Saves [place], then pins or unpins it when the toggle changed (pins are
+  /// not part of `update`).
+  Future<Result<void, AppFailure>> _updatePrivate(
+    PlacesActions actions,
+    SavedPlace place, {
+    required bool wasPinned,
+  }) async {
+    final saved = await actions.update(place);
+    if (saved case Err<SavedPlace, AppFailure>(:final error)) {
+      return Err<void, AppFailure>(error);
+    }
+    if (_isPinned == wasPinned) return const Ok<void, AppFailure>(null);
+    return _isPinned
+        ? (await actions.pin(place.id)).map<void>((_) {})
+        : actions.unpin(place.id);
+  }
+
   Future<void> _save() async {
     if (_busy || _readOnly || !_validate()) return;
     final entry = _entry;
@@ -368,20 +386,21 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
         lat: _lat,
         lng: _lng,
         googlePlaceId: _googlePlaceId,
-        isPinned: _isPinned,
+        pin: _isPinned,
         siriPhrase: phrase.isEmpty ? null : phrase,
       )).map<void>((_) {}),
-      PrivatePlaceEntry(:final place) => (await actions.update(
+      PrivatePlaceEntry(:final place) => await _updatePrivate(
+        actions,
         place.copyWith(
           name: name,
           address: address,
           lat: _lat,
           lng: _lng,
           googlePlaceId: _googlePlaceId,
-          isPinned: _isPinned,
           siriPhrase: phrase.isEmpty ? null : phrase,
         ),
-      )).map<void>((_) {}),
+        wasPinned: place.isPinned,
+      ),
       SharedPlaceEntry() => await actions.updateShared(
         entry,
         name: name,

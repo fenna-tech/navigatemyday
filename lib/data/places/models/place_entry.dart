@@ -19,6 +19,9 @@ sealed class PlaceEntry with _$PlaceEntry {
 
     /// Gates edit, delete and move (P-R36).
     required GroupRole role,
+
+    /// The pin from `place_pins` (V-PL-4); null when not pinned.
+    int? pinOrder,
   }) = SharedPlaceEntry;
 
   String get id => switch (this) {
@@ -38,10 +41,21 @@ sealed class PlaceEntry with _$PlaceEntry {
 
   bool get isShared => this is SharedPlaceEntry;
 
-  /// Always false for a shared place (P-R23).
-  bool get isPinned => switch (this) {
-    PrivatePlaceEntry(:final place) => place.isPinned,
-    SharedPlaceEntry() => false,
+  /// Position in the Home row, one sequence across private and shared places
+  /// (V-PL-4, V-PL-5); null when not pinned.
+  int? get pinOrder => switch (this) {
+    PrivatePlaceEntry(:final place) => place.pinOrder,
+    SharedPlaceEntry(:final pinOrder) => pinOrder,
+  };
+
+  /// Whether the place is pinned to Home, private or shared (V-PL-4).
+  bool get isPinned => pinOrder != null;
+
+  /// The `AppIcons.placeIconKeys` key of a private place, or null for the
+  /// default map pin. Always null for a shared place (P-R41).
+  String? get icon => switch (this) {
+    PrivatePlaceEntry(:final place) => place.icon,
+    SharedPlaceEntry() => null,
   };
 
   /// [PlaceCategory.other] for a shared place (P-R41).

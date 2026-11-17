@@ -65,7 +65,7 @@ SavedPlace fxSaved(
     lng: lng,
     googlePlaceId: googlePlaceId,
     category: category,
-    isPinned: isPinned,
+    pinOrder: isPinned ? 1 : null,
     siriPhrase: phrase,
     createdAt: at,
     updatedAt: at,

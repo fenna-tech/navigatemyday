@@ -8,10 +8,10 @@ void main() {
   setUp(() => db = AppDatabase.inMemory());
   tearDown(() => db.close());
 
-  test('schema version is 6 and the tables are created', () async {
-    expect(db.schemaVersion, 7);
+  test('schema version is 8 and the tables are created', () async {
+    expect(db.schemaVersion, 8);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 7);
+    expect(version.read<int>('user_version'), 8);
 
     final columns = await db
         .customSelect('PRAGMA table_info(saved_places)')
@@ -25,14 +25,14 @@ void main() {
       'google_place_id',
       'coordinates_fetched_at',
       'category',
-      'is_pinned',
+      'icon',
       'siri_phrase',
       'created_at',
       'updated_at',
     ]);
   });
 
-  test('defaults: category other, not pinned, nullable columns null', () async {
+  test('defaults: category other, no icon, nullable columns null', () async {
     await db
         .into(db.savedPlaces)
         .insert(
@@ -46,7 +46,7 @@ void main() {
         );
     final row = await db.select(db.savedPlaces).getSingle();
     expect(row.category, PlaceCategory.other);
-    expect(row.isPinned, isFalse);
+    expect(row.icon, isNull);
     expect(row.lat, isNull);
     expect(row.lng, isNull);
     expect(row.googlePlaceId, isNull);

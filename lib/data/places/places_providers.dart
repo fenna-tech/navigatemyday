@@ -7,14 +7,17 @@ import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/db/app_database_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
+import 'package:navigatemyday/data/fakes/fake_place_pins_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
+import 'package:navigatemyday/data/places/drift_place_pins_repository.dart';
 import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/google_address_search.dart';
 import 'package:navigatemyday/data/places/google_app_identity.dart';
 import 'package:navigatemyday/data/places/method_channel_android_cert_lookup.dart';
 import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
+import 'package:navigatemyday/data/places/place_pins_repository.dart';
 import 'package:navigatemyday/data/places/places_repository.dart';
 
 /// The Places API key per platform (see `placesApiKeysProvider`).
@@ -37,6 +40,20 @@ PlacesRepository placesRepositoryForFlavor(
     return FakePlacesRepository.demo(clock: clock);
   }
   return DriftPlacesRepository(database(), clock: clock);
+}
+
+/// Picks the pins data source: the pins of [places] when it is the fake (demo
+/// flavor and tests, so both read the same pins), the drift database
+/// otherwise. In the demo flavor without a fake the database is not opened.
+@visibleForTesting
+PlacePinsRepository placePinsRepositoryForFlavor(
+  AppFlavor flavor, {
+  required PlacesRepository places,
+  required AppDatabase Function() database,
+}) {
+  if (places is FakePlacesRepository) return places.pins;
+  if (flavor == AppFlavor.demo) return FakePlacePinsRepository();
+  return DriftPlacePinsRepository(database());
 }
 
 /// The Places API key for [platform] from [keys], trimmed; empty when that
@@ -80,6 +97,18 @@ final placesRepositoryProvider = Provider<PlacesRepository>((ref) {
     clock: AppEnv.flavor == AppFlavor.demo
         ? FixedClock(ref.watch(sessionNowProvider))
         : ref.watch(clockProvider),
+    database: () => ref.watch(appDatabaseProvider),
+  );
+});
+
+/// The Home pins of private and shared places for the current flavor (V-PL-4).
+/// Kept alive for the session; same database and demo/test behavior as
+/// [placesRepositoryProvider] (when that is a `FakePlacesRepository`, the pins
+/// are its pins). Tests override it or [appDatabaseProvider].
+final placePinsRepositoryProvider = Provider<PlacePinsRepository>((ref) {
+  return placePinsRepositoryForFlavor(
+    AppEnv.flavor,
+    places: ref.watch(placesRepositoryProvider),
     database: () => ref.watch(appDatabaseProvider),
   );
 });

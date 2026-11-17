@@ -5,6 +5,7 @@ import 'package:navigatemyday/ui/nav_pill_clearance.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/places/places_selection.dart';
 import 'package:navigatemyday/features/places/providers/places_notifier.dart';
@@ -105,9 +106,10 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
 
   Future<void> _togglePin(PlaceEntry entry) async {
     if (entry is! PrivatePlaceEntry) return;
-    final result = await ref
-        .read(placesActionsProvider.notifier)
-        .togglePin(entry.place);
+    final actions = ref.read(placesActionsProvider.notifier);
+    final Result<void, AppFailure> result = entry.isPinned
+        ? await actions.unpin(entry.id)
+        : (await actions.pin(entry.id)).map<void>((_) {});
     if (!mounted) return;
     final failure = result.errorOrNull;
     if (failure != null) {

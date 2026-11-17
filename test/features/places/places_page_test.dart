@@ -500,7 +500,7 @@ void main() {
       final repo = FakePlacesRepository(seed: [fxGym]);
       final h = PlacesHarness(repo: repo);
       await pumpPlacesPage(tester, h);
-      repo.writeFailure = const AppFailure.storage(debugMessage: 'locked');
+      repo.pins.writeFailure = const AppFailure.storage(debugMessage: 'locked');
 
       await tester.tap(find.byTooltip('More actions for Gym'));
       await tester.pumpAndSettle();

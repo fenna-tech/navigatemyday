@@ -1,6 +1,7 @@
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 
 /// Longest place name; the server's shared-place limit, so any private place
 /// can later be moved to a group (P-R19).
@@ -15,6 +16,7 @@ const String kPlaceNameInvalid = 'place_name_invalid';
 const String kPlaceAddressInvalid = 'place_address_invalid';
 const String kPlaceCoordinatesInvalid = 'place_coordinates_invalid';
 const String kPlaceIdInvalid = 'place_id_invalid';
+const String kPlaceIconInvalid = 'place_icon_invalid';
 
 /// Text and coordinates of a place after trimming and validation.
 typedef ValidPlaceFields = ({
@@ -81,6 +83,15 @@ Result<String?, AppFailure> validateRequestedId(String? requested) {
     return Err(_bad(kPlaceIdInvalid, 'id must not be blank'));
   }
   return Ok(trimmed);
+}
+
+/// [icon] when it is null (the default map pin) or one of
+/// `AppIcons.placeIconKeys` (V-PL-12, V-PL-21); otherwise a
+/// [AppFailure.badRequest] with [kPlaceIconInvalid]. The key is not trimmed:
+/// the picker only produces exact keys.
+Result<String?, AppFailure> validatePlaceIcon(String? icon) {
+  if (icon == null || AppIcons.placeIconKeys.contains(icon)) return Ok(icon);
+  return Err(_bad(kPlaceIconInvalid, 'icon is not one of the place icons'));
 }
 
 /// Both coordinates set (finite, in range) or both null.

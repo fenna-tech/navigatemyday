@@ -1391,7 +1391,7 @@ void main() {
     testWidgets(
       'P-R39: pin, phrase and category are dropped on move and there is no way back to private',
       (tester) async {
-        final pinnedGym = fxGym.copyWith(isPinned: true);
+        final pinnedGym = fxGym.copyWith(pinOrder: 1);
         final h = PlacesHarness(places: [pinnedGym]);
         await fxAddGroup(h.groups, 'Family');
         await pumpPlacesPage(tester, h);

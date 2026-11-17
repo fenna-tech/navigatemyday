@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:navigatemyday/data/clock.dart';
+import 'package:navigatemyday/data/fakes/fake_place_pins_repository.dart';
 import 'package:navigatemyday/data/fakes/sample_places.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/http/uuid_v4.dart';
@@ -13,23 +14,35 @@ import 'package:navigatemyday/data/result.dart';
 /// (validation, trimming, UTC timestamps, ordering, idempotent delete).
 /// Demo flavor and tests only.
 ///
+/// Pins are kept in [pins] (the `place_pins` table's stand-in): a seeded place
+/// with a `pinOrder` registers a pin there, reads fill `pinOrder` from it, and
+/// a pin change re-emits [watchAll]. Pass a shared [pins] to read the same pins
+/// through a `PlacePinsRepository`.
+///
 /// Set [readFailure] or [writeFailure] to make calls return that failure.
 class FakePlacesRepository implements PlacesRepository {
   FakePlacesRepository({
     this._clock = const SystemClock(),
     List<SavedPlace> seed = const [],
     String Function()? newId,
+    FakePlacePinsRepository? pins,
     this._readFailure,
     this.writeFailure,
-  }) : _newId = newId ?? uuidV4 {
+  }) : _newId = newId ?? uuidV4,
+       pins = pins ?? FakePlacePinsRepository() {
     for (final place in seed) {
-      _places[place.id] = place;
+      _places[place.id] = place.copyWith(pinOrder: null);
+      final order = place.pinOrder;
+      if (order != null) this.pins.seedPin(place.id, order);
     }
   }
 
   /// Seeded with the demo sample places (relative to [clock]'s "now").
   FakePlacesRepository.demo({Clock clock = const SystemClock()})
     : this(clock: clock, seed: buildSamplePlaces(clock.now()));
+
+  /// The pins of private and shared places (V-PL-4).
+  final FakePlacePinsRepository pins;
 
   final Clock _clock;
   final String Function() _newId;
@@ -52,8 +65,11 @@ class FakePlacesRepository implements PlacesRepository {
     _changes.add(null);
   }
 
+  SavedPlace _withPin(SavedPlace place) =>
+      place.copyWith(pinOrder: pins.orderOf(place.id));
+
   List<SavedPlace> _sorted() {
-    final list = _places.values.toList()
+    final list = _places.values.map(_withPin).toList()
       ..sort((a, b) {
         final byCreated = a.createdAt.compareTo(b.createdAt);
         return byCreated != 0 ? byCreated : a.id.compareTo(b.id);
@@ -73,7 +89,13 @@ class FakePlacesRepository implements PlacesRepository {
       final subscription = _changes.stream.listen(
         (_) => controller.add(_snapshot()),
       );
-      controller.onCancel = subscription.cancel;
+      final pinSubscription = pins.changes.listen(
+        (_) => controller.add(_snapshot()),
+      );
+      controller.onCancel = () async {
+        await subscription.cancel();
+        await pinSubscription.cancel();
+      };
     });
   }
 
@@ -83,7 +105,9 @@ class FakePlacesRepository implements PlacesRepository {
   @override
   Future<Result<SavedPlace?, AppFailure>> getById(String id) async {
     final failure = _readFailure;
-    return failure == null ? Ok(_places[id]) : Err(failure);
+    if (failure != null) return Err(failure);
+    final place = _places[id];
+    return Ok(place == null ? null : _withPin(place));
   }
 
   @override
@@ -95,7 +119,8 @@ class FakePlacesRepository implements PlacesRepository {
     double? lng,
     String? googlePlaceId,
     PlaceCategory category = PlaceCategory.other,
-    bool isPinned = false,
+    String? icon,
+    bool pin = false,
     String? siriPhrase,
   }) async {
     final failure = writeFailure;
@@ -111,6 +136,8 @@ class FakePlacesRepository implements PlacesRepository {
     if (fields case Err(:final error)) return Err(error);
     final requested = validateRequestedId(id);
     if (requested case Err(:final error)) return Err(error);
+    final validIcon = validatePlaceIcon(icon);
+    if (validIcon case Err(:final error)) return Err(error);
     final valid = fields.valueOrNull!;
     final storedId = requested.valueOrNull ?? _newId();
     if (_places.containsKey(storedId)) {
@@ -128,14 +155,15 @@ class FakePlacesRepository implements PlacesRepository {
       googlePlaceId: valid.googlePlaceId,
       coordinatesFetchedAt: fetchedAtForNew(valid, now),
       category: category,
-      isPinned: isPinned,
+      icon: validIcon.valueOrNull,
       siriPhrase: valid.siriPhrase,
       createdAt: now,
       updatedAt: now,
     );
     _places[storedId] = place;
+    if (pin) await pins.pin(storedId);
     _changes.add(null);
-    return Ok(place);
+    return Ok(_withPin(place));
   }
 
   @override
@@ -151,6 +179,8 @@ class FakePlacesRepository implements PlacesRepository {
       siriPhrase: place.siriPhrase,
     );
     if (fields case Err(:final error)) return Err(error);
+    final validIcon = validatePlaceIcon(place.icon);
+    if (validIcon case Err(:final error)) return Err(error);
     final existing = _places[place.id];
     if (existing == null) {
       return const Err(
@@ -171,13 +201,13 @@ class FakePlacesRepository implements PlacesRepository {
         now: now,
       ),
       category: place.category,
-      isPinned: place.isPinned,
+      icon: validIcon.valueOrNull,
       siriPhrase: valid.siriPhrase,
       updatedAt: now,
     );
     _places[place.id] = updated;
     _changes.add(null);
-    return Ok(updated);
+    return Ok(_withPin(updated));
   }
 
   @override
@@ -203,14 +233,18 @@ class FakePlacesRepository implements PlacesRepository {
     );
     _places[id] = updated;
     _changes.add(null);
-    return Ok(updated);
+    return Ok(_withPin(updated));
   }
 
   @override
-  Future<Result<void, AppFailure>> delete(String id) async {
+  Future<Result<void, AppFailure>> delete(
+    String id, {
+    bool keepPin = false,
+  }) async {
     final failure = writeFailure;
     if (failure != null) return Err(failure);
     if (_places.remove(id) != null) _changes.add(null);
+    if (!keepPin) pins.removePin(id);
     return const Ok<void, AppFailure>(null);
   }
 }

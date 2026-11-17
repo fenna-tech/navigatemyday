@@ -47,13 +47,13 @@ void main() {
     String name, {
     String address = '1 A St',
     String? id,
-    bool isPinned = false,
+    bool pin = false,
   }) async {
     final result = await repo.create(
       id: id,
       name: name,
       address: address,
-      isPinned: isPinned,
+      pin: pin,
     );
     return result.valueOrNull!;
   }
@@ -69,7 +69,7 @@ void main() {
           lng: -71.05,
           googlePlaceId: 'ChIJ123',
           category: PlaceCategory.home,
-          isPinned: true,
+          pin: true,
           siriPhrase: ' Take me home ',
         );
         final place = result.valueOrNull!;
@@ -80,7 +80,7 @@ void main() {
         expect(place.lng, -71.05);
         expect(place.googlePlaceId, 'ChIJ123');
         expect(place.category, PlaceCategory.home);
-        expect(place.isPinned, isTrue);
+        expect(place.pinOrder, 1);
         expect(place.siriPhrase, 'Take me home');
         expect(place.createdAt, DateTime.utc(2026, 11, 15, 8));
         expect(place.createdAt.isUtc, isTrue);
@@ -415,14 +415,13 @@ void main() {
     test(
       'replaces the editable fields, bumps updatedAt, keeps createdAt',
       () async {
-        final original = await create('Gym', isPinned: false);
+        final original = await create('Gym');
         time.value = DateTime.utc(2026, 11, 15, 10);
 
         final result = await repo.update(
           original.copyWith(
             name: '  Gym 2 ',
             address: ' 2 B St ',
-            isPinned: true,
             category: PlaceCategory.fitness,
             siriPhrase: 'Take me to Gym',
             lat: 1,
@@ -434,7 +433,7 @@ void main() {
         expect(updated.id, original.id);
         expect(updated.name, 'Gym 2');
         expect(updated.address, '2 B St');
-        expect(updated.isPinned, isTrue);
+        expect(updated.isPinned, isFalse);
         expect(updated.category, PlaceCategory.fitness);
         expect(updated.siriPhrase, 'Take me to Gym');
         expect(updated.createdAt, original.createdAt);
@@ -526,7 +525,7 @@ void main() {
         first,
         clock: time,
         newId: () => 'persisted',
-      ).create(name: 'Home', address: '1 A St', isPinned: true)).valueOrNull!;
+      ).create(name: 'Home', address: '1 A St', pin: true)).valueOrNull!;
       await first.close();
 
       final second = AppDatabase(NativeDatabase(file));

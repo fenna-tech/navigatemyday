@@ -156,7 +156,7 @@ void main() {
           name: '  Office ',
           address: ' 1 Main St ',
           siriPhrase: '  Take me to Office  ',
-          isPinned: true,
+          pin: true,
         );
 
         final place = result.valueOrNull!;
@@ -300,13 +300,13 @@ void main() {
           ),
         );
         final result = await s.actions.update(
-          fxGym.copyWith(name: ' Zumba ', address: '9 New Rd', isPinned: true),
+          fxGym.copyWith(name: ' Zumba ', address: '9 New Rd'),
         );
         final updated = result.valueOrNull!;
         expect(updated.id, fxGym.id);
         expect(updated.name, 'Zumba');
         expect(updated.address, '9 New Rd');
-        expect(updated.isPinned, isTrue);
+        expect(updated.isPinned, isFalse);
         expect(updated.createdAt, fxGym.createdAt);
         expect(updated.updatedAt, later);
         expect(await s.stored(), hasLength(2));
@@ -356,13 +356,15 @@ void main() {
     });
   });
 
-  group('PlacesActions.togglePin', () {
-    test('P-R23: pins an unpinned place and unpins it again', () async {
+  group('PlacesActions.pin and unpin', () {
+    test('V-PL-3: pins an unpinned place and unpins it again', () async {
       final s = _Setup();
-      final pinned = (await s.actions.togglePin(fxGym)).valueOrNull!;
-      expect(pinned.isPinned, isTrue);
-      final unpinned = (await s.actions.togglePin(pinned)).valueOrNull!;
-      expect(unpinned.isPinned, isFalse);
+      expect((await s.actions.pin(fxGym.id)).valueOrNull, isNotNull);
+      expect(
+        (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
+        isTrue,
+      );
+      expect((await s.actions.unpin(fxGym.id)).isOk, isTrue);
       expect(
         (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
         isFalse,
@@ -371,8 +373,8 @@ void main() {
 
     test('a failed write is returned and the pin does not change', () async {
       final s = _Setup();
-      s.places.writeFailure = const AppFailure.storage();
-      final result = await s.actions.togglePin(fxGym);
+      s.places.pins.writeFailure = const AppFailure.storage();
+      final result = await s.actions.pin(fxGym.id);
       expect(result.isErr, isTrue);
       expect(
         (await s.stored()).firstWhere((p) => p.id == fxGym.id).isPinned,
@@ -818,19 +820,21 @@ void main() {
       expect(s.geocoder.reverseCalls, isEmpty);
     });
 
-    test('a place whose address is coordinates still says the name only',
-        () async {
-      final s = _Setup();
-      s.settings.setAnnounceDestination(true);
+    test(
+      'a place whose address is coordinates still says the name only',
+      () async {
+        final s = _Setup();
+        s.settings.setAnnounceDestination(true);
 
-      await s.actions.go(
-        PlaceEntry.private(fxHome.copyWith(address: '45.5, -122.6')),
-      );
+        await s.actions.go(
+          PlaceEntry.private(fxHome.copyWith(address: '45.5, -122.6')),
+        );
 
-      expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
-      expect(s.geocoder.reverseCalls, isEmpty);
-      expect(s.maps.calls.single.address, '45.5, -122.6');
-    });
+        expect(s.announcer.spoken, ['Heading to ${fxHome.name}.']);
+        expect(s.geocoder.reverseCalls, isEmpty);
+        expect(s.maps.calls.single.address, '45.5, -122.6');
+      },
+    );
 
     test('a shared place says its name only', () async {
       final s = _Setup();

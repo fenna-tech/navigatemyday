@@ -63,7 +63,9 @@ class SavedPlaces extends Table {
       .withDefault(const Constant('other'))
       .map(const PlaceCategoryConverter())();
 
-  BoolColumn get isPinned => boolean().withDefault(const Constant(false))();
+  /// One of `AppIcons.placeIconKeys`; null means the default map pin
+  /// (V-PL-21). Pins live in `place_pins`, not here.
+  TextColumn get icon => text().nullable()();
 
   TextColumn get siriPhrase => text().nullable()();
 

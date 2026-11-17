@@ -2,8 +2,9 @@ import 'package:navigatemyday/data/places/models/saved_place.dart';
 
 /// The private sample places for the demo flavor and tests (P-R56, P-R57).
 ///
-/// Seeds three private places. A fourth, "Oak Clinic" at `450 Oak Ave`, is
-/// the demo's shared place (`buildSampleGroups`, at
+/// Seeds three private places; Home is pinned (`pinOrder` 1, which
+/// `FakePlacesRepository` registers in its pins). A fourth, "Oak Clinic" at
+/// `450 Oak Ave`, is the demo's shared place (`buildSampleGroups`, at
 /// `100 Medical Center Way`), so it is left out unless [includeOakClinic]
 /// (Events fixtures that still expect `450 Oak Ave`).
 ///
@@ -20,7 +21,8 @@ List<SavedPlace> buildSamplePlaces(
       id: 'place-home',
       name: 'Home',
       address: '742 Evergreen Ter',
-      isPinned: true,
+      pinOrder: 1,
+      icon: 'house',
       category: PlaceCategory.home,
       createdAt: at(40),
       updatedAt: at(40),
@@ -30,6 +32,7 @@ List<SavedPlace> buildSamplePlaces(
       name: 'Gym',
       address: '200 Fitness Way, Boston',
       siriPhrase: 'Take me to Gym',
+      icon: 'barbell',
       category: PlaceCategory.fitness,
       createdAt: at(30),
       updatedAt: at(30),
@@ -40,6 +43,7 @@ List<SavedPlace> buildSamplePlaces(
         name: 'Oak Clinic',
         address: '450 Oak Ave',
         siriPhrase: 'Clinic',
+        icon: 'first-aid',
         category: PlaceCategory.clinic,
         createdAt: at(20),
         updatedAt: at(20),

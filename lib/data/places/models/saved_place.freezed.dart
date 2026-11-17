@@ -23,7 +23,12 @@ mixin _$SavedPlace {
 /// Google's terms allow caching coordinates for 30 days, so the
 /// `PlaceCoordinateRefresher` renews or clears them. Null when there are no
 /// Google coordinates (typed text, or cleared after a failed refresh).
- DateTime? get coordinatesFetchedAt; PlaceCategory get category; bool get isPinned;/// A stored, searchable label (no Siri integration); trimmed, never empty.
+ DateTime? get coordinatesFetchedAt; PlaceCategory get category;/// One of `AppIcons.placeIconKeys`; null shows the default map pin
+/// (V-PL-21).
+ String? get icon;/// Position in the Home row (one sequence across private and shared pins,
+/// V-PL-5); null when not pinned. Read from `place_pins`: the repository
+/// fills it on reads and ignores it on writes (use `PlacePinsRepository`).
+ int? get pinOrder;/// A stored, searchable label (no Siri integration); trimmed, never empty.
  String? get siriPhrase;/// UTC.
  DateTime get createdAt;/// UTC.
  DateTime get updatedAt;
@@ -37,16 +42,16 @@ $SavedPlaceCopyWith<SavedPlace> get copyWith => _$SavedPlaceCopyWithImpl<SavedPl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,isPinned,siriPhrase,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,icon,pinOrder,siriPhrase,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, isPinned: $isPinned, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, icon: $icon, pinOrder: $pinOrder, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -57,7 +62,7 @@ abstract mixin class $SavedPlaceCopyWith<$Res>  {
   factory $SavedPlaceCopyWith(SavedPlace value, $Res Function(SavedPlace) _then) = _$SavedPlaceCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String address, double? lat, double? lng, String? googlePlaceId, DateTime? coordinatesFetchedAt, PlaceCategory category, bool isPinned, String? siriPhrase, DateTime createdAt, DateTime updatedAt
+ String id, String name, String address, double? lat, double? lng, String? googlePlaceId, DateTime? coordinatesFetchedAt, PlaceCategory category, String? icon, int? pinOrder, String? siriPhrase, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -74,7 +79,7 @@ class _$SavedPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SavedPlace
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? coordinatesFetchedAt = freezed,Object? category = null,Object? isPinned = null,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? coordinatesFetchedAt = freezed,Object? category = null,Object? icon = freezed,Object? pinOrder = freezed,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -84,8 +89,9 @@ as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non
 as double?,googlePlaceId: freezed == googlePlaceId ? _self.googlePlaceId : googlePlaceId // ignore: cast_nullable_to_non_nullable
 as String?,coordinatesFetchedAt: freezed == coordinatesFetchedAt ? _self.coordinatesFetchedAt : coordinatesFetchedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as PlaceCategory,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
-as bool,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
+as PlaceCategory,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
+as String?,pinOrder: freezed == pinOrder ? _self.pinOrder : pinOrder // ignore: cast_nullable_to_non_nullable
+as int?,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -173,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  String? icon,  int? pinOrder,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavedPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.icon,_that.pinOrder,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -194,10 +200,10 @@ return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.goog
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  String? icon,  int? pinOrder,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _SavedPlace():
-return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.icon,_that.pinOrder,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +220,10 @@ return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.goog
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  bool isPinned,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String address,  double? lat,  double? lng,  String? googlePlaceId,  DateTime? coordinatesFetchedAt,  PlaceCategory category,  String? icon,  int? pinOrder,  String? siriPhrase,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _SavedPlace() when $default != null:
-return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.isPinned,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.googlePlaceId,_that.coordinatesFetchedAt,_that.category,_that.icon,_that.pinOrder,_that.siriPhrase,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -228,8 +234,8 @@ return $default(_that.id,_that.name,_that.address,_that.lat,_that.lng,_that.goog
 /// @nodoc
 
 
-class _SavedPlace implements SavedPlace {
-  const _SavedPlace({required this.id, required this.name, required this.address, this.lat, this.lng, this.googlePlaceId, this.coordinatesFetchedAt, this.category = PlaceCategory.other, this.isPinned = false, this.siriPhrase, required this.createdAt, required this.updatedAt});
+class _SavedPlace extends SavedPlace {
+  const _SavedPlace({required this.id, required this.name, required this.address, this.lat, this.lng, this.googlePlaceId, this.coordinatesFetchedAt, this.category = PlaceCategory.other, this.icon, this.pinOrder, this.siriPhrase, required this.createdAt, required this.updatedAt}): super._();
   
 
 /// UUID v4.
@@ -249,7 +255,13 @@ class _SavedPlace implements SavedPlace {
 /// Google coordinates (typed text, or cleared after a failed refresh).
 @override final  DateTime? coordinatesFetchedAt;
 @override@JsonKey() final  PlaceCategory category;
-@override@JsonKey() final  bool isPinned;
+/// One of `AppIcons.placeIconKeys`; null shows the default map pin
+/// (V-PL-21).
+@override final  String? icon;
+/// Position in the Home row (one sequence across private and shared pins,
+/// V-PL-5); null when not pinned. Read from `place_pins`: the repository
+/// fills it on reads and ignores it on writes (use `PlacePinsRepository`).
+@override final  int? pinOrder;
 /// A stored, searchable label (no Siri integration); trimmed, never empty.
 @override final  String? siriPhrase;
 /// UTC.
@@ -267,16 +279,16 @@ _$SavedPlaceCopyWith<_SavedPlace> get copyWith => __$SavedPlaceCopyWithImpl<_Sav
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,isPinned,siriPhrase,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,icon,pinOrder,siriPhrase,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, isPinned: $isPinned, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, icon: $icon, pinOrder: $pinOrder, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -287,7 +299,7 @@ abstract mixin class _$SavedPlaceCopyWith<$Res> implements $SavedPlaceCopyWith<$
   factory _$SavedPlaceCopyWith(_SavedPlace value, $Res Function(_SavedPlace) _then) = __$SavedPlaceCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String address, double? lat, double? lng, String? googlePlaceId, DateTime? coordinatesFetchedAt, PlaceCategory category, bool isPinned, String? siriPhrase, DateTime createdAt, DateTime updatedAt
+ String id, String name, String address, double? lat, double? lng, String? googlePlaceId, DateTime? coordinatesFetchedAt, PlaceCategory category, String? icon, int? pinOrder, String? siriPhrase, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -304,7 +316,7 @@ class __$SavedPlaceCopyWithImpl<$Res>
 
 /// Create a copy of SavedPlace
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? coordinatesFetchedAt = freezed,Object? category = null,Object? isPinned = null,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? coordinatesFetchedAt = freezed,Object? category = null,Object? icon = freezed,Object? pinOrder = freezed,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_SavedPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -314,8 +326,9 @@ as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non
 as double?,googlePlaceId: freezed == googlePlaceId ? _self.googlePlaceId : googlePlaceId // ignore: cast_nullable_to_non_nullable
 as String?,coordinatesFetchedAt: freezed == coordinatesFetchedAt ? _self.coordinatesFetchedAt : coordinatesFetchedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as PlaceCategory,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
-as bool,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
+as PlaceCategory,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
+as String?,pinOrder: freezed == pinOrder ? _self.pinOrder : pinOrder // ignore: cast_nullable_to_non_nullable
+as int?,siriPhrase: freezed == siriPhrase ? _self.siriPhrase : siriPhrase // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,

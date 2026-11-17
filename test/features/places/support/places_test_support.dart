@@ -352,12 +352,15 @@ class FlakyDeletePlacesRepository extends FakePlacesRepository {
   int deleteCalls = 0;
 
   @override
-  Future<Result<void, AppFailure>> delete(String id) async {
+  Future<Result<void, AppFailure>> delete(
+    String id, {
+    bool keepPin = false,
+  }) async {
     deleteCalls++;
     if (failures > 0) {
       failures--;
       return const Err(AppFailure.storage(debugMessage: 'disk'));
     }
-    return super.delete(id);
+    return super.delete(id, keepPin: keepPin);
   }
 }
