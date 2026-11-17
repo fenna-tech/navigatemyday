@@ -388,6 +388,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **Onboarding:** keeps "Join a shared group" and asks for notification permission as a step. The coach mark shows on fresh installs only.
   - **Starting directions:** the sheet always shows. The mock map is dropped and real Maps opens.
   - **About and logos:** `package_info_plus` is approved for the version number. Use official Apple/Google/Microsoft logos as assets. The privacy row stays hidden until Marcus gives a URL.
+- **Decided (Marcus, 2026-11-16, spec open items):**
+  - **Hero ETA (OI-1):** "Live ETA n min" on iOS when driving; "ETA n min" otherwise. No "updated" age.
+  - **Default calendar (OI-4):** a "Default for new events" row in Settings → Calendars, chosen among the checked, writable calendars.
+  - **Places Save (OI-5):** disabled until name and address are valid.
+  - **Places filter chips (OI-2):** dropped.
+  - **"+ Pin" with nothing to pin (OI-3):** shows an empty message and an "Add a place" button.
+  - **Notifications "Not now" in onboarding (OI-6):** reminders stay on, and Settings shows the "Allow notifications" banner.
+  - **Pill guard:** auto-detect assistive tech, plus an "Always show navigation" toggle (Settings → Appearance) that turns auto-hide off.
+  - **Undo window:** a pending delete hides the event everywhere (Home, reminders, Siri). Undo restores it and re-plans its reminder.
 - **Schema versions:** each task that adds drift columns bumps the schema in merge order (R1 → v6, then R5-1, then the coach-mark flag). Rebase onto the latest schema before bumping.
 
 ### R0: v2 specs
