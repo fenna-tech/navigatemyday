@@ -5,7 +5,10 @@
 //
 // The list page (custom actions, focus, pause and leave) is in
 // events_page_test.dart; the state is in events_pending_delete_test.dart.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
@@ -47,6 +50,13 @@ Finder _button(String label) => find.byWidgetPredicate(
 );
 
 Duration _ms(int ms) => Duration(milliseconds: ms);
+
+/// Labels of the custom accessibility actions in the semantics tree.
+Set<String> _customActionLabels(WidgetTester tester) => {
+  for (final node in semanticsNodesWhere(tester, (_, data) => true))
+    for (final id in node.getSemanticsData().customSemanticsActionIds ?? [])
+      CustomSemanticsAction.getAction(id)!.label ?? '',
+};
 
 /// One mounted flow: the harness, the scripted provider and what was spoken.
 class _Flow {
@@ -323,6 +333,45 @@ void main() {
       expect(f.deletedIds, isEmpty, reason: 'about 3 s were left');
       await tester.pump(_ms(900));
       expect(f.deletedIds, ['pd-a']);
+      await drainEventsTimers(tester, f.container);
+    });
+    testWidgets('once the commit is in flight the list drops its "Undo '
+        'delete" action and the row stays hidden', (tester) async {
+      final handle = tester.ensureSemantics();
+      final f = await _mount(tester, page: const EventsPage());
+      f.start(_a);
+      await f.settleToast(tester);
+      expect(
+        _customActionLabels(tester),
+        contains(_l10n.eventsUndoDeleteAction),
+      );
+
+      f.repo.deleteGate = Completer<void>();
+      final commit = f.events.commitPendingDelete();
+      await tester.pump();
+
+      expect(f.deletedIds, ['pd-a'], reason: 'the provider has not answered');
+      expect(
+        _customActionLabels(tester),
+        isNot(contains(_l10n.eventsUndoDeleteAction)),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('event-row-pd-a')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('event-row-pd-b')),
+        findsOneWidget,
+      );
+
+      f.repo.deleteGate!.complete();
+      expect((await commit).isOk, isTrue);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('event-row-pd-a')),
+        findsNothing,
+      );
+      handle.dispose();
       await drainEventsTimers(tester, f.container);
     });
   });

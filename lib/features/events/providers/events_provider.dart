@@ -136,6 +136,16 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// another source or choice (which never held the id) says nothing.
   final Map<String, String> _committing = <String, String>{};
 
+  /// For each id in [_committing], the refresh pass that must end before it
+  /// may leave [_committing]; null while its delete is in flight. A pass that
+  /// started before the delete may have read the provider before it and put
+  /// the event back into the cache, so only a pass started after it counts.
+  final Map<String, int?> _committingUntilPass = <String, int?>{};
+
+  /// Refresh passes started and ended so far; passes run one at a time.
+  int _passesStarted = 0;
+  int _passesEnded = 0;
+
   @override
   List<CalendarEvent> build() {
     _alive = true;
@@ -267,7 +277,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// The calendar events plus the local group events, as a new list, without
   /// the events of a pending or committing delete (V-EV-19/20). Also prunes
   /// [_committing]: an id deleted from the subscribed source and choice that
-  /// its loaded merged list no longer holds is done.
+  /// its loaded merged list no longer holds is done, once a refresh pass that
+  /// started after its delete has ended ([_committingUntilPass]).
   List<CalendarEvent> _merge() {
     final local = _local!.loadEvents();
     final localIds = {for (final event in local) event.id};
@@ -279,9 +290,14 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     if (_committing.isNotEmpty && _hasLoadedCache) {
       final current = _subscribedKey;
       final sourceIds = {for (final event in source) event.id};
-      _committing.removeWhere(
-        (id, key) => key == current && !sourceIds.contains(id),
-      );
+      _committing.removeWhere((id, key) {
+        final pass = _committingUntilPass[id];
+        return key == current &&
+            !sourceIds.contains(id) &&
+            pass != null &&
+            _passesEnded >= pass;
+      });
+      _committingUntilPass.removeWhere((id, _) => !_committing.containsKey(id));
     }
     final pendingId = _pending?.id;
     return List<CalendarEvent>.unmodifiable([
@@ -312,7 +328,8 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// chosen, or the call threw.
   ///
   /// Single flight: a call while one runs joins it, unless the active source
-  /// or choice changed meanwhile, in which case one more run follows. The
+  /// or choice changed meanwhile or a write succeeded meanwhile
+  /// ([_refreshAfterWrite]), in which case one more run follows. The
   /// state is republished when it finishes, so [lastOutcome] and
   /// [lastSuccessAt] changes reach listeners.
   ///
@@ -342,9 +359,21 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     SyncOutcome? outcome;
     do {
       _rerun = false;
+      _passesStarted++;
       outcome = await _refreshOnce();
+      _passesEnded++;
+      // A committed delete waiting for this pass may leave [_committing].
+      if (_committingUntilPass.isNotEmpty) _publish();
     } while (_rerun && _alive);
     return outcome;
+  }
+
+  /// The refresh after a successful write. A refresh already in flight may
+  /// have read the provider before the write, so one more pass follows it
+  /// instead of only joining it.
+  void _refreshAfterWrite() {
+    if (_refreshing != null) _rerun = true;
+    unawaited(refresh());
   }
 
   Future<SyncOutcome?> _refreshOnce() async {
@@ -747,7 +776,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return Ok<CalendarEvent, AppFailure>(event);
     }
     final result = await _repository.createEvent(_settings.activeSource, event);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
     return result;
   }
 
@@ -767,7 +796,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return const Err<CalendarEvent, AppFailure>(AppFailure.notFound());
     }
     final result = await _repository.updateEvent(updated);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
     return result;
   }
 
@@ -789,7 +818,7 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
       return const Ok<void, AppFailure>(null);
     }
     final result = await _repository.deleteEvent(event);
-    if (result.isOk) unawaited(refresh());
+    if (result.isOk) _refreshAfterWrite();
     return result;
   }
 
@@ -851,8 +880,10 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
   /// On `Err` the event reappears and the failure is returned (the caller
   /// shows the error toast). On `Ok` the event stays hidden until the merged
   /// list of the source and choice it was deleted from no longer holds it
-  /// (also after switching away and back), so the row never flashes back
-  /// before that cache drops it; a local deletion is final at once.
+  /// (also after switching away and back) and a refresh pass that started
+  /// after the delete has ended, so the row never flashes back before that
+  /// cache drops it, nor when an older refresh writes it back; a local
+  /// deletion is final at once.
   Future<Result<void, AppFailure>> commitPendingDelete() async {
     final event = _pending;
     if (event == null) return const Ok<void, AppFailure>(null);
@@ -861,12 +892,17 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     // The pending delete never outlives a switch, so it belongs to the
     // subscribed source and choice.
     _committing[id] = _subscribedKey ?? _key(_settings);
+    _committingUntilPass[id] = null;
     if (_isLocal(id)) {
       _local!.deleteEvent(id);
       _committing.remove(id);
+      _committingUntilPass.remove(id);
       _publish();
       return const Ok<void, AppFailure>(null);
     }
+    // Published before the network call: the page rebuilds without the
+    // pending delete, so its "Undo delete" action is gone while it runs.
+    _publish();
     Result<void, AppFailure> result;
     try {
       result = await _repository.deleteEvent(event);
@@ -876,9 +912,15 @@ class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
     }
     if (!_alive) return result;
     if (result.isOk) {
-      unawaited(refresh());
+      // Kept hidden until a refresh pass that starts after the delete ends:
+      // the next one ([_refreshAfterWrite] starts or queues it).
+      if (_committing.containsKey(id)) {
+        _committingUntilPass[id] = _passesStarted + 1;
+      }
+      _refreshAfterWrite();
     } else {
       _committing.remove(id);
+      _committingUntilPass.remove(id);
     }
     _publish();
     return result;

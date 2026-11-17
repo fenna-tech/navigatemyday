@@ -480,6 +480,33 @@ void main() {
       expect(_tc('Leave by'), findsNothing);
     });
 
+    _widgets('V-EV-7: an all-day event with a location and an ETA shows the '
+        'minutes but no "Leave by" or "Leave now"', (tester) async {
+      CalendarEvent allDay(String id, String title, int day) => fixtureEvent(
+        id: id,
+        title: title,
+        location: '1 Town Hall Sq',
+        startsAt: fixtureDay(day),
+        endsAt: fixtureDay(day + 1),
+        isAllDay: true,
+      );
+      final h = _harness(
+        events: [
+          allDay('all-day-today', 'Fair Today', 0),
+          allDay('all-day-tomorrow', 'Fair Tomorrow', 1),
+        ],
+      );
+      await _pump(tester, h);
+
+      for (final title in const ['Fair Today', 'Fair Tomorrow']) {
+        await _openDetail(tester, title);
+        expect(_t('18 min'), findsOneWidget, reason: title);
+        expect(_tc('Leave by'), findsNothing, reason: title);
+        expect(_t('Leave now'), findsNothing, reason: title);
+        await _tapClose(tester);
+      }
+    });
+
     _widgets('V-EV-7: group events show the card like any event', (
       tester,
     ) async {

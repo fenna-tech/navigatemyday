@@ -10,8 +10,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/reminder_coordinator.dart';
+import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
 import 'package:navigatemyday/data/fakes/fixed_eta_estimator.dart';
 import 'package:navigatemyday/data/notifications/reminder_payload.dart';
@@ -71,6 +73,58 @@ class _RecordingSync extends ReminderSync {
     bool authoritative = true,
   }) async {
     lastEvents = events;
+  }
+}
+
+/// A provider with its own server copy, apart from the cache: a refresh
+/// reads the server when it starts and writes that snapshot into the cache
+/// when it ends, as a real fetch does. Set [holdNextRefresh] to keep the next
+/// refresh between the two.
+class _ServerSnapshotRepository extends FakeCalendarSyncRepository {
+  _ServerSnapshotRepository({required List<CalendarEvent> events})
+    : _server = {for (final e in events) e.id: e},
+      super(events: events);
+
+  final Map<String, CalendarEvent> _server;
+
+  /// The next refresh waits for it after reading its snapshot.
+  Completer<void>? holdNextRefresh;
+
+  /// Refreshes that read the server, in order.
+  int fetches = 0;
+
+  @override
+  Future<Result<void, AppFailure>> deleteEvent(CalendarEvent event) async {
+    final result = await super.deleteEvent(event);
+    if (result.isOk) _server.remove(event.id);
+    return result;
+  }
+
+  @override
+  Future<SyncOutcome> refresh(
+    CalendarSource source,
+    Set<String> calendarIds, {
+    required DateTime nowUtc,
+  }) async {
+    fetches++;
+    final snapshot = {
+      for (final e in _server.values)
+        if (calendarIds.contains(e.calendarId)) e.id: e,
+    };
+    final hold = holdNextRefresh;
+    holdNextRefresh = null;
+    if (hold != null) await hold.future;
+    for (final cached in events) {
+      if (calendarIds.contains(cached.calendarId) &&
+          !snapshot.containsKey(cached.id)) {
+        await super.deleteEvent(cached);
+      }
+    }
+    final cachedIds = {for (final e in events) e.id};
+    for (final event in snapshot.values) {
+      if (!cachedIds.contains(event.id)) await super.updateEvent(event);
+    }
+    return super.refresh(source, calendarIds, nowUtc: nowUtc);
   }
 }
 
@@ -413,6 +467,64 @@ void main() {
       await c.settle();
       expect(c.stateIds, ['pd-b'], reason: 'dropped by the source: gone');
     });
+
+    test(
+      'a delete committed while an older refresh is in flight runs one '
+      'more refresh, and the older snapshot never brings the event back',
+      () async {
+        final repo = _ServerSnapshotRepository(events: [_a, _b]);
+        final h = HomeHarness(
+          events: [_a, _b],
+          overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+        );
+        final events = h.events;
+        Future<void> settle() async {
+          await pumpEventQueue();
+          await pumpEventQueue();
+        }
+
+        await settle();
+        final published = <List<String>>[];
+        h.container.listen(
+          eventsProvider,
+          (_, next) => published.add([for (final e in next) e.id]),
+        );
+
+        // A refresh reads its snapshot (still holding a) and is held there.
+        final hold = repo.holdNextRefresh = Completer<void>();
+        final fetchesBefore = repo.fetches;
+        final refresh = events.refresh();
+        await pumpEventQueue();
+        expect(repo.fetches, fetchesBefore + 1);
+
+        events.beginPendingDelete('pd-a');
+        published.clear();
+        final result = await events.commitPendingDelete();
+        await settle();
+        expect(result.isOk, isTrue);
+        expect(repo.events.map((e) => e.id), ['pd-b'], reason: 'deleted');
+
+        hold.complete();
+        await refresh;
+        await settle();
+
+        expect(
+          repo.fetches,
+          fetchesBefore + 2,
+          reason: 'a refresh that started after the delete',
+        );
+        expect(repo.events.map((e) => e.id), ['pd-b']);
+        expect(
+          [for (final e in h.container.read(eventsProvider)) e.id],
+          ['pd-b'],
+        );
+        expect(
+          published.where((ids) => ids.contains('pd-a')),
+          isEmpty,
+          reason: 'never shown again in between',
+        );
+      },
+    );
 
     test('commit for a local group event deletes it from the local list '
         'and never calls the provider', () async {

@@ -198,10 +198,11 @@ class _EventDetailSheetState extends ConsumerState<EventDetailSheet> {
       ),
     );
 
-    // Travel card (V-EV-7, A11Y-EV-5): one merged node.
+    // Travel card (V-EV-7, A11Y-EV-5): one merged node. An all-day event has
+    // no start time to leave for, so it gets no leave-by.
     final leaveBy = leaveByFor(
       startsAt: event.startsAt,
-      etaMinutes: etaMinutes,
+      etaMinutes: event.isAllDay ? null : etaMinutes,
       now: controller.now,
     );
     final modePhrase = _modePhrase(l10n, effectiveMode);
