@@ -54,8 +54,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
-| R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | PR OPEN |
-| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
+| R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
+| B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -694,6 +694,17 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Report (Marcus, 2026-11-16, TestFlight build 414, iPhone):** after the Google consent screen the app shows "Connecting" for an unreasonably long time, then connects and loads calendars. Latency, not a hard failure. Marcus: fix after the redesign (before the beta release).
 - **Suspects (PM read, unverified):** `GoogleAuth.signIn` (`lib/data/calendars/google/google_auth.dart`) always calls `authorizeScopes` after `authenticate(scopeHint:)` before checking `authorizationForScopes` (a second round trip on iOS); no timeout on the non-interactive connect steps (`GoogleAuth.signIn`, `CalendarAccounts._connect`, first catalog/events fetch); check whether the first fetch runs before the status turns `connected`.
 - **Flow:** techne bug flow: test-designer → test-writer (failing repro test) → fix by the owning builder (api-integrator for `lib/data/calendars/`, effort high) → tester → integration-verifier → code-reviewer ∥ qa-reviewer → final-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
+- **Answers (Marcus, 2026-11-17):** "Connecting" lasted 10–30 s; only one Google sheet appeared; no console log, go ahead from code and a repro test. Beta 1 after B1 merges: `minor` → v0.3.0.
+- **Decided (PM, 2026-11-17):**
+  - **Cause (confirmed in `google_sign_in_ios` 6.4.0):** `authorizeScopes` (prompting) always calls GIDSignIn `addScopes`, which for scopes `authenticate(scopeHint:)` already granted fails with `scopesAlreadyGranted` and is followed by `getRefreshedAuthorizationTokens`; `authorizationForScopes` then refreshes again. That is two to three extra native/network round trips after consent.
+  - **Fix:** `PluginGoogleAuth.signIn` checks silently first: `authenticate(scopeHint:)` → `authorizationForScopes(scopes)`; only when that is null, `authorizeScopes` then `authorizationForScopes`, at most twice (keeps today's "ask once more" when a scope is unticked), then `needsReauth`. No change to `GoogleAuth`'s interface, scopes, client ids, URL schemes or consent config.
+  - **No timeouts added:** the connect does finish; a timeout would turn a slow success into a failure.
+  - **Test seam:** tests fake `GoogleSignInPlatform.instance` (`google_sign_in_platform_interface` 3.1.0, `MockPlatformInterfaceMixin`) and count `clientAuthorizationTokensForScopes` calls with `promptIfUnauthorized: true`.
+- **Subtasks:**
+  - [ ] **B1-1** Failing repro tests for `PluginGoogleAuth.signIn` call counts · agent: test-writer (sonnet: platform-interface fake) · files: `test/data/calendars/google/google_auth_sign_in_test.dart` · depends on: —
+  - [ ] **B1-2** Silent-check-first `signIn`; note in `docs/integrations/google.md` · agent: api-integrator (effort high) · files: `lib/data/calendars/google/google_auth.dart`, `docs/integrations/google.md` · depends on: B1-1
+  - [ ] **B1-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B1-2
+  - [ ] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
 
 ## Log
 
@@ -791,3 +802,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R9 | Merged (PR #40); set DONE | https://github.com/mfan88/nmd/pull/40 |
 | 2026-11-17 | R10 | Started from main; entry points, A-3 cancel/screen-reader contract, Assisted Care keeps direct hand-off | |
 | 2026-11-17 | R10 | Ready for review: Starting directions sheet (4 entry points, cancellable hand-off, screen-reader path), error toasts, branch-leave toast clear, a11y audit fixed; reviews APPROVE; 5847 tests pass | https://github.com/mfan88/nmd/pull/42 |
+| 2026-11-17 | R10 | Merged (PR #42); set DONE | https://github.com/mfan88/nmd/pull/42 |
+| 2026-11-17 | B1 | Started; cause confirmed (redundant `authorizeScopes` round trips on iOS), silent check first, no timeouts; beta 1 = minor (v0.3.0) after merge | |
