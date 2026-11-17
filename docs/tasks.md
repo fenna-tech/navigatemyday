@@ -54,7 +54,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | PR OPEN |
 | R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | DONE |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
-| R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
+| R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | IN PROGRESS |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | TODO |
 
@@ -614,7 +614,27 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:** R8-1 hub (roles shown, empty); R8-2 create (name, invite with QR/share); R8-3 join (code, error, QR scan, flashlight); R8-4 detail (members with role chips, shared places/events) and leave; the last owner gets "Delete the group instead" (check the delete endpoint first: `NEEDS API` via api-integrator); R8-5 tests → integration-verifier if an endpoint changes → review → PR. Files: `lib/features/groups/**`, `lib/data/groups/**` (R8-4 only).
 
 ### R9: Onboarding v2 and app icon
-- **Subtasks:** R9-1 splash/launch with F1 (legibility-tuned version from `v2` `122:118`); R9-2 the 6 steps (welcome, calendar, location, maps + mode, theme pick) and the coach mark (moved from R3: `CoachMark` widget, `coachMarkSeen` drift flag after R5-1, held-visible pill hook from R3); R9-3 F1 app icon assets (iOS light/dark/tinted, Android adaptive): **Needs Marcus first** for the exported artwork; R9-4 tests → review → PR. Files: `lib/features/onboarding/**`, `ios/Runner/Assets.xcassets/**`, `android/app/src/main/res/**`.
+- **Contract:** `docs/design/v2/spec.md` section 8 (V-ONB-1..16), V-NAV-20; `docs/design/v2/a11y.md` A11Y-ONB-1..10, A11Y-NAV-6, A11Y-GLB-8, GLB-14; `docs/design/v2/feasibility.md` O1..O9, M-6; the R-series decisions above.
+- **Decided (Marcus, 2026-11-17):**
+  - **R9-3 artwork:** every icon and launch asset is generated from the SVG masters on main (`assets/branding/f1-icon-light.svg`, `f1-icon-dark.svg`, `f1-mark.svg`) by `scripts/build_assets.sh` (rsvg-convert + ImageMagick); the PNGs are committed. Clears the "Needs Marcus first" flag.
+  - **Splash:** the native launch screen carries F1 (feasibility O1); no in-app splash and no 1.5 s delay. V-ONB-11 and A11Y-ONB-1 are rewritten to match. `f1-mark.svg` stands in for the legibility-tuned `122:118` if Figma is not reachable.
+  - Onboarding keeps "Join a shared group" and the notifications step ("Not now": reminders stay on, Settings shows the banner, OI-6). Coach mark on fresh installs only.
+  - Schema: `coachMarkSeen` is drift **v10** (after R7's v9), migration sets it true where `has_onboarded = 1`.
+- **Decided (PM, 2026-11-17):**
+  - `coachMarkSeen` plumbing also touches `lib/data/settings/**`, `AppSettings` and `SettingsNotifier` (`markCoachMarkSeen()`); `replayOnboarding()` sets it true, so a replay never shows the coach mark.
+  - The coach mark is mounted by `CoachMarkHost` (in `lib/features/onboarding/`) in `AppShell`'s stack just before the pill (one-line mount in `lib/app/app_shell.dart`); it uses R3's `pillHoldVisibleProvider`.
+  - Native launch: F1 app icon (light or dark variant, rounded) centred on the Earth `background` (`#F6EFE6` light, `#1B1511` dark); no wordmark (launch screens can't localize text). Android 12+ uses the system splash API with the F1 mark.
+  - iOS app icon: one 1024 px single-size entry with any/dark/tinted appearances (deployment target 16.0). Android: adaptive icon (gradient background, cream mark foreground, monochrome layer) plus legacy `ic_launcher.png` per density.
+  - The onboarding debug recovery preview is not carried over (it lives in About since R7, S-R12).
+- **Subtasks:**
+  - [ ] **R9-0** `coachMarkSeen` (bool, default false): column, drift v10 + migration (true where onboarded) + test, `AppSettings` field, repository mapping, fakes, `SettingsNotifier.markCoachMarkSeen()`, `replayOnboarding()` sets it · agent: api-integrator · files: `lib/data/settings/**`, `lib/data/db/**`, `lib/data/fakes/` settings fakes, `lib/features/settings/models/app_settings*.dart`, `lib/features/settings/providers/settings_notifier.dart`, `test/data/settings/**`, `test/data/db/**`, `drift_schemas/**` · depends on: —
+  - [ ] **R9-0b** Onboarding v2 and coach-mark strings · agent: feature-builder · files: `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` · depends on: —
+  - [ ] **R9-1** Native launch screen with F1 (iOS storyboard + LaunchImage light/dark + launch colour; Android launch drawables, night variants, v31 splash styles) · agent: feature-builder · files: `ios/Runner/Base.lproj/LaunchScreen.storyboard`, `ios/Runner/Assets.xcassets/LaunchImage.imageset/**`, `ios/Runner/Assets.xcassets/LaunchBackground.colorset/**`, `android/app/src/main/res/drawable*/**`, `android/app/src/main/res/values*/**`, `scripts/build_assets.sh` · depends on: R9-3
+  - [ ] **R9-2a** Onboarding chrome: `OnboardingStepScaffold` (progress, Back, heading focus, action bar that scrolls when too tall) and `OnboardingEntrance` (stagger, Reduce Motion) · agent: feature-builder · files: `lib/features/onboarding/widgets/**` · depends on: R9-0b
+  - [ ] **R9-2b** The six steps and `OnboardingFlow` (state, focus/announce, Android back, connect, permissions, maps/mode, theme, Finish, Join) · agent: feature-builder (effort high) · files: `lib/features/onboarding/onboarding_flow.dart`, `lib/features/onboarding/steps/**` · depends on: R9-0, R9-0b, R9-2a
+  - [ ] **R9-2c** `CoachMark` + `CoachMarkHost` (show rules, suppression, pill hold, announce, dismiss) and its mount in `AppShell` · agent: feature-builder (effort high) · files: `lib/features/onboarding/coach_mark.dart`, `lib/features/onboarding/coach_mark_host.dart`, `lib/app/app_shell.dart` (mount only) · depends on: R9-0, R9-0b
+  - [ ] **R9-3** `scripts/build_assets.sh` and the generated F1 app icons (iOS any/dark/tinted, Android adaptive + monochrome + legacy) · agent: feature-builder · files: `scripts/build_assets.sh`, `ios/Runner/Assets.xcassets/AppIcon.appiconset/**`, `android/app/src/main/res/mipmap-*/**` · depends on: —
+  - [ ] **R9-4** Tests (V-ONB, A11Y-ONB, coach mark, launch assets present) and existing tests moved to v2 → tester → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/onboarding/**`, `test/app/**`, tests broken by the rewrite · depends on: R9-1, R9-2b, R9-2c, R9-3
 
 ### R10: Start directions, system states and final pass
 - **Subtasks:** R10-1 the "Starting directions" sheet (announce line, maps app) before hand-off; R10-2 banner/toast/confirmation-sheet usage sweep across features; R10-3 a11y-designer audit of the built app against `a11y.md`; R10-4 full tester run + integration-verifier + code-reviewer → PR; then a beta release.
@@ -711,3 +731,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R7 | Ready for review: Settings v2 root + 6 pages, routed subpages, default calendar (schema v9), package_info_plus, Microsoft logo; verifier READY; reviews APPROVE; 5232 tests pass | |
 | 2026-11-17 | R7 | Merged (PR #37); set DONE | https://github.com/mfan88/nmd/pull/37 |
 | 2026-11-17 | R6 | Second review fixes (6ec064e, acfb1c8); merged main after R7 | |
+| 2026-11-17 | R9 | Started from main (parallel with R8); Marcus approved scripted icon/launch assets from the SVG masters; native launch splash; coach-mark flag on schema v10 | |
