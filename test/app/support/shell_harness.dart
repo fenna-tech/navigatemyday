@@ -27,6 +27,7 @@ import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
+import 'package:navigatemyday/features/groups/widgets/join_group_sheet.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/main.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
@@ -225,6 +226,13 @@ int branchOf(ShellHarness harness) {
 /// inside the test body: the binding checks for pending timers (reminder
 /// debounce, toast countdown) before any tearDown runs.
 Future<void> _shutdownHarnesses(WidgetTester tester) async {
+  // `showJoinGroupSheet` keeps an app-wide "open" flag that only its own route
+  // clears; a test that ends with the Join sheet up would block the next one.
+  if (isJoinGroupSheetOpen) {
+    rootNavigatorKey.currentState?.popUntil((route) => route.settings is Page);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
   await tester.pumpWidget(const SizedBox.shrink());
   // The announcer's 1 s de-duplication timer outlives the tree.
   await tester.pump(const Duration(seconds: 2));

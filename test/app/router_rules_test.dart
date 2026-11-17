@@ -8,7 +8,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -77,10 +76,9 @@ class _GatedRepository extends FakeCalendarSyncRepository {
 
 const String _link = 'https://fenna.tech/join/ABC123';
 
-String _codeField(WidgetTester tester) => tester
-    .widget<CupertinoTextField>(find.byType(CupertinoTextField))
-    .controller!
-    .text;
+/// The code in the Join sheet that a join link opens on the hub (V-GR-18).
+String _codeField(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 ScrollableState _scrollableOf(WidgetTester tester, Type page) =>
     tester.state<ScrollableState>(
@@ -235,7 +233,11 @@ void main() {
         await h.pump(tester, size: _wide);
         final paths = _allPaths(h.router.configuration.routes);
         final groupPaths = paths.where((p) => p.contains('groups')).toList();
-        expect(groupPaths, ['/home/settings/groups']);
+        // One hub, plus the group detail below it (V-GR-1).
+        expect(groupPaths, [
+          '/home/settings/groups',
+          '/home/settings/groups/:groupId',
+        ]);
         expect(h.router.namedLocation('groups'), AppRoutes.groups);
         // No top-level Groups branch: the shell has Places, Home, Events only.
         expect(
@@ -290,7 +292,7 @@ void main() {
           path == 'lib/app/app_router.dart' ||
               path == 'lib/app/app_routes.dart' ||
               path.startsWith('lib/features/settings/') ||
-              path == 'lib/features/groups/groups_hub_page.dart',
+              path.startsWith('lib/features/groups/'),
           isTrue,
           reason: '$path links to the Groups hub',
         );
@@ -459,6 +461,11 @@ void main() {
       expect(h.groups.joinCalls, 0);
       expect(_stack(h), [AppRoutes.home, AppRoutes.settings, AppRoutes.groups]);
 
+      // The first back closes the Join sheet the link opened (V-GR-18).
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.groups);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(h.location, AppRoutes.settings);
@@ -494,7 +501,11 @@ void main() {
           reason: 'never a second hub in the stack',
         );
         expect(h.groups.joinCalls, 0);
-        // One back goes to Settings, not to a second hub.
+        // One back closes the Join sheet, the next goes to Settings, not to a
+        // second hub.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(GroupsHubPage), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(GroupsHubPage), findsNothing);
@@ -795,10 +806,11 @@ void main() {
         await h.pump(tester, size: _wide);
         await h.sendLink(tester, _link);
         expect(h.location, AppRoutes.groups);
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
+        // Join sheet, then the hub, then Settings.
+        for (var i = 0; i < 3; i++) {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
         expect(h.location, AppRoutes.home);
         expect(find.byType(AssistedCareHomePage), findsOneWidget);
       },

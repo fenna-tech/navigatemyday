@@ -1,32 +1,263 @@
-import 'package:flutter/cupertino.dart';
+// Groups v2 screens end to end (S8-S11 in the app): the route from Settings,
+// the create and join flows, and an accessibility pass over every screen and
+// sheet: tap targets (Android 48 dp and iOS 44 pt), labelled tap targets and
+// text contrast at 1.0 and in dark, and no overflow at a 2.0 text scale on a
+// 320 x 640 screen. The rule-level checks are in groups_v2_rules_test.dart and
+// groups_v2_a11y_test.dart.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:navigatemyday/ui/app_pressable.dart';
-import 'package:navigatemyday/theme/app_icons.dart';
-import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/fakes/sample_groups.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/groups_repository.dart';
+import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/group_detail_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
-import 'package:navigatemyday/features/groups/widgets/group_invite_members_sheet.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_switch.dart';
 
-import '../../fixtures/places_fixtures.dart';
-import '../../fixtures/settings_fixtures.dart';
-import '../../support/app_harness.dart';
-import 'support/groups_test_support.dart';
+import '../../fixtures/groups_fixtures.dart';
+import 'support/groups_v2_harness.dart';
+
+/// One screen or sheet to check.
+typedef _Open = Future<void> Function(
+  WidgetTester tester,
+  Size size,
+  double textScale,
+  bool dark,
+);
+
+class _Screen {
+  const _Screen(this.name, this.open, {this.dark = false});
+
+  final String name;
+  final _Open open;
+
+  /// Also checked in dark mode.
+  final bool dark;
+}
+
+Future<void> _openHub(
+  WidgetTester tester,
+  V2GroupsRepository repo,
+  Size size,
+  double textScale, {
+  bool dark = false,
+}) async {
+  await pumpGroups(
+    tester,
+    repo: repo,
+    size: size,
+    textScale: textScale,
+    dark: dark,
+  );
+}
+
+Future<void> _tapAction(WidgetTester tester, String label) async {
+  final button = appButton(label);
+  if (button.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      button,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+/// Rows for all three roles on the hub.
+V2GroupsRepository _threeRoles() {
+  final repo = V2GroupsRepository();
+  repo.onSyncAll = (_) async => Ok(
+    SyncOutcome(
+      cursor: 'c',
+      pages: [
+        fxPage(
+          groups: [
+            fxGroup(
+              'g1',
+              name: 'Family Care',
+              role: GroupRole.owner,
+              memberCount: 3,
+            ),
+            fxGroup('g2', name: 'Book Club', role: GroupRole.editor),
+            fxGroup('g3', name: 'Neighbours', role: GroupRole.viewer),
+          ],
+        ),
+      ],
+    ),
+  );
+  return repo;
+}
+
+final List<_Screen> _screens = [
+  _Screen(
+    'hub',
+    (tester, size, scale, dark) =>
+        _openHub(tester, _threeRoles(), size, scale, dark: dark),
+    dark: true,
+  ),
+  _Screen(
+    'hub empty',
+    (tester, size, scale, dark) =>
+        _openHub(tester, V2GroupsRepository(), size, scale, dark: dark),
+  ),
+  _Screen('hub with sync error', (tester, size, scale, dark) async {
+    final repo = V2GroupsRepository()
+      ..onSyncAll = (_) async => const Err(AppFailure.offline());
+    await _openHub(tester, repo, size, scale, dark: dark);
+  }),
+  _Screen('create sheet', (tester, size, scale, dark) async {
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsCreateGroup);
+  }, dark: true),
+  _Screen('create sheet with a failure', (tester, size, scale, dark) async {
+    final repo = V2GroupsRepository();
+    repo.failOnce['createGroup'] = const AppFailure.server();
+    await _openHub(tester, repo, size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsCreateGroup);
+    await tester.enterText(find.byType(TextField), 'Trip');
+    await tester.pump();
+    await tester.tap(appButton(l10n.groupsCreateAction));
+    await tester.pumpAndSettle();
+  }),
+  _Screen('group created step', (tester, size, scale, dark) async {
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsCreateGroup);
+    await tester.enterText(find.byType(TextField), 'Trip');
+    await tester.pump();
+    await tester.tap(appButton(l10n.groupsCreateAction));
+    await tester.pumpAndSettle();
+  }, dark: true),
+  _Screen('join sheet', (tester, size, scale, dark) async {
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsJoinGroup);
+  }),
+  _Screen('join sheet with an error', (tester, size, scale, dark) async {
+    final repo = V2GroupsRepository();
+    repo.failOnce['joinGroup'] = const AppFailure.notFound();
+    await _openHub(tester, repo, size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsJoinGroup);
+    await tester.enterText(find.byType(TextField), 'zzzz');
+    await tester.pump();
+    await _tapAction(tester, l10n.groupsJoinAction);
+  }),
+  _Screen('joined step', (tester, size, scale, dark) async {
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsJoinGroup);
+    await tester.enterText(find.byType(TextField), 'abcd');
+    await tester.pump();
+    await _tapAction(tester, l10n.groupsJoinAction);
+  }),
+  _Screen('scan sheet', (tester, size, scale, dark) async {
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    unawaited(showJoinGroupSheetWithScanner(tester, (_) {}));
+    await tester.pumpAndSettle();
+    await _tapAction(tester, l10n.groupsScanQr);
+  }),
+  _Screen('scan sheet with the camera denied', (
+    tester,
+    size,
+    scale,
+    dark,
+  ) async {
+    mockCamera(tester, CameraAnswer.denied);
+    await _openHub(tester, V2GroupsRepository(), size, scale, dark: dark);
+    await _tapAction(tester, l10n.groupsJoinGroup);
+    await _tapAction(tester, l10n.groupsScanQr);
+  }),
+  _Screen('owner detail', (tester, size, scale, dark) async {
+    await pumpDetail(
+      tester,
+      V2GroupsRepository(seeded: true),
+      sampleGroupId,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+  }, dark: true),
+  _Screen('editor detail', (tester, size, scale, dark) async {
+    final (repo, group) = await memberRepo();
+    await pumpDetail(
+      tester,
+      repo,
+      group.id,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+  }),
+  _Screen('invite sheet', (tester, size, scale, dark) async {
+    await pumpDetail(
+      tester,
+      V2GroupsRepository(seeded: true),
+      sampleGroupId,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+    await _tapAction(tester, l10n.groupsInvite);
+  }),
+  _Screen('remove member sheet', (tester, size, scale, dark) async {
+    await pumpDetail(
+      tester,
+      V2GroupsRepository(seeded: true),
+      sampleGroupId,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Mom (Viewer)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Mom (Viewer)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mom (Viewer)'));
+    await tester.pumpAndSettle();
+  }),
+  _Screen('leave sheet', (tester, size, scale, dark) async {
+    final (repo, group) = await memberRepo();
+    await pumpDetail(
+      tester,
+      repo,
+      group.id,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+    await _tapAction(tester, l10n.groupsLeaveGroup);
+  }),
+  _Screen('delete sheet', (tester, size, scale, dark) async {
+    await pumpDetail(
+      tester,
+      V2GroupsRepository(seeded: true),
+      sampleGroupId,
+      size: size,
+      textScale: scale,
+      dark: dark,
+    );
+    await _tapAction(tester, l10n.groupsDeleteGroup);
+  }),
+];
 
 void main() {
-  setUp(GroupsHubPage.resetColdStartForTest);
-
-  group('Groups UI (S8-S11) widget tests', () {
-    testWidgets('the app opens Settings from the Home gear, then the hub at '
+  group('Groups v2 flows', () {
+    shellTest('the app opens Settings from the Home gear, then the hub at '
         '/home/settings/groups; the count follows the sync', (tester) async {
-      final repo = FakeGroupsRepository();
-      // Places (the shell's first branch) run on fakes, with this repo.
-      final container = await pumpAppWithOverrides(tester, [
-        ...fxPlacesOverrides(groups: repo),
-        ...fxSettingsOverrides(settings: fxDemoSettings()),
-      ]);
+      final h = await pumpGroups(
+        tester,
+        repo: V2GroupsRepository(seeded: true),
+        location: AppRoutes.home,
+      );
       await tester.tap(
         find.ancestor(
           of: find.byIcon(AppIcons.settings.regular),
@@ -34,191 +265,124 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(currentLocation(container), '/home/settings');
+      expect(h.location, AppRoutes.settings);
 
       // V-SET-1, V-SET-2: the root row is "Groups" with an ICU plural value.
-      expect(find.text('Groups'), findsOneWidget);
+      expect(find.text(l10n.settingsRowGroups), findsOneWidget);
       expect(find.text('No groups'), findsOneWidget);
 
-      await tester.tap(find.text('Groups'));
+      await tester.tap(find.text(l10n.settingsRowGroups));
       await tester.pumpAndSettle();
-      expect(currentLocation(container), '/home/settings/groups');
-      expect(find.text('YOUR GROUPS'), findsOneWidget);
+      expect(h.location, AppRoutes.groups);
+      expect(find.byType(GroupsHubPage), findsOneWidget);
       expect(find.text('Family Care'), findsOneWidget);
-      expect(find.text('JOIN A GROUP'), findsOneWidget);
-      expect(find.text('Join group'), findsOneWidget);
+      expect(appButton(l10n.groupsCreateGroup), findsOneWidget);
+      expect(appButton(l10n.groupsJoinGroup), findsOneWidget);
 
-      await tester.tap(find.text('Back'));
-      await tester.pumpAndSettle();
+      await tapBack(tester);
       expect(find.text('1 group'), findsOneWidget);
     });
 
-    testWidgets('hub creates a group and lands on its detail page', (
+    shellTest('hub creates a group and lands on its detail page', (
       tester,
     ) async {
-      final repo = FakeGroupsRepository();
-      await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
+      final repo = V2GroupsRepository();
+      await pumpGroups(tester, repo: repo);
+      await tester.tap(appButton(l10n.groupsCreateGroup));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(AppIcons.add.regular));
+      await tester.enterText(find.byType(TextField), 'New Roadtrip');
+      await tester.pump();
+      await tester.tap(appButton(l10n.groupsCreateAction));
       await tester.pumpAndSettle();
-      expect(find.text('Create group'), findsOneWidget);
-      await tester.enterText(
-        find.widgetWithText(
-          CupertinoTextField,
-          'e.g. Care Team, Vacation, Family',
-        ),
-        'New Roadtrip',
-      );
-      await tester.tap(find.text('Create'));
+      await tester.tap(appButton(l10n.groupsDone));
       await tester.pumpAndSettle();
       expect(find.byType(GroupDetailPage), findsOneWidget);
       expect(find.text('New Roadtrip'), findsOneWidget);
     });
 
-    testWidgets(
+    shellTest(
       'hub joins by typed code as a viewer and lands on the detail page',
       (tester) async {
-        final repo = FakeGroupsRepository();
-        await pumpGroupsApp(tester, const GroupsHubPage(), repo: repo);
+        final repo = V2GroupsRepository();
+        await pumpGroups(tester, repo: repo);
+        await tester.tap(appButton(l10n.groupsJoinGroup));
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(CupertinoTextField).last, 'xk92p4');
-        await tester.ensureVisible(find.byType(CupertinoSwitch));
-        await tester.tap(find.byType(CupertinoSwitch));
+        await tester.enterText(find.byType(TextField), 'xk92p4');
+        await tester.pump();
+        await tester.tap(find.byType(AppSwitch), warnIfMissed: false);
+        await tester.pump();
+        await tester.tap(appButton(l10n.groupsJoinAction));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Join group'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Join group'));
+        await tester.tap(appButton(l10n.groupsViewGroup));
         await tester.pumpAndSettle();
         expect(find.byType(GroupDetailPage), findsOneWidget);
         expect(find.text('Shared Group (XK92P4)'), findsOneWidget);
+        expect(repo.groups.single.role, GroupRole.viewer);
       },
     );
 
-    testWidgets('detail walks the Events and Places tabs', (tester) async {
-      await pumpGroupsApp(
-        tester,
-        const GroupDetailPage(groupId: sampleGroupId),
-        repo: FakeGroupsRepository(),
-        syncFirst: true,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Family Care'), findsOneWidget);
-      expect(find.text('Day sheet'), findsNothing);
-      await tester.tap(find.text('Places'));
-      await tester.pumpAndSettle();
-      expect(find.text('Oak Clinic'), findsOneWidget);
-      expect(find.text('100 Medical Center Way'), findsOneWidget);
-      await tester.tap(find.text('Events'));
-      await tester.pumpAndSettle();
-    });
+    shellTest(
+      'detail lists shared places and events in one scroll, with no tabs and '
+      'no Day sheet',
+      (tester) async {
+        await pumpDetail(
+          tester,
+          V2GroupsRepository(seeded: true),
+          sampleGroupId,
+          size: const Size(393, 2400),
+        );
+        expect(find.text('Family Care'), findsOneWidget);
+        expect(find.text('Oak Clinic'), findsOneWidget);
+        expect(find.text('100 Medical Center Way'), findsOneWidget);
+        expect(find.text('Day sheet'), findsNothing);
+        expect(find.text('Places'), findsNothing);
+      },
+    );
   });
 
   group('accessibility', () {
-    /// A screen to check: pumps it, optionally after [setup].
-    final screens = <String, Future<void> Function(WidgetTester)>{
-      'hub': (tester) async {
-        await pumpGroupsApp(
-          tester,
-          const GroupsHubPage(),
-          repo: FakeGroupsRepository(),
-        );
-        await tester.pumpAndSettle();
-      },
-      for (final tab in ['Events', 'Places'])
-        'detail $tab tab': (tester) async {
-          await pumpGroupsApp(
-            tester,
-            const GroupDetailPage(groupId: sampleGroupId),
-            repo: FakeGroupsRepository(),
-            syncFirst: true,
-          );
-          await tester.tap(find.text(tab));
-          await tester.pumpAndSettle();
-        },
-      'members sheet': (tester) async {
-        late ProviderContainer container;
-        container = await pumpGroupsApp(
-          tester,
-          Scaffold(
-            body: Builder(
-              builder: (ctx) => ElevatedButton(
-                onPressed: () => GroupInviteMembersSheet.show(
-                  ctx,
-                  group: container.groupsState.groups.single,
-                ),
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-          repo: FakeGroupsRepository(),
-          syncFirst: true,
-        );
-        await tester.tap(find.text('Open'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Members'));
-        await tester.pumpAndSettle();
-      },
-    };
+    const phone = Size(400, 900);
+    const small = Size(320, 640);
 
     final guidelines = <String, AccessibilityGuideline>{
-      'labeled tap target': labeledTapTargetGuideline,
+      '48 dp tap targets': androidTapTargetGuideline,
+      '44 pt tap targets': iOSTapTargetGuideline,
+      'labeled tap targets': labeledTapTargetGuideline,
       'text contrast': textContrastGuideline,
-      '48 dp tap target': androidTapTargetGuideline,
     };
 
-    // Accessibility defects still open in the Groups UI. Each is a lib bug;
-    // the test is the repro. Remove the entry when it is fixed.
-    const bugs = <String, String>{
-      'hub|text contrast': 'BUG: the disabled "Join group" label is 1.80:1 (white on primary at 40% alpha)',
-      'hub|overflow': 'BUG: hub overflows by 61 px at a 2x text scale',
-      'detail Events tab|overflow':
-          'BUG: the detail app bar overflows by 78 px at a 2x text scale',
-      'detail Places tab|overflow':
-          'BUG: the detail app bar overflows by 78 px at a 2x text scale',
-      'members sheet|text contrast':
-          'BUG: the "Delete group" label is 4.12:1 (needs 4.5)',
-      'members sheet|overflow':
-          'BUG: the sheet rows overflow by up to 174 px at a 2x text scale',
-    };
-
-    for (final screen in screens.entries) {
-      for (final guideline in guidelines.entries) {
-        testWidgets(
-          _name(
-            '${screen.key} meets the ${guideline.key} guideline',
-            bugs['${screen.key}|${guideline.key}'],
-          ),
-          (tester) async {
-            final handle = tester.ensureSemantics();
-            await tester.binding.setSurfaceSize(const Size(400, 900));
-            addTearDown(() => tester.binding.setSurfaceSize(null));
-            await screen.value(tester);
-            await expectLater(tester, meetsGuideline(guideline.value));
-            handle.dispose();
-          },
-          skip: bugs['${screen.key}|${guideline.key}'] != null,
-        );
+    // BUG: lib/features/groups/widgets/group_invite_sheet.dart:254-263. The invite link
+    // is a SelectableText whose semantics node (a read-only text field with a
+    // long-press action) is 360 x 40, under the 48 dp tap target minimum
+    // (A11Y-GR-4, A11Y-GLB tap targets). These two screens fail the Android
+    // and iOS tap target guidelines until the link is given a 48 dp height.
+    //
+    // BUG: lib/features/groups/widgets/qr_scan_sheet.dart:224-391. The scan
+    // sheet is a fixed 0.9-height column (header, expanded middle, footer) with
+    // no scrolling, so at a 2.0 text scale on 320 x 640 it overflows by 321 px
+    // (spec 1.5: no overflow, vertical scrolling available everywhere). The
+    // two scan sheet overflow tests fail until it scrolls.
+    for (final screen in _screens) {
+      for (final dark in [false, if (screen.dark) true]) {
+        final suffix = dark ? ' (dark)' : '';
+        for (final guideline in guidelines.entries) {
+          semanticsTest(
+            '${screen.name}$suffix meets the ${guideline.key} guideline',
+            (tester) async {
+              await screen.open(tester, phone, 1.0, dark);
+              await expectLater(tester, meetsGuideline(guideline.value));
+            },
+          );
+        }
       }
 
-      testWidgets(
-        _name(
-          '${screen.key} does not overflow at a 2x text scale',
-          bugs['${screen.key}|overflow'],
-        ),
+      shellTest(
+        '${screen.name} does not overflow at a 2.0 text scale on 320 x 640',
         (tester) async {
-          await tester.binding.setSurfaceSize(const Size(400, 900));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          tester.platformDispatcher.textScaleFactorTestValue = 2.0;
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await screen.value(tester);
+          await screen.open(tester, small, 2.0, false);
           expect(tester.takeException(), isNull);
         },
-        skip: bugs['${screen.key}|overflow'] != null,
       );
     }
   });
 }
-
-/// The test name; a known bug is appended to it (`testWidgets` skips take no
-/// reason).
-String _name(String name, String? bug) => bug == null ? name : '$name ($bug)';

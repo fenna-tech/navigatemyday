@@ -11,17 +11,6 @@ enum GroupRole {
   editor,
   viewer;
 
-  String get label {
-    switch (this) {
-      case GroupRole.owner:
-        return 'Owner';
-      case GroupRole.editor:
-        return 'Editor';
-      case GroupRole.viewer:
-        return 'Viewer';
-    }
-  }
-
   bool get canEdit => this == GroupRole.owner || this == GroupRole.editor;
 
   bool get isOwner => this == GroupRole.owner;
