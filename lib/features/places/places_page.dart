@@ -81,6 +81,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
     switch (result) {
       case PlaceEditorResult.saved:
         toast.show(kind: AppStatusKind.success, text: l10n.placesSavedToast);
+      case PlaceEditorResult.savedPinFailed:
+        toast.show(kind: AppStatusKind.error, text: l10n.placesPinFailed);
       case PlaceEditorResult.movedCopyRemains:
         toast.show(kind: AppStatusKind.info, text: l10n.placesMovedCopyRemains);
       case PlaceEditorResult.deleted:

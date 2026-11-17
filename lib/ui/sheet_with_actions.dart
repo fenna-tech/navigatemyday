@@ -15,7 +15,7 @@ class SheetWithActions extends StatelessWidget {
     super.key,
     required this.kind,
     required this.title,
-    required this.body,
+    this.body,
     required this.actionLabel,
     this.cancelLabel,
     required this.onAction,
@@ -24,7 +24,9 @@ class SheetWithActions extends StatelessWidget {
 
   final SheetActionKind kind;
   final String title;
-  final String body;
+
+  /// Optional supporting text; when null, no body text and no gap render.
+  final String? body;
   final String actionLabel;
   final String? cancelLabel;
   final VoidCallback onAction;
@@ -36,7 +38,7 @@ class SheetWithActions extends StatelessWidget {
     BuildContext context, {
     required SheetActionKind kind,
     required String title,
-    required String body,
+    String? body,
     required String actionLabel,
     String? cancelLabel,
     FocusNode? returnFocusTo,
@@ -75,14 +77,16 @@ class SheetWithActions extends StatelessWidget {
             header: true,
             child: Text(title, style: AppTextStyles.sheetTitle(palette)),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            body,
-            style: TextStyle(
-              fontSize: AppFontSize.body,
-              color: palette.mutedForeground,
+          if (body case final body?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              body,
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                color: palette.mutedForeground,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: AppSpacing.xxl),
           AppButton(
             kind: kind == SheetActionKind.destructive

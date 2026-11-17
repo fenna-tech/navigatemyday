@@ -45,6 +45,10 @@ enum PlaceEditorResult {
   /// Moved to the group, but the private copy could not be deleted; the page
   /// tells the user (`placesMovedCopyRemains`).
   movedCopyRemains,
+
+  /// Saved, but the pin change failed; the page tells the user
+  /// (`placesPinFailed`).
+  savedPinFailed,
 }
 
 /// The legacy `category` that keeps Assisted Care and the event editor working
@@ -135,6 +139,9 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
 
   /// A save, move or delete is running.
   bool _busy = false;
+
+  /// The place write succeeded but the follow-up pin change failed.
+  bool _pinFailedAfterSave = false;
   bool _saving = false;
 
   /// A read-only pin change is running.
@@ -488,7 +495,19 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     if (saved case Err<SavedPlace, AppFailure>(:final error)) {
       return Err<void, AppFailure>(error);
     }
-    return _applyPin(actions, place.id, wasPinned: place.isPinned);
+    return _pinAfterSave(actions, place.id, wasPinned: place.isPinned);
+  }
+
+  /// The place is already saved, so a pin failure is not a save failure: it is
+  /// remembered in [_pinFailedAfterSave] and reported as `savedPinFailed`.
+  Future<Result<void, AppFailure>> _pinAfterSave(
+    PlacesActions actions,
+    String id, {
+    required bool wasPinned,
+  }) async {
+    final pinned = await _applyPin(actions, id, wasPinned: wasPinned);
+    if (pinned case Err<void, AppFailure>()) _pinFailedAfterSave = true;
+    return const Ok<void, AppFailure>(null);
   }
 
   Future<void> _save() async {
@@ -497,6 +516,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     final l10n = AppLocalizations.of(context);
     final fallback = l10n.placesSaveFailed;
     final phrase = _phrase.text.trim();
+    _pinFailedAfterSave = false;
     setState(() {
       _busy = true;
       _saving = true;
@@ -523,7 +543,11 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     if (!mounted) return;
     switch (result) {
       case Ok<void, AppFailure>():
-        Navigator.of(context).pop(PlaceEditorResult.saved);
+        Navigator.of(context).pop(
+          _pinFailedAfterSave
+              ? PlaceEditorResult.savedPinFailed
+              : PlaceEditorResult.saved,
+        );
       case Err<void, AppFailure>(:final error):
         _fail(error, fallback);
     }
@@ -539,7 +563,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
       address: _address.text,
     );
     if (saved case Err<void, AppFailure>()) return saved;
-    return _applyPin(actions, entry.id, wasPinned: entry.isPinned);
+    return _pinAfterSave(actions, entry.id, wasPinned: entry.isPinned);
   }
 
   Future<void> _delete() async {
@@ -606,6 +630,17 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     if (!mounted) return;
     switch (result) {
       case Ok<PlaceMoveOutcome, AppFailure>(:final value):
+        // The pin toggle is not part of the move; apply it to the shared copy
+        // (same id). The move succeeded, so a pin failure does not block.
+        if (_isPinned != entry.isPinned) {
+          final actions = ref.read(placesActionsProvider.notifier);
+          if (_isPinned) {
+            await actions.pin(entry.id);
+          } else {
+            await actions.unpin(entry.id);
+          }
+          if (!mounted) return;
+        }
         Navigator.of(context).pop(
           value == PlaceMoveOutcome.moved
               ? PlaceEditorResult.moved
@@ -901,10 +936,10 @@ class _SwipeDownToCloseState extends State<_SwipeDownToClose> {
   /// The current scroll drag started with the content at its top.
   bool _scrollStartedAtTop = false;
 
-  void _end(double velocity) {
+  void _end(double velocity, {bool flingAllowed = true}) {
     final close =
         _dragged >= _SwipeDownToClose._distance ||
-        velocity >= _SwipeDownToClose._flingVelocity;
+        (flingAllowed && velocity >= _SwipeDownToClose._flingVelocity);
     _dragged = 0;
     if (close) widget.onSwipe();
   }
@@ -930,7 +965,13 @@ class _SwipeDownToCloseState extends State<_SwipeDownToClose> {
       }
     } else if (n is ScrollEndNotification) {
       if (_scrollStartedAtTop) {
-        _end(n.dragDetails?.primaryVelocity ?? 0);
+        // A fling counts only when the content ended at its top or the drag
+        // pulled past it; a flick back up mid-scroll must not close.
+        _end(
+          n.dragDetails?.primaryVelocity ?? 0,
+          flingAllowed:
+              n.metrics.pixels <= n.metrics.minScrollExtent || _dragged > 0,
+        );
       }
       _scrollStartedAtTop = false;
     }

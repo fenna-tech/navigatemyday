@@ -41,7 +41,7 @@ Future<bool> showDiscardPlaceChangesSheet(BuildContext context) {
     context,
     kind: SheetActionKind.destructive,
     title: l10n.placeEditorDiscardTitle,
-    body: '',
+    body: null,
     actionLabel: l10n.placeEditorDiscardAction,
     cancelLabel: l10n.placeEditorKeepEditing,
   );
