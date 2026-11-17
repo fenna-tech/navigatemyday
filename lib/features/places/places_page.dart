@@ -51,6 +51,9 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
 
   bool _syncRequested = false;
 
+  /// True while an editor opened by this page is on screen.
+  bool _editorOpen = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -78,7 +81,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   void _scheduleAddRequest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (ref.read(placesAddRequestProvider.notifier).consume()) {
+      final pending = ref.read(placesAddRequestProvider.notifier).consume();
+      if (pending && !_editorOpen) {
         unawaited(_openEditor(null));
       }
     });
@@ -92,7 +96,13 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
   }
 
   Future<void> _openEditor(PlaceEntry? entry) async {
-    final result = await PlaceEditorSheet.show(context, entry: entry);
+    _editorOpen = true;
+    final PlaceEditorResult? result;
+    try {
+      result = await PlaceEditorSheet.show(context, entry: entry);
+    } finally {
+      _editorOpen = false;
+    }
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     final toast = ToastController.of(context);
