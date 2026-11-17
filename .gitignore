@@ -133,3 +133,6 @@ GoogleService-Info.plist
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# --- Agent QA plans (techne test-designer / test-optimizer) ----------------
+.qa/

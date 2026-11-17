@@ -1,10 +1,10 @@
 # Tasks
 
-The task queue, worked one task at a time with `/next` (see `.claude/commands/next.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
+The task queue, worked one task per session with `/task <ID>` or `/next` (see `.claude/skills/task/SKILL.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
 
 **Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
 **Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
-**Who updates this file:** the PM, on the task's own branch, so each status change ships with the task's PR. The PM, or a solo agent in its own commit, ticks subtask boxes (see below).
+**Who updates this file:** only the PM, on the task's own branch, so each status change ships with the task's PR. Agents report; the PM ticks subtask boxes (see below).
 
 ## Subtasks (M9 onward)
 
@@ -15,9 +15,8 @@ Each task is split into subtasks `M<n>-<k>`:
       Done: <one line: what the agent did> (<commit SHA>)
 ```
 
-- **Solo subtask:** the agent commits its own work and, in that commit, ticks its box and fills in **Done:** (one line; the PM adds the SHA).
-- **Parallel batch (2+ agents in one checkout):** agents do **not** commit and do not edit `docs/tasks.md`; each reports its changed files and a one-line Done note. After the batch, the PM commits each subtask separately (only that subtask's files, with that agent's `Co-Authored-By` trailer) and ticks its box. This avoids git `index.lock` races and mixed staging.
-- `/next` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
+- Every agent commits its own files (`Commit: yes`, explicit paths, its own `Co-Authored-By` trailer), also in a parallel batch (retrying `index.lock`), and never edits `docs/tasks.md`. It reports its changed files, a one-line Done note and its commit SHA; the PM then ticks the box and fills in **Done:**. (Before the techne structure, a solo agent ticked its own box and the PM committed parallel batches; entries above follow that older rule.)
+- `/task` runs every subtask whose dependencies are ticked and whose **files** don't overlap another running subtask **in parallel**, one subagent each; the rest wait. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks at once.
 - Review, `tester`, `integration-verifier` and the PR stay once per task, after its subtasks, as the last subtasks.
 
 ## G0: Conventions gate (before any migration)
@@ -670,7 +669,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 ### B1: Slow Google calendar connect on iOS
 - **Report (Marcus, 2026-11-16, TestFlight build 414, iPhone):** after the Google consent screen the app shows "Connecting" for an unreasonably long time, then connects and loads calendars. Latency, not a hard failure. Marcus: fix after the redesign (before the beta release).
 - **Suspects (PM read, unverified):** `GoogleAuth.signIn` (`lib/data/calendars/google/google_auth.dart`) always calls `authorizeScopes` after `authenticate(scopeHint:)` before checking `authorizationForScopes` (a second round trip on iOS); no timeout on the non-interactive connect steps (`GoogleAuth.signIn`, `CalendarAccounts._connect`, first catalog/events fetch); check whether the first fetch runs before the status turns `connected`.
-- **Flow:** bug-fixer (effort high) → tester → integration-verifier → code-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
+- **Flow:** techne bug flow: test-designer → test-writer (failing repro test) → fix by the owning builder (api-integrator for `lib/data/calendars/`, effort high) → tester → integration-verifier → code-reviewer ∥ qa-reviewer → final-reviewer → PR. No OAuth client, URL scheme or consent-config changes without Marcus. Ask Marcus for the rough duration and whether a second Google sheet appeared; an Xcode console log from a debug build helps.
 
 ## Log
 
