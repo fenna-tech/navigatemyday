@@ -705,7 +705,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `_FakeGoogleSignInPlatform` scripts silent vs prompting token calls; case 1 fails (1 prompting call, expected 0), cases 2–3 pass; transitive `google_sign_in_platform_interface` import with `depend_on_referenced_packages` ignore (d26fd5a)
   - [x] **B1-2** Silent-check-first `signIn`; note in `docs/integrations/google.md` · agent: api-integrator (effort high) · files: `lib/data/calendars/google/google_auth.dart`, `docs/integrations/google.md` · depends on: B1-1
         Done: `signIn` checks `authorizationForScopes` silently first; `authorizeScopes` only for a missing scope (at most twice), then `needsReauth`; google.md flow updated; google tests +77 pass (c99c65c)
-  - [ ] **B1-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B1-2
+  - [x] **B1-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B1-2
+        Done: one `Fixed` bullet under Unreleased (4b0b01d)
   - [ ] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
 
 ## Log
