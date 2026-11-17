@@ -26,7 +26,6 @@ import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';

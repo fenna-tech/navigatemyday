@@ -21,7 +21,6 @@ import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/maps_launcher.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -1045,19 +1044,22 @@ void main() {
       await _clearToast(tester, h);
     });
 
-    testWidgets('H-R26: a launcher that throws gives the same error toast and no '
-        'crash', (tester) async {
-      final launcher = _ThrowingLauncher();
-      final h = HomeHarness(events: threeStopsToday(), launcher: launcher);
-      await pumpHome(tester, h);
-      await tester.tap(_heroButton());
-      await tester.pumpAndSettle();
-      await _tapOpen(tester);
-      expect(tester.takeException(), isNull);
-      expect(_toastText(h), _l10nEn.mapsOpenFailed);
-      expect(launcher.calls, 1);
-      await _clearToast(tester, h);
-    });
+    testWidgets(
+      'H-R26: a launcher that throws gives the same error toast and no '
+      'crash',
+      (tester) async {
+        final launcher = _ThrowingLauncher();
+        final h = HomeHarness(events: threeStopsToday(), launcher: launcher);
+        await pumpHome(tester, h);
+        await tester.tap(_heroButton());
+        await tester.pumpAndSettle();
+        await _tapOpen(tester);
+        expect(tester.takeException(), isNull);
+        expect(_toastText(h), _l10nEn.mapsOpenFailed);
+        expect(launcher.calls, 1);
+        await _clearToast(tester, h);
+      },
+    );
 
     testWidgets('H-R27: there is no "Route all" pill, with any number of '
         'stops', (tester) async {
@@ -1211,7 +1213,10 @@ void main() {
       expect(find.byType(SheetContainer), findsOneWidget);
       expect(_inDetailSheet(find.text('Dentist Appointment')), findsOneWidget);
       expect(_inDetailSheet(find.text('9:45 – 10:30 AM')), findsOneWidget);
-      expect(_inDetailSheet(find.text('123 Main St, Suite 400')), findsOneWidget);
+      expect(
+        _inDetailSheet(find.text('123 Main St, Suite 400')),
+        findsOneWidget,
+      );
       expect(_inDetailSheet(find.text('Driving · 18 min ETA')), findsOneWidget);
       expect(_inDetailSheet(find.text('Personal')), findsOneWidget);
       final startButton = find.byWidgetPredicate(

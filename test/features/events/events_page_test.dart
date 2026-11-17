@@ -28,7 +28,6 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/event_editor_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/events_skeleton.dart';
-import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -264,9 +263,7 @@ void main() {
               w.label ==
                   _l10n.directionsOpenIn(
                     _l10n.mapsAppLabel(
-                      MapsAppPreference.platformDefault(
-                        defaultTargetPlatform,
-                      ),
+                      MapsAppPreference.platformDefault(defaultTargetPlatform),
                     ),
                   ),
         ),

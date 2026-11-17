@@ -316,9 +316,7 @@ void main() {
       await tester.tap(_button(_l10n.eventDetailDirections));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is AppButton && w.label == _openIn(),
-        ),
+        find.byWidgetPredicate((w) => w is AppButton && w.label == _openIn()),
       );
       await tester.pumpAndSettle();
 
