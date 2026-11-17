@@ -52,7 +52,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R4 | Home v2: header, pinned place pills (R4-2, folded back in after R5), hero, later today, loading states | `feature/redesign-home` | R3, R5 | DONE |
 | R5 | Places v2: icon + pinning model, editor, pin/unpin, delete | `feature/redesign-places` | R3 | DONE |
 | R6 | Events v2: list, detail, editor, delete with Undo | `feature/redesign-events` | R3 | TODO |
-| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | IN PROGRESS |
+| R7 | Settings v2: root + 7 grouped pages | `feature/redesign-settings` | R3 | PR OPEN |
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | TODO |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | TODO |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | TODO |
@@ -580,7 +580,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: Calendars page (source radio rows, Microsoft logo, Default for new events + sheet, Choose calendars, Disconnect sheet, Manage in iOS Settings, banners) and checkbox picker with `CalendarPickerPage.nextChoice` (08794e7)
   - [x] **R7-1b** Router: settings subpage and picker routes, remove `settings_route_page.dart` (V-SET-3, spec 2.1) · agent: feature-builder · files: `lib/app/app_router.dart`, `lib/app/settings_route_page.dart` (delete) · depends on: R7-1, R7-2a..e
         Done: seven settings subroutes + `calendars/choose` on the root navigator; `SettingsRoutePage` removed (64e0314)
-  - [ ] **R7-3** Tests (V-SET rules, A11Y-SET, router, existing settings tests moved to v2) → tester → integration-verifier (dependency, disconnect) → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/settings/**`, `test/app/**`, tests broken by the rewrite · depends on: R7-1b
+  - [x] **R7-3** Tests (V-SET rules, A11Y-SET, router, existing settings tests moved to v2) → tester → integration-verifier (dependency, disconnect) → code-reviewer → PR · agent: test-writer, then PM · files: `test/features/settings/**`, `test/app/**`, tests broken by the rewrite · depends on: R7-1b
+        Done: V-SET/A11Y-SET rule suites + route tests (5c20491), existing suites moved to v2 (2581a3d); tests found 4 bugs, fixed (9996ff7); review findings fixed (de79e69); integration-verifier READY; code-reviewer A + B APPROVE, re-review APPROVE; analyze clean, 5232 pass, 11 skips (R6 editor follow-up + older known)
 
 ### R8: Groups v2
 - **Subtasks:** R8-1 hub (roles shown, empty); R8-2 create (name, invite with QR/share); R8-3 join (code, error, QR scan, flashlight); R8-4 detail (members with role chips, shared places/events) and leave; the last owner gets "Delete the group instead" (check the delete endpoint first: `NEEDS API` via api-integrator); R8-5 tests → integration-verifier if an endpoint changes → review → PR. Files: `lib/features/groups/**`, `lib/data/groups/**` (R8-4 only).
@@ -678,3 +679,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R4 | Ready for review again: R4-2 pinned pills + PM-review fixes on top of main (R5); reviews APPROVE; 5097 tests pass | |
 | 2026-11-17 | R4 | Merged (PR #35); set DONE | https://github.com/mfan88/nmd/pull/35 |
 | 2026-11-17 | R7 | Started from main (overnight, parallel with R6); Marcus's R7 decisions recorded (package_info_plus, official logos, default calendar on schema v9) | |
+| 2026-11-17 | R7 | Ready for review: Settings v2 root + 6 pages, routed subpages, default calendar (schema v9), package_info_plus, Microsoft logo; verifier READY; reviews APPROVE; 5232 tests pass | |
