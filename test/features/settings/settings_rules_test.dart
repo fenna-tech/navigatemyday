@@ -10,6 +10,7 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
@@ -81,6 +82,11 @@ Future<void> _pumpPage(
 
 Future<void> _pumpAppearance(WidgetTester tester, TestSettings controller) =>
     _pumpPage(tester, controller, const AppearancePage());
+
+/// A v2 `AppButton` by label (it lays out its label twice: normal and
+/// loading, so `find.text` and `find.widgetWithText` match twice).
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is AppButton && w.label == label);
 
 TestSettings _controller({
   bool onboarded = true,
@@ -421,18 +427,19 @@ void main() {
       expect(controller.hasOnboarded, isFalse);
     });
 
-    // R7 BUG: `AboutSettingsPage` gates the debug rows on `AppEnv.flavor`
-    // (a compile-time define) instead of `showDebugControlsFor(
-    // ref.watch(appFlavorProvider))` like the old SettingsPage, the recovery
-    // sheet and onboarding, so a prod build cannot be pumped in a test.
-    test(
-      'V-SET-15 (S-R23): in prod only Replay onboarding and Privacy are shown',
-      () {},
-      skip:
-          'R7 BUG: lib/features/settings/pages/about_settings_page.dart:28 '
-          'reads AppEnv.flavor, not appFlavorProvider: the prod override is '
-          'ignored and "Permission recovery preview" still shows',
-    );
+    // Regression (R7-4): the page read the compile-time `AppEnv.flavor`, so
+    // the prod override was ignored.
+    testWidgetsOn('V-SET-15 (S-R23): in prod only Replay onboarding and '
+        'Privacy are shown', (tester) async {
+      final controller = _controller(
+        overrides: [appFlavorProvider.overrideWithValue(AppFlavor.prod)],
+      );
+      await _pumpPage(tester, controller, const AboutSettingsPage());
+
+      expect(find.text('Replay onboarding'), findsOneWidget);
+      expect(find.text('Privacy'), findsOneWidget);
+      expect(find.text('Permission recovery preview'), findsNothing);
+    });
 
     testWidgetsOn('S-R24: Settings is reachable from the Home gear, not from '
         'the pill (V-NAV-7)', (tester) async {
@@ -1093,8 +1100,8 @@ void main() {
       expect(find.text('1. Open iOS Settings'), findsOneWidget);
       expect(find.text('2. Tap NavigateMyDay > Calendars'), findsOneWidget);
       expect(find.text('3. Select Full Access'), findsOneWidget);
-      expect(find.text('Open iOS Settings'), findsOneWidget);
-      expect(find.text('Grant Full Access (Preview)'), findsOneWidget);
+      expect(_button('Open iOS Settings'), findsOneWidget);
+      expect(_button('Grant Full Access (Preview)'), findsOneWidget);
       expect(find.textContaining('Not now'), findsNothing);
     });
 
@@ -1158,7 +1165,9 @@ void main() {
         ..setPermissionState(CalendarPermissionState.denied);
       await openSheet(tester, controller);
 
-      await tester.tap(find.text('Grant Full Access (Preview)'));
+      // The v2 sheet scrolls; the preview button can sit below the fold.
+      await tester.ensureVisible(_button('Grant Full Access (Preview)'));
+      await tester.tap(_button('Grant Full Access (Preview)'));
       await tester.pumpAndSettle();
       expect(controller.permissionState, CalendarPermissionState.fullAccess);
       expect(find.byType(PermissionRecoverySheet), findsNothing);
@@ -1169,7 +1178,7 @@ void main() {
       final controller = _controller();
       await openSheet(tester, controller);
 
-      await tester.tap(find.text('Open iOS Settings'));
+      await tester.tap(_button('Open iOS Settings'));
       await tester.pumpAndSettle();
       expect(controller.permissions.openSettingsCalls, 1);
       expect(find.byType(SnackBar), findsNothing);
@@ -1184,8 +1193,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Open iOS Settings'), findsOneWidget);
-      expect(find.text('Grant Full Access (Preview)'), findsNothing);
+      expect(_button('Open iOS Settings'), findsOneWidget);
+      expect(_button('Grant Full Access (Preview)'), findsNothing);
     });
 
     testWidgetsOn('S-R36 (Q16): on Android the sheet shows the Android steps '
@@ -1197,10 +1206,10 @@ void main() {
       );
 
       expect(find.text('2. Tap Apps > NavigateMyDay'), findsOneWidget);
-      expect(find.text('Open Settings'), findsOneWidget);
+      expect(_button('Open Settings'), findsOneWidget);
       expect(find.textContaining('iOS'), findsNothing);
 
-      await tester.tap(find.text('Open Settings'));
+      await tester.tap(_button('Open Settings'));
       await tester.pumpAndSettle();
       expect(controller.permissions.openSettingsCalls, 1);
     }, platform: TargetPlatform.android);

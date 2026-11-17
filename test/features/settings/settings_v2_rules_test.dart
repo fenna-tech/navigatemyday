@@ -15,6 +15,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -101,7 +102,7 @@ Map<CalendarSource, AccountStatus> _accounts({
 
 const String _calendars = '/home/settings/calendars';
 
-/// Body of the skipped "re-theme is immediate" test (V-SET-14, V-GLB-2).
+/// Body of the "re-theme is immediate" test (V-SET-14, V-GLB-2).
 Future<void> _reThemesAtOnce(WidgetTester tester) async {
   final h = ShellHarness();
   await h.pump(tester);
@@ -1197,13 +1198,10 @@ void main() {
       },
     );
 
-    // BUG (main.dart): `MaterialApp.router` sets no `themeAnimationDuration`,
-    // so a scheme change fades over the 200 ms default instead of switching at
-    // once. Enable with `shellTest(description, _reThemesAtOnce)`.
-    skippedSettingsTest(
+    // Regression (R7-4): `MaterialApp.router` had no `themeAnimationDuration`,
+    // so a scheme change faded over the 200 ms default.
+    shellTest(
       'V-SET-14: the re-theme is immediate, with no color animation (V-GLB-2)',
-      'R7 BUG: lib/main.dart MaterialApp.router has no themeAnimationDuration: '
-          'Duration.zero, so the scheme change animates (V-GLB-2)',
       _reThemesAtOnce,
     );
 
@@ -1319,25 +1317,28 @@ void main() {
       'V-SET-15: debug rows (permission recovery preview) show only for the '
       'dev and demo flavors',
       (tester) async {
-        // `AppEnv.flavor` is a compile-time define (`APP_FLAVOR`), so a test
-        // can only see the flavor it was built with: dev by default. The prod
-        // branch is checked by running with --dart-define=APP_FLAVOR=prod.
-        final h = SettingsV2Harness();
-        await withHarness(tester, h, location: about, (h) async {
-          final showsDebug = AppEnv.flavor != AppFlavor.prod;
-          expect(
-            find.text('Permission recovery preview'),
-            showsDebug ? findsOneWidget : findsNothing,
+        for (final flavor in AppFlavor.values) {
+          final h = SettingsV2Harness(
+            overrides: [appFlavorProvider.overrideWithValue(flavor)],
           );
-          expect(
-            find.text('DEBUG'),
-            showsDebug ? findsOneWidget : findsNothing,
-          );
-          if (showsDebug) {
-            await tapText(tester, 'Permission recovery preview');
-            expect(find.byType(PermissionRecoverySheet), findsOneWidget);
-          }
-        });
+          await withHarness(tester, h, location: about, (h) async {
+            final showsDebug = flavor != AppFlavor.prod;
+            expect(
+              find.text('Permission recovery preview'),
+              showsDebug ? findsOneWidget : findsNothing,
+              reason: '$flavor',
+            );
+            expect(
+              find.text('DEBUG'),
+              showsDebug ? findsOneWidget : findsNothing,
+              reason: '$flavor',
+            );
+            if (showsDebug) {
+              await tapText(tester, 'Permission recovery preview');
+              expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+            }
+          });
+        }
       },
     );
   });
@@ -1439,36 +1440,47 @@ void main() {
       'V-SET-19: the permission recovery sheet shows the warning card, three '
       'steps and "Open iOS Settings"',
       (tester) async {
-        final h = SettingsV2Harness(
-          settings: _settings(source: CalendarSource.apple),
-          permissions: FakePermissionService(
-            calendar: CalendarPermissionState.writeOnly,
-          ),
-          accounts: _accounts(),
-        );
-        await withHarness(tester, h, location: _calendars, (h) async {
-          await tapText(tester, 'Fix access');
-          expect(find.byType(PermissionRecoverySheet), findsOneWidget);
-          expect(find.text('Allow full calendar access'), findsOneWidget);
-          expect(find.text('1. Open iOS Settings'), findsOneWidget);
-          expect(find.text('2. Tap NavigateMyDay > Calendars'), findsOneWidget);
-          expect(find.text('3. Select Full Access'), findsOneWidget);
-          expect(find.text('Open iOS Settings'), findsOneWidget);
-          // The preview grant is for dev and demo only (`AppEnv.flavor` is a
-          // compile-time define: see the V-SET-15 debug rows test).
-          expect(
-            find.text('Grant Full Access (Preview)'),
-            AppEnv.flavor == AppFlavor.prod ? findsNothing : findsOneWidget,
+        for (final flavor in AppFlavor.values) {
+          final h = SettingsV2Harness(
+            settings: _settings(source: CalendarSource.apple),
+            permissions: FakePermissionService(
+              calendar: CalendarPermissionState.writeOnly,
+            ),
+            accounts: _accounts(),
+            overrides: [appFlavorProvider.overrideWithValue(flavor)],
           );
-        });
+          await withHarness(tester, h, location: _calendars, (h) async {
+            await tapText(tester, 'Fix access');
+            expect(find.byType(PermissionRecoverySheet), findsOneWidget);
+            expect(find.text('Allow full calendar access'), findsOneWidget);
+            expect(find.text('1. Open iOS Settings'), findsOneWidget);
+            expect(
+              find.text('2. Tap NavigateMyDay > Calendars'),
+              findsOneWidget,
+            );
+            expect(find.text('3. Select Full Access'), findsOneWidget);
+            // `AppButton` lays out its label twice (normal and loading), so
+            // match the sheet's button, not the text.
+            Finder sheetButton(String label) => find.descendant(
+              of: find.byType(PermissionRecoverySheet),
+              matching: find.byWidgetPredicate(
+                (w) => w is AppButton && w.label == label,
+              ),
+            );
+            expect(sheetButton('Open iOS Settings'), findsOneWidget);
+            // The preview grant is for dev and demo only.
+            expect(
+              sheetButton('Grant Full Access (Preview)'),
+              flavor == AppFlavor.prod ? findsNothing : findsOneWidget,
+              reason: '$flavor',
+            );
+          });
+        }
       },
     );
 
-    // BUG: the sheet is still the pre-v2 widget (no SheetContainer).
-    skippedSettingsTest(
+    settingsTest(
       'V-SET-19: the permission recovery sheet is restyled as SheetContainer',
-      'R7 BUG: PermissionRecoverySheet is not restyled as SheetContainer '
-          '(V-SET-19, A11Y-SET-12)',
       _recoverySheetIsSheetContainer,
     );
 
@@ -1550,7 +1562,7 @@ void main() {
   });
 }
 
-/// Body of the skipped V-SET-19 "restyled as SheetContainer" test.
+/// Body of the V-SET-19 "restyled as SheetContainer" test.
 Future<void> _recoverySheetIsSheetContainer(WidgetTester tester) async {
   final h = SettingsV2Harness(
     settings: _settings(source: CalendarSource.apple),

@@ -391,18 +391,22 @@ class _DefaultCalendarRow extends StatelessWidget {
               ? row
               : Opacity(opacity: AppOpacity.disabled, child: row),
         ),
+        // The row's hint already reads the note; keep the visible copy out of
+        // the tree so it is not merged into the row label (A11Y-SET-7).
         if (!enabled)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              top: AppSpacing.xs,
-            ),
-            child: Text(
-              note,
-              style: TextStyle(
-                fontSize: AppFontSize.callout,
-                color: palette.mutedForeground,
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.lg,
+                end: AppSpacing.lg,
+                top: AppSpacing.xs,
+              ),
+              child: Text(
+                note,
+                style: TextStyle(
+                  fontSize: AppFontSize.callout,
+                  color: palette.mutedForeground,
+                ),
               ),
             ),
           ),
@@ -412,8 +416,8 @@ class _DefaultCalendarRow extends StatelessWidget {
 }
 
 /// One merged "title, value" button node around a `SettingRow` (A11Y-SET-7).
-/// The visible note of a disabled row is its own text node; [hint] repeats it
-/// for the row.
+/// A disabled row reads its note through [hint]; the visible note is excluded
+/// from semantics.
 class _RootStyleRow extends StatelessWidget {
   const _RootStyleRow({
     required this.label,

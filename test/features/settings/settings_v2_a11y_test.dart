@@ -126,7 +126,7 @@ List<String> _traversal(WidgetTester tester, List<String> prefixes) {
   return found;
 }
 
-/// Body of the skipped A11Y-SET-12 test.
+/// Body of the A11Y-SET-12 test.
 Future<void> _recoverySheetSteps(WidgetTester tester) async {
   final h = SettingsV2Harness(
     settings: _settings(source: CalendarSource.apple),
@@ -734,6 +734,39 @@ void main() {
       },
     );
 
+    // Regression (R7-4): the visible note was merged into the row label and
+    // repeated as the hint, so it was read twice.
+    settingsTest(
+      'A11Y-SET-7: the disabled "Default for new events" row is one node '
+      '"Default for new events, None" with the note as its hint only',
+      (tester) async {
+        const note = 'Check a calendar you can edit to choose a default';
+        final h = SettingsV2Harness(
+          settings: _settings().copyWith(
+            choicesBySource: {
+              ...fxDemoChoices(),
+              CalendarSource.google: const CalendarChoice(
+                primaryId: 'google_holidays',
+              ),
+            },
+          ),
+        );
+        await withHarness(tester, h, location: '/home/settings/calendars', (
+          h,
+        ) async {
+          final data = nodeData(tester, 'Default for new events, None');
+          expect(isEnabledNode(data), isFalse);
+          expect(data.hint, note);
+          expect(
+            semanticsNodesLabelled(tester, note),
+            isEmpty,
+            reason: 'the note is read once, as the hint',
+          );
+          expect(find.text(note), findsOneWidget);
+        });
+      },
+    );
+
     settingsTest(
       'A11Y-SET-7: picker rows are checkboxes "<calendar>, <account>" with '
       '"Read-only" as text, and the page meets the guidelines',
@@ -936,15 +969,9 @@ void main() {
   // -- A11Y-SET-12: permission recovery sheet --------------------------------
 
   group('A11Y-SET-12 permission recovery sheet', () {
-    // The sheet is still the pre-v2 `PermissionRecoverySheet`: no
-    // `SheetContainer`, steps read "1. Open iOS Settings" (no "Step 1 of 3"
-    // semantics). Enable with `settingsTest(description, _recoverySheetSteps)`
-    // once R7 restyles it (V-SET-19).
-    skippedSettingsTest(
+    settingsTest(
       'A11Y-SET-12: the three steps read "Step 1 of 3: ..." in order and '
-          '"Open settings" and Cancel are 48 dp',
-      'R7 BUG: PermissionRecoverySheet is not restyled as SheetContainer and '
-          'its steps have no "Step n of 3" semantics (V-SET-19, A11Y-SET-12)',
+      '"Open settings" and Cancel are 48 dp',
       _recoverySheetSteps,
     );
   });

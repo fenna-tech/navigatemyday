@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/data/app_info/app_version.dart';
 import 'package:navigatemyday/data/links/external_url_launcher.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
@@ -25,8 +25,7 @@ class AboutSettingsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final version = ref.watch(appVersionProvider).valueOrNull;
-    final showDebug =
-        AppEnv.flavor == AppFlavor.dev || AppEnv.flavor == AppFlavor.demo;
+    final showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
 
     return SettingsScaffold(
       title: l10n.settingsRowAbout,
