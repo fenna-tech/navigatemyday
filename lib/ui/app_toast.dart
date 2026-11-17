@@ -12,6 +12,22 @@ import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 
+/// Why a toast closed (see [ToastRequest.onClosed]).
+enum ToastCloseReason {
+  /// Its countdown ended.
+  expired,
+
+  /// [ToastController.dismissCurrent], [ToastController.dismiss] or the
+  /// Dismiss button of a persistent toast.
+  dismissed,
+
+  /// Its action button was tapped.
+  action,
+
+  /// [ToastController.clear] dropped it (current or queued).
+  cleared,
+}
+
 /// One queued toast (V-SYS-6).
 class ToastRequest {
   const ToastRequest({
@@ -19,12 +35,19 @@ class ToastRequest {
     required this.text,
     this.actionLabel,
     this.onAction,
+    this.onClosed,
   });
 
   final AppStatusKind kind;
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Called exactly once, when the close is decided (not after the exit
+  /// animation), with the [ToastCloseReason]. Events commits a pending delete
+  /// when its Undo toast ends (V-EV-20, A11Y-SYS-5). [ToastController.dispose]
+  /// does not call it.
+  final void Function(ToastCloseReason reason)? onClosed;
 
   /// Display time before scaling: error 5 s, with an action 5 s, otherwise
   /// 3 s. [ToastController] multiplies it by `clamp(timeScale, 1, 2)`.
@@ -54,6 +77,8 @@ class ToastController extends ChangeNotifier {
 
   final Queue<ToastRequest> _queue = Queue<ToastRequest>();
   final Set<Object> _pauseReasons = <Object>{};
+  // Requests whose close reason is already decided (onClosed fired).
+  final Set<ToastRequest> _decided = HashSet<ToastRequest>.identity();
   ToastRequest? _current;
   bool _visible = false;
   Timer? _tickTimer;
@@ -108,43 +133,89 @@ class ToastController extends ChangeNotifier {
   // host is not rebuilt in a loop.
   void _reportHeight(double height) => _measuredHeight = height;
 
-  /// Enqueues a toast; it shows now when none is active.
-  void show({
+  /// Enqueues a toast and returns its request; it shows now when none is
+  /// active. [onClosed] fires once with the close reason (V-EV-20,
+  /// A11Y-SYS-5); keep the result to [dismiss] this toast later.
+  ToastRequest show({
     required AppStatusKind kind,
     required String text,
     String? actionLabel,
     VoidCallback? onAction,
+    void Function(ToastCloseReason reason)? onClosed,
   }) {
-    if (_disposed) return;
-    _queue.add(
-      ToastRequest(
-        kind: kind,
-        text: text,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      ),
+    final request = ToastRequest(
+      kind: kind,
+      text: text,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      onClosed: onClosed,
     );
+    if (_disposed) return request;
+    _queue.add(request);
     if (_current == null) _showNext();
+    return request;
   }
 
   /// Hides the current toast now (exit animation), then shows the next.
+  /// Its [ToastRequest.onClosed] gets [ToastCloseReason.dismissed].
   void dismissCurrent() {
-    if (_disposed || _current == null || !_visible) return;
-    _beginExit();
+    final current = _current;
+    if (_disposed || current == null || !_visible) return;
+    _beginExit(current, ToastCloseReason.dismissed);
+  }
+
+  /// Dismisses [request] (V-EV-20, A11Y-SYS-5): when it is the current,
+  /// visible toast it exits like [dismissCurrent]; when it is still queued it
+  /// is removed and its onClosed fires at once with
+  /// [ToastCloseReason.dismissed]; otherwise nothing happens.
+  void dismiss(ToastRequest request) {
+    if (_disposed) return;
+    if (identical(request, _current)) {
+      dismissCurrent();
+    } else if (_queue.remove(request)) {
+      _fireClosed(request, ToastCloseReason.dismissed);
+    }
   }
 
   /// Drops the queue and the current toast at once, without an exit
   /// animation. Call it when the screen branch the toasts belong to is left,
-  /// so a persistent toast does not outlive its screen.
+  /// so a persistent toast does not outlive its screen. The current and every
+  /// queued request get onClosed with [ToastCloseReason.cleared].
   void clear() {
     if (_disposed) return;
+    final dropped = <ToastRequest>[?_current, ..._queue];
     _queue.clear();
     _cancelTimers();
-    if (_current == null) return;
+    final hadCurrent = _current != null;
     _current = null;
     _visible = false;
     _measuredHeight = 0;
-    notifyListeners();
+    if (hadCurrent) notifyListeners();
+    for (final request in dropped) {
+      _fireClosed(request, ToastCloseReason.cleared);
+    }
+    _decided.clear();
+  }
+
+  /// Records [reason] for [request] and calls its onClosed, once only. Call
+  /// after controller state is updated; a throwing callback is reported
+  /// through [FlutterError] and does not affect the queue.
+  void _fireClosed(ToastRequest request, ToastCloseReason reason) {
+    if (!_decided.add(request)) return;
+    final onClosed = request.onClosed;
+    if (onClosed == null) return;
+    try {
+      onClosed(reason);
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'app_toast',
+          context: ErrorDescription('while calling ToastRequest.onClosed'),
+        ),
+      );
+    }
   }
 
   /// Pauses the countdown of the current toast. Resumes only when every
@@ -199,7 +270,7 @@ class ToastController extends ChangeNotifier {
       _tickTimer = null;
       _remaining -= step;
       if (_remaining <= Duration.zero) {
-        _beginExit();
+        _beginExit(_current!, ToastCloseReason.expired);
       } else {
         _scheduleTick();
       }
@@ -218,15 +289,30 @@ class ToastController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _beginExit() {
+  void _beginExit(ToastRequest request, ToastCloseReason reason) {
     _visible = false;
     _cancelTimers();
     _exitTimer = Timer(AppMotion.fast, _finishExit);
     notifyListeners();
+    _fireClosed(request, reason);
+  }
+
+  /// The action button of [request] was tapped: runs its action, records
+  /// [ToastCloseReason.action] (so the dismissal below does not report
+  /// `dismissed`), then exits.
+  void _runAction(ToastRequest request) {
+    try {
+      request.onAction?.call();
+    } finally {
+      _fireClosed(request, ToastCloseReason.action);
+      if (identical(request, _current)) dismissCurrent();
+    }
   }
 
   void _finishExit() {
     _exitTimer = null;
+    final finished = _current;
+    if (finished != null) _decided.remove(finished);
     _current = null;
     _visible = false;
     _measuredHeight = 0;
@@ -239,6 +325,7 @@ class ToastController extends ChangeNotifier {
     _disposed = true;
     _cancelTimers();
     _queue.clear();
+    _decided.clear();
     _pauseReasons.clear();
     super.dispose();
   }
@@ -425,10 +512,7 @@ class _ToastHostState extends State<ToastHost> with WidgetsBindingObserver {
                         actionLabel: current.actionLabel,
                         onAction: current.actionLabel == null
                             ? null
-                            : () {
-                                current.onAction?.call();
-                                controller.dismissCurrent();
-                              },
+                            : () => controller._runAction(current),
                         onDismiss: persistent
                             ? controller.dismissCurrent
                             : null,
