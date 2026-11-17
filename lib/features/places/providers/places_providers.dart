@@ -3,13 +3,14 @@ import 'dart:developer' as developer;
 
 import 'package:riverpod/riverpod.dart';
 
+import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
+import 'package:navigatemyday/data/places/place_pins_repository.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
-import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 // Hand-written (not `@riverpod`) on purpose: `placesRepositoryProvider` and
 // `placeCoordinateRefresherProvider` reach `drift_flutter` through
@@ -163,30 +164,42 @@ final unpinnedPlacesProvider =
       });
     });
 
-/// Removes the pin of a shared place once it leaves the Groups state
-/// (V-PL-4, V-HOME-4): a tombstone, leaving or deleting the group, or a
-/// revoked membership. The Groups state only drops places for those reasons
-/// (a failed sync keeps it, `GroupsNotifier._runSync`); a full resync replaces
-/// it with the server's answer. Ids whose place is now private (a failed move,
-/// P-R38) keep their pin. The first value never unpins.
+/// Keeps the pins in line with what is known for certain (V-PL-4, V-HOME-4).
+/// Pins are local and cannot be restored, so a pin is removed only on
+/// positive evidence, never because a place is absent from the in-memory
+/// Groups state:
+/// - a shared place's tombstone, or its group tombstoned, revoked, left or
+///   deleted ([GroupsRemovedSignal]): its pins go at once;
+/// - a complete sync ([GroupsCompleteSyncSignal]; a failed, partial or empty
+///   sync never is one): a shared pin whose group is not among the user's
+///   groups goes, and one whose place is absent from its still-present group
+///   is marked missing in the database; a second complete sync that still
+///   misses it removes it (`PlacePinsRepository.reconcileShared`). Each cold
+///   start begins with a full sync, so orphans from earlier sessions (a group
+///   left or a place deleted while the app was closed, or a removal that
+///   failed) are cleared by the same rules;
+/// - private pins whose saved place is gone, checked once
+///   [savedPlacesProvider] has loaded.
 ///
-/// Removed ids wait in a pending set until the unpin succeeds: a failed
-/// `unpinAll` keeps them for the next Groups change, and ids are only checked
-/// against the private places once [savedPlacesProvider] has a value (an
-/// unloaded list is not an empty one). An id that comes back into the Groups
-/// state leaves the set. Kept alive; started by [savedPlacesProvider], which
-/// lives for the session.
+/// Nothing is unpinned by absence before the first complete sync. A removed
+/// pin whose id is also a saved private place stays, as a private pin
+/// (P-R38). Failures are logged and kept for the next signal (at the latest
+/// the next complete sync); nothing reaches the UI. Ids that are back in the
+/// Groups state when a removal runs are left alone. Kept alive; started by
+/// [savedPlacesProvider], which lives for the session.
 final Provider<void> sharedPinsCleanupProvider = Provider<void>((ref) {
-  Set<String> sharedIds(GroupsState s) => {
-    for (final list in s.places.values)
-      for (final place in list) place.id,
-  };
-  var previous = sharedIds(ref.read(groupsNotifierProvider));
-  final pending = <String>{};
+  final removedPlaces = <String>{};
+  final removedGroups = <String>{};
+  GroupsCompleteSyncSignal? complete;
+  var privatePending = true;
   var disposed = false;
   var running = false;
   var rerun = false;
-  ref.onDispose(() => disposed = true);
+
+  void log(String what, AppFailure error) => developer.log(
+    '$what failed (${error.runtimeType}); kept for retry',
+    name: 'places',
+  );
 
   Future<void> flush() async {
     if (running) {
@@ -197,32 +210,74 @@ final Provider<void> sharedPinsCleanupProvider = Provider<void>((ref) {
     try {
       do {
         rerun = false;
-        if (pending.isEmpty) break;
-        final List<SavedPlace> saved;
-        try {
-          saved =
-              ref.read(savedPlacesProvider).valueOrNull ??
-              await ref.read(savedPlacesProvider.future);
-        } catch (_) {
-          return; // Saved places failed to load: keep the ids pending.
+        final pins = ref.read(placePinsRepositoryProvider);
+        final groups = ref.read(groupsNotifierProvider);
+        final liveGroups = {for (final g in groups.groups) g.id};
+        final livePlaces = <String, Set<String>>{
+          for (final e in groups.places.entries)
+            e.key: {for (final p in e.value) p.id},
+        };
+
+        removedGroups.removeAll(liveGroups);
+        removedPlaces.removeAll({for (final ids in livePlaces.values) ...ids});
+        if (removedPlaces.isNotEmpty || removedGroups.isNotEmpty) {
+          final places = {...removedPlaces};
+          final groupIds = {...removedGroups};
+          final result = await pins.removeShared(
+            placeIds: places,
+            groupIds: groupIds,
+          );
+          if (disposed) return;
+          switch (result) {
+            case Ok<void, AppFailure>():
+              removedPlaces.removeAll(places);
+              removedGroups.removeAll(groupIds);
+            case Err<void, AppFailure>(:final error):
+              log('Shared pin removal', error);
+          }
         }
-        if (disposed) return;
-        pending.removeAll({for (final place in saved) place.id});
-        if (pending.isEmpty) break;
-        final batch = {...pending};
-        final result = await ref
-            .read(placePinsRepositoryProvider)
-            .unpinAll(batch);
-        if (disposed) return;
-        switch (result) {
-          case Ok<void, AppFailure>():
-            pending.removeAll(batch);
-          case Err<void, AppFailure>(:final error):
-            developer.log(
-              'Shared pin cleanup failed (${error.runtimeType}); '
-              '${batch.length} id(s) kept for retry',
-              name: 'places',
-            );
+
+        final sync = complete;
+        if (sync != null) {
+          // The state may have moved on since the sync: what it holds now
+          // only ever keeps a pin.
+          final snapshot = SharedPinsSnapshot(
+            groupIds: {...sync.groupIds, ...liveGroups},
+            placeIdsByGroup: {
+              for (final e in sync.placeIdsByGroup.entries)
+                e.key: {...e.value, ...?livePlaces[e.key]},
+            },
+          );
+          final result = await pins.reconcileShared(
+            snapshot,
+            now: ref.read(clockProvider).now().toUtc(),
+          );
+          if (disposed) return;
+          switch (result) {
+            case Ok<void, AppFailure>():
+              if (identical(complete, sync)) complete = null;
+            case Err<void, AppFailure>(:final error):
+              log('Shared pin reconcile', error);
+          }
+        }
+
+        if (privatePending) {
+          try {
+            await ref.read(savedPlacesProvider.future);
+          } catch (_) {
+            // Saved places failed to load: an unloaded list is not an empty
+            // one, so try again on the next signal.
+            continue;
+          }
+          if (disposed) return;
+          final result = await pins.removeOrphanedPrivatePins();
+          if (disposed) return;
+          switch (result) {
+            case Ok<void, AppFailure>():
+              privatePending = false;
+            case Err<void, AppFailure>(:final error):
+              log('Private pin cleanup', error);
+          }
         }
       } while (rerun && !disposed);
     } finally {
@@ -230,13 +285,23 @@ final Provider<void> sharedPinsCleanupProvider = Provider<void>((ref) {
     }
   }
 
-  ref.listen(groupsNotifierProvider.select(sharedIds), (_, next) {
-    final gone = previous.difference(next);
-    previous = next;
-    pending.removeAll(next);
-    pending.addAll(gone);
-    if (pending.isEmpty) return;
+  final subscription = ref.read(groupsSignalsProvider).stream.listen((signal) {
+    switch (signal) {
+      case GroupsRemovedSignal(:final placeIds, :final groupIds):
+        removedPlaces.addAll(placeIds);
+        removedGroups.addAll(groupIds);
+      case GroupsCompleteSyncSignal():
+        complete = signal;
+    }
     unawaited(flush());
+  });
+  ref.onDispose(() {
+    disposed = true;
+    subscription.cancel();
+  });
+  // Not during this build: [savedPlacesProvider] may be the one building.
+  Future<void>.microtask(() {
+    if (!disposed) unawaited(flush());
   });
 });
 

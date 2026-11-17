@@ -77,9 +77,19 @@ class PlacesActions extends AutoDisposeNotifier<void> {
   /// Pins the place with [placeId] (private or shared, V-PL-3, V-PL-4) at the
   /// end of the Home row and returns its `pinOrder` (max + 1 over all pins,
   /// V-PL-5, V-HOME-5). Already pinned: the existing order. Pins are local, so
-  /// any role may pin a shared place.
+  /// any role may pin a shared place. An id that is a shared place in the
+  /// Groups state is pinned with its group (shown as the shared one, P-R49);
+  /// any other id must be a saved private place, else
+  /// [AppFailure.notFound] and nothing is pinned.
   Future<Result<int, AppFailure>> pin(String placeId) {
-    return ref.read(placePinsRepositoryProvider).pin(placeId);
+    final id = placeId.trim();
+    String? groupId;
+    for (final list in ref.read(groupsNotifierProvider).places.values) {
+      for (final place in list) {
+        if (place.id == id) groupId = place.groupId;
+      }
+    }
+    return ref.read(placePinsRepositoryProvider).pin(placeId, groupId: groupId);
   }
 
   /// Removes the pin of [placeId] (V-PL-3). Idempotent. The UI asks for the
@@ -165,8 +175,10 @@ class PlacesActions extends AutoDisposeNotifier<void> {
   /// `createPlace` with the place's own id as the client id, so a retry after
   /// an interrupted move is idempotent (P-R49); only on success is the private
   /// copy deleted (phrase and category are dropped, P-R39; the pin carries over
-  /// because the id is reused, V-PL-18). On an upload
-  /// failure the private copy stays. Returns `Err` when the group is unknown,
+  /// because the id is reused, V-PL-18, and is recorded under the group before
+  /// the private copy goes; if that fails three times for a pinned place the
+  /// private copy is kept, so the pin is never left without a place). On an
+  /// upload failure the private copy stays. Returns `Err` when the group is unknown,
   /// the role cannot edit ([AppFailure.forbidden]), a field is invalid
   /// ([AppFailure.badRequest]) or the upload fails. When the upload worked but
   /// the private copy could not be deleted it returns
@@ -178,6 +190,7 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     required String address,
   }) async {
     final repository = ref.read(placesRepositoryProvider);
+    final pins = ref.read(placePinsRepositoryProvider);
     final groups = ref.read(groupsNotifierProvider.notifier);
     final group = ref
         .read(groupsNotifierProvider)
@@ -216,6 +229,18 @@ class PlacesActions extends AutoDisposeNotifier<void> {
     }
     if (uploadFailure != null) {
       return Err<PlaceMoveOutcome, AppFailure>(uploadFailure);
+    }
+
+    Result<void, AppFailure> rehomed = await pins.setGroup(place.id, groupId);
+    for (var i = 1; i < _deleteAttempts && rehomed.isErr; i++) {
+      rehomed = await pins.setGroup(place.id, groupId);
+    }
+    // Only a pinned place needs its pin re-homed before the private copy
+    // goes; for an unpinned one the update is a no-op.
+    if (rehomed.isErr && place.pinOrder != null) {
+      return const Ok<PlaceMoveOutcome, AppFailure>(
+        PlaceMoveOutcome.privateCopyRemains,
+      );
     }
 
     Result<void, AppFailure> deleted = await repository.delete(

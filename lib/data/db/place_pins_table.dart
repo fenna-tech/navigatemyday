@@ -7,6 +7,13 @@ import 'package:drift/drift.dart';
 /// key: shared places are not stored in drift, and a private place that moves
 /// to a group keeps its id, so its pin carries over (V-PL-18). `pin_order` is
 /// `MAX(pin_order) + 1` at the time of pinning; there is no reorder UI.
+///
+/// `group_id` is the group of a shared place's pin and null for a private
+/// one, so a shared pin is removed only on positive evidence about its group
+/// or place (a tombstone, leaving the group, or a complete sync), never
+/// because the in-memory Groups state is empty. `missing_since` marks a
+/// shared pin whose place was absent from its still-present group in one
+/// complete sync; a second such sync removes the pin.
 @DataClassName('PlacePinRow')
 class PlacePins extends Table {
   @override
@@ -17,6 +24,13 @@ class PlacePins extends Table {
 
   /// Position in the Home row, ascending.
   IntColumn get pinOrder => integer()();
+
+  /// Group of a shared place's pin; null for a private place's pin.
+  TextColumn get groupId => text().nullable()();
+
+  /// When a complete sync first found this shared pin's place missing from
+  /// its still-present group (UTC); null when it was not missing.
+  DateTimeColumn get missingSince => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {placeId};

@@ -43,7 +43,8 @@ PlacesRepository placesRepositoryForFlavor(
 }
 
 /// Picks the pins data source: the pins of [places] when it is the fake (demo
-/// flavor and tests, so both read the same pins), the drift database
+/// flavor and tests, so both read the same pins; they check private ids
+/// against [places] unless a check is already set), the drift database
 /// otherwise. In the demo flavor without a fake the database is not opened.
 @visibleForTesting
 PlacePinsRepository placePinsRepositoryForFlavor(
@@ -51,7 +52,15 @@ PlacePinsRepository placePinsRepositoryForFlavor(
   required PlacesRepository places,
   required AppDatabase Function() database,
 }) {
-  if (places is FakePlacesRepository) return places.pins;
+  if (places is FakePlacesRepository) {
+    // A read failure is "unknown": the pin is kept (or allowed).
+    return places.pins
+      ..privatePlaceExists ??= (id) async =>
+          (await places.getById(id))
+              .map((place) => place != null)
+              .valueOrNull ??
+          true;
+  }
   if (flavor == AppFlavor.demo) return FakePlacePinsRepository();
   return DriftPlacePinsRepository(database());
 }

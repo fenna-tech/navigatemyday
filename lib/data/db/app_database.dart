@@ -85,6 +85,8 @@ class AppDatabase extends _$AppDatabase {
       // rebuild `saved_places` without `is_pinned` (the rebuild copies every
       // column of the new definition, so `icon` must exist first). From v1
       // the old table is created at v1 shape, so the step reads the same.
+      // Backfilled pins are private (`is_pinned` was private-only), so their
+      // `group_id` and `missing_since` stay null.
       if (from < 8) {
         await m.createTable(placePins);
         final pinned = await customSelect(

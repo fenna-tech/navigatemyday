@@ -32,23 +32,41 @@ void main() {
     Future<Map<String, int>> current() async =>
         (await pins.watchPins().first).valueOrNull!;
 
+    Future<void> savePrivate(String id) => db
+        .into(db.savedPlaces)
+        .insert(
+          SavedPlacesCompanion.insert(
+            id: id,
+            name: id,
+            address: '1 A St',
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+
+    Future<PlacePinRow?> row(String id) => (db.select(
+      db.placePins,
+    )..where((t) => t.placeId.equals(id))).getSingleOrNull();
+
     test('pin appends max + 1 across private and shared ids', () async {
+      await savePrivate('private-1');
+      await savePrivate('private-2');
       expect((await pins.pin('private-1')).valueOrNull, 1);
-      expect((await pins.pin('shared-1')).valueOrNull, 2);
+      expect((await pins.pin('shared-1', groupId: 'g')).valueOrNull, 2);
       expect((await pins.pin('private-2')).valueOrNull, 3);
       expect(await current(), {'private-1': 1, 'shared-1': 2, 'private-2': 3});
     });
 
     test('pin is idempotent and keeps the existing order', () async {
-      await pins.pin('a');
-      await pins.pin('b');
-      expect((await pins.pin('a')).valueOrNull, 1);
+      await pins.pin('a', groupId: 'g');
+      await pins.pin('b', groupId: 'g');
+      expect((await pins.pin('a', groupId: 'g')).valueOrNull, 1);
       expect(await current(), {'a': 1, 'b': 2});
     });
 
     test('unpin removes one pin and is idempotent', () async {
-      await pins.pin('a');
-      await pins.pin('b');
+      await pins.pin('a', groupId: 'g');
+      await pins.pin('b', groupId: 'g');
       expect((await pins.unpin('a')).isOk, isTrue);
       expect((await pins.unpin('a')).isOk, isTrue);
       expect((await pins.unpin('never')).isOk, isTrue);
@@ -56,21 +74,21 @@ void main() {
     });
 
     test('the next pin follows the highest remaining order', () async {
-      await pins.pin('a');
-      await pins.pin('b');
-      await pins.pin('c');
+      await pins.pin('a', groupId: 'g');
+      await pins.pin('b', groupId: 'g');
+      await pins.pin('c', groupId: 'g');
       await pins.unpin('c');
-      expect((await pins.pin('d')).valueOrNull, 3);
+      expect((await pins.pin('d', groupId: 'g')).valueOrNull, 3);
       await pins.unpin('a');
-      expect((await pins.pin('e')).valueOrNull, 4);
+      expect((await pins.pin('e', groupId: 'g')).valueOrNull, 4);
     });
 
     test(
       'unpinAll removes several pins at once, ignoring unknown ids',
       () async {
-        await pins.pin('a');
-        await pins.pin('b');
-        await pins.pin('c');
+        await pins.pin('a', groupId: 'g');
+        await pins.pin('b', groupId: 'g');
+        await pins.pin('c', groupId: 'g');
         expect((await pins.unpinAll(['a', 'c', 'zzz'])).isOk, isTrue);
         expect((await pins.unpinAll(const <String>[])).isOk, isTrue);
         expect(await current(), {'b': 2});
@@ -88,7 +106,7 @@ void main() {
       final sub = pins.watchPins().listen((r) => emissions.add(r.valueOrNull!));
       addTearDown(sub.cancel);
       await Future<void>.delayed(Duration.zero);
-      await pins.pin('a');
+      await pins.pin('a', groupId: 'g');
       await Future<void>.delayed(Duration.zero);
       await pins.unpin('a');
       await Future<void>.delayed(Duration.zero);
@@ -97,6 +115,157 @@ void main() {
         {'a': 1},
         {},
       ]);
+    });
+
+    test('a private pin needs a saved place; nothing is stored without '
+        'one', () async {
+      final error = (await pins.pin('deleted-private')).errorOrNull;
+      expect(error, isA<NotFoundFailure>());
+      expect(await row('deleted-private'), isNull);
+      await savePrivate('p');
+      expect((await pins.pin('p')).valueOrNull, 1);
+      expect((await row('p'))!.groupId, isNull);
+    });
+
+    test('a shared pin stores its group; setGroup re-homes a pin', () async {
+      await pins.pin('s', groupId: 'g1');
+      expect((await row('s'))!.groupId, 'g1');
+      await savePrivate('p');
+      await pins.pin('p');
+      expect((await pins.setGroup('p', 'g2')).isOk, isTrue);
+      expect((await row('p'))!.groupId, 'g2');
+      expect((await pins.setGroup('never', 'g2')).isOk, isTrue);
+      expect(await row('never'), isNull);
+    });
+
+    test('removeShared removes by place and by group; a saved private '
+        'place keeps its pin as a private one', () async {
+      await savePrivate('p');
+      await pins.pin('p');
+      await pins.pin('s-1', groupId: 'g1');
+      await pins.pin('s-2', groupId: 'g1');
+      await pins.pin('s-3', groupId: 'g2');
+      await pins.pin('s-4', groupId: 'g3');
+      await savePrivate('both');
+      await pins.pin('both', groupId: 'g1');
+
+      expect(
+        (await pins.removeShared(placeIds: ['s-4'], groupIds: ['g1'])).isOk,
+        isTrue,
+      );
+      expect(await current(), {'p': 1, 's-3': 4, 'both': 6});
+      expect((await row('both'))!.groupId, isNull);
+      expect((await pins.removeShared()).isOk, isTrue);
+    });
+
+    group('reconcileShared', () {
+      final t1 = DateTime.utc(2026, 11, 16, 8);
+      final t2 = DateTime.utc(2026, 11, 17, 8);
+
+      test('a group missing from a complete sync loses its pins', () async {
+        await pins.pin('s-1', groupId: 'g1');
+        await pins.pin('s-2', groupId: 'g2');
+        await savePrivate('p');
+        await pins.pin('p');
+        final result = await pins.reconcileShared(
+          const SharedPinsSnapshot(
+            groupIds: {'g1'},
+            placeIdsByGroup: {
+              'g1': {'s-1'},
+            },
+          ),
+          now: t1,
+        );
+        expect(result.isOk, isTrue);
+        expect(await current(), {'s-1': 1, 'p': 3});
+      });
+
+      test('a place absent from its present group is removed only after '
+          'two complete syncs', () async {
+        await pins.pin('s-1', groupId: 'g1');
+        await pins.pin('s-2', groupId: 'g1');
+        const missing = SharedPinsSnapshot(
+          groupIds: {'g1'},
+          placeIdsByGroup: {
+            'g1': {'s-2'},
+          },
+        );
+        await pins.reconcileShared(missing, now: t1);
+        expect(await current(), {'s-1': 1, 's-2': 2});
+        expect((await row('s-1'))!.missingSince?.toUtc(), t1);
+
+        await pins.reconcileShared(missing, now: t2);
+        expect(await current(), {'s-2': 2});
+      });
+
+      test('a place seen again clears the missing mark', () async {
+        await pins.pin('s-1', groupId: 'g1');
+        await pins.reconcileShared(
+          const SharedPinsSnapshot(
+            groupIds: {'g1'},
+            placeIdsByGroup: {'g1': {}},
+          ),
+          now: t1,
+        );
+        await pins.reconcileShared(
+          const SharedPinsSnapshot(
+            groupIds: {'g1'},
+            placeIdsByGroup: {
+              'g1': {'s-1'},
+            },
+          ),
+          now: t2,
+        );
+        expect((await row('s-1'))!.missingSince, isNull);
+        await pins.reconcileShared(
+          const SharedPinsSnapshot(
+            groupIds: {'g1'},
+            placeIdsByGroup: {'g1': {}},
+          ),
+          now: t2,
+        );
+        expect(await current(), {'s-1': 1}, reason: 'one strike again');
+      });
+
+      test('a present group without a snapshot says nothing about its '
+          'places', () async {
+        await pins.pin('s-1', groupId: 'g1');
+        const snapshot = SharedPinsSnapshot(
+          groupIds: {'g1'},
+          placeIdsByGroup: {},
+        );
+        await pins.reconcileShared(snapshot, now: t1);
+        await pins.reconcileShared(snapshot, now: t2);
+        expect(await current(), {'s-1': 1});
+        expect((await row('s-1'))!.missingSince, isNull);
+      });
+
+      test('a pin whose place is in the answer takes its group', () async {
+        await savePrivate('moved');
+        await pins.pin('moved');
+        await pins.reconcileShared(
+          const SharedPinsSnapshot(
+            groupIds: {'g1'},
+            placeIdsByGroup: {
+              'g1': {'moved'},
+            },
+          ),
+          now: t1,
+        );
+        expect((await row('moved'))!.groupId, 'g1');
+      });
+    });
+
+    test('removeOrphanedPrivatePins removes only private pins without a '
+        'saved place', () async {
+      await savePrivate('p');
+      await pins.pin('p');
+      await pins.pin('s', groupId: 'g');
+      await db.customStatement(
+        "INSERT INTO place_pins (place_id, pin_order) VALUES ('orphan', 9)",
+      );
+      expect((await pins.removeOrphanedPrivatePins()).isOk, isTrue);
+      expect(await current(), {'p': 1, 's': 2});
     });
 
     test('storage errors are mapped, not thrown', () async {
@@ -205,7 +374,7 @@ void main() {
       });
 
       test('V-PL-13: create(pin: true) appends a pin', () async {
-        await pins.pin('shared-1');
+        await pins.pin('shared-1', groupId: 'g');
         final place = (await repo.create(
           name: 'Gym',
           address: '1 A St',
@@ -284,7 +453,7 @@ void main() {
 
       test('a pin made before the place existed shows on create', () async {
         // Shared place moved to private, or a pin kept by delete(keepPin).
-        await pins.pin('keep-me');
+        await pins.pin('keep-me', groupId: 'g');
         final place = (await repo.create(
           id: 'keep-me',
           name: 'Back',
@@ -297,10 +466,13 @@ void main() {
   }
 
   test('FakePlacePinsRepository mirrors the drift contract', () async {
-    final fake = FakePlacePinsRepository();
+    final fake = FakePlacePinsRepository()
+      ..privatePlaceExists = (id) async => id == 'a' || id == 'b';
     expect((await fake.pin('a')).valueOrNull, 1);
     expect((await fake.pin('b')).valueOrNull, 2);
     expect((await fake.pin('a')).valueOrNull, 1);
+    expect((await fake.pin('gone')).errorOrNull, isA<NotFoundFailure>());
+    expect(fake.orderOf('gone'), isNull);
     await fake.unpinAll(['a', 'x']);
     expect((await fake.watchPins().first).valueOrNull, {'b': 2});
     expect((await fake.pin('')).errorOrNull, isA<BadRequestFailure>());

@@ -1,26 +1,105 @@
 // Pins across private and shared places (V-PL-4, V-PL-5, V-HOME-4, V-HOME-5):
-// the Home row and pick-a-place sources, and the shared-pin cleanup.
+// the Home row and pick-a-place sources, and the pin cleanup, which removes a
+// pin only on positive evidence (tombstones, leave/delete, complete syncs).
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/places/drift_place_pins_repository.dart';
+import 'package:navigatemyday/data/places/drift_places_repository.dart';
 import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
+import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
+import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 
 import '../../../fixtures/places_fixtures.dart';
 
+/// The fake Groups backend, whose `syncAll` answers from [next] first (one
+/// scripted outcome per call), then with the fake's full snapshot.
+class _ScriptedGroups extends FakeGroupsRepository {
+  _ScriptedGroups() : super(seeded: false);
+
+  final List<Result<SyncOutcome, AppFailure>> next = [];
+
+  @override
+  Future<Result<SyncOutcome, AppFailure>> syncAll({String? cursor}) =>
+      next.isEmpty
+      ? super.syncAll(cursor: cursor)
+      : Future.value(next.removeAt(0));
+}
+
+SharedGroup _group(String id) => SharedGroup(
+  id: id,
+  name: id,
+  joinCode: '',
+  role: GroupRole.owner,
+  changeSeq: 0,
+);
+
+/// One sync page with [placesByGroup] (group id to place ids) and tombstones.
+SyncResponse _page(
+  Map<String, List<String>> placesByGroup, {
+  List<String> deletedPlaceIds = const [],
+  List<String> deletedGroupIds = const [],
+  List<String> revokedGroupIds = const [],
+}) => SyncResponse(
+  cursor: 'c',
+  groups: [for (final id in placesByGroup.keys) _group(id)],
+  places: [
+    for (final e in placesByGroup.entries)
+      for (final id in e.value)
+        GroupPlace(id: id, groupId: e.key, name: id, address: '1 $id St'),
+  ],
+  deletedPlaceIds: deletedPlaceIds,
+  deletedGroupIds: deletedGroupIds,
+  revokedGroupIds: revokedGroupIds,
+);
+
+Result<SyncOutcome, AppFailure> _answer(
+  Map<String, List<String>> placesByGroup, {
+  bool reset = false,
+  AppFailure? failure,
+  List<String> deletedPlaceIds = const [],
+  List<String> deletedGroupIds = const [],
+  List<String> revokedGroupIds = const [],
+}) => Ok(
+  SyncOutcome(
+    cursor: 'c',
+    cursorWasReset: reset,
+    failure: failure,
+    pages: [
+      _page(
+        placesByGroup,
+        deletedPlaceIds: deletedPlaceIds,
+        deletedGroupIds: deletedGroupIds,
+        revokedGroupIds: revokedGroupIds,
+      ),
+    ],
+  ),
+);
+
 class _Setup {
-  _Setup({List<SavedPlace> places = const [], bool startSaved = true})
-    : repo = FakePlacesRepository(seed: places, clock: FixedClock(fxPlacesNow)),
-      groups = FakeGroupsRepository.empty() {
+  _Setup({
+    List<SavedPlace> places = const [],
+    bool startSaved = true,
+    Map<String, int> seedPins = const {},
+  }) : repo = FakePlacesRepository(
+         seed: places,
+         clock: FixedClock(fxPlacesNow),
+       ),
+       groups = _ScriptedGroups() {
+    seedPins.forEach(repo.pins.seedPin);
     container = ProviderContainer(
       overrides: [
         placesRepositoryProvider.overrideWithValue(repo),
@@ -42,7 +121,7 @@ class _Setup {
   }
 
   final FakePlacesRepository repo;
-  final FakeGroupsRepository groups;
+  final _ScriptedGroups groups;
   late final ProviderContainer container;
 
   GroupsNotifier get notifier =>
@@ -59,10 +138,13 @@ class _Setup {
     return group;
   }
 
-  Future<void> settle() async {
-    for (var i = 0; i < 6; i++) {
-      await Future<void>.delayed(Duration.zero);
-    }
+  Future<void> settle() => pumpEventQueue();
+
+  /// Runs one Groups sync that answers [outcome], then settles.
+  Future<void> sync(Result<SyncOutcome, AppFailure> outcome) async {
+    groups.next.add(outcome);
+    await notifier.syncAll();
+    await settle();
   }
 
   List<String> pinned() => [
@@ -88,12 +170,12 @@ void main() {
           fxSaved('p-b', name: 'Bravo'),
         ],
       );
-      await s.addGroup(
+      final group = await s.addGroup(
         'Family',
         places: [(id: 's-1', name: 'Clinic', address: '3 C St')],
       );
       await s.repo.pins.pin('p-b');
-      await s.repo.pins.pin('s-1');
+      await s.repo.pins.pin('s-1', groupId: group.id);
       await s.repo.pins.pin('p-a');
       await s.settle();
 
@@ -105,7 +187,7 @@ void main() {
 
     test('a pin without a loaded place is absent', () async {
       final s = _Setup(places: [fxSaved('p-a', name: 'Alpha')]);
-      await s.repo.pins.pin('s-unsynced');
+      await s.repo.pins.pin('s-unsynced', groupId: 'g-unsynced');
       await s.repo.pins.pin('p-a');
       await s.settle();
       expect(s.pinned(), ['p-a']);
@@ -158,7 +240,7 @@ void main() {
           fxSaved('p-a1', name: 'alpha'),
         ],
       );
-      await s.addGroup(
+      final group = await s.addGroup(
         'Family',
         places: [
           (id: 's-1', name: 'Clinic', address: '3 C St'),
@@ -166,7 +248,7 @@ void main() {
         ],
       );
       await s.repo.pins.pin('p-pin');
-      await s.repo.pins.pin('s-2');
+      await s.repo.pins.pin('s-2', groupId: group.id);
       await s.settle();
 
       expect(s.unpinned(), ['p-a1', 'p-a2', 'p-b', 's-1', 'p-z']);
@@ -183,8 +265,8 @@ void main() {
           (id: 's-2', name: 'Gym', address: '4 D St'),
         ],
       );
-      await s.repo.pins.pin('s-1');
-      await s.repo.pins.pin('s-2');
+      await s.repo.pins.pin('s-1', groupId: group.id);
+      await s.repo.pins.pin('s-2', groupId: group.id);
       expect(await s.pins(), {'s-1': 1, 's-2': 2});
 
       expect((await s.notifier.deletePlace(group.id, 's-1')), isNull);
@@ -199,7 +281,7 @@ void main() {
         places: [(id: 's-1', name: 'Clinic', address: '3 C St')],
       );
       await s.repo.pins.pin('p-a');
-      await s.repo.pins.pin('s-1');
+      await s.repo.pins.pin('s-1', groupId: group.id);
       await s.settle();
 
       expect(await s.notifier.leaveGroup(group.id), isNull);
@@ -207,16 +289,19 @@ void main() {
       expect(s.pinned(), ['p-a']);
     });
 
-    test('the first emission never unpins', () async {
-      final s = _Setup();
-      // A pin for a shared place that is not in the (empty, unsynced) Groups
-      // state: the first sync only adds places, so nothing is removed.
-      await s.repo.pins.pin('s-1');
+    test('nothing is unpinned by absence before the first complete '
+        'sync', () async {
+      // A pin of a group that is not in the (empty, unsynced) Groups state.
+      final s = _Setup()..repo.pins.seedPin('s-1', 1, groupId: 'g-old');
+      await s.settle();
+      expect(await s.pins(), {'s-1': 1});
+
+      // The first complete sync does not list g-old: now it goes.
       await s.addGroup(
         'Family',
         places: [(id: 's-2', name: 'Gym', address: '4 D St')],
       );
-      expect(await s.pins(), {'s-1': 1});
+      expect(await s.pins(), isEmpty);
     });
 
     test('an id that is also a private place keeps its pin', () async {
@@ -225,15 +310,16 @@ void main() {
         'Family',
         places: [(id: 'same', name: 'Same', address: '1 Test St')],
       );
-      await s.repo.pins.pin('same');
+      await s.repo.pins.pin('same', groupId: group.id);
       await s.settle();
 
       expect(await s.notifier.leaveGroup(group.id), isNull);
       expect(await s.pins(), {'same': 1});
       expect(s.pinned(), ['same']);
+      expect(s.repo.pins.groupOf('same'), isNull, reason: 'now private');
     });
 
-    test('a failed unpinAll is retried on the next Groups change', () async {
+    test('a failed removal is retried on the next signal', () async {
       final s = _Setup();
       final group = await s.addGroup(
         'Family',
@@ -242,8 +328,8 @@ void main() {
           (id: 's-2', name: 'Gym', address: '4 D St'),
         ],
       );
-      await s.repo.pins.pin('s-1');
-      await s.repo.pins.pin('s-2');
+      await s.repo.pins.pin('s-1', groupId: group.id);
+      await s.repo.pins.pin('s-2', groupId: group.id);
       await s.settle();
 
       s.repo.pins.writeFailure = const AppFailure.server();
@@ -266,11 +352,236 @@ void main() {
         'Family',
         places: [(id: 'same', name: 'Same', address: '1 Test St')],
       );
-      await s.repo.pins.pin('same');
+      await s.repo.pins.pin('same', groupId: group.id);
       await s.settle();
       expect(await s.notifier.leaveGroup(group.id), isNull);
       await s.settle();
       expect(s.repo.pins.current, {'same': 1});
+    });
+  });
+
+  group('pins are removed only on positive evidence (V-PL-4)', () {
+    /// Family with s-1 and s-2, both pinned, after one complete sync.
+    Future<(_Setup, String)> pinnedFamily() async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [
+          (id: 's-1', name: 'Clinic', address: '3 C St'),
+          (id: 's-2', name: 'Gym', address: '4 D St'),
+        ],
+      );
+      await s.repo.pins.pin('s-1', groupId: group.id);
+      await s.repo.pins.pin('s-2', groupId: group.id);
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+      return (s, group.id);
+    }
+
+    test('an empty cursorWasReset full sync keeps the pins', () async {
+      final (s, _) = await pinnedFamily();
+      await s.sync(const Ok(SyncOutcome(cursor: null, cursorWasReset: true)));
+      // Groups drops its data on that answer; the pins stay.
+      expect(s.container.read(groupsNotifierProvider).groups, isEmpty);
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+    });
+
+    test('a partial cursorWasReset full sync keeps the pins', () async {
+      final (s, groupId) = await pinnedFamily();
+      await s.sync(
+        _answer(
+          {groupId: <String>[]},
+          reset: true,
+          failure: const AppFailure.server(),
+        ),
+      );
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+      expect(s.repo.pins.missingSinceOf('s-1'), isNull);
+    });
+
+    test('a failed sync keeps the pins', () async {
+      final (s, _) = await pinnedFamily();
+      await s.sync(const Err(AppFailure.offline()));
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+    });
+
+    test('an incremental answer without the places keeps the pins', () async {
+      final (s, groupId) = await pinnedFamily();
+      await s.sync(_answer({groupId: <String>[]}));
+      expect(await s.pins(), {'s-1': 1, 's-2': 2});
+      expect(s.repo.pins.missingSinceOf('s-1'), isNull);
+    });
+
+    test('a place tombstone in a sync unpins that place', () async {
+      final (s, _) = await pinnedFamily();
+      await s.sync(_answer(const {}, deletedPlaceIds: ['s-1']));
+      expect(await s.pins(), {'s-2': 2});
+    });
+
+    test('a revoked group unpins its places', () async {
+      final (s, groupId) = await pinnedFamily();
+      await s.sync(_answer(const {}, revokedGroupIds: [groupId]));
+      expect(await s.pins(), isEmpty);
+    });
+
+    test('a deleted group unpins its places', () async {
+      final (s, groupId) = await pinnedFamily();
+      await s.sync(_answer(const {}, deletedGroupIds: [groupId]));
+      expect(await s.pins(), isEmpty);
+    });
+
+    test('deleting the group locally unpins its places', () async {
+      final (s, groupId) = await pinnedFamily();
+      expect(await s.notifier.deleteGroup(groupId), isNull);
+      expect(await s.pins(), isEmpty);
+    });
+
+    test('a private pin whose saved place is gone is removed once saved '
+        'places load', () async {
+      final s = _Setup(
+        places: [fxSaved('p-a', name: 'Alpha')],
+        seedPins: {'p-a': 1, 'ghost': 2},
+      );
+      await s.settle();
+      expect(await s.pins(), {'p-a': 1});
+    });
+
+    test('pin() of a private id that does not exist leaves no pin', () async {
+      final s = _Setup(places: [fxSaved('p-a', name: 'Alpha')]);
+      await s.settle();
+      final actions = s.container.read(placesActionsProvider.notifier);
+      final result = await actions.pin('deleted');
+      expect(result.errorOrNull, isA<NotFoundFailure>());
+      expect(await s.pins(), isEmpty);
+      expect((await actions.pin('p-a')).valueOrNull, 1);
+    });
+
+    test('moving a pinned private place records its group on the pin, so '
+        'the private cleanup keeps it', () async {
+      final place = fxSaved('p-a', name: 'Alpha', isPinned: true);
+      final s = _Setup(places: [place]);
+      final group = await s.addGroup('Family');
+      final actions = s.container.read(placesActionsProvider.notifier);
+      final saved = s.container.read(savedPlacesProvider).requireValue.single;
+      final moved = await actions.moveToGroup(
+        place: saved,
+        groupId: group.id,
+        name: place.name,
+        address: place.address,
+      );
+      expect(moved.valueOrNull, PlaceMoveOutcome.moved);
+      expect(s.repo.pins.groupOf('p-a'), group.id);
+      expect((await s.repo.pins.removeOrphanedPrivatePins()).isOk, isTrue);
+      expect(await s.pins(), {'p-a': 1});
+    });
+
+    test('pin() of a shared place stores its group', () async {
+      final s = _Setup();
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 's-1', name: 'Clinic', address: '3 C St')],
+      );
+      final actions = s.container.read(placesActionsProvider.notifier);
+      expect((await actions.pin('s-1')).valueOrNull, 1);
+      expect(s.repo.pins.groupOf('s-1'), group.id);
+    });
+  });
+
+  group('after a restart (fresh container, same database)', () {
+    late AppDatabase db;
+    setUp(() {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      db = AppDatabase.inMemory();
+    });
+    tearDown(() => db.close());
+
+    /// One app session on [db]: the next syncs answer [answers]. With
+    /// [syncFirst] the startup sync finishes before Places is read.
+    Future<ProviderContainer> session(
+      List<Result<SyncOutcome, AppFailure>> answers, {
+      bool syncFirst = false,
+    }) async {
+      final groups = _ScriptedGroups()..next.addAll(answers);
+      final clock = FixedClock(fxPlacesNow);
+      final container = ProviderContainer(
+        overrides: [
+          placesRepositoryProvider.overrideWithValue(
+            DriftPlacesRepository(db, clock: clock),
+          ),
+          placePinsRepositoryProvider.overrideWithValue(
+            DriftPlacePinsRepository(db),
+          ),
+          groupsRepositoryProvider.overrideWithValue(groups),
+          addressSearchProvider.overrideWithValue(FakeAddressSearch()),
+          clockProvider.overrideWithValue(clock),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(groupsNotifierProvider.notifier);
+      if (syncFirst) await notifier.syncAll();
+      container.listen(savedPlacesProvider, (_, _) {});
+      if (!syncFirst) await notifier.syncAll();
+      await pumpEventQueue();
+      return container;
+    }
+
+    Future<Map<String, int>> pins() async => {
+      for (final r in await db.select(db.placePins).get())
+        r.placeId: r.pinOrder,
+    };
+
+    Future<void> pinBoth() async {
+      final c = await session([
+        _answer({
+          'g1': ['s-1'],
+          'g2': ['s-2'],
+        }),
+      ]);
+      final actions = c.read(placesActionsProvider.notifier);
+      await actions.pin('s-1');
+      await actions.pin('s-2');
+      expect(await pins(), {'s-1': 1, 's-2': 2});
+      c.dispose();
+    }
+
+    test('a group missing after a complete sync unpins its places', () async {
+      await pinBoth();
+      // g2 was left on another device while the app was closed; the startup
+      // sync answers without it and without a tombstone.
+      final c = await session([
+        _answer({
+          'g1': ['s-1'],
+        }),
+      ], syncFirst: true);
+      expect(await pins(), {'s-1': 1});
+      c.dispose();
+    });
+
+    test('a place deleted server-side while closed goes after two complete '
+        'syncs, never on an empty answer', () async {
+      await pinBoth();
+      final withoutS1 = _answer({
+        'g1': <String>[],
+        'g2': ['s-2'],
+      });
+
+      // An empty answer (no groups) is not a complete sync.
+      var c = await session([const Ok(SyncOutcome(cursor: 'c'))]);
+      expect(await pins(), {'s-1': 1, 's-2': 2});
+      c.dispose();
+
+      // First complete sync without s-1: marked missing, still pinned.
+      c = await session([withoutS1]);
+      expect(await pins(), {'s-1': 1, 's-2': 2});
+      final row = await (db.select(
+        db.placePins,
+      )..where((t) => t.placeId.equals('s-1'))).getSingle();
+      expect(row.missingSince, isNotNull);
+      c.dispose();
+
+      // Second complete sync (next launch) still without it: removed.
+      c = await session([withoutS1]);
+      expect(await pins(), {'s-2': 2});
+      c.dispose();
     });
   });
 

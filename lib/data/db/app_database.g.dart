@@ -3414,8 +3414,35 @@ class $PlacePinsTable extends PlacePins
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [placeId, pinOrder];
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _missingSinceMeta = const VerificationMeta(
+    'missingSince',
+  );
+  @override
+  late final GeneratedColumn<DateTime> missingSince = GeneratedColumn<DateTime>(
+    'missing_since',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    placeId,
+    pinOrder,
+    groupId,
+    missingSince,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3444,6 +3471,21 @@ class $PlacePinsTable extends PlacePins
     } else if (isInserting) {
       context.missing(_pinOrderMeta);
     }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('missing_since')) {
+      context.handle(
+        _missingSinceMeta,
+        missingSince.isAcceptableOrUnknown(
+          data['missing_since']!,
+          _missingSinceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3461,6 +3503,14 @@ class $PlacePinsTable extends PlacePins
         DriftSqlType.int,
         data['${effectivePrefix}pin_order'],
       )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      missingSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}missing_since'],
+      ),
     );
   }
 
@@ -3476,12 +3526,30 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
 
   /// Position in the Home row, ascending.
   final int pinOrder;
-  const PlacePinRow({required this.placeId, required this.pinOrder});
+
+  /// Group of a shared place's pin; null for a private place's pin.
+  final String? groupId;
+
+  /// When a complete sync first found this shared pin's place missing from
+  /// its still-present group (UTC); null when it was not missing.
+  final DateTime? missingSince;
+  const PlacePinRow({
+    required this.placeId,
+    required this.pinOrder,
+    this.groupId,
+    this.missingSince,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['place_id'] = Variable<String>(placeId);
     map['pin_order'] = Variable<int>(pinOrder);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    if (!nullToAbsent || missingSince != null) {
+      map['missing_since'] = Variable<DateTime>(missingSince);
+    }
     return map;
   }
 
@@ -3489,6 +3557,12 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
     return PlacePinsCompanion(
       placeId: Value(placeId),
       pinOrder: Value(pinOrder),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      missingSince: missingSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(missingSince),
     );
   }
 
@@ -3500,6 +3574,8 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
     return PlacePinRow(
       placeId: serializer.fromJson<String>(json['placeId']),
       pinOrder: serializer.fromJson<int>(json['pinOrder']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      missingSince: serializer.fromJson<DateTime?>(json['missingSince']),
     );
   }
   @override
@@ -3508,17 +3584,30 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
     return <String, dynamic>{
       'placeId': serializer.toJson<String>(placeId),
       'pinOrder': serializer.toJson<int>(pinOrder),
+      'groupId': serializer.toJson<String?>(groupId),
+      'missingSince': serializer.toJson<DateTime?>(missingSince),
     };
   }
 
-  PlacePinRow copyWith({String? placeId, int? pinOrder}) => PlacePinRow(
+  PlacePinRow copyWith({
+    String? placeId,
+    int? pinOrder,
+    Value<String?> groupId = const Value.absent(),
+    Value<DateTime?> missingSince = const Value.absent(),
+  }) => PlacePinRow(
     placeId: placeId ?? this.placeId,
     pinOrder: pinOrder ?? this.pinOrder,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    missingSince: missingSince.present ? missingSince.value : this.missingSince,
   );
   PlacePinRow copyWithCompanion(PlacePinsCompanion data) {
     return PlacePinRow(
       placeId: data.placeId.present ? data.placeId.value : this.placeId,
       pinOrder: data.pinOrder.present ? data.pinOrder.value : this.pinOrder,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      missingSince: data.missingSince.present
+          ? data.missingSince.value
+          : this.missingSince,
     );
   }
 
@@ -3526,44 +3615,58 @@ class PlacePinRow extends DataClass implements Insertable<PlacePinRow> {
   String toString() {
     return (StringBuffer('PlacePinRow(')
           ..write('placeId: $placeId, ')
-          ..write('pinOrder: $pinOrder')
+          ..write('pinOrder: $pinOrder, ')
+          ..write('groupId: $groupId, ')
+          ..write('missingSince: $missingSince')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(placeId, pinOrder);
+  int get hashCode => Object.hash(placeId, pinOrder, groupId, missingSince);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlacePinRow &&
           other.placeId == this.placeId &&
-          other.pinOrder == this.pinOrder);
+          other.pinOrder == this.pinOrder &&
+          other.groupId == this.groupId &&
+          other.missingSince == this.missingSince);
 }
 
 class PlacePinsCompanion extends UpdateCompanion<PlacePinRow> {
   final Value<String> placeId;
   final Value<int> pinOrder;
+  final Value<String?> groupId;
+  final Value<DateTime?> missingSince;
   final Value<int> rowid;
   const PlacePinsCompanion({
     this.placeId = const Value.absent(),
     this.pinOrder = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.missingSince = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlacePinsCompanion.insert({
     required String placeId,
     required int pinOrder,
+    this.groupId = const Value.absent(),
+    this.missingSince = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : placeId = Value(placeId),
        pinOrder = Value(pinOrder);
   static Insertable<PlacePinRow> custom({
     Expression<String>? placeId,
     Expression<int>? pinOrder,
+    Expression<String>? groupId,
+    Expression<DateTime>? missingSince,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (placeId != null) 'place_id': placeId,
       if (pinOrder != null) 'pin_order': pinOrder,
+      if (groupId != null) 'group_id': groupId,
+      if (missingSince != null) 'missing_since': missingSince,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3571,11 +3674,15 @@ class PlacePinsCompanion extends UpdateCompanion<PlacePinRow> {
   PlacePinsCompanion copyWith({
     Value<String>? placeId,
     Value<int>? pinOrder,
+    Value<String?>? groupId,
+    Value<DateTime?>? missingSince,
     Value<int>? rowid,
   }) {
     return PlacePinsCompanion(
       placeId: placeId ?? this.placeId,
       pinOrder: pinOrder ?? this.pinOrder,
+      groupId: groupId ?? this.groupId,
+      missingSince: missingSince ?? this.missingSince,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3589,6 +3696,12 @@ class PlacePinsCompanion extends UpdateCompanion<PlacePinRow> {
     if (pinOrder.present) {
       map['pin_order'] = Variable<int>(pinOrder.value);
     }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (missingSince.present) {
+      map['missing_since'] = Variable<DateTime>(missingSince.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3600,6 +3713,8 @@ class PlacePinsCompanion extends UpdateCompanion<PlacePinRow> {
     return (StringBuffer('PlacePinsCompanion(')
           ..write('placeId: $placeId, ')
           ..write('pinOrder: $pinOrder, ')
+          ..write('groupId: $groupId, ')
+          ..write('missingSince: $missingSince, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5263,18 +5378,20 @@ typedef $$CalendarCacheOwnersTableProcessedTableManager =
       CalendarCacheOwnerRow,
       PrefetchHooks Function()
     >;
-typedef $$PlacePinsTableCreateCompanionBuilder =
-    PlacePinsCompanion Function({
-      required String placeId,
-      required int pinOrder,
-      Value<int> rowid,
-    });
-typedef $$PlacePinsTableUpdateCompanionBuilder =
-    PlacePinsCompanion Function({
-      Value<String> placeId,
-      Value<int> pinOrder,
-      Value<int> rowid,
-    });
+typedef $$PlacePinsTableCreateCompanionBuilder = PlacePinsCompanion Function({
+  required String placeId,
+  required int pinOrder,
+  Value<String?> groupId,
+  Value<DateTime?> missingSince,
+  Value<int> rowid,
+});
+typedef $$PlacePinsTableUpdateCompanionBuilder = PlacePinsCompanion Function({
+  Value<String> placeId,
+  Value<int> pinOrder,
+  Value<String?> groupId,
+  Value<DateTime?> missingSince,
+  Value<int> rowid,
+});
 
 class $$PlacePinsTableFilterComposer
     extends Composer<_$AppDatabase, $PlacePinsTable> {
@@ -5292,6 +5409,16 @@ class $$PlacePinsTableFilterComposer
 
   ColumnFilters<int> get pinOrder => $composableBuilder(
     column: $table.pinOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5314,6 +5441,16 @@ class $$PlacePinsTableOrderingComposer
     column: $table.pinOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PlacePinsTableAnnotationComposer
@@ -5330,6 +5467,14 @@ class $$PlacePinsTableAnnotationComposer
 
   GeneratedColumn<int> get pinOrder =>
       $composableBuilder(column: $table.pinOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => column,
+  );
 }
 
 class $$PlacePinsTableTableManager
@@ -5365,20 +5510,28 @@ class $$PlacePinsTableTableManager
               ({
                 Value<String> placeId = const Value.absent(),
                 Value<int> pinOrder = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlacePinsCompanion(
                 placeId: placeId,
                 pinOrder: pinOrder,
+                groupId: groupId,
+                missingSince: missingSince,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String placeId,
                 required int pinOrder,
+                Value<String?> groupId = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlacePinsCompanion.insert(
                 placeId: placeId,
                 pinOrder: pinOrder,
+                groupId: groupId,
+                missingSince: missingSince,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

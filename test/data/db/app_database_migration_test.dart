@@ -502,6 +502,22 @@ void main() {
       }
     });
 
+    test('place_pins has a nullable group_id and missing_since; backfilled '
+        'pins are private', () async {
+      db = _openV7();
+      final columns = {
+        for (final r
+            in await db.customSelect('PRAGMA table_info(place_pins)').get())
+          r.read<String>('name'): r.read<int>('notnull'),
+      };
+      expect(columns['group_id'], 0);
+      expect(columns['missing_since'], 0);
+      final rows = await db.select(db.placePins).get();
+      expect(rows, isNotEmpty);
+      expect(rows.map((r) => r.groupId), everyElement(isNull));
+      expect(rows.map((r) => r.missingSince), everyElement(isNull));
+    });
+
     test('a database with no pinned places gets an empty place_pins', () async {
       db = _openV1(withPlace: false);
       expect(await _pins(db), isEmpty);
