@@ -70,10 +70,21 @@ class _GroupsHubPageState extends ConsumerState<GroupsHubPage> {
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // ModalRoute.of registers a dependency, so this re-runs when the hub
+    // becomes current again; apply a code that arrived meanwhile.
+    if (ref.read(pendingJoinCodeProvider) == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyPendingCode());
+  }
+
   /// Opens the Join sheet with the code from an invite link (V-GR-18). Never
   /// joins. An open Join sheet consumes the code itself.
   void _applyPendingCode() {
     if (!mounted || isJoinGroupSheetOpen) return;
+    // Leave the code pending while another route (a detail) is on top.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     final code = ref.read(pendingJoinCodeProvider.notifier).consume();
     if (code == null) return;
     unawaited(showJoinGroupSheet(context, initialCode: code));
