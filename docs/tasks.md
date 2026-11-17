@@ -496,6 +496,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:** R6-1 list and day groups; R6-2 detail sheet (leave-by line, mode override, read-only variant); R6-3 editor (no all-day; Save disabled until titled; date/time picker; discard sheet); R6-4 delete with Undo toast; R6-5 tests → review → PR. Files: `lib/features/events/**`.
 
 ### R7: Settings v2
+- **Carried from R3:** move the "Show navigation pill" row from Appearance to the Assisted Care page, shown only while Assisted Care is on (V-NAV-23, V-SET-13); restyle the temporary "Always show navigation" row (V-SET-21); route the Settings subpages and the calendar picker (still `Navigator.push`); fix the Leave-by "Remind me" row overflow at 390 dp (found in R3 tests).
 - **Subtasks:** R7-1 root with 7 grouped rows; R7-2 Navigation, Reminders (lead-time chips, permission hint), Calendars (+ disconnect sheet), Assisted Care, Appearance (theme cards, mode, 24 h), About & support pages; R7-3 tests → review → PR. Files: `lib/features/settings/**`.
 
 ### R8: Groups v2
