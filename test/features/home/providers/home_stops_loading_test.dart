@@ -16,6 +16,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_provider.dart';
 import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
 import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 
 import '../../../fixtures/events_fixtures.dart';
 import '../../../fixtures/home_fixtures.dart';
@@ -59,16 +60,34 @@ Future<void> _settle() async {
   }
 }
 
+/// A permission status notifier whose OS read fails: an `AsyncError` with no
+/// value.
+class _FailingPermissionStatus extends PermissionStatusNotifier {
+  @override
+  Future<PermissionStatuses> build() =>
+      Future<PermissionStatuses>.error(StateError('read failed'));
+}
+
 ProviderContainer _container({
   FakeCalendarSyncRepository? repository,
   EtaEstimator eta = const FixedEtaEstimator(),
   CalendarPermissionState? access = CalendarPermissionState.fullAccess,
   bool overrideAccess = false,
+  CalendarSource? activeSource,
+  bool failPermissionRead = false,
 }) {
   final calendar = fxCalendar(repository: repository);
   final container = ProviderContainer(
     overrides: [
-      ...fxSettingsOverrides(settings: fxDemoSettings()),
+      ...fxSettingsOverrides(
+        settings: fxDemoSettings(
+          activeSource: activeSource ?? CalendarSource.google,
+        ),
+      ),
+      if (failPermissionRead)
+        permissionStatusNotifierProvider.overrideWith(
+          _FailingPermissionStatus.new,
+        ),
       clockProvider.overrideWithValue(MutableClock(eventsFixtureNow)),
       etaEstimatorProvider.overrideWithValue(eta),
       ...calendar.overrides,
@@ -84,6 +103,39 @@ ProviderContainer _container({
 
 void main() {
   group('homeStopsProvider isLoading (V-HOME-12)', () {
+    test('on Apple, a failed permission read ends loading with no access and '
+        'no stops, not a forever skeleton', () async {
+      final container = _container(
+        activeSource: CalendarSource.apple,
+        failPermissionRead: true,
+      );
+      await _settle();
+      expect(container.read(permissionStatusNotifierProvider).hasError, isTrue);
+      final state = container.read(homeStopsProvider);
+      expect(state.isLoading, isFalse);
+      expect(state.hasCalendarAccess, isFalse);
+      expect(state.stops, isEmpty);
+    });
+
+    test(
+      'on Apple, a failed read after a good one keeps the good value',
+      () async {
+        final container = _container(activeSource: CalendarSource.apple);
+        await _settle();
+        expect(container.read(homeStopsProvider).hasCalendarAccess, isTrue);
+        container
+            .read(permissionStatusNotifierProvider.notifier)
+            .state = AsyncError<PermissionStatuses>(
+          StateError('later failure'),
+          StackTrace.empty,
+        ).copyWithPrevious(container.read(permissionStatusNotifierProvider));
+        await _settle();
+        final state = container.read(homeStopsProvider);
+        expect(state.isLoading, isFalse);
+        expect(state.hasCalendarAccess, isTrue, reason: 'last value kept');
+      },
+    );
+
     test('is loading while the calendar access is not read yet', () async {
       final container = _container(access: null, overrideAccess: true);
       await _settle();

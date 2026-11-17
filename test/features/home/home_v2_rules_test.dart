@@ -2,9 +2,9 @@
 // with the Home items of docs/design/v2/a11y.md (A11Y-HOME-1..10,
 // A11Y-GLB-12). One test per rule, named `V-HOME-<n>: <rule>`.
 //
-// V-HOME-3, 4 and 5 (the pinned places row) wait for R4-2 and the R5-1 place
-// model and are skipped with that reason. The old H-R rules that v2 kept are
-// in home_rules_test.dart.
+// V-HOME-3, 4 and 5 (the pinned places row) are covered here by one headline
+// test each and in depth by home_pinned_row_test.dart. The old H-R rules that
+// v2 kept are in home_rules_test.dart.
 //
 // Every test runs at `eventsFixtureNow` (Sunday 2026-11-15, 09:00 local) with
 // the fixed ETA estimator (driving 18, walking 38 min) unless it says
@@ -22,8 +22,10 @@ import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provi
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
 import 'package:navigatemyday/data/eta/no_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
+import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
+import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
+import 'package:navigatemyday/data/places/models/saved_place.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
@@ -41,6 +43,8 @@ import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/ui/hero_next_stop.dart';
+import 'package:navigatemyday/ui/place_pill.dart';
+import 'package:navigatemyday/ui/place_row.dart';
 import 'package:navigatemyday/ui/home_header.dart';
 
 import '../../fixtures/events_fixtures.dart';
@@ -49,6 +53,17 @@ import '../../support/app_harness.dart';
 import '../../ui/support/semantics_probe.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
+
+/// A place named [name] (id `place-<name>`, address `1 <name> St`) pinned at
+/// [pin], or unpinned when null.
+SavedPlace _pinnedPlace(String name, int? pin) => SavedPlace(
+  id: 'place-$name',
+  name: name,
+  address: '1 $name St',
+  pinOrder: pin,
+  createdAt: eventsFixtureNow.toUtc(),
+  updatedAt: eventsFixtureNow.toUtc(),
+);
 
 /// Estimator whose answer never arrives: the ETA stays pending (V-HOME-8).
 class _PendingEta implements EtaEstimator {
@@ -78,6 +93,43 @@ class _GatedRepository extends FakeCalendarSyncRepository {
     await gate.future;
     yield* super.watchEvents(source, calendarIds);
   }
+}
+
+/// A calendar repository that can hold back the event stream of the next
+/// subscription (a reload after a source change): while [holding], a new
+/// `watchEvents` waits for [release].
+class _HoldableRepository extends FakeCalendarSyncRepository {
+  _HoldableRepository({super.events});
+
+  bool holding = false;
+  Completer<void> _gate = Completer<void>();
+
+  void hold() {
+    holding = true;
+    _gate = Completer<void>();
+  }
+
+  void release() {
+    holding = false;
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Stream<List<CalendarEvent>> watchEvents(
+    CalendarSource source,
+    Set<String> calendarIds,
+  ) async* {
+    if (holding) await _gate.future;
+    yield* super.watchEvents(source, calendarIds);
+  }
+}
+
+/// A permission status notifier whose OS read fails (an `AsyncError` with no
+/// value).
+class _FailingPermissionStatus extends PermissionStatusNotifier {
+  @override
+  Future<PermissionStatuses> build() =>
+      Future<PermissionStatuses>.error(StateError('read failed'));
 }
 
 /// The `AppPressable` around [text] (hero block, button, row): tapping the
@@ -226,27 +278,87 @@ void main() {
   });
 
   // ---------------------------------------------------------------------
-  test(
-    'V-HOME-3: pinned row: pins in pinOrder, 44 visual / 48 hit pills, '
-    'trailing "+ Pin", tap opens the Starting directions sheet, labels wrap '
-    'at >= 1.3 and the row wraps at 2.0',
-    () {},
-    skip: 'R4-2: pinned row needs R5-1 place model',
-  );
+  group('V-HOME-3..5: pinned row', () {
+    // The detail tests (order, shared, blank address, peek, wrap, sheet,
+    // toast, focus) are in home_pinned_row_test.dart.
+    testWidgets('V-HOME-3: pinned row: pins in pinOrder, 44 visual / 48 hit '
+        'pills, trailing "+ Pin", tap opens directions, the row wraps at '
+        '2.0', (tester) async {
+      final repo = FakePlacesRepository(
+        seed: [
+          for (final (i, name) in ['Gym', 'Home', 'Cafe'].indexed)
+            _pinnedPlace(name, 3 - i),
+        ],
+      );
+      final h = HomeHarness(places: repo);
+      await pumpHome(tester, h);
 
-  test(
-    'V-HOME-4: the pinned row derives from pinnedPlacesProvider; a left '
-    'group or a deleted place removes its pill at once',
-    () {},
-    skip: 'R4-2: pinned row needs R5-1 place model',
-  );
+      Finder pill(String name) => find.descendant(
+        of: find.byType(HomePinnedRowSlot),
+        matching: find.widgetWithText(PlacePill, name),
+      );
+      expect(
+        [
+          for (final p in tester.widgetList<PlacePill>(find.byType(PlacePill)))
+            p.label,
+        ],
+        ['Cafe', 'Home', 'Gym'],
+        reason: 'pinOrder ascending',
+      );
+      final add = find.byType(AddPinPill);
+      expect(
+        tester.getTopLeft(add).dx,
+        greaterThan(tester.getTopLeft(pill('Gym')).dx),
+      );
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
 
-  test(
-    'V-HOME-5: "+ Pin" opens the pick-a-place sheet; picking pins at the '
-    'end and shows "Pinned to Home"; the empty sheet offers "Add a place"',
-    () {},
-    skip: 'R4-2: pinned row needs R5-1 place model',
-  );
+      await tester.tap(pill('Cafe'));
+      await tester.pumpAndSettle();
+      expect(h.maps.calls.single.address, '1 Cafe St');
+
+      await pumpHome(tester, h, size: const Size(320, 1600), textScale: 2.0);
+      expect(find.byType(Wrap), findsOneWidget);
+    });
+
+    testWidgets('V-HOME-4: the row derives from pinnedPlacesProvider; a '
+        'deleted place removes its pill at once', (tester) async {
+      final repo = FakePlacesRepository(
+        seed: [_pinnedPlace('Home', 1), _pinnedPlace('Gym', 2)],
+      );
+      final h = HomeHarness(places: repo);
+      await pumpHome(tester, h);
+      expect(find.byType(PlacePill), findsNWidgets(2));
+
+      await repo.delete(_pinnedPlace('Gym', 2).id);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlacePill), findsOneWidget);
+      expect(find.widgetWithText(PlacePill, 'Home'), findsOneWidget);
+    });
+
+    testWidgets('V-HOME-5: "+ Pin" opens the pick-a-place sheet; picking '
+        'pins at the end and shows "Pinned to Home"; the empty sheet offers '
+        '"Add a place"', (tester) async {
+      final repo = FakePlacesRepository(
+        seed: [_pinnedPlace('Home', 1), _pinnedPlace('Gym', null)],
+      );
+      final h = HomeHarness(places: repo);
+      await pumpAppAt(tester, h.container);
+
+      await tester.tap(find.byType(AddPinPill));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PlaceRow, 'Gym'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(PlacePill, 'Gym'), findsOneWidget);
+      expect(find.text(_l10n.placesPinnedToast), findsOneWidget);
+
+      await tester.tap(find.byType(AddPinPill));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.homePinEmptyTitle), findsOneWidget);
+      expect(find.text(_l10n.placesAddAPlace), findsWidgets);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  });
 
   // ---------------------------------------------------------------------
   group('V-HOME-6: hero', () {
@@ -726,6 +838,106 @@ void main() {
   });
 
   // ---------------------------------------------------------------------
+  group('V-HOME-12: reload and permission-read failure (R4-6)', () {
+    testWidgets('V-HOME-12: while re-loading Home keeps the last body (no '
+        'blank hero), then the skeleton after 150 ms held for 300 ms, then '
+        'the new body', (tester) async {
+      final repo = _HoldableRepository(events: threeStopsToday());
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+      );
+      await pumpHome(tester, h);
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+
+      repo.hold();
+      h.settings.setActiveSource(CalendarSource.microsoft);
+      await tester.pump();
+      expect(h.state.isLoading, isTrue, reason: 'reloading');
+      expect(find.byType(HomeSkeleton), findsNothing, reason: 'under 150 ms');
+      expect(find.text('Dentist Appointment'), findsOneWidget);
+      expect(find.byType(HeroNextStop), findsOneWidget);
+
+      await tester.pump(
+        AppMotion.skeletonDelay - const Duration(milliseconds: 20),
+      );
+      expect(find.byType(HeroNextStop), findsOneWidget, reason: 'at 130 ms');
+
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(find.byType(HomeSkeleton), findsOneWidget, reason: 'after 150 ms');
+      expect(find.byType(HeroNextStop), findsNothing);
+
+      repo.release();
+      await tester.pump();
+      await tester.pump();
+      expect(h.state.isLoading, isFalse);
+      expect(find.byType(HomeSkeleton), findsOneWidget, reason: 'min show');
+
+      await tester.pump(
+        AppMotion.skeletonMinShow + const Duration(milliseconds: 20),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeSkeleton), findsNothing);
+      expect(find.byType(HeroNextStop), findsOneWidget, reason: 'new body');
+    });
+
+    testWidgets('V-HOME-12: a reload shorter than 150 ms never blanks or '
+        'skeletons Home', (tester) async {
+      final repo = _HoldableRepository(events: threeStopsToday());
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        overrides: [calendarSyncRepositoryProvider.overrideWithValue(repo)],
+      );
+      await pumpHome(tester, h);
+
+      repo.hold();
+      h.settings.setActiveSource(CalendarSource.microsoft);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.byType(HeroNextStop), findsOneWidget);
+      repo.release();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(HomeSkeleton), findsNothing, reason: 'step $i');
+        expect(find.byType(HeroNextStop), findsOneWidget, reason: 'step $i');
+      }
+    });
+
+    // BUG: `_HomePageState._buildBanner` reads
+    // `permissionStatusNotifierProvider).value`, which rethrows the
+    // `AsyncError`, so Home throws while building instead of showing the body
+    // the provider now allows (homeStopsProvider side: see
+    // providers/home_stops_loading_test.dart).
+    testWidgets(
+      'V-HOME-12: BUG on Apple, a failed calendar-permission read ends '
+      'loading and the page shows the body instead of throwing',
+      (tester) async {
+        final h = HomeHarness(
+          events: threeStopsToday(),
+          activeSource: CalendarSource.apple,
+          overrides: [
+            permissionStatusNotifierProvider.overrideWith(
+              _FailingPermissionStatus.new,
+            ),
+          ],
+        );
+        await pumpHome(tester, h);
+
+        expect(h.state.isLoading, isFalse);
+        expect(find.byType(HomeSkeleton), findsNothing);
+        expect(find.byType(HomeHeader), findsOneWidget);
+        expect(find.byType(HomePinnedRowSlot), findsOneWidget);
+        expect(
+          find.byType(PermissionEmptyState),
+          findsOneWidget,
+          reason: 'treated as no access',
+        );
+        expect(find.byType(HeroNextStop), findsNothing);
+      },
+      skip: true,
+    );
+  });
+
+  // ---------------------------------------------------------------------
   group('V-HOME-13: banners', () {
     Future<void> offline(HomeHarness h) async {
       h.calendar.repository.refreshFailure = const AppFailure.offline();
@@ -1082,30 +1294,37 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('V-HOME-18: the pending hero reads the updating text and '
-        'exposes a labelled progress node', (tester) async {
-      final handle = tester.ensureSemantics();
-      final h = HomeHarness(
-        events: [todayStop('a', 10, 0)],
-        eta: const _PendingEta(),
-      );
-      await pumpHome(tester, h, settle: false);
+    testWidgets(
+      'V-HOME-18: the pending hero label leaves out the updating text and '
+      'a labelled progress node speaks it once',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final h = HomeHarness(
+          events: [todayStop('a', 10, 0)],
+          eta: const _PendingEta(),
+        );
+        await pumpHome(tester, h, settle: false);
 
-      final hero = semanticsNodesWhere(
-        tester,
-        (_, data) => data.label.startsWith('Next stop'),
-      ).single.getSemanticsData().label;
-      expect(hero, contains('Starts at 10:00 AM'));
-      expect(hero, contains(_l10n.homeEtaUpdatingLabel));
-      expect(
-        semanticsNodesWhere(
+        final hero = semanticsNodesWhere(
           tester,
-          (_, data) => data.label == _l10n.homeEtaUpdatingLabel,
-        ),
-        isNotEmpty,
-      );
-      handle.dispose();
-    });
+          (_, data) => data.label.startsWith('Next stop'),
+        ).single.getSemanticsData().label;
+        expect(hero, contains('Starts at 10:00 AM'));
+        expect(
+          hero,
+          isNot(contains(_l10n.homeEtaUpdatingLabel)),
+          reason: 'only the spinner node speaks it (A11Y-HOME-6)',
+        );
+        expect(
+          semanticsNodesWhere(
+            tester,
+            (_, data) => data.label == _l10n.homeEtaUpdatingLabel,
+          ),
+          isNotEmpty,
+        );
+        handle.dispose();
+      },
+    );
   });
 
   // ---------------------------------------------------------------------

@@ -26,6 +26,8 @@ import 'package:navigatemyday/features/events/widgets/event_detail_sheet.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/events/models/calendar_event.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
+import 'package:navigatemyday/features/home/widgets/home_pinned_row_slot.dart';
+import 'package:navigatemyday/ui/hero_next_stop.dart';
 import 'package:navigatemyday/features/home/home_time_format.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -1412,20 +1414,23 @@ void main() {
     });
 
     testWidgets('H-R34 (V-HOME-13): there is no notice banner or dismiss '
-        'action on Home by default, and nothing sits between the header and '
-        'the hero', (tester) async {
+        'action on Home by default, and only the pinned row sits between the '
+        'header and the hero', (tester) async {
       final h = HomeHarness(events: threeStopsToday());
       await pumpHome(tester, h);
       expect(find.byType(MaterialBanner), findsNothing);
       expect(find.byType(AppBanner), findsNothing);
       expect(find.text('Dismiss'), findsNothing);
       expect(find.byIcon(AppIcons.warning.fill), findsNothing);
-      // Date heading, then the hero: nothing sits between them.
+      // Date heading, then the pinned places row (V-HOME-3, with its own
+      // 16 dp gap), then the hero: nothing else sits between them.
       final dateY = tester
           .getBottomLeft(find.text(homeHeaderDate(eventsFixtureNow, 'en')))
           .dy;
-      final heroY = tester.getTopLeft(find.text('NEXT STOP · DRIVING')).dy;
-      expect(heroY - dateY, lessThan(60));
+      final slot = tester.getRect(find.byType(HomePinnedRowSlot));
+      final heroTop = tester.getRect(find.byType(HeroNextStop)).top;
+      expect(slot.top - dateY, lessThan(24));
+      expect(heroTop - slot.bottom, lessThan(24));
     });
 
     testWidgets('H-R35: Home renders its first frame with no loading or error '
