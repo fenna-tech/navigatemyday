@@ -11,8 +11,9 @@ import 'package:navigatemyday/ui/app_status_kind.dart';
 /// dismiss button; the caller removes it when its condition ends (V-SYS-4).
 ///
 /// Announced once after the first frame, and again when [text] or [kind]
-/// changes: polite for info, success and warning, assertive for error. No
-/// `liveRegion` is set, so it is not read twice.
+/// changes through `A11yAnnouncer`: polite for info, success and warning,
+/// assertive for error; the kind is spoken as a prefix only for warning and
+/// error. No `liveRegion` is set, so it is not read twice.
 class AppBanner extends StatefulWidget {
   const AppBanner({
     super.key,
