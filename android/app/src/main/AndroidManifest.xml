@@ -56,9 +56,12 @@
             </intent-filter>
         </activity>
         <!-- Microsoft sign-in (msal_auth) returns here. The path is the signature
-             hash of the signing key, so each key needs its own redirect URI in
-             Entra (docs/integrations/microsoft.md). Currently the debug key,
-             which also signs release builds. -->
+             hash of the signing key, so each key needs its own path here and its
+             own redirect URI in Entra (docs/integrations/microsoft.md). Release
+             builds are signed with the upload key in CI and Google Play re-signs
+             them with the Play App Signing key; the app picks its redirect at
+             runtime from its signing certificate (msal_client.dart). Paths:
+             debug, upload, Play App Signing. -->
         <activity
             android:name="com.microsoft.identity.client.BrowserTabActivity"
             android:exported="true">
@@ -70,6 +73,14 @@
                     android:scheme="msauth"
                     android:host="tech.fenna.navigatemyday"
                     android:path="/GrnXjN3CEbJYHbfz92yh9UJEtOc="/>
+                <data
+                    android:scheme="msauth"
+                    android:host="tech.fenna.navigatemyday"
+                    android:path="/KHNkHbChKrRWAJkyXVtd/KNjQ2E="/>
+                <data
+                    android:scheme="msauth"
+                    android:host="tech.fenna.navigatemyday"
+                    android:path="/BPrkAjDLqU+WO2zZgHKNZi+6qKE="/>
             </intent-filter>
         </activity>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

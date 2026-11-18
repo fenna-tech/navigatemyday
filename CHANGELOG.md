@@ -108,3 +108,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
 - A Google or Microsoft calendar account that needs sign-in can now be disconnected.
+- Microsoft calendar sign-in now works on Android builds installed from Google Play and on CI builds: the app picks its Microsoft sign-in redirect from the key it is signed with (debug, upload or Play App Signing), not always the debug key's.
