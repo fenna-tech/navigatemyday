@@ -21,7 +21,7 @@ WHAT TO TEST
 4. Events: open an event, change the travel mode, add an event, edit it, then delete it and try Undo.
 5. Places: add a place with an icon, pin it to Home, unpin it, and search for it.
 6. Groups (Settings > Groups): create a group, view the invite QR code and link, and join one with a code.
-7. Leave-by reminder: in Settings > Navigation, turn on Leave-by reminders and allow notifications. Add an event with a location starting in about 30 minutes. A reminder should arrive before you need to leave; tapping it opens the event.
+7. Leave-by reminder: in Settings > Reminders, turn on Leave-by alerts and allow notifications. Add an event with a location starting in about 30 minutes. A reminder should arrive before you need to leave; tapping it opens the event.
 8. Navigation pill: leave the app alone for 5 seconds. The pill fades and comes back when you touch the screen.
 9. Accessibility, VoiceOver: with VoiceOver on, the pill should stay visible. Move through Home and Events and check that the focused item is never hidden under the pill. When your next stop ends, the app should announce the new next stop. Open and close a sheet and check that focus returns to the button that opened it.
 10. Accessibility, large text: set the largest text size in iPhone Settings. Check Home, Events, the event editor and the pill for cut-off text or buttons you can't reach.
