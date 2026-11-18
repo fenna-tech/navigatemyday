@@ -58,6 +58,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
+| B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -773,6 +774,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: T1–T4 pass; T3/T4 fail with `_UnpausableStream` reverted; full suite 5854 pass / 0 fail / 8 skip (d6aa766)
         Fix (qa-reviewer): T2 throws `Exception` (riverpod 3 never retries an `Error`); fails with retry on (3 builds) (3318090)
 
+### B4: iOS release build crashes Xcode 26.6 (stale CSQLite pin)
+- **Found:** v0.3.0 iOS TestFlight run 44236883463, step "Flutter build (no codesign)": Xcode 26.6 aborts while resolving Swift packages, `NSInvalidArgumentException ... count of array (22) differs from count of index set (21)`. Nothing uploaded.
+- **Cause (likely, not reproducible here: local Xcode is 27.0):** B3 moved `sqlite3` 2.9.4 → 3.9.1 and `sqlite3_flutter_libs` → 0.6.0+eol, so the generated plugin package no longer depends on `CSQLite`, but both committed `Package.resolved` files still pin `csqlite`. Xcode 27 drops the stale pin on its own (the local `flutter build ipa` in BT2-2 deleted exactly that block); Xcode 26.6 crashes on it.
+- **Decided (Marcus, 2026-11-17):** fix as B4, then tag `v0.3.1` (patch) for both platforms; the `v0.3.0` tag stays.
+- **Fix:** delete the `csqlite` pin from both `Package.resolved` files, nothing else (no `project.pbxproj` changes: Xcode 27's re-serialization stays out, CI runs Xcode 26.6). Add a 0.3.1 changelog entry. No repro test: the failure is in Xcode's package resolution, not app code; proof is a local iOS build that leaves the files unchanged, then the v0.3.1 CI run.
+- **Subtasks:**
+  - [ ] **B4-1** Remove the `csqlite` pin from both `Package.resolved` files; add `## [0.3.1]` to `CHANGELOG.md` · agent: feature-builder (haiku: lock-file and changelog edit) · files: `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `CHANGELOG.md` · depends on: —
+  - [ ] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -882,3 +892,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B3 | Started from main after `b7ab907`; Marcus: keep the upgrade, migrate the code | |
 | 2026-11-18 | B3 | Ready for review: riverpod 3 / freezed 4 / drift 2.35 migration, retry off, pausing neutralized; reviews APPROVE, final-reviewer READY; 5863 tests pass; builds to run locally | https://github.com/mfan88/nmd/pull/51 |
 | 2026-11-17 | B3 | Merged (PR #51); set DONE | https://github.com/mfan88/nmd/pull/51 |
+| 2026-11-17 | B4 | Started: v0.3.0 iOS build crashed Xcode 26.6 on a stale CSQLite pin; Marcus: fix, then tag v0.3.1 | |
