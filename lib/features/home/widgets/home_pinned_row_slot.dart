@@ -48,7 +48,7 @@ class _HomePinnedRowSlotState extends ConsumerState<HomePinnedRowSlot> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final pinned =
-        ref.watch(pinnedPlacesProvider).valueOrNull ?? const <PlaceEntry>[];
+        ref.watch(pinnedPlacesProvider).value ?? const <PlaceEntry>[];
     final maxPillWidth = MediaQuery.sizeOf(context).width - 2 * AppSpacing.lg;
 
     Widget limited(Widget pill) => ConstrainedBox(

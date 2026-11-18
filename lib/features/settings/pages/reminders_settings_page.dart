@@ -100,9 +100,7 @@ class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
     final settings = ref.watch(settingsNotifierProvider);
     final notifier = ref.read(settingsNotifierProvider.notifier);
     final notifications = ref.watch(
-      permissionStatusNotifierProvider.select(
-        (s) => s.valueOrNull?.notifications,
-      ),
+      permissionStatusNotifierProvider.select((s) => s.value?.notifications),
     );
     final enabled = settings.leaveByReminders;
 

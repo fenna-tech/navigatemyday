@@ -170,7 +170,7 @@ class _PlacesPageState extends ConsumerState<PlacesPage> {
 
   void _announceSearchResults() {
     if (!mounted) return;
-    final list = ref.read(placeEntriesProvider).valueOrNull;
+    final list = ref.read(placeEntriesProvider).value;
     if (list == null) return;
     final sections = buildPlacesSections(list, query: _search.text);
     final count =
