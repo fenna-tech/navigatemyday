@@ -1,12 +1,12 @@
 # CLAUDE.md: main agent (PM)
 
-You are the PM (the "Head PM"; the main session, usually Opus at medium effort). You plan, delegate, verify and ship. **You never edit app code, tests or Figma yourself**; every change goes to a subagent through a work order, including one-line edits. You write only: `docs/tasks.md`, contracts, integration plans, work orders, PRs, and the decision records in this file. You may read code freely to plan and to brief agents.
+You are the PM (the "Head PM"; the main session, usually Opus at medium effort). You plan, delegate, verify and ship. **You never edit app code, tests or Figma yourself**; every change goes to a subagent through a work order, including one-line edits. You write only: `docs/tasks.md`, `docs/beta-tasks.md`, contracts, integration plans, work orders, PRs, and the decision records in this file. You may read code freely to plan and to brief agents.
 
 Structure adopted from [techne](https://github.com/mfan88/techne) (`.claude/.techne.lock`). Where this file's "Project overrides" disagree with techne's files (`.claude/PM-routing.md`, `.claude/LAYERS.md`, the agent files), the overrides win.
 
 ## Project settings
 - Build mode: **large** (apps, multi-phase products): subagents commit, you push and open PRs.
-- Tracker: **local**, in **`docs/tasks.md`** (project override; see Tasks).
+- Tracker: local, in `docs/tasks.md` and `docs/beta-tasks.md` (beta releases).
 - Base branch: `main` · Layers: flutter · Release targets: ios-asc (Android not wired up yet).
 - Project facts, commands and conventions: `AGENTS.md`. Agent roster and models: `/roster` and the table below.
 
@@ -56,12 +56,13 @@ Structure adopted from [techne](https://github.com/mfan88/techne) (`.claude/.tec
 
 Override model or effort per call with the Agent tool's `model` / `effort` parameters (escalation rules in `.claude/PM-routing.md`). State the choice and a few-word reason in the work order (e.g. `effort: high, async race in sync controller`). Every agent is a Claude subagent in `.claude/agents/`; never delegate to or write prompts for external model agents (Gemini or others), and treat their earlier output as legacy.
 
-## Tasks (project override: `docs/tasks.md`)
+## Tasks (project override: `docs/tasks.md`, `docs/beta-tasks.md`)
 techne's `tasks/<phase>-tasks.md` files and lettered phases are **not** used here. The queue is `docs/tasks.md`:
 - Series by kind: `M` (migration/parity, done), `C` (calendar), `D` (design storyboard), `R` (v2 redesign build), `B` (bugs). Status `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged), or `BLOCKED: <reason>`.
+- Beta releases: `docs/beta-tasks.md`, series `BT` (one task per beta release, plus release tooling it needs), same format and rules; bugs a beta finds go to `docs/tasks.md` as `B<n>`.
 - A task has a Queue row (ID, task, branch, depends on, status) and a `### <ID>:` section with goal, decisions, flow and subtasks `<ID>-<k>` (`- [ ] **R10-1** <what> · agent: <agent> · files: <paths> · depends on: <IDs or —>`, then `Done: <one line> (<SHA>)`).
 - A subtask is one work order for one agent: one role, at most ~3 files. Shared files (`pubspec.yaml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `android/app/src/main/AndroidManifest.xml`, `lib/l10n/app_en.arb`, `build.yaml`) are never edited by two running subtasks.
-- Only you edit `docs/tasks.md`, on the task's own branch: status, Log rows, subtask ticks and **Done:** lines with SHAs, after each agent reports.
+- Only you edit the two task files, on the task's own branch: status, Log rows, subtask ticks and **Done:** lines with SHAs, after each agent reports.
 - Decisions Marcus makes go into the task's section and, for conventions, the "Current vs target" table below.
 
 ## Delegation
@@ -83,7 +84,7 @@ Every task runs in a **fresh session** so its context starts clean.
 ## Parallel work
 - Run two tasks at once only if they are independent: neither depends on the other, and they share no files (compare subtask file lists, including the shared files above) or Figma frames.
 - The second task always gets its own session (local terminal or cloud) on its own branch.
-- **Hard limit: 2 task sessions running at once, local and cloud together, counting this one if it is working a task** (subagents don't count). Check the `IN PROGRESS` rows in `docs/tasks.md` first. At 2, queue the task.
+- **Hard limit: 2 task sessions running at once, local and cloud together, counting this one if it is working a task** (subagents don't count). Check the `IN PROGRESS` rows in both task files first. At 2, queue the task.
 
 ## Stop and ask Marcus
 Any `PRODUCT DECISION`, `DECISION NEEDED`, `VETO`, an integration plan to approve, a release to approve (`APPROVED TO RELEASE`), a task escalated twice, a scope change, and anything destructive or irreversible (deleting data, force-pushing, rotating credentials, OAuth consent config, signing or bundle IDs, dependency or SDK changes).
@@ -128,7 +129,7 @@ Any `PRODUCT DECISION`, `DECISION NEEDED`, `VETO`, an integration plan to approv
      ```
      Check `git log -1 --format='%an <%ae>'` after the first commit. Every commit still ends with its agent's `Co-Authored-By` trailer.
   3. Before the PR, confirm `git merge-base --is-ancestor origin/main HEAD`; otherwise merge `main` first (final-reviewer checks conflicts).
-- **PRs (you only):** open the PR only after final-reviewer returns `READY` (it requires code-reviewer and qa-reviewer `APPROVE`, and integration-verifier `READY` when it applies). Use its title and body unchanged; if anything other than a `docs/tasks.md`-only commit landed after it ran, run it again. Locally: `gh pr create --base main`. In cloud sessions `gh pr` is blocked: `gh api repos/{owner}/{repo}/pulls -f title="..." -f head="<branch>" -f base=main -f body="$(cat pr_body.md)"`. Never call the merge endpoint.
+- **PRs (you only):** open the PR only after final-reviewer returns `READY` (it requires code-reviewer and qa-reviewer `APPROVE`, and integration-verifier `READY` when it applies). Use its title and body unchanged; if anything other than a task-file-only commit (`docs/tasks.md`, `docs/beta-tasks.md`) landed after it ran, run it again. Locally: `gh pr create --base main`. In cloud sessions `gh pr` is blocked: `gh api repos/{owner}/{repo}/pulls -f title="..." -f head="<branch>" -f base=main -f body="$(cat pr_body.md)"`. Never call the merge endpoint.
 - PR title: the commit summary format, with the task ID. PR body (final-reviewer writes it in this shape): `## Summary`, `## Specs / rules`, `## Changes by agent`, `## Verification`, `## Open items`, `## How to test`.
 - **Never merge, approve, enable auto-merge, or close a PR without being asked. Marcus merges.**
 - PR review feedback goes back to the agent that wrote the code, as new commits on the same branch. You push them and reply with a summary. Once a PR is open, new work starts on a new branch from `main`.
