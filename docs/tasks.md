@@ -65,7 +65,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
-| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | IN PROGRESS |
+| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | PR OPEN |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | TODO |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | TODO |
 
@@ -985,3 +985,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B11 | Queued: restore auto-start navigation (legacy `dir_action=navigate`) with a Settings → Navigation switch; after B8 and B10 | |
 | 2026-11-18 | B12 | Queued: background snapshot refresh + stop times for Siri/CarPlay; after B11; in v0.3.2 | |
 | 2026-11-18 | B10 | Started: CI memory limits for the Android bundle build; analyze-only checks on tags in both workflows | |
+| 2026-11-18 | B10 | Ready for review: CI-only Gradle memory limits, analyze-only on tags (both workflows); final-reviewer READY; proof is the v0.3.1 dispatch after merge | https://github.com/mfan88/nmd/pull/58 |
