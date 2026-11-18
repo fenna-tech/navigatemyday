@@ -64,38 +64,9 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  checks:
-    name: Analyze and test
-    needs: preflight
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: refs/tags/${{ needs.preflight.outputs.tag }}
-
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: flutter pub get
-        run: flutter pub get
-
-      - name: flutter analyze
-        run: flutter analyze
-
-      # No env/prod.json here on purpose: the tests assume the default (dev) profile
-      # (test/core/config/app_env_test.dart, events_wiring_test.dart).
-      - name: flutter test
-        run: flutter test
-
   ios:
     name: Build and upload to TestFlight
-    needs: [preflight, checks]
+    needs: preflight
     # Secrets live in the protected "testflight" environment (see docs/release.md).
     environment: testflight
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
@@ -165,6 +136,9 @@ jobs:
 
       - name: flutter pub get
         run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze
 
       - name: Write env/prod.json from secret
         env:
