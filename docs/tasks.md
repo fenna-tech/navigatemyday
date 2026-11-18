@@ -57,6 +57,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | IN PROGRESS |
+| B3 | Migrate to riverpod 3 / riverpod_generator 4 / freezed 4 / drift 2.35 after `pub updates` (b7ab907); `main` fails analyze | `fix/dependency-upgrade-migration` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -718,12 +719,19 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - **Signature hashes** (base64 of the SHA-1 bytes in `docs/integrations/google.md`, computed with `xxd -r -p | base64`): debug `GrnXjN3CEbJYHbfz92yh9UJEtOc=` (matches today's manifest), upload `KHNkHbChKrRWAJkyXVtd/KNjQ2E=`, Play App Signing `BPrkAjDLqU+WO2zZgHKNZi+6qKE=`. The upload hash given in the BT2-1 report (`KHNkHbChKrRWAJkzJdW138o2NDY=`) does not match the upload SHA-1 and is not used.
   - **Runtime choice:** the app reads its signing SHA-1 through the existing `navigatemyday/app_identity` channel (`MainActivity.signingCertSha1`, `MethodChannelAndroidCertLookup`) when the MSAL client is first created, and derives `msauth://tech.fenna.navigatemyday/<url-encoded base64 hash>`; no lookup result → the debug redirect. No Kotlin change, no build-time define (Play re-signs after CI, so CI cannot know the final key). Plan: `docs/integrations/microsoft-plan.md`.
 - **Approved (Marcus, 2026-11-17):** plan APPROVED; upload and Play redirects added in Entra.
+- **Decided (Marcus, 2026-11-17):** `main` fails `flutter analyze` (~227 errors) since `b7ab907 pub updates` (riverpod 2→3, riverpod_generator 2→4, freezed 3→4, drift 2.28→2.35), in files B2 does not touch. B2 finishes on a scoped gate: analyze clean for B2's files, Microsoft/calendar tests green; the PR's Open items note `main` is red. The migration is B3. BT2 needs B2 and B3.
 - **Flow:** integration plan (Marcus APPROVES; adds the two Entra redirects) → test-writer (failing repro tests for redirect selection) → api-integrator (effort high) → tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR. Out of scope: `env/prod.json` stale keys, iOS, Google.
 - **Subtasks:**
-  - [ ] **B2-1** Failing repro tests for Android redirect selection · agent: test-writer · files: `test/data/calendars/microsoft/msal_android_redirect_test.dart` · depends on: plan APPROVED
+  - [x] **B2-1** Failing repro tests for Android redirect selection · agent: test-writer · files: `test/data/calendars/microsoft/msal_android_redirect_test.dart` · depends on: plan APPROVED
+        Done: 9 cases for `msalAndroidRedirectUri` (three keys, colon/lowercase, null/invalid → debug) and `resolveAndroidRedirectUri` (lookup used, null/throw → debug, override skips lookup); fail to compile before B2-2 (1e72eee)
   - [ ] **B2-2** Redirect per signing key: manifest paths, runtime selection, wiring, docs · agent: api-integrator (effort high) · files: `android/app/src/main/AndroidManifest.xml`, `lib/data/calendars/microsoft/msal_client.dart`, `lib/data/calendars/calendar_live_overrides.dart`, `docs/integrations/microsoft.md` · depends on: B2-1
+        Done: redirect derived at runtime from the signing SHA-1 (debug fallback), three manifest paths, microsoft.md updated; `calendar_live_overrides.dart` unchanged; Microsoft tests 98 pass (d65874a)
   - [ ] **B2-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B2-2
   - [ ] **B2-4** tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B2-2, B2-3
+
+### B3: Dependency upgrade migration (riverpod 3, freezed 4, drift 2.35)
+- **Report (PM, 2026-11-17, found in B2):** `b7ab907 pub updates` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` 2.28.0 → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` on `main` now reports ~227 errors (e.g. riverpod's `Override` no longer exported: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`). Release builds for BT2 likely fail too.
+- **Decided (Marcus, 2026-11-17):** keep the upgrade and migrate the code to it (not revert); separate task from B2; BT2 waits on it. Needs its own session, subtasks and plan (dependency change: Marcus approves anything beyond the versions already in `pubspec.yaml`).
 
 ## Log
 
@@ -827,3 +835,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B1 | Merged (PR #43); set DONE | https://github.com/mfan88/nmd/pull/43 |
 | 2026-11-17 | B2 | Started from main; runtime redirect from the signing SHA-1, upload hash corrected | |
 | 2026-11-17 | B2 | Plan APPROVED; Entra upload + Play redirects added (Marcus) | |
+| 2026-11-17 | B2 | B2-1, B2-2 done; `main` red since b7ab907 (dependency bump), B2 on a scoped gate; B3 queued (Marcus) | |
