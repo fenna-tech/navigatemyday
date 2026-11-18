@@ -227,10 +227,11 @@ jobs:
             exit 1
           fi
           if ! cert_info="$(keytool -printcert -jarfile "$aab" 2>&1)"; then
+            printf '%s\n' "$cert_info"
             echo "::error::keytool could not read a signing certificate from the bundle. It is probably unsigned."
             exit 1
           fi
-          actual="$(printf '%s\n' "$cert_info" | grep -m1 -E '^[[:space:]]*SHA1:' | sed -E 's/^[[:space:]]*SHA1:[[:space:]]*//' | tr -d '[:space:]')"
+          actual="$(printf '%s\n' "$cert_info" | grep -m1 -E '^[[:space:]]*SHA1:' | sed -E 's/^[[:space:]]*SHA1:[[:space:]]*//' | tr -d '[:space:]' || true)"
           if [ -z "$actual" ]; then
             echo "::error::Could not read a SHA1 fingerprint from the bundle signature."
             exit 1
