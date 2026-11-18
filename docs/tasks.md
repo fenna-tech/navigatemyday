@@ -57,7 +57,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
-| B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | IN PROGRESS |
+| B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -762,8 +762,9 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: `_HomeBranchRoot` `ConsumerStatefulWidget` with `listenManual` (not paused by `TickerMode`); AC-R3 and `test/app/` pass (78e9fe2)
   - [x] **B3-11** Test containers mirror the app: `retry: noProviderRetry` · agent: test-writer · files: `test/**` that build a `ProviderContainer`/`ProviderScope` · depends on: B3-8
         Done: `retry: noProviderRetry` on 78 root containers in 50 files; analyze 0 issues; full suite 5850 pass / 0 fail / 8 skip (d6a23ee)
-  - [ ] **B3-12** Gate: tester (analyze, full tests, `flutter build appbundle` + `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B3-1..B3-11
+  - [x] **B3-12** Gate: tester (analyze, full tests, `flutter build appbundle` + `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B3-1..B3-11
         Progress: tester @ 667d0f3 analyze 0, format clean, 5850 pass / 0 fail / 8 skip, regen no diff; appbundle BLOCKED (no Android SDK, `dl.google.com` denied by network policy); iOS BLOCKED (Linux, no Xcode); code-reviewer APPROVE (5 LOW), qa-reviewer APPROVE (2 MED gap notes, LOW)
+        Done: re-reviews APPROVE (code @ d261024, tests @ 3318090); main (B2) merged (a074aa0); final-reviewer READY @ a074aa0: analyze clean, 5863 pass / 0 fail / 8 skip; builds BLOCKED here (Open items); PR #51
   - [x] **B3-13** Review LOWs: `event_delete_flow` uses `package:riverpod/legacy.dart`; stale comments in `siri_snapshot_sync.dart:174` and `places_notifier.dart:33-35` · agent: logic-builder · files: those 3 · depends on: B3-12
         Done: `riverpod/legacy.dart` in `event_delete_flow`; two stale comments fixed (987027b)
   - [x] **B3-14** `AGENTS.md`: `Override` from `package:riverpod/misc.dart` or `flutter_riverpod/misc.dart` (matching the code) · agent: docs-writer · files: `AGENTS.md` · depends on: B3-12
@@ -879,3 +880,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B2 | Ready for review: Android MSAL redirect per signing key (runtime from signing SHA-1); scoped gate (main red, B3); reviews APPROVE, final-reviewer READY | https://github.com/mfan88/nmd/pull/50 |
 | 2026-11-18 | B2 | Merged (PR #50); set DONE | https://github.com/mfan88/nmd/pull/50 |
 | 2026-11-18 | B3 | Started from main after `b7ab907`; Marcus: keep the upgrade, migrate the code | |
+| 2026-11-18 | B3 | Ready for review: riverpod 3 / freezed 4 / drift 2.35 migration, retry off, pausing neutralized; reviews APPROVE, final-reviewer READY; 5863 tests pass; builds to run locally | https://github.com/mfan88/nmd/pull/51 |
