@@ -56,6 +56,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
+| B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -710,6 +711,14 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B1-4** tester → integration-verifier (release check, Google) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B1-2, B1-3
         Done: tester @ afa9f43 analyze clean, 5842 pass / 0 fail / 16 skip; integration-verifier B1 READY (Android signing SHA-1s pre-existing); code-reviewer and qa-reviewer APPROVE; final-reviewer READY; PR #43
 
+### B3: Migrate code to the dependency upgrade (`b7ab907 pub updates`)
+- **Report (B2 session, 2026-11-18):** `b7ab907` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` reports about 227 errors (e.g. riverpod 3 no longer exports `Override`: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`).
+- **Decided (Marcus):** keep the upgrade and migrate the code; no revert. No version changes beyond what `pubspec.yaml` already has without asking Marcus. Generated files are regenerated with `build_runner` and committed, never hand-edited.
+- **Flow:** tester baseline → subtasks by area (riverpod imports/`Override`, codegen regen, freezed 4 classes, drift 2.35), each to the builder that owns its files → tester (analyze, full tests, `flutter build appbundle` and `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR.
+- **Done when:** `flutter analyze` is clean, the full test suite passes, both builds succeed, PR open. BT2 (Beta 1) waits on B2 and B3.
+- **Subtasks:**
+  - [ ] **B3-0** Baseline analyze errors grouped by area · agent: tester · files: — · depends on: —
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -810,3 +819,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B1 | Started; cause confirmed (redundant `authorizeScopes` round trips on iOS), silent check first, no timeouts; beta 1 = minor (v0.3.0) after merge | |
 | 2026-11-17 | B1 | Ready for review: silent scope check before `authorizeScopes`; reviews APPROVE, final-reviewer READY; 5842 tests pass | https://github.com/mfan88/nmd/pull/43 |
 | 2026-11-17 | B1 | Merged (PR #43); set DONE | https://github.com/mfan88/nmd/pull/43 |
+| 2026-11-18 | B3 | Started from main after `b7ab907`; Marcus: keep the upgrade, migrate the code | |
