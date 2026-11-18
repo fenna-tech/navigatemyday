@@ -331,7 +331,7 @@ void main() {
         places: const [],
         settings: settings(),
         directionsUri: fakeUri,
-        carUrls: (_, _) => null,
+        carUrls: (_, _, {autoStart = false}) => null,
         now: now,
       );
 
