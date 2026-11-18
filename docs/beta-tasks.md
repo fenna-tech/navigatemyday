@@ -8,7 +8,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | IN PROGRESS |
+| BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | PR OPEN |
 | BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1 | TODO |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
@@ -32,7 +32,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
     Done: workflow with preflight/checks/android jobs, SHA-1 signing check, r0adkll v1.1.5 pinned by SHA (a24a9f5)
   - [x] **BT1-2** Runbook and release config · agent: docs-writer · files: `docs/release.md`, `.claude/release.md` · depends on: BT1-1
     Done: runbook retitled, Android section (secrets by name, signing check, dry run, draft-app fix), targets ios-asc + android-play (3ec0d51)
-  - [ ] **BT1-3** Validate (`actionlint` or YAML parse, `bash -n` on run steps) → integration-verifier (release config: secrets by name, no secret printed or committed, signing matches `docs/integrations/google.md`) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT1-1, BT1-2
+  - [x] **BT1-3** Validate (`actionlint` or YAML parse, `bash -n` on run steps) → integration-verifier (release config: secrets by name, no secret printed or committed, signing matches `docs/integrations/google.md`) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT1-1, BT1-2
+    Done: YAML + bash -n pass; integration-verifier READY and code-reviewer APPROVE at 1649c0a; final-reviewer READY at 0993684; PR #49
   - After merge (Marcus): Actions → **Android Play** → Run workflow with tag `v0.2.0` and `upload: false` to prove the build and signing on CI.
 
 ### BT2: Beta 1 (v0.3.0)
@@ -50,3 +51,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 |---|---|---|---|
 | 2026-11-17 | BT1, BT2 | Queued: Beta 1 = v0.3.0 on iOS + Android, Android CI first, internal testers, no pre-tag device QA | |
 | 2026-11-17 | BT1 | Started on `misc/android-play-release` | |
+| 2026-11-17 | BT1 | Ready for review (integration-verifier READY, code-reviewer APPROVE, final-reviewer READY; static only, dry run after merge) | https://github.com/mfan88/nmd/pull/49 |
