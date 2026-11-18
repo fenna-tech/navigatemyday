@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-18
+
+### Fixed
+
+- iOS: added the location permission description App Store Connect requires for the "always" location API; the app still only uses your location while it is open.
+
 ## [0.3.1] - 2026-11-17
 
 ### Fixed
