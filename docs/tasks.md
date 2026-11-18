@@ -736,9 +736,13 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: AGENTS.md Riverpod 3 + generator notes, stale pin comment removed from pubspec.yaml, CHANGELOG Fixed (2f5d2a6)
   - [x] **B3-8** Fix the 32 riverpod 3 runtime failures (Assisted Care AC-R3/R17–R20/R26–R28 empty data; Places read-failure error card vs auto-retry; `UnmountedRefException` in `PlacesActions`) · agent: logic-builder (model opus, effort high: cause unclear) · files: `lib/main.dart`, `lib/data/background/*` container setup, the failing providers · depends on: B3-6
         Done (partial): `noProviderRetry` on both app containers; causes found: retry timers, `PlacesActions` disposed while unlistened, `StreamProvider` pause without listeners, `ref.watch` paused under `TickerMode` off (a4a1efe)
-  - [ ] **B3-9** `PlacesActions` not auto-disposed; `savedPlacesProvider`/`placePinsProvider` keep delivering while paused (riverpod 2 semantics, incl. the background container with no widgets) · agent: logic-builder · files: `lib/features/places/providers/places_notifier.dart`, `lib/features/places/providers/places_providers.dart` · depends on: B3-8
-  - [ ] **B3-10** `_HomeBranchRoot` swaps while hidden under Settings (AC-R3): rebuild from `ref.listen`, not a paused `ref.watch` · agent: wiring-builder (sonnet: riverpod 3 pause semantics) · files: `lib/app/app_router.dart` · depends on: B3-8
-  - [ ] **B3-11** Test containers mirror the app: `retry: noProviderRetry` · agent: test-writer · files: `test/**` that build a `ProviderContainer`/`ProviderScope` · depends on: B3-8
+  - [x] **B3-9** `PlacesActions` not auto-disposed; `savedPlacesProvider`/`placePinsProvider` keep delivering while paused (riverpod 2 semantics, incl. the background container with no widgets) · agent: logic-builder · files: `lib/features/places/providers/places_notifier.dart`, `lib/features/places/providers/places_providers.dart` · depends on: B3-8
+        Done: `placesActionsProvider` plain `NotifierProvider`; `_UnpausableStream` wraps the two places streams; assisted_care + places tests 459 pass / 0 fail (c756869)
+  - [x] **B3-10** `_HomeBranchRoot` swaps while hidden under Settings (AC-R3): rebuild from `ref.listen`, not a paused `ref.watch` · agent: wiring-builder (sonnet: riverpod 3 pause semantics) · files: `lib/app/app_router.dart` · depends on: B3-8
+        Done: `_HomeBranchRoot` `ConsumerStatefulWidget` with `listenManual` (not paused by `TickerMode`); AC-R3 and `test/app/` pass (78e9fe2)
+  - [x] **B3-11** Test containers mirror the app: `retry: noProviderRetry` · agent: test-writer · files: `test/**` that build a `ProviderContainer`/`ProviderScope` · depends on: B3-8
+        Done: `retry: noProviderRetry` on 78 root containers in 50 files; analyze 0 issues; full suite 5850 pass / 0 fail / 8 skip (d6a23ee)
+  - [ ] **B3-12** Gate: tester (analyze, full tests, `flutter build appbundle` + `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B3-1..B3-11
 
 ## Log
 
