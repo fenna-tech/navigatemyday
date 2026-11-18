@@ -57,7 +57,13 @@ void main() {
     });
 
     test('B2-1.5: msalAndroidRedirectUri null, empty or SHA-256 input is the debug URI', () {
-      for (final input in <String?>[null, '', _sha256Like]) {
+      for (final input in <String?>[
+        null,
+        '',
+        _sha256Like,
+        'Z' * 40,
+        _debugSha1.substring(0, 38),
+      ]) {
         expect(
           msalAndroidRedirectUri(input),
           kMsalAndroidDebugRedirectUri,
