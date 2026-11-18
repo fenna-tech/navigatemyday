@@ -853,8 +853,17 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: launcher call and Siri builder pass the setting; `setAutoStartNavigation`; B11-R5 passes; test doubles need `autoStart` (B11-4d) (51672b6)
 - [x] **B11-8** Switch row + strings · agent: feature-builder (haiku: copy and one existing row) · files: `lib/features/settings/pages/navigation_settings_page.dart`, `lib/l10n/app_en.arb` (+ generated) · depends on: B11-2, B11-7
       Done: row above Announce on every platform; `settingsAutoStartNavigation*` strings; analyze clean (713eae1)
-- [ ] **B11-9** analyze + full tests · agent: tester · depends on: B11-8
-- [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-9
+- [x] **B11-9** analyze + full tests · agent: tester · depends on: B11-8
+      Done: first run 4 stale failures (fixed in 2d6bbdc); rerun analyze clean, 5875 pass, 16 skip, 0 fail (cc68902)
+- **Code review (2026-11-18): CHANGES REQUESTED.** CarPlay's Apple driving URLs (`carUrl` with Apple selected, `carFallbackUrl` with Google selected) ignored the setting and always carried `start=0`. Per Marcus's decision they follow it; only `comgooglemaps://` is unaffected. qa-reviewer: APPROVE (minor items; the R1 "on" check tightened in B11-11). Spec S-R49/S-R50 corrected (2919fcf).
+- [x] **B11-11** Failing tests: CarPlay URLs follow auto-start (B11-R9, R10) · agent: test-writer · files: `test/data/maps/car_maps_urls_test.dart`, `test/features/siri/siri_snapshot_builder_test.dart`, `test/fixtures/siri_fixtures.dart` · depends on: —
+      Done: R9 fails to compile (`build` has no `autoStart`), R10 fails (builder does not pass it) (0c80421)
+      Inline test closure takes `autoStart`; siri tests 118/118, B11-R10 passes (8e35313)
+- [x] **B11-12** `CarMapsUrls.build(..., {bool autoStart = false})` + typedef + maps.md CarPlay section · agent: api-integrator · files: `lib/data/maps/car_maps_urls.dart`, `docs/integrations/maps.md` · depends on: B11-11
+      Done: `build` and `CarUrlsBuilder` take `autoStart`; Apple CarPlay URLs follow it; maps.md CarPlay section; B11-R9 passes (a74ac12)
+- [x] **B11-13** Snapshot builder passes the setting to the car URL builder · agent: logic-builder · files: `lib/features/siri/siri_snapshot_builder.dart` · depends on: B11-11
+      Done: both CarPlay calls pass `autoStart`; one inline test closure needs the new named param (a59b6bf)
+- [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-13
 
 ### B12: Siri and CarPlay next stop goes stale
 - **Found (PM, 2026-11-18; Marcus asked to fix it for v0.3.2):** "Hey Siri, next stop in My Day" and CarPlay's stop list read the snapshot Dart writes to `UserDefaults` (`nmd.siri.snapshot`, `docs/integrations/siri.md`). `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) only runs while the app is open, not in the background refresh (`lib/data/background/`, about every 30 minutes). The snapshot's `nextStop` and `upcomingStops` carry no start/end time, so Swift can't skip a stop that has ended. Result: if the app hasn't been opened since the 12:30 class ended, Siri still navigates to it.
