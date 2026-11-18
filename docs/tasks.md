@@ -58,7 +58,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
-| B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | PR OPEN |
+| B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
+| B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -785,6 +786,14 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
     Done: `flutter build ios --release --no-codesign` with prod passes on Xcode 27.0 and leaves both `Package.resolved` unchanged; analyze clean; 5855 passed, 16 skipped, 0 failed (85ce8f7)
 
+### B5: iOS missing location "always" purpose string (ITMS-90683)
+- **Found:** App Store Connect processing of the v0.3.1 upload sent ITMS-90683: the `Runner.app` Info.plist needs `NSLocationAlwaysAndWhenInUseUsageDescription`. The app only asks for when-in-use location, but `geolocator`'s iOS code references the "always" API, so Apple requires the key anyway. The same email had ITMS-90725 (built with the iOS 26.5 SDK; the iOS 27 SDK is required from April 2027).
+- **Decided (Marcus, 2026-11-18):** iOS release builds are built locally (Xcode 27) from now on, which handles ITMS-90725. Fix ITMS-90683 as B5. Updating `docs/release.md` and the iOS tag workflow to match is a separate follow-up.
+- **Fix:** add `NSLocationAlwaysAndWhenInUseUsageDescription` to `ios/Runner/Info.plist` right after `NSLocationWhenInUseUsageDescription`. The text has to be true for an app that never asks for background location: "NavigateMyDay uses your location while the app is open to estimate travel times to your events. It doesn't use your location in the background." No app code changes and no permission request changes. No repro test: it's a plist key that Apple checks when the upload is processed.
+- **Subtasks:**
+  - [ ] **B5-1** Add the purpose string to `Info.plist`, plus a 0.3.2 changelog entry · agent: feature-builder (haiku: plist copy) · files: `ios/Runner/Info.plist`, `CHANGELOG.md` · depends on: —
+  - [ ] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -896,3 +905,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B3 | Merged (PR #51); set DONE | https://github.com/mfan88/nmd/pull/51 |
 | 2026-11-17 | B4 | Started: v0.3.0 iOS build crashed Xcode 26.6 on a stale CSQLite pin; Marcus: fix, then tag v0.3.1 | |
 | 2026-11-17 | B4 | Ready for review: csqlite pin removed, local iOS release build passes and leaves lock files unchanged, final-reviewer READY; proof on v0.3.1 CI | https://github.com/mfan88/nmd/pull/53 |
+| 2026-11-18 | B4 | Merged (PR #53); tagged v0.3.1 (e1c79cb, build 814); set DONE | https://github.com/mfan88/nmd/pull/53 |
+| 2026-11-18 | B5 | Started: ITMS-90683 on the v0.3.1 upload; Marcus: iOS release builds go local from now on | |
