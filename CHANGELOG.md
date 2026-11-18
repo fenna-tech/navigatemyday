@@ -101,6 +101,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Connecting Google Calendar on iPhone no longer sits on "Connecting…" for 10–30 seconds after you approve access: the app no longer asks Google a second time for permissions you just granted.
 - Events: the header no longer overflows at large text sizes, every button in the event editor and detail sheets has a 48 dp tap target, and the "couldn't open Maps" message now shows above the event sheet instead of behind it.
 - The bottom navigation bar grows with large text instead of clipping its labels.
 - Android release builds can reach the network (missing INTERNET permission).

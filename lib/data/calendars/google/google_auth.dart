@@ -139,12 +139,19 @@ class PluginGoogleAuth implements GoogleAuth {
   Future<GoogleAccountInfo> signIn(List<String> scopes) => _guard(() async {
     final account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
     final client = account.authorizationClient;
-    await client.authorizeScopes(scopes);
-    // The user can untick a scope on the consent screen: check, ask once more,
-    // then give up (the account is not usable for the calendar feature).
+    // Silent check first: `authenticate(scopeHint:)` normally grants the scopes
+    // already, and on iOS the prompting `authorizeScopes` then costs several
+    // round trips (`addScopes` fails with "already granted", then a token
+    // refresh) for nothing. A scope the user unticked is still asked for, at
+    // most twice, then we give up (the account is not usable for the calendar
+    // feature).
     if (await client.authorizationForScopes(scopes) == null) {
-      await client.authorizeScopes(scopes);
-      if (await client.authorizationForScopes(scopes) == null) {
+      var granted = false;
+      for (var attempt = 0; attempt < 2 && !granted; attempt++) {
+        await client.authorizeScopes(scopes);
+        granted = await client.authorizationForScopes(scopes) != null;
+      }
+      if (!granted) {
         throw const ProviderAuthException(
           AppFailure.needsReauth(debugMessage: 'calendar scope not granted'),
         );
