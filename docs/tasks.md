@@ -713,13 +713,18 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 
 ### B3: Migrate code to the dependency upgrade (`b7ab907 pub updates`)
 - **Report (B2 session, 2026-11-18):** `b7ab907` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` reports about 227 errors (e.g. riverpod 3 no longer exports `Override`: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`).
+- **Decided (PM, 2026-11-18):** public provider names stay unchanged (`@Riverpod(name:)` where generator 4 would drop the `Notifier` suffix); mechanical API migration may span more than ~3 files per subtask, grouped by owner.
 - **Decided (Marcus):** keep the upgrade and migrate the code; no revert. No version changes beyond what `pubspec.yaml` already has without asking Marcus. Generated files are regenerated with `build_runner` and committed, never hand-edited.
 - **Flow:** tester baseline → subtasks by area (riverpod imports/`Override`, codegen regen, freezed 4 classes, drift 2.35), each to the builder that owns its files → tester (analyze, full tests, `flutter build appbundle` and `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR.
 - **Done when:** `flutter analyze` is clean, the full test suite passes, both builds succeed, PR open. BT2 (Beta 1) waits on B2 and B3.
 - **Subtasks:**
   - [x] **B3-0** Baseline analyze errors grouped by area · agent: tester · files: — · depends on: —
         Done: 204 errors (lib 164, test 40), 20 warnings, 3 infos; all riverpod 3 (42 in stale `*.g.dart`, legacy `StateProvider`/`Override`/`ProviderRef`/`valueOrNull`); no freezed 4 or drift 2.35 errors (1a54974)
-  - [ ] **B3-1** Regenerate riverpod codegen for riverpod_generator 4 (functional providers take `Ref`), `build.yaml` comment · agent: logic-builder (effort high: generator/analyzer behavior) · files: the 10 riverpod `generate_for` inputs in `build.yaml` + their `.g.dart`, `build.yaml` · depends on: B3-0
+  - [x] **B3-1** Regenerate riverpod codegen for riverpod_generator 4 (functional providers take `Ref`), `build.yaml` comment · agent: logic-builder (effort high: generator/analyzer behavior) · files: the 10 riverpod `generate_for` inputs in `build.yaml` + their `.g.dart`, `build.yaml` · depends on: B3-0
+        Done: all generator inputs and `.g.dart` clean; freezed 4/drift 2.35 outputs regenerated as a side effect; `build.yaml` comment: analyzer now handles dot shorthands (scoping kept); 196 errors left (17abe51)
+  - [ ] **B3-2** Keep provider names: `@Riverpod(name: ...)` so generator 4 still emits `groupsNotifierProvider` and `permissionStatusNotifierProvider` (104 references) · agent: logic-builder · files: `lib/features/groups/providers/groups_notifier.dart`, `lib/features/settings/providers/permission_status_provider.dart` + `.g.dart` · depends on: B3-1
+  - [ ] **B3-3** `Override` from `package:riverpod/misc.dart` in the live overrides · agent: api-integrator (effort low: import only) · files: `lib/data/{background/live_overrides,calendars/calendar_live_overrides,eta/eta_live_overrides,location/location_live_overrides,notifications/notifications_live_overrides}.dart` · depends on: B3-0
+  - [ ] **B3-4** Hand-written providers to riverpod 3 (`AutoDisposeNotifier` → `Notifier`, legacy `StateProvider` import, `valueOrNull` → `value`) · agent: logic-builder · files: `lib/features/*/providers/**` (non-generated), `lib/app/pending_reminder_event.dart`, `lib/features/siri/siri_snapshot_sync.dart` · depends on: B3-0
 
 ## Log
 
