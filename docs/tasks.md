@@ -60,6 +60,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
 | B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
+| B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | TODO |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
@@ -791,6 +792,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
     Done: `flutter build ios --release --no-codesign` with prod passes on Xcode 27.0 and leaves both `Package.resolved` unchanged; analyze clean; 5855 passed, 16 skipped, 0 failed (85ce8f7)
 
+### B5: iOS missing location "always" purpose string (ITMS-90683)
+- **Found:** App Store Connect processing of the v0.3.1 upload sent ITMS-90683: the `Runner.app` Info.plist needs `NSLocationAlwaysAndWhenInUseUsageDescription`. The app only asks for when-in-use location, but `geolocator`'s iOS code references the "always" API, so Apple requires the key anyway. The same email had ITMS-90725 (built with the iOS 26.5 SDK; the iOS 27 SDK is required from April 2027).
+- **Decided (Marcus, 2026-11-18):** iOS release builds are built locally (Xcode 27) from now on, which handles ITMS-90725. Fix ITMS-90683 as B5. Updating `docs/release.md` and the iOS tag workflow to match is a separate follow-up.
+- **Fix:** add `NSLocationAlwaysAndWhenInUseUsageDescription` to `ios/Runner/Info.plist` right after `NSLocationWhenInUseUsageDescription`. The text has to be true for an app that never asks for background location: "NavigateMyDay uses your location while the app is open to estimate travel times to your events. It doesn't use your location in the background." No app code changes and no permission request changes. No repro test: it's a plist key that Apple checks when the upload is processed.
+- **Subtasks:**
+  - [x] **B5-1** Add the purpose string to `Info.plist`, plus a 0.3.2 changelog entry · agent: feature-builder (haiku: plist copy) · files: `ios/Runner/Info.plist`, `CHANGELOG.md` · depends on: —
+    Done: key added after `NSLocationWhenInUseUsageDescription` (+2 lines, `plutil -lint` OK); `## [0.3.2]` changelog entry (84a2c54)
+  - [x] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
+    Done: built `Runner.app` (prod, Xcode 27.0) carries both location keys; no tracked files modified; analyze clean; 5855 passed, 16 skipped, 0 failed (84a2c54)
 ### B10: Android CI: release bundle build killed on the runner
 - **Found (2026-11-18):** Android Play runs for v0.3.0 (run 44236883487, after a re-run for a Flutter SDK download error) and v0.3.1 (run 44239507822) both died in "Build release app bundle" after 8–10 minutes with "The operation was canceled". The job then hung in "Complete job" (the runner stopped reporting) until the PM cancelled it. Nothing reached Play. This is the workflow's first real build; BT1 was verified statically only.
 - **Likely cause:** `android/gradle.properties` sets `org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G`. The repo is private, so `ubuntu-latest` is the standard private runner with 2 vCPUs and about 7 GB of RAM. Gradle's 8 GB heap plus the Kotlin daemon and R8 exceed that, the OOM killer takes down the runner agent, and you get exactly a cancelled step and a job that never completes. The same bundle builds locally (81 MB, BT2-2).
@@ -937,5 +947,9 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B3 | Merged (PR #51); set DONE | https://github.com/mfan88/nmd/pull/51 |
 | 2026-11-17 | B4 | Started: v0.3.0 iOS build crashed Xcode 26.6 on a stale CSQLite pin; Marcus: fix, then tag v0.3.1 | |
 | 2026-11-17 | B4 | Ready for review: csqlite pin removed, local iOS release build passes and leaves lock files unchanged, final-reviewer READY; proof on v0.3.1 CI | https://github.com/mfan88/nmd/pull/53 |
+| 2026-11-18 | B4 | Merged (PR #53); tagged v0.3.1 (e1c79cb, build 814); set DONE | https://github.com/mfan88/nmd/pull/53 |
+| 2026-11-18 | B5 | Started: ITMS-90683 on the v0.3.1 upload; Marcus: iOS release builds go local from now on | |
+| 2026-11-18 | B5 | Ready for review: purpose string added, built app carries it, final-reviewer READY; proof on next App Store Connect processing | https://github.com/mfan88/nmd/pull/54 |
 | 2026-11-18 | B6–B9, R11 | Queued from Beta 1 (v0.3.1) feedback: groups sync error, calendar restore hang + Home status, nav pill underline, no leave-by on iOS, Settings polish + disconnect | |
 | 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
+| 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
