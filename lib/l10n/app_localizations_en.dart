@@ -397,6 +397,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLeaveByTitle => 'Leave-by alerts';
 
   @override
+  String get settingsAutoStartNavigation => 'Auto-start navigation';
+
+  @override
+  String get settingsAutoStartNavigationSubtitle =>
+      'Start directions right away when Maps supports it';
+
+  @override
   String get settingsAnnounceDestination => 'Announce destination';
 
   @override
