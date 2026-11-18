@@ -56,7 +56,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
-| B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | IN PROGRESS |
+| B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | PR OPEN |
 | B3 | Migrate to riverpod 3 / riverpod_generator 4 / freezed 4 / drift 2.35 after `pub updates` (b7ab907); `main` fails analyze | `fix/dependency-upgrade-migration` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -724,12 +724,12 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:**
   - [x] **B2-1** Failing repro tests for Android redirect selection · agent: test-writer · files: `test/data/calendars/microsoft/msal_android_redirect_test.dart` · depends on: plan APPROVED
         Done: 9 cases for `msalAndroidRedirectUri` (three keys, colon/lowercase, null/invalid → debug) and `resolveAndroidRedirectUri` (lookup used, null/throw → debug, override skips lookup); fail to compile before B2-2 (1e72eee)
-  - [ ] **B2-2** Redirect per signing key: manifest paths, runtime selection, wiring, docs · agent: api-integrator (effort high) · files: `android/app/src/main/AndroidManifest.xml`, `lib/data/calendars/microsoft/msal_client.dart`, `lib/data/calendars/calendar_live_overrides.dart`, `docs/integrations/microsoft.md` · depends on: B2-1
+  - [x] **B2-2** Redirect per signing key: manifest paths, runtime selection, wiring, docs · agent: api-integrator (effort high) · files: `android/app/src/main/AndroidManifest.xml`, `lib/data/calendars/microsoft/msal_client.dart`, `lib/data/calendars/calendar_live_overrides.dart`, `docs/integrations/microsoft.md` · depends on: B2-1
         Done: redirect derived at runtime from the signing SHA-1 (debug fallback), three manifest paths, microsoft.md updated; `calendar_live_overrides.dart` unchanged; Microsoft tests 98 pass (d65874a)
   - [x] **B2-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B2-2
         Done: one `Fixed` bullet under Unreleased (f66cd6c); after verification: malformed-input cases added to B2-1.5 (7e6c48d), microsoft.md derivation note (70fa612), plan wording (b05a94f)
-  - [ ] **B2-4** tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B2-2, B2-3
-        Progress: tester @ f66cd6c scoped gate PASS (B2 files analyze clean, Microsoft 98/98; 5 calendar/places files fail to load on stale riverpod codegen = B3); integration-verifier all items PASS except release build BLOCKED by B3 and device smoke DEFERRED to Beta 1 notes (MSAL checks redirect vs signature only in broker mode, so the Play failure was inferred, not observed); code-reviewer and qa-reviewer APPROVE @ 7e6c48d (follow-up: move cert lookup out of `lib/data/places/`)
+  - [x] **B2-4** tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B2-2, B2-3
+        Progress: tester @ f66cd6c scoped gate PASS (B2 files analyze clean, Microsoft 98/98; 5 calendar/places files fail to load on stale riverpod codegen = B3); integration-verifier all items PASS except release build BLOCKED by B3 and device smoke DEFERRED to Beta 1 notes (MSAL checks redirect vs signature only in broker mode, so the Play failure was inferred, not observed); code-reviewer and qa-reviewer APPROVE @ 7e6c48d (follow-up: move cert lookup out of `lib/data/places/`); final-reviewer READY; PR #50
 
 ### B3: Dependency upgrade migration (riverpod 3, freezed 4, drift 2.35)
 - **Report (PM, 2026-11-17, found in B2):** `b7ab907 pub updates` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` 2.28.0 → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` on `main` now reports ~227 errors (e.g. riverpod's `Override` no longer exported: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`). Release builds for BT2 likely fail too.
@@ -839,3 +839,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B2 | Plan APPROVED; Entra upload + Play redirects added (Marcus) | |
 | 2026-11-17 | B2 | B2-1, B2-2 done; `main` red since b7ab907 (dependency bump), B2 on a scoped gate; B3 queued (Marcus) | |
 | 2026-11-17 | B2 | Verified on the scoped gate; code-reviewer and qa-reviewer APPROVE | |
+| 2026-11-17 | B2 | Ready for review: Android MSAL redirect per signing key (runtime from signing SHA-1); scoped gate (main red, B3); reviews APPROVE, final-reviewer READY | https://github.com/mfan88/nmd/pull/50 |
