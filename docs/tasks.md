@@ -65,7 +65,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
-| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
+| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -808,6 +808,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (Marcus, 2026-11-18):** cut CI test time on release tags. Every PR already runs the full suite through the tester before merging, and a tag can only point at `main`. So: remove the `checks` job (it downloads Flutter a second time) and remove `needs: checks`; run `flutter analyze` as a step in the `android` job after `flutter pub get`; don't run `flutter test` on tags. **Same for `.github/workflows/ios-testflight.yml`** (Marcus, 2026-11-18: "tests on both sides"): remove its `checks` job and `needs: checks`, and run `flutter analyze` in the build job. Update `docs/release.md` to match. BT3 (local iOS releases) builds on this change.
 - **Flow:** release-manager (workflow) → integration-verifier release check (signing steps unchanged) → final-reviewer → PR → after merge, re-run Android Play from `main` with tag `v0.3.1` (Actions → Run workflow; no new tag needed, versionCode 814).
 - **Acceptance:** the workflow changes cover only the Android memory settings and, in both workflows, the checks change (analyze in the build job, no tests on tags); after merge, the `v0.3.1` dispatch builds, verifies the signature and uploads to internal testing.
+- **Subtasks:**
+  - [ ] **B10-1** Android CI memory step; drop the `checks` job and `needs: checks` and add `flutter analyze` to the build job in both workflows; `docs/release.md` to match · agent: release-manager · files: `.github/workflows/android-play.yml`, `.github/workflows/ios-testflight.yml`, `docs/release.md` · depends on: —
+  - [ ] **B10-2** Static checks: actionlint (or YAML parse) on both workflows, analyze; confirm no other workflow/file changed · agent: tester · files: — · depends on: B10-1
+  - [ ] **B10-3** Release check: signing, secrets and upload steps unchanged in both workflows · agent: integration-verifier · files: — · depends on: B10-1
 
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
@@ -953,3 +957,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B6–B9, R11 | Queued from Beta 1 (v0.3.1) feedback: groups sync error, calendar restore hang + Home status, nav pill underline, no leave-by on iOS, Settings polish + disconnect | |
 | 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
+| 2026-11-18 | B10 | Started: CI memory limits for the Android bundle build; analyze-only checks on tags in both workflows | |
