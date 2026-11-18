@@ -8,8 +8,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
-| BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | PR OPEN |
-| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1 | TODO |
+| BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
+| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | PR OPEN |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
 - Version: `minor` → **v0.3.0** (last tag v0.2.0).
@@ -40,10 +40,16 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 - **Goal:** v0.3.0 on TestFlight (internal testers) and Play internal testing, with tester notes.
 - **Flow:** integration-verifier (release check, Google and Microsoft) → release-manager (release mode) on `misc/release-0.3.0` → final-reviewer → PR → Marcus merges → Marcus says `APPROVED TO RELEASE` → PM runs `scripts/release_tag.sh minor --dry-run`, then `scripts/release_tag.sh minor` → both workflows run → Marcus pastes the notes into TestFlight "What to Test" and checks the Play internal release.
 - **Subtasks:**
-  - [ ] **BT2-1** Release check, Google and Microsoft (config consistency, scopes, client ids in `env/prod.json`, Android SHA-1s, no debug flags) · agent: integration-verifier · files: — · depends on: —
-  - [ ] **BT2-2** Release prep: `CHANGELOG.md` `## [Unreleased]` → `## [0.3.0] - <date>` with a fresh `## [Unreleased]`; `release/notes-0.3.0.md` (TestFlight "What to Test" under 4000 characters, Play "What's new" under 500 characters; what's new = the v2 redesign and B1; what to test = concrete steps incl. the R10 a11y device checks and B1's connect speed / Android consent; known issues); prove `flutter build ipa` and `flutter build appbundle` with `env/prod.json`. No `pubspec.yaml` bump · agent: release-manager (release mode) · files: `CHANGELOG.md`, `release/notes-0.3.0.md` · depends on: BT2-1
+  - [x] **BT2-1** Release check, Google and Microsoft (first run NOT READY, see above; rerun after B2) (config consistency, scopes, client ids in `env/prod.json`, Android SHA-1s, no debug flags) · agent: integration-verifier · files: — · depends on: —
+    Done: rerun READY at e95bde3 (B2 redirect fix verified; portal items for Marcus below) (e95bde3)
+  - [x] **BT2-2** Release prep: `CHANGELOG.md` `## [Unreleased]` → `## [0.3.0] - <date>` with a fresh `## [Unreleased]`; `release/notes-0.3.0.md` (TestFlight "What to Test" under 4000 characters, Play "What's new" under 500 characters; what's new = the v2 redesign and B1; what to test = concrete steps incl. the R10 a11y device checks and B1's connect speed / Android consent; known issues); prove `flutter build ipa` and `flutter build appbundle` with `env/prod.json`. No `pubspec.yaml` bump · agent: release-manager (release mode) · files: `CHANGELOG.md`, `release/notes-0.3.0.md` · depends on: BT2-1
+    Done: CHANGELOG split into 0.3.0 (34) and 0.2.0 (60); notes 3153/209 chars; `flutter build appbundle` and `flutter build ipa` pass with prod at 8d6d508; signed archive carries `keychain-access-groups` `Q6VDNMF2TC.com.microsoft.adalcache` (c16ce73)
   - [ ] **BT2-3** final-reviewer → PR → (Marcus merges, `APPROVED TO RELEASE`) → tag `v0.3.0` → watch both workflows · agent: PM · files: — · depends on: BT2-2
-- **Marcus, before the tag:** internal testers added in App Store Connect (TestFlight → Internal Testing) and a Play internal testers email list on the internal track.
+- **Release check (BT2-1, 2026-11-17): NOT READY.** Android MSAL redirect exists only for the debug key (`AndroidManifest.xml` BrowserTabActivity, `msal_client.dart`); CI signs with the upload key and Play re-signs with the Play App Signing key, so Microsoft sign-in fails on Play builds. Expected signature hashes (computed from `docs/integrations/google.md` SHA-1s, to confirm): upload `KHNkHbChKrRWAJkyXVtd/KNjQ2E=` (corrected in the rerun; the value first written here was a typo), Play `BPrkAjDLqU+WO2zZgHKNZi+6qKE=`. Everything else passed.
+- **Decided (Marcus, 2026-11-17):** fix before Beta 1 as `B2` (`docs/tasks.md`); BT2 waits for B2 to merge, then reruns BT2-1. Stale `GOOGLE_MAPS_API_KEY` and `GOOGLE_ANDROID_CLIENT_ID` in `env/prod.json` stay for now (unused; later cleanup, Marcus re-uploads `ENV_PROD_JSON_B64`).
+- **Decided (Marcus, 2026-11-17):** the Riverpod 3 / freezed 4 / drift 2.35 bump on `main` (`b7ab907`) left stale generated code, so `main` fails analyze/tests and CI would fail on any tag. Beta 1 waits for B3 (the migration) to merge; no revert.
+- **Release check rerun (BT2-1, 2026-11-17): READY.** Unverifiable from the repo, for Marcus to confirm before the tag: (1) Entra Android redirects `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D`, `…/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D`, `…/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D` and iOS `msauth.tech.fenna.navigatemyday://auth`; (2) Entra supported account types = any org directory + personal accounts; (3) Play App Signing SHA-1 `04:FA:E4:…:A8:A1` and Google Android OAuth clients for Play, upload and debug SHA-1s; (4) Keychain Sharing on the App ID. Device checks (Microsoft personal/work on a Play build, Google sign-in/refresh) go in the tester notes. **Confirmed (Marcus, 2026-11-17):** items 1–4 all in place.
+- **Marcus, before the tag:** (done, Marcus 2026-11-17) internal testers added in App Store Connect (TestFlight → Internal Testing) and a Play internal testers email list on the internal track.
 
 ## Log
 
@@ -52,3 +58,10 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-17 | BT1, BT2 | Queued: Beta 1 = v0.3.0 on iOS + Android, Android CI first, internal testers, no pre-tag device QA | |
 | 2026-11-17 | BT1 | Started on `misc/android-play-release` | |
 | 2026-11-17 | BT1 | Ready for review (integration-verifier READY, code-reviewer APPROVE, final-reviewer READY; static only, dry run after merge) | https://github.com/mfan88/nmd/pull/49 |
+| 2026-11-17 | BT1 | Merged (PR #49) | https://github.com/mfan88/nmd/pull/49 |
+| 2026-11-17 | BT2 | Started on `misc/release-0.3.0`; tester lists confirmed set up | |
+| 2026-11-17 | BT2 | Blocked on B2: release check found no MSAL redirect for Android upload/Play keys | |
+| 2026-11-17 | BT2 | B2 open as PR #50; also waits for B3 (Riverpod 3 migration), Marcus's call | https://github.com/mfan88/nmd/pull/50 |
+| 2026-11-17 | BT2 | Unblocked: B2 (PR #50) and B3 (PR #51) merged; resumed, BT2-1 rerun | |
+| 2026-11-17 | BT2 | BT2-1 READY, Marcus confirmed portal items; BT2-2 release prep done (c16ce73) | |
+| 2026-11-17 | BT2 | Ready for review: release check READY, changelog + tester notes, prod builds pass, final-reviewer READY; tag after merge and APPROVED TO RELEASE | https://github.com/mfan88/nmd/pull/52 |
