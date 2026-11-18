@@ -166,7 +166,10 @@ class _NavPillState extends State<NavPill> with SingleTickerProviderStateMixin {
       NavPillDestination.home: l10n.navPillHome,
       NavPillDestination.events: l10n.navPillEvents,
     };
-    final baseStyle = DefaultTextStyle.of(context).style;
+    // The pill sits outside the Scaffold's Material, so it must not read
+    // DefaultTextStyle (which falls back to a yellow underline there).
+    final baseStyle =
+        Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
     final labelStyle = baseStyle.merge(
       const TextStyle(
         fontSize: AppFontSize.caption,

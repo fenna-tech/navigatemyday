@@ -63,7 +63,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | TODO |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
-| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
+| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | PR OPEN |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | TODO |
@@ -806,7 +806,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 ### B10: Android CI: release bundle build killed on the runner
 - **Found (2026-11-18):** Android Play runs for v0.3.0 (run 44236883487, after a re-run for a Flutter SDK download error) and v0.3.1 (run 44239507822) both died in "Build release app bundle" after 8–10 minutes with "The operation was canceled". The job then hung in "Complete job" (the runner stopped reporting) until the PM cancelled it. Nothing reached Play. This is the workflow's first real build; BT1 was verified statically only.
 - **Likely cause:** `android/gradle.properties` sets `org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G`. The repo is private, so `ubuntu-latest` is the standard private runner with 2 vCPUs and about 7 GB of RAM. Gradle's 8 GB heap plus the Kotlin daemon and R8 exceed that, the OOM killer takes down the runner agent, and you get exactly a cancelled step and a job that never completes. The same bundle builds locally (81 MB, BT2-2).
-- **Fix:** CI-only memory limits in `.github/workflows/android-play.yml` before the build step: write `~/.gradle/gradle.properties` (it overrides the project file) with `org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError`, `kotlin.daemon.jvmargs=-Xmx1536m`, `org.gradle.workers.max=2`, and `org.gradle.daemon=false`. Leave the local 8 GB in `android/gradle.properties` as it is. Optional: a `free -h` / `df -h` line in the step for diagnostics. Don't use a paid larger runner without asking Marcus.
+- **Fix:** CI-only memory limits in `.github/workflows/android-play.yml` before the build step: write `~/.gradle/gradle.properties` (it overrides the project file) with `org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError`, `kotlin.compiler.execution.strategy=in-process` (tightened in B10-4), `org.gradle.workers.max=2`, and `org.gradle.daemon=false`. Leave the local 8 GB in `android/gradle.properties` as it is. Optional: a `free -h` / `df -h` line in the step for diagnostics. Don't use a paid larger runner without asking Marcus.
 - **Decided (Marcus, 2026-11-18):** cut CI test time on release tags. Every PR already runs the full suite through the tester before merging, and a tag can only point at `main`. So: remove the `checks` job (it downloads Flutter a second time) and remove `needs: checks`; run `flutter analyze` as a step in the `android` job after `flutter pub get`; don't run `flutter test` on tags. **Same for `.github/workflows/ios-testflight.yml`** (Marcus, 2026-11-18: "tests on both sides"): remove its `checks` job and `needs: checks`, and run `flutter analyze` in the build job. Update `docs/release.md` to match. BT3 (local iOS releases) builds on this change.
 - **Flow:** release-manager (workflow) → integration-verifier release check (signing steps unchanged) → final-reviewer → PR → after merge, re-run Android Play from `main` with tag `v0.3.1` (Actions → Run workflow; no new tag needed, versionCode 814).
 - **Acceptance:** the workflow changes cover only the Android memory settings and, in both workflows, the checks change (analyze in the build job, no tests on tags); after merge, the `v0.3.1` dispatch builds, verifies the signature and uploads to internal testing.
@@ -855,6 +855,29 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1):** the Places/Home/Events labels in the floating pill have Flutter's yellow double underline, the debug style for `Text` with no `Material`/`DefaultTextStyle` ancestor. The pill looks off.
 - **Flow (bug flow):** a failing widget test that the pill labels resolve the theme's label style (not the fallback with yellow `TextDecoration.underline`). Then the builder that owns the shell pill (`lib/features/shell/`) fixes it: wrap in `Material` (type transparency) or give it a `DefaultTextStyle` from the theme. Check whether B3 (Riverpod 3 / Flutter upgrade) moved the pill out of the `Scaffold` overlay. No design pass (bug fix; a11y-designer only if the look changes beyond removing the underline).
 - **Acceptance:** no underline, labels match the R3 spec, the widget test passes.
+- **Cause (PM, 2026-11-18):** `AppShell` (`lib/app/app_shell.dart`) stacks the pill as a sibling of the `Scaffold`, not inside it, so `NavPill` reads `DefaultTextStyle.of(context)` above any `Material` and gets the fallback (yellow double underline). The widget tests passed because the harness puts the pill in a `Scaffold`. Not a B3 regression: the pill sat outside the `Scaffold` since R3.
+- **Fix decision:** `NavPill` bases its label style on `Theme.of(context).textTheme.bodyMedium` (what `Scaffold`'s `Material` provides, so sizes and measurement match what the tests and spec saw), then merges the existing caption size and weights. No look change beyond the underline, so no a11y pass.
+
+**Subtasks**
+- [x] **B8-1** Repro case plan (1 case) · agent: test-designer · files: `.qa/b8-nav-pill-text-style/test-plan.md` · depends on: —
+      Done: planned B8-R1 (labels outside a Material render without the fallback underline); `.qa/` is git-ignored, not committed (—)
+- [x] **B8-2** Write the failing repro test · agent: test-writer · files: `test/ui/nav_pill_test.dart` · depends on: B8-1
+      Done: B8-R1 added; failed on `TextDecoration.underline` before the fix (3324b1e)
+- [x] **B8-3** Fix the label base style · agent: component-builder · files: `lib/ui/nav_pill.dart` · depends on: B8-2
+      Done: label base style from `textTheme.bodyMedium` instead of `DefaultTextStyle` (d0b6443)
+- [x] **B8-4** analyze + full tests · agent: tester · depends on: B8-3
+      Done: analyze clean; 5864 pass, 8 skip, 0 fail; B8-R1 passes (d0b6443)
+- [x] **B8-5** code-reviewer ∥ qa-reviewer, then final-reviewer · depends on: B8-4
+      Done: both APPROVE; final-reviewer NOT READY (no CHANGELOG entry), then READY at daa121c
+- [x] **B8-6** CHANGELOG entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B8-5
+      Done: `### Fixed` entry under `## [Unreleased]`; retest PASS, 5864 pass, 8 skip (daa121c)
+- **Decided (Marcus, 2026-11-18, PR #57 review):** fold the coach-mark underline into B8 and fix it at the root. `CoachMarkHost` sits in the same shell `Stack` beside the `Scaffold`, outside any `Material`, so its title and hint get the same fallback style. Wrap the shell `Stack` in `lib/app/app_shell.dart` in a `DefaultTextStyle` from `Theme.of(context).textTheme.bodyMedium`. This covers the pill, the coach mark and any future sibling; inside the `Scaffold` nothing changes, because its `Material` sets its own style. The `NavPill` change stays as a guard. The separately queued coach-mark task is dropped (its ID clashed with B11 in PR #56).
+- [x] **B8-7** Failing test: coach mark title and hint in the real shell render without the fallback underline (no `TextDecoration.underline`/double/yellow) and use the theme font family · agent: test-writer · files: `test/features/onboarding/coach_mark_rules_test.dart` · depends on: —
+      Done: B8-R2 in the real shell; failed on `TextDecoration.underline` before the fix (5e7512a)
+- [x] **B8-8** Wrap the shell `Stack` in `DefaultTextStyle(style: Theme.of(context).textTheme.bodyMedium ?? const TextStyle(), child: Stack(...))` · agent: feature-builder (haiku: one-widget wrap) · files: `lib/app/app_shell.dart` · depends on: B8-7
+      Done: shell `Stack` wrapped in the theme `bodyMedium` `DefaultTextStyle` (a016a8c); changelog line covers the coach mark (9964c46)
+- [x] **B8-9** analyze + full tests, code-reviewer ∥ qa-reviewer on the B8-7..B8-8 range, final-reviewer · depends on: B8-8
+      Done: analyze clean; 5857 pass, 16 skip, 0 fail; B8-R1 and B8-R2 pass; code-reviewer and qa-reviewer APPROVE (a016a8c)
 
 ### B9: iOS: no leave-by or travel time on Home (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
@@ -986,6 +1009,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
 | 2026-11-18 | B11 | Queued: restore auto-start navigation (legacy `dir_action=navigate`) with a Settings → Navigation switch; after B8 and B10 | |
 | 2026-11-18 | B12 | Queued: background snapshot refresh + stop times for Siri/CarPlay; after B11; in v0.3.2 | |
+| 2026-11-18 | B8 | Started; cause found (pill outside the Scaffold's Material) | |
+| 2026-11-18 | B8 | Fix and repro test done; tester PASS, code-reviewer and qa-reviewer APPROVE | |
+| 2026-11-18 | B8 | Ready for review (final-reviewer READY; 5864 tests, 8 skips) | https://github.com/mfan88/nmd/pull/57 |
+| 2026-11-18 | B8 | Marcus: fold the coach-mark underline into B8 (root fix in the shell); coach-mark task dropped | https://github.com/mfan88/nmd/pull/57 |
 | 2026-11-18 | B10 | Started: CI memory limits for the Android bundle build; analyze-only checks on tags in both workflows | |
 | 2026-11-18 | B10 | Ready for review: CI-only Gradle memory limits, analyze-only on tags (both workflows); final-reviewer READY; proof is the v0.3.1 dispatch after merge | https://github.com/mfan88/nmd/pull/58 |
 | 2026-11-18 | B10 | Marcus: tighten CI Gradle memory before merge (3 GB heap, Kotlin in-process) | https://github.com/mfan88/nmd/pull/58 |
+| 2026-11-18 | B8 | Merged (PR #57); set DONE | https://github.com/mfan88/nmd/pull/57 |
