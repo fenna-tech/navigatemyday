@@ -1,28 +1,38 @@
-# Releasing to TestFlight
+# Releasing to TestFlight and Play
 
-Pushing a version tag builds the iOS app on GitHub Actions and uploads it to TestFlight. Nothing is uploaded from a laptop, and nothing is committed to `main` during a release. Android is not wired up yet; it will use the same version and build-number rules.
+Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to TestFlight, Android to Google Play internal testing. Nothing is uploaded from a laptop, and nothing is committed to `main` during a release. The two platforms run as independent workflows from the same tag. A failure on one never blocks the other.
 
-- Workflow: `.github/workflows/ios-testflight.yml`
+- iOS workflow: `.github/workflows/ios-testflight.yml`
+- Android workflow: `.github/workflows/android-play.yml`
 - Tag script: `scripts/release_tag.sh` (tests: `scripts/test_release_tag.sh`)
 - Export settings: `ios/ExportOptions.plist`
 
 ## How a release works
 
 1. You run `scripts/release_tag.sh minor` (see below). It creates an annotated tag `vX.Y.Z` on `origin/main` and pushes only that tag.
-2. The tag push starts the **iOS TestFlight** workflow:
-   - `checks`: `flutter pub get`, `flutter analyze`, `flutter test` (Flutter 3.47.9, no `env/prod.json`, so tests run on the default dev profile).
-   - `ios` (macOS 26 runner, Xcode 26.6): checks the tagged commit is on `main`, derives the version, writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
-3. The build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes (`release/notes-<version>.md` from release prep) in the "What to Test" field by hand.
+2. The tag push starts two workflows. They run side by side and do not wait for each other.
+   - **iOS TestFlight** (`ios-testflight.yml`):
+     - `checks`: `flutter pub get`, `flutter analyze`, `flutter test` (Flutter 3.47.9, no `env/prod.json`, so tests run on the default dev profile).
+     - `ios` (macOS 26 runner, Xcode 26.6): checks the tagged commit is on `main`, derives the version, writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
+   - **Android Play** (`android-play.yml`):
+     - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
+     - `checks`: the same analyze and test steps as iOS.
+     - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
+3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes (`release/notes-<version>.md` from release prep) in the "What to Test" field by hand.
+4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
 ### Version and build number
 
-| Field | Value |
-|---|---|
-| `CFBundleShortVersionString` (version) | the tag without `v`: `v0.2.0` becomes `0.2.0` |
-| `CFBundleVersion` (build number) | `git rev-list --count <tagged commit>` |
+| Field | Platform | Value |
+|---|---|---|
+| `CFBundleShortVersionString` (version) | iOS | the tag without `v`: `v0.2.0` becomes `0.2.0` |
+| `CFBundleVersion` (build number) | iOS | `git rev-list --count <tagged commit>` |
+| `versionName` | Android | the tag without `v`: `v0.2.0` becomes `0.2.0` |
+| `versionCode` | Android | `git rev-list --count <tagged commit>` (same number as the iOS build number) |
 
-- `pubspec.yaml` `version:` is not used for releases and is not changed. The workflow passes `--build-name` and `--build-number`.
+- `pubspec.yaml` `version:` is not used for releases and is not changed. The workflows pass `--build-name` and `--build-number`.
 - The build number grows with every commit on `main`, so a later tag always has a higher number. App Store Connect needs a build number that is unique for a version and higher than earlier uploads of that version.
+- Play needs a `versionCode` higher than every earlier upload. The first Play upload (0.2.0, versionCode 735) was made by hand to enroll Play App Signing. Every CI tag on a later `main` commit is higher than that.
 - Re-running the same tag produces the same build number. That is fine after a failed upload, and rejected after a successful one.
 - The first release tag is `v0.1.0` whatever magnitude you pass. After that: `major` gives `X+1.0.0`, `minor` gives `X.Y+1.0`, `patch` gives `X.Y.Z+1`.
 
@@ -38,11 +48,16 @@ scripts/release_tag.sh patch --yes       # no prompt
 
 The script fetches `origin main` and tags the resolved `origin/main` commit regardless of your checked-out branch or uncommitted changes (it never touches your working tree). Existing tags are read from origin (`git ls-remote`), not from local tags. The tag targets the main SHA fetched at that moment; a push to `main` afterwards is not included. It prints the current tag, the new tag, the target commit and the build number CI will use. It refuses when `origin/main` already carries a release tag, when the new tag already exists locally or on origin, or on bad arguments. If the push fails, it deletes the local tag again.
 
-Watch the run in the repository's Actions tab. The job summary shows tag, version, build number and commit.
+Watch both runs in the repository's Actions tab (**iOS TestFlight** and **Android Play**). The job summary of each shows tag, version, build number or version code, and commit.
 
 ## Re-running a tag
 
-If the workflow failed (for example a missing secret) and you have fixed the cause, re-run it without moving the tag: Actions, **iOS TestFlight**, **Run workflow**, and enter the existing tag (`v0.2.0`). The workflow checks out that tag, so the code is the same as before. Run it from `main` only (the job refuses other branches); the tag input selects what to build. "Run workflow" only appears once the workflow file is on the default branch, and the workflow file used is the one on `main`, so a fix to the workflow itself must be merged first.
+If a workflow failed (for example a missing secret) and you have fixed the cause, re-run it without moving the tag. The rule is the same for both platforms: run it from `main` only (the job refuses other branches), and enter the existing tag (`v0.2.0`). The workflow checks out that tag, so the code is the same as before.
+
+- iOS: Actions, **iOS TestFlight**, **Run workflow**, enter the tag.
+- Android: Actions, **Android Play**, **Run workflow**, enter the tag. See the Android section below.
+
+"Run workflow" only appears once the workflow file is on the default branch, and the workflow file used is the one on `main`, so a fix to a workflow itself must be merged first.
 
 Do not delete and re-push a tag that has already uploaded a build; create a new release instead.
 
@@ -70,7 +85,7 @@ Do not delete and re-push a tag that has already uploaded a build; create a new 
 
 4. Settings, Rules, Rulesets, **New tag ruleset**: target tags matching `v*`, restrict creations, deletions and updates so only maintainers can create or delete release tags. Anyone who can push a `v*` tag can start an upload.
 
-No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_B64` whenever `env/prod.json` changes.
+No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_B64` whenever `env/prod.json` changes (in the `testflight` environment for iOS, and in `playconsole` for Android).
 
 ### 3. Prerequisites in the Apple Developer account
 
@@ -83,6 +98,54 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 
 The workflow uses `macos-26` and selects Xcode 26.6 explicitly (`XCODE_VERSION` in the workflow). Apple requires App Store uploads to be built with the iOS 26 SDK or later, and Xcode 27 is still a preview on GitHub's images, so it cannot be used for uploads. If GitHub removes Xcode 26.6 from the image, the "Select Xcode" step fails and lists the installed versions; change `XCODE_VERSION`. When Xcode 27 reaches release, move to it deliberately.
 
+## Android (Play internal testing)
+
+### Environment and secrets
+
+The `android` job uses the GitHub environment `playconsole`. Its secrets are in that environment (Environment secrets, not repository secrets). The names are:
+
+| Secret | Holds |
+|---|---|
+| `PLAY_SERVICE_ACCOUNT_JSON_B64` | the Play service account key JSON, base64-encoded |
+| `ENV_PROD_JSON_B64` | `env/prod.json`, base64-encoded (`APP_FLAVOR` must be `prod`) |
+| `ANDROID_UPLOAD_KEYSTORE_B64` | the upload keystore file, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password. The key password is the same, and the key alias is `upload` |
+
+The workflow writes the keystore and `android/key.properties` only for the run and removes them at the end, including after a failed run.
+
+### Signing check
+
+Gradle reads `android/key.properties`. If that file is missing, Gradle signs the release with the debug key and does not fail. So the job reads the SHA-1 of the signing certificate in the built bundle and stops unless it is the upload key:
+
+`28:73:64:1D:B0:A1:2A:B4:56:00:99:32:5D:5B:5D:FC:A3:63:43:61`
+
+A debug-signed bundle fails the job before anything is uploaded. The same upload-key SHA-1 is registered for the Android OAuth client (see `docs/integrations/google.md`).
+
+### Artifact
+
+The signed bundle `app-release.aab` is kept as the workflow artifact `android-aab-<tag>` for 7 days. This is also true for a dry run.
+
+### Dry run
+
+To build and check the signature without uploading anything:
+
+1. Actions, **Android Play**, **Run workflow**.
+2. Branch: `main`. Enter an existing `tag` (for example `v0.2.0`).
+3. Set `upload` to false.
+
+The job builds and verifies the bundle. Nothing is sent to Google Play. The default for `upload` is true, so set it to false for a dry run.
+
+### Re-running a tag
+
+- After a failed upload, re-run the same tag with the same versionCode. Play did not accept the bundle, so this is fine.
+- After a successful upload, Play rejects the same versionCode again. Create a new release instead (a new commit on `main` gives a higher versionCode, so cut a `patch` tag).
+
+### Troubleshooting
+
+- **Play error: "Only releases with status draft may be created on draft app".** The app is still in draft in Play Console. In `.github/workflows/android-play.yml`, change `status: completed` to `status: draft` in the upload step until the app leaves draft. Then promote the release by hand in Play Console.
+- **"The bundle is not signed with the expected upload key".** The keystore secret is wrong, or the build fell back to debug signing. Check `ANDROID_UPLOAD_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` in the `playconsole` environment.
+- **"Secret ... is missing" or "does not decode to valid JSON"**: see the table below.
+
 ## Export compliance
 
 Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-16) because the app only uses exempt standard encryption (HTTPS/TLS via the Apple, Google and Microsoft SDKs). If custom encryption is ever added, this must be revisited.
@@ -91,7 +154,7 @@ Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-1
 
 | Symptom | Cause and fix |
 |---|---|
-| "Secret ... is missing" | Add the named secret (see above) and re-run the tag. |
+| "Secret ... is missing" | Add the named secret to the environment of that workflow (`testflight` for iOS, `playconsole` for Android; see above) and re-run the tag. |
 | "ENV_PROD_JSON_B64 does not decode to valid JSON" or "must set APP_FLAVOR" | Re-create the secret from a valid `env/prod.json` with `"APP_FLAVOR": "prod"`. Use `base64 -i`, not a pasted copy of the JSON. |
 | "not an ancestor of origin/main" | The tag is on a commit that is not on `main`. Delete the bad tag locally and on origin and tag `main` with `scripts/release_tag.sh`. |
 | "ios/Podfile is not committed" | Merge the CocoaPods integration into `main` first. |
@@ -99,6 +162,7 @@ Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-1
 | "Cloud signing permission error" or "No Accounts" | The API key lacks the Admin role, or the Key ID or Issuer ID secret is wrong. |
 | Upload rejected: build number already used, or "The bundle version must be higher than the previously uploaded version" | A build with this version and build number already exists in App Store Connect. A new commit on `main` gives a higher number: merge something and cut a new tag (`patch`). Also check that no higher version train than this tag was uploaded earlier (for example a manual `1.0.0`); App Store Connect does not accept a lower version than a released one. |
 | "Select Xcode" lists other versions | Change `XCODE_VERSION` in the workflow to an installed version. |
-| Any failure after the build starts | Download the `ios-build-diagnostics-<tag>` artifact from the run (logs and dSYMs, kept 7 days). |
+| iOS: any failure after the build starts | Download the `ios-build-diagnostics-<tag>` artifact from the run (logs and dSYMs, kept 7 days). |
+| Android: Play rejects the versionCode | The versionCode is already used by an earlier upload. Cut a new release from a newer commit on `main`. |
 
 The API key file is written to the runner's temp directory with mode 600, never printed, and deleted at the end of every run, including failed ones.
