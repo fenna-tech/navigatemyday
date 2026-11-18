@@ -30,7 +30,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 - **Subtasks:**
   - [x] **BT1-1** `android-play.yml` · agent: release-manager (setup mode) · files: `.github/workflows/android-play.yml` · depends on: —
     Done: workflow with preflight/checks/android jobs, SHA-1 signing check, r0adkll v1.1.5 pinned by SHA (a24a9f5)
-  - [ ] **BT1-2** Runbook and release config · agent: docs-writer · files: `docs/release.md`, `.claude/release.md` · depends on: BT1-1
+  - [x] **BT1-2** Runbook and release config · agent: docs-writer · files: `docs/release.md`, `.claude/release.md` · depends on: BT1-1
+    Done: runbook retitled, Android section (secrets by name, signing check, dry run, draft-app fix), targets ios-asc + android-play (3ec0d51)
   - [ ] **BT1-3** Validate (`actionlint` or YAML parse, `bash -n` on run steps) → integration-verifier (release config: secrets by name, no secret printed or committed, signing matches `docs/integrations/google.md`) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT1-1, BT1-2
   - After merge (Marcus): Actions → **Android Play** → Run workflow with tag `v0.2.0` and `upload: false` to prove the build and signing on CI.
 
