@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-17
+
+### Fixed
+
+- iOS: the release build no longer fails in Xcode 26 after the database library upgrade (a leftover Swift package pin was removed).
+
 ## [0.3.0] - 2026-11-17
 
 ### Added

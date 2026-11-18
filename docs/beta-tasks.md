@@ -65,3 +65,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-17 | BT2 | Unblocked: B2 (PR #50) and B3 (PR #51) merged; resumed, BT2-1 rerun | |
 | 2026-11-17 | BT2 | BT2-1 READY, Marcus confirmed portal items; BT2-2 release prep done (c16ce73) | |
 | 2026-11-17 | BT2 | Ready for review: release check READY, changelog + tester notes, prod builds pass, final-reviewer READY; tag after merge and APPROVED TO RELEASE | https://github.com/mfan88/nmd/pull/52 |
+| 2026-11-17 | BT2 | PR #52 merged; tagged v0.3.0 (dbfaca8, build 809). Android failed on a Flutter SDK download (re-run); iOS failed in Xcode 26.6 SPM resolution → B4, then v0.3.1 | https://github.com/mfan88/nmd/pull/52 |
