@@ -6,12 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-17
+
 ### Added
 
 - Groups redesign: each group shows your role (Owner, Editor or Viewer), and owners also see how many members it has; "Create group" and "Join group" sit at the bottom. Creating a group opens a sheet (Create turns on once there is a name) and then shows the invite QR code, code and link with Share and Copy. Joining has its own sheet with the code field, "Join as viewer" and "Scan QR code" (the scan fills in the code; you still tap Join), says "Code not found" for a code the server doesn't know, and confirms with "Joined <group>". The group page shows your role, the shared places and events (grouped by day); owners also see the members (remove one with a confirmation), Invite (with Rotate join code) and "Delete group", since owners can't leave; everyone else sees "Leave group". Leaving or deleting asks first and shows "Left group" or "Group deleted". An invite link that arrives while you're in a group page opens the Join sheet once you're back on Groups.
-
 - Events redesign: events are grouped by day ("Today · Mon, Nov 16") with each row showing the time, title, place and travel time; a short placeholder shows while your calendar first loads, and a banner says when you're offline or when your calendar couldn't sync (with Retry, or Fix when you need to sign in again). Tapping an event shows when to leave ("Leave by 9:27 AM" or "Leave now"), lets you pick Drive, Transit, Walk or Bike for that event, and shows Edit and Delete (greyed out with a note for read-only calendars). The event editor has no all-day switch or notes; Save turns on once there is a title, dates and times use your phone's own pickers, it asks before discarding changes, and shows "Event added". Deleting an event shows "Event deleted" with Undo for a few seconds (kept open with "Always show navigation" or a screen reader); until then the event is hidden everywhere, including its reminder, and it comes back if the app is closed first.
-
 - Places redesign: each place has an icon (pick one of 16 in the place editor; the map pin is the default) and a pin button that pins it to Home, including places shared in a group (pins stay on this device). Unpinning asks first. The editor shows Save only once a name and an address are filled in, confirms before discarding changes and before deleting, and shows "Place saved" when done. The Pinned / Private / Groups filter chips and the Go button on rows are gone; search stays.
 - New navigation: a floating pill with Places, Home and Events replaces the bottom tab bar. Home is where the app opens. The pill fades after 5 seconds without activity and comes back on any touch or key; it stays on screen with VoiceOver or TalkBack, and with the new Settings → Appearance → "Always show navigation" switch (which also keeps Undo and Retry messages open until dismissed).
 - Home: pinned places appear as pills under the date; tap one for directions. "+ Pin" lists your unpinned places (yours and your groups') to pin one to Home, or takes you to Places to add one.
@@ -19,34 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings now opens from the gear on Home (and on the Assisted Care screen); Groups is under Settings.
 - Android: back from Places or Events returns to Home.
 - Color schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
-- Leave-by reminders: a notification before it's time to leave for each upcoming event with a location (10 minutes before leave-by by default; choose 5, 10, 15, 20 or 30 in Settings → Navigation → Remind me). The Leave-by reminders switch asks for notification permission when you turn it on; tapping a reminder opens the event. Reminders are refreshed in the background about every 30 minutes.
-- Live travel times: Next Up and Events show how long it takes to get to each event from where you are (Apple Maps with traffic on iPhone; on Android, without traffic). Needs location access, which onboarding and Settings now really ask for.
-- Announce destination: when the destination is in another state, province or country, the announcement says so, for example "…, Seattle, Washington."
-- Announce destination (Settings → Navigation, off by default): before Maps opens, the app says where you're going, for example "Heading to Home." for a saved place or "Heading to Dentist, at 12 34 North Main Street, Springfield." for an event (street and city only; "In the area of …" for events located by coordinates). With it on, CarPlay speaks the same sentence and Siri's reply includes it.
-- Groups: invite links (`https://fenna.tech/join/<code>`) open the app on Groups with the join code filled in; the older `navigatemyday://join/<code>` links still work.
-- Groups: scan an invite QR code with the camera to fill in the join code, with a flashlight toggle and an "Enter code instead" option.
-- Groups: the invite screen shows a real QR code of the invite link, and Share opens the system share sheet.
-- CarPlay: a list of your next 3 stops and your places; tap one to start driving directions in Apple Maps or Google Maps. Follows Assisted Care when it is on.
-- iOS: the app is iPhone only.
-- iOS 18+: Siri and Shortcuts. "Next stop in My Day" and "Go to <place> with My Day" open your maps app with directions, without opening the app. In Assisted Care mode the next stop is the one Assisted Care shows.
-- iOS: requires iOS 16 or later (Microsoft sign-in).
-- iOS bundle identifier is now `tech.fenna.navigatemyday` (new App Store app).
-- Places: address search with Google suggestions when adding or editing a place, and in the event editor's Search tab.
-- Places: "Go" opens Apple Maps (iOS) or Google Maps (Android) for the place.
-- Places: saved places are kept on the device between launches.
-- Places: your groups' shared places appear on Places; editors can edit them and move a private place into a group.
 - "Start directions" and "Go" open the Starting directions sheet first, then Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details. Assisted Care still opens Maps directly.
-- Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
-- Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
-- Deleting an event asks for confirmation.
-- Onboarding appears on first launch, and your settings are kept on the device between launches.
-- Settings: choose Apple Maps or Google Maps for directions (iOS).
-- Assisted Care: Later Today includes the assisted group's events, and Quick Places show the group's shared places (else your pinned places).
-- Settings: choose the assisted group for Assisted Care.
-- Assisted Care: "Take me there", Later Today and place cards open directions in Maps; pull down to refresh groups.
-- Connect Google Calendar, Microsoft Outlook/365 (personal and work/school accounts) and Apple Calendar (iOS) to see and edit your real events. Create, edit and delete sync back to your calendar; editing a recurring event changes only that occurrence.
-- Events stay available offline, with an "Offline · Last updated …" notice; pull down on Events to refresh.
-- Connect, Disconnect and Sign in again controls in the calendar picker (temporary until the UI redesign).
 - Settings redesigned: a root with seven rows (Navigation, Reminders, Calendars, Groups, Assisted Care, Appearance, About & support), each opening its own page.
 - Reminders: lead-time chips (5–30 min) that wrap on small screens, a notification permission status or banner, and a confirmation before turning leave-by alerts off.
 - Calendars: account state on each source, "Default for new events", disconnect Google or Microsoft with a confirmation, and a checkbox calendar picker. The official Microsoft logo is on the Microsoft row.
@@ -65,6 +38,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - New icon set across the app (Phosphor): outlined icons, filled for the selected tab or option and for status messages. Back and forward arrows mirror in right-to-left languages.
+- New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
+- Theme changes apply instantly, with no fade.
+- The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
+- New onboarding: six short steps (welcome, calendar, location, notifications, maps and travel mode, theme). Connecting a calendar now happens during onboarding, and location and notification access are asked for with clear "Not now" options. "Join a shared group" is still on the welcome screen.
+- The launch screen shows the new app icon in light and dark mode.
+
+### Fixed
+
+- Connecting Google Calendar on iPhone no longer sits on "Connecting…" for 10–30 seconds after you approve access: the app no longer asks Google a second time for permissions you just granted.
+- A Google or Microsoft calendar account that needs sign-in can now be disconnected.
+- Microsoft calendar sign-in now works on Android builds installed from Google Play and on CI builds: the app picks its Microsoft sign-in redirect from the key it is signed with (debug, upload or Play App Signing), not always the debug key's.
+- Dependencies upgraded (Riverpod 3, freezed 4, drift 2.35) and the app code migrated to match; no change in behavior.
+
+## [0.2.0] - 2026-11-16
+
+### Added
+
+- Leave-by reminders: a notification before it's time to leave for each upcoming event with a location (10 minutes before leave-by by default; choose 5, 10, 15, 20 or 30 in Settings → Navigation → Remind me). The Leave-by reminders switch asks for notification permission when you turn it on; tapping a reminder opens the event. Reminders are refreshed in the background about every 30 minutes.
+- Live travel times: Next Up and Events show how long it takes to get to each event from where you are (Apple Maps with traffic on iPhone; on Android, without traffic). Needs location access, which onboarding and Settings now really ask for.
+- Announce destination: when the destination is in another state, province or country, the announcement says so, for example "…, Seattle, Washington."
+- Announce destination (Settings → Navigation, off by default): before Maps opens, the app says where you're going, for example "Heading to Home." for a saved place or "Heading to Dentist, at 12 34 North Main Street, Springfield." for an event (street and city only; "In the area of …" for events located by coordinates). With it on, CarPlay speaks the same sentence and Siri's reply includes it.
+- Groups: invite links (`https://fenna.tech/join/<code>`) open the app on Groups with the join code filled in; the older `navigatemyday://join/<code>` links still work.
+- Groups: scan an invite QR code with the camera to fill in the join code, with a flashlight toggle and an "Enter code instead" option.
+- Groups: the invite screen shows a real QR code of the invite link, and Share opens the system share sheet.
+- CarPlay: a list of your next 3 stops and your places; tap one to start driving directions in Apple Maps or Google Maps. Follows Assisted Care when it is on.
+- iOS: the app is iPhone only.
+- iOS 18+: Siri and Shortcuts. "Next stop in My Day" and "Go to <place> with My Day" open your maps app with directions, without opening the app. In Assisted Care mode the next stop is the one Assisted Care shows.
+- iOS: requires iOS 16 or later (Microsoft sign-in).
+- iOS bundle identifier is now `tech.fenna.navigatemyday` (new App Store app).
+- Places: address search with Google suggestions when adding or editing a place, and in the event editor's Search tab.
+- Places: "Go" opens Apple Maps (iOS) or Google Maps (Android) for the place.
+- Places: saved places are kept on the device between launches.
+- Places: your groups' shared places appear on Places; editors can edit them and move a private place into a group.
+- Shared groups sync with the server when you open Groups or pull to refresh, and restore your groups after a reinstall (iOS).
+- Group tokens and the device ID are stored in the iOS Keychain / Android Keystore and excluded from Android backup.
+- Deleting an event asks for confirmation.
+- Onboarding appears on first launch, and your settings are kept on the device between launches.
+- Settings: choose Apple Maps or Google Maps for directions (iOS).
+- Assisted Care: Later Today includes the assisted group's events, and Quick Places show the group's shared places (else your pinned places).
+- Settings: choose the assisted group for Assisted Care.
+- Assisted Care: "Take me there", Later Today and place cards open directions in Maps; pull down to refresh groups.
+- Connect Google Calendar, Microsoft Outlook/365 (personal and work/school accounts) and Apple Calendar (iOS) to see and edit your real events. Create, edit and delete sync back to your calendar; editing a recurring event changes only that occurrence.
+- Events stay available offline, with an "Offline · Last updated …" notice; pull down on Events to refresh.
+- Connect, Disconnect and Sign in again controls in the calendar picker (temporary until the UI redesign).
+
+### Changed
+
 - Assisted Care: dates follow your locale; larger tap targets and a layout that holds up at large text sizes.
 - Settings: the Simple display option is hidden (it had no effect).
 - Places: a place needs an address; deleting a place asks for confirmation; viewers of a group see its places read-only.
@@ -93,20 +113,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings: removed options that had no effect (auto-start navigation, speak destination, Siri, contrast, density, emphasize places, app icon).
 - Preview and debug controls are hidden in release builds.
 - Saving or deleting an event now waits for your calendar and shows an error inside the sheet if it fails.
-- New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
-- Theme changes apply instantly, with no fade.
-- The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
-- New onboarding: six short steps (welcome, calendar, location, notifications, maps and travel mode, theme). Connecting a calendar now happens during onboarding, and location and notification access are asked for with clear "Not now" options. "Join a shared group" is still on the welcome screen.
-- The launch screen shows the new app icon in light and dark mode.
 
 ### Fixed
 
-- Connecting Google Calendar on iPhone no longer sits on "Connecting…" for 10–30 seconds after you approve access: the app no longer asks Google a second time for permissions you just granted.
 - Events: the header no longer overflows at large text sizes, every button in the event editor and detail sheets has a 48 dp tap target, and the "couldn't open Maps" message now shows above the event sheet instead of behind it.
 - The bottom navigation bar grows with large text instead of clipping its labels.
 - Android release builds can reach the network (missing INTERNET permission).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
-- A Google or Microsoft calendar account that needs sign-in can now be disconnected.
-- Microsoft calendar sign-in now works on Android builds installed from Google Play and on CI builds: the app picks its Microsoft sign-in redirect from the key it is signed with (debug, upload or Play App Signing), not always the debug key's.
-- Dependencies upgraded (Riverpod 3, freezed 4, drift 2.35) and the app code migrated to match; no change in behavior.
