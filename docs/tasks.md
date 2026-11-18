@@ -63,7 +63,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | TODO |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
-| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
+| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | IN PROGRESS |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
 
@@ -824,6 +824,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1):** the Places/Home/Events labels in the floating pill have Flutter's yellow double underline, the debug style for `Text` with no `Material`/`DefaultTextStyle` ancestor. The pill looks off.
 - **Flow (bug flow):** a failing widget test that the pill labels resolve the theme's label style (not the fallback with yellow `TextDecoration.underline`). Then the builder that owns the shell pill (`lib/features/shell/`) fixes it: wrap in `Material` (type transparency) or give it a `DefaultTextStyle` from the theme. Check whether B3 (Riverpod 3 / Flutter upgrade) moved the pill out of the `Scaffold` overlay. No design pass (bug fix; a11y-designer only if the look changes beyond removing the underline).
 - **Acceptance:** no underline, labels match the R3 spec, the widget test passes.
+- **Cause (PM, 2026-11-18):** `AppShell` (`lib/app/app_shell.dart`) stacks the pill as a sibling of the `Scaffold`, not inside it, so `NavPill` reads `DefaultTextStyle.of(context)` above any `Material` and gets the fallback (yellow double underline). The widget tests passed because the harness puts the pill in a `Scaffold`. Not a B3 regression: the pill sat outside the `Scaffold` since R3.
+- **Fix decision:** `NavPill` bases its label style on `Theme.of(context).textTheme.bodyMedium` (what `Scaffold`'s `Material` provides, so sizes and measurement match what the tests and spec saw), then merges the existing caption size and weights. No look change beyond the underline, so no a11y pass.
+
+**Subtasks**
+- [ ] **B8-1** Repro case plan (1 case) · agent: test-designer · files: `.qa/b8-nav-pill-text-style/test-plan.md` · depends on: —
+- [ ] **B8-2** Write the failing repro test · agent: test-writer · files: `test/ui/nav_pill_test.dart` · depends on: B8-1
+- [ ] **B8-3** Fix the label base style · agent: component-builder · files: `lib/ui/nav_pill.dart` · depends on: B8-2
+- [ ] **B8-4** analyze + full tests · agent: tester · depends on: B8-3
+- [ ] **B8-5** code-reviewer ∥ qa-reviewer, then final-reviewer · depends on: B8-4
 
 ### B9: iOS: no leave-by or travel time on Home (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
@@ -953,3 +962,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B6–B9, R11 | Queued from Beta 1 (v0.3.1) feedback: groups sync error, calendar restore hang + Home status, nav pill underline, no leave-by on iOS, Settings polish + disconnect | |
 | 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
+| 2026-11-18 | B8 | Started; cause found (pill outside the Scaffold's Material) | |
