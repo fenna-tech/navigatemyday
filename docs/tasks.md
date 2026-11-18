@@ -717,6 +717,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (PM, 2026-11-17):**
   - **Signature hashes** (base64 of the SHA-1 bytes in `docs/integrations/google.md`, computed with `xxd -r -p | base64`): debug `GrnXjN3CEbJYHbfz92yh9UJEtOc=` (matches today's manifest), upload `KHNkHbChKrRWAJkyXVtd/KNjQ2E=`, Play App Signing `BPrkAjDLqU+WO2zZgHKNZi+6qKE=`. The upload hash given in the BT2-1 report (`KHNkHbChKrRWAJkzJdW138o2NDY=`) does not match the upload SHA-1 and is not used.
   - **Runtime choice:** the app reads its signing SHA-1 through the existing `navigatemyday/app_identity` channel (`MainActivity.signingCertSha1`, `MethodChannelAndroidCertLookup`) when the MSAL client is first created, and derives `msauth://tech.fenna.navigatemyday/<url-encoded base64 hash>`; no lookup result → the debug redirect. No Kotlin change, no build-time define (Play re-signs after CI, so CI cannot know the final key). Plan: `docs/integrations/microsoft-plan.md`.
+- **Approved (Marcus, 2026-11-17):** plan APPROVED; upload and Play redirects added in Entra.
 - **Flow:** integration plan (Marcus APPROVES; adds the two Entra redirects) → test-writer (failing repro tests for redirect selection) → api-integrator (effort high) → tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR. Out of scope: `env/prod.json` stale keys, iOS, Google.
 - **Subtasks:**
   - [ ] **B2-1** Failing repro tests for Android redirect selection · agent: test-writer · files: `test/data/calendars/microsoft/msal_android_redirect_test.dart` · depends on: plan APPROVED
@@ -824,4 +825,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B1 | Started; cause confirmed (redundant `authorizeScopes` round trips on iOS), silent check first, no timeouts; beta 1 = minor (v0.3.0) after merge | |
 | 2026-11-17 | B1 | Ready for review: silent scope check before `authorizeScopes`; reviews APPROVE, final-reviewer READY; 5842 tests pass | https://github.com/mfan88/nmd/pull/43 |
 | 2026-11-17 | B1 | Merged (PR #43); set DONE | https://github.com/mfan88/nmd/pull/43 |
-| 2026-11-17 | B2 | Started from main; runtime redirect from the signing SHA-1, upload hash corrected; plan awaiting Marcus | |
+| 2026-11-17 | B2 | Started from main; runtime redirect from the signing SHA-1, upload hash corrected | |
+| 2026-11-17 | B2 | Plan APPROVED; Entra upload + Play redirects added (Marcus) | |

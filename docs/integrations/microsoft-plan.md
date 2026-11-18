@@ -1,6 +1,6 @@
 # Integration plan: Microsoft (MSAL) Android redirect per signing key (B2)
 
-Status: DRAFT
+Status: APPROVED (by Marcus, 2026-11-17)
 Stack: flutter   Platforms: android (iOS unchanged)
 
 ## Purpose
@@ -14,8 +14,8 @@ Microsoft calendar sign-in (`MicrosoftCalendarProvider` over `PluginMsalClient`,
   | Key | SHA-1 | Signature hash (manifest path, not encoded) | Redirect URI (Entra and Dart, URL-encoded) | Entra |
   |---|---|---|---|---|
   | Debug (`~/.android/debug.keystore`) | `1A:B9:D7:8C:DD:C2:11:B2:58:1D:B7:F3:F7:6C:A1:F5:42:44:B4:E7` | `GrnXjN3CEbJYHbfz92yh9UJEtOc=` | `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D` | registered (2026-11-15) |
-  | Upload (CI, `android/key.properties`) | `28:73:64:1D:B0:A1:2A:B4:56:00:99:32:5D:5B:5D:FC:A3:63:43:61` | `KHNkHbChKrRWAJkyXVtd/KNjQ2E=` | `msauth://tech.fenna.navigatemyday/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D` | **Marcus to add** |
-  | Play App Signing | `04:FA:E4:02:30:CB:A9:4F:96:3B:6C:D9:80:72:8D:66:2F:BA:A8:A1` | `BPrkAjDLqU+WO2zZgHKNZi+6qKE=` | `msauth://tech.fenna.navigatemyday/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D` | **Marcus to add** |
+  | Upload (CI, `android/key.properties`) | `28:73:64:1D:B0:A1:2A:B4:56:00:99:32:5D:5B:5D:FC:A3:63:43:61` | `KHNkHbChKrRWAJkyXVtd/KNjQ2E=` | `msauth://tech.fenna.navigatemyday/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D` | registered by Marcus (2026-11-17) |
+  | Play App Signing | `04:FA:E4:02:30:CB:A9:4F:96:3B:6C:D9:80:72:8D:66:2F:BA:A8:A1` | `BPrkAjDLqU+WO2zZgHKNZi+6qKE=` | `msauth://tech.fenna.navigatemyday/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D` | registered by Marcus (2026-11-17) |
 
   Correction: the BT2-1 report gave the upload hash as `KHNkHbChKrRWAJkzJdW138o2NDY=`; that does not encode the upload SHA-1 above and must not be registered.
   In Entra: App registrations → the app → Authentication → Android platform → add each with package `tech.fenna.navigatemyday` and the signature hash (Entra builds the redirect URI from them). The upload redirect is needed only for APKs installed straight from CI artifacts; Play-installed builds use the Play one.
@@ -64,7 +64,7 @@ The signing SHA-1 is public certificate data; it is not logged or stored. Nothin
 - [ ] `PluginMsalClient` passes the resolved URI to `AndroidConfig.redirectUri`; an explicit `androidRedirectUri` skips the lookup; a throwing lookup falls back to debug → evidence: code + tests
 - [ ] iOS config (`AppleConfig`, `Info.plist`) untouched → evidence: `git diff main -- ios/ lib/` shows no iOS change
 - [ ] `docs/integrations/microsoft.md` lists all three Android redirects with their Entra status and how the app chooses one; no "debug key signs release builds" claim remains → evidence: grep
-- [ ] Console item (Marcus): both new redirects added in Entra under the Android platform → evidence: Marcus's confirmation in `docs/tasks.md` B2
+- [x] Console item (Marcus): both new redirects added in Entra under the Android platform → evidence: Marcus confirmed 2026-11-17 (`docs/tasks.md` B2)
 - [ ] Release build compiles: `flutter build appbundle --dart-define-from-file=env/prod.json` (or `env/dev.json` if prod is missing locally)
 - [ ] Smoke test (device, in Beta 1 tester notes, not blocking the PR): Play-installed build → connect Microsoft → calendars load → disconnect; debug build still connects
 - [ ] No secrets in repo: `git grep -nIE "client_secret|api[_-]?key|BEGIN PRIVATE KEY"`
@@ -75,4 +75,4 @@ The signing SHA-1 is public certificate data; it is not logged or stored. Nothin
 3. **B2-3** docs-writer: CHANGELOG `Fixed` entry.
 
 ## Open decisions
-None. Needs Marcus: APPROVE this plan and add the two Entra redirects (table above).
+None. Approved by Marcus 2026-11-17; both new Entra redirects added the same day.
