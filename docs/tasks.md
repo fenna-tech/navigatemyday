@@ -63,7 +63,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | TODO |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
-| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | IN PROGRESS |
+| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | PR OPEN |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
 | B11 | Coach mark text shows the fallback underline (same root cause as B8) | `fix/coach-mark-text-style` | B8 | TODO |
@@ -842,7 +842,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: label base style from `textTheme.bodyMedium` instead of `DefaultTextStyle` (d0b6443)
 - [x] **B8-4** analyze + full tests · agent: tester · depends on: B8-3
       Done: analyze clean; 5864 pass, 8 skip, 0 fail; B8-R1 passes (d0b6443)
-- [ ] **B8-5** code-reviewer ∥ qa-reviewer, then final-reviewer · depends on: B8-4
+- [x] **B8-5** code-reviewer ∥ qa-reviewer, then final-reviewer · depends on: B8-4
+      Done: both APPROVE; final-reviewer NOT READY (no CHANGELOG entry), then READY at daa121c
+- [x] **B8-6** CHANGELOG entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B8-5
+      Done: `### Fixed` entry under `## [Unreleased]`; retest PASS, 5864 pass, 8 skip (daa121c)
 
 ### B9: iOS: no leave-by or travel time on Home (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
@@ -975,3 +978,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B8 | Started; cause found (pill outside the Scaffold's Material) | |
 | 2026-11-18 | B8 | Fix and repro test done; tester PASS, code-reviewer and qa-reviewer APPROVE | |
 | 2026-11-18 | B11 | Queued from B8 code review: coach mark has the same fallback-style bug | |
+| 2026-11-18 | B8 | Ready for review (final-reviewer READY; 5864 tests, 8 skips) | https://github.com/mfan88/nmd/pull/57 |
