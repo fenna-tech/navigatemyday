@@ -12,12 +12,11 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
 1. You run `scripts/release_tag.sh minor` (see below). It creates an annotated tag `vX.Y.Z` on `origin/main` and pushes only that tag.
 2. The tag push starts two workflows. They run side by side and do not wait for each other.
    - **iOS TestFlight** (`ios-testflight.yml`):
-     - `checks`: `flutter pub get`, `flutter analyze`, `flutter test` (Flutter 3.47.9, no `env/prod.json`, so tests run on the default dev profile).
-     - `ios` (macOS 26 runner, Xcode 26.6): checks the tagged commit is on `main`, derives the version, writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
+     - `ios` (macOS 26 runner, Xcode 26.6): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze` (Flutter 3.47.9), writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
-     - `checks`: the same analyze and test steps as iOS.
-     - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
+     - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
+   There is no separate `checks` job. Tests are a project process, not a CI job: on every task PR, before the PR opens, the tester agent runs `flutter analyze` and `flutter test` on the branch, and Marcus merges only after that. Release tags run `flutter analyze` only (each build job runs it after `pub get`), and no CI job runs `flutter test`.
 3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes (`release/notes-<version>.md` from release prep) in the "What to Test" field by hand.
 4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
@@ -130,6 +129,10 @@ Gradle reads `android/key.properties`. If that file is missing, Gradle signs the
 
 A debug-signed bundle fails the job before anything is uploaded. The same upload-key SHA-1 is registered for the Android OAuth client (see `docs/integrations/google.md`).
 
+### Gradle memory on CI
+
+The `ubuntu-latest` runner has about 7 GB RAM (GitHub's standard runner for private repos), but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx3g`, metaspace 768m, Kotlin compiled in-process so there is no separate Kotlin daemon, 2 workers, no Gradle daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
+
 ### Artifact
 
 The signed bundle `app-release.aab` is kept as the workflow artifact `android-aab-<tag>` for 7 days. This is also true for a dry run.
@@ -153,6 +156,7 @@ The job builds and verifies the bundle. Nothing is sent to Google Play. The defa
 
 - **Play error: "Only releases with status draft may be created on draft app".** The app is still in draft in Play Console. In `.github/workflows/android-play.yml`, change `status: completed` to `status: draft` in the upload step until the app leaves draft. Then promote the release by hand in Play Console.
 - **"The bundle is not signed with the expected upload key".** The keystore secret is wrong, or the build fell back to debug signing. Check `ANDROID_UPLOAD_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` in the `playconsole` environment.
+- **"Build release app bundle" is canceled after several minutes, or the job hangs in "Complete job".** The runner ran out of memory. Check the settings written by the "Limit Gradle memory for the CI runner" step (and its `free -h` output).
 - **"Secret ... is missing" or "does not decode to valid JSON"**: see the table below.
 
 ## Export compliance

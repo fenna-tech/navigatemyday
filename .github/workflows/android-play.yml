@@ -79,38 +79,9 @@ jobs:
             echo "upload=$upload"
           } >> "$GITHUB_OUTPUT"
 
-  checks:
-    name: Analyze and test
-    needs: preflight
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: refs/tags/${{ needs.preflight.outputs.tag }}
-
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: flutter pub get
-        run: flutter pub get
-
-      - name: flutter analyze
-        run: flutter analyze
-
-      # No env/prod.json here on purpose: the tests assume the default (dev) profile
-      # (test/core/config/app_env_test.dart, events_wiring_test.dart).
-      - name: flutter test
-        run: flutter test
-
   android:
     name: Build and upload to Google Play
-    needs: [preflight, checks]
+    needs: preflight
     # Secrets live in the protected "playconsole" environment (see docs/release.md).
     environment: playconsole
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
@@ -163,6 +134,9 @@ jobs:
       - name: flutter pub get
         run: flutter pub get
 
+      - name: flutter analyze
+        run: flutter analyze
+
       - name: Write env/prod.json from secret
         env:
           ENV_PROD_JSON_B64: ${{ secrets.ENV_PROD_JSON_B64 }}
@@ -209,6 +183,23 @@ jobs:
             echo "storePassword=$pw"
             echo "keyPassword=$pw"
           } > android/key.properties
+
+      # The runner has about 7 GB RAM (GitHub's standard runner for private repos) but android/gradle.properties asks for an 8 GB Gradle heap,
+      # so the OOM killer took down the runner agent mid-build. The user-level file overrides
+      # the project file on CI only; local builds keep the project setting.
+      # Budget: one JVM with a 3 GB heap (Kotlin compiles in-process, so there is no separate
+      # Kotlin daemon), leaving room for the Flutter tool, R8 and the OS within ~7 GB.
+      - name: Limit Gradle memory for the CI runner
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/gradle.properties <<'EOF2'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
+          org.gradle.workers.max=2
+          org.gradle.daemon=false
+          EOF2
+          free -h
+          df -h
 
       - name: Build release app bundle
         run: |
