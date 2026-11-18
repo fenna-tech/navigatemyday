@@ -9,7 +9,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
-| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | BLOCKED: B2 (PR #50) and B3 (Riverpod 3 migration) not merged |
+| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | IN PROGRESS |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
 - Version: `minor` → **v0.3.0** (last tag v0.2.0).
@@ -59,3 +59,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-17 | BT2 | Started on `misc/release-0.3.0`; tester lists confirmed set up | |
 | 2026-11-17 | BT2 | Blocked on B2: release check found no MSAL redirect for Android upload/Play keys | |
 | 2026-11-17 | BT2 | B2 open as PR #50; also waits for B3 (Riverpod 3 migration), Marcus's call | https://github.com/mfan88/nmd/pull/50 |
+| 2026-11-17 | BT2 | Unblocked: B2 (PR #50) and B3 (PR #51) merged; resumed, BT2-1 rerun | |
