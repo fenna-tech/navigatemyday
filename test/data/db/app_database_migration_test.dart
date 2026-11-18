@@ -4,7 +4,8 @@
 // (V-PL-21): place_pins and saved_places.icon. Migration v8 -> v9 (V-SET-10):
 // app_settings.default_calendar_ids, backfilled from the primary calendars.
 // Migration v9 -> v10 (V-ONB-9): app_settings.coach_mark_seen, true for
-// installs that had already onboarded.
+// installs that had already onboarded. Migration v10 -> v11 (B11-3):
+// app_settings.auto_start_navigation, false for every install.
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -262,7 +263,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 10);
+    expect(version.read<int>('user_version'), 11);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -314,7 +315,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all six tables at version 10', () async {
+  test('a new database has all six tables at version 11', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -324,7 +325,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -413,10 +414,10 @@ void main() {
   });
 
   group('v5 -> v9 (color_scheme, always_show_navigation)', () {
-    test('a new database is at version 10', () async {
+    test('a new database is at version 11', () async {
       db = AppDatabase.inMemory();
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
 
     test('the row survives and colorScheme reads earth', () async {
@@ -430,7 +431,7 @@ void main() {
       expect(row.use24HourTime, isTrue);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
 
     test('the upgraded table has the same columns as a new one', () async {
@@ -463,7 +464,7 @@ void main() {
       expect(row.leaveByLeadMinutes, 20);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
   });
 
@@ -570,7 +571,7 @@ void main() {
       expect(row.alwaysShowNavigation, isFalse);
       expect(row.leaveByLeadMinutes, 20);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
   });
 
@@ -601,7 +602,7 @@ void main() {
         contains("default_calendar_ids TEXT notnull=1 dflt='{}' pk=0"),
       );
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
 
     test('each source primary becomes its default', () async {
@@ -707,7 +708,7 @@ void main() {
         contains('coach_mark_seen INTEGER notnull=1 dflt=0 pk=0'),
       );
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 10);
+      expect(version.read<int>('user_version'), 11);
     });
 
     test('an onboarded install never sees the coach mark', () async {
@@ -737,7 +738,7 @@ void main() {
       expect(row.defaultCalendarIds, '{"google":"g-main"}');
     });
 
-    test('v1 -> v10: a fresh settings table has the default', () async {
+    test('v1 -> v11: a fresh settings table has the default', () async {
       db = _openV1();
       await db.customStatement(
         'INSERT INTO app_settings (id, maps_app, active_source, '
@@ -747,6 +748,66 @@ void main() {
       final row = await db.select(db.storedSettings).getSingle();
       expect(row.coachMarkSeen, isFalse);
     });
+  });
+
+  group('v10 -> v11 (auto_start_navigation)', () {
+    Future<List<String>> describe(AppDatabase d) async {
+      final rows = await d
+          .customSelect('PRAGMA table_info(app_settings)')
+          .get();
+      return [
+        for (final r in rows)
+          '${r.read<String>('name')} ${r.read<String>('type')} '
+              'notnull=${r.read<int>('notnull')} '
+              'dflt=${r.read<String?>('dflt_value')} pk=${r.read<int>('pk')}',
+      ]..sort();
+    }
+
+    test(
+      'B11-R3: the column is added with the same shape as a new database',
+      () async {
+        db = _openV10();
+        final fresh = AppDatabase.inMemory();
+        addTearDown(fresh.close);
+
+        expect(await describe(db), await describe(fresh));
+        expect(
+          await describe(db),
+          contains('auto_start_navigation INTEGER notnull=1 dflt=0 pk=0'),
+        );
+      },
+    );
+
+    test(
+      'B11-R3: the database is at user_version 11 after the upgrade',
+      () async {
+        db = _openV10();
+        final version = await db
+            .customSelect('PRAGMA user_version')
+            .getSingle();
+        expect(version.read<int>('user_version'), 11);
+      },
+    );
+
+    test(
+      'B11-R3: the upgraded row is intact, and autoStartNavigation is false',
+      () async {
+        db = _openV10();
+        final row = await db.select(db.storedSettings).getSingle();
+        expect(row.id, 1);
+        expect(row.mapsApp, 'googleMaps');
+        expect(row.activeSource, 'google');
+        expect(row.themePreference, 'dark');
+        expect(row.colorScheme, 'dusk');
+        expect(row.leaveByLeadMinutes, 20);
+        expect(row.alwaysShowNavigation, isTrue);
+        expect(row.use24HourTime, isTrue);
+        expect(row.hasOnboarded, isTrue);
+        expect(row.coachMarkSeen, isTrue);
+        expect(row.defaultCalendarIds, '{"google":"g-main"}');
+        expect(row.autoStartNavigation, isFalse);
+      },
+    );
   });
 
   group('app_settings table', () {
@@ -875,6 +936,40 @@ AppDatabase _openV9({required int hasOnboarded}) {
           [hasOnboarded],
         );
         raw.execute('PRAGMA user_version = 9');
+      },
+    ),
+  );
+}
+
+/// The v10 schema: `app_settings` as it was at `user_version = 10` (no
+/// `auto_start_navigation`), one populated row with `has_onboarded = 1`.
+AppDatabase _openV10() {
+  return AppDatabase(
+    NativeDatabase.memory(
+      setup: (raw) {
+        raw.execute(
+          _appSettingsV8Ddl
+              .replaceFirst(
+                "calendar_choices TEXT NOT NULL DEFAULT '{}',",
+                "calendar_choices TEXT NOT NULL DEFAULT '{}',\n"
+                    "default_calendar_ids TEXT NOT NULL DEFAULT '{}',",
+              )
+              .replaceFirst(
+                'has_onboarded INTEGER NOT NULL DEFAULT 0,',
+                'has_onboarded INTEGER NOT NULL DEFAULT 0,\n'
+                    'coach_mark_seen INTEGER NOT NULL DEFAULT 0 '
+                    'CHECK (coach_mark_seen IN (0, 1)),',
+              ),
+        );
+        raw.execute(
+          'INSERT INTO app_settings (id, maps_app, active_source, '
+          'use24_hour_time, theme_preference, color_scheme, '
+          'always_show_navigation, leave_by_lead_minutes, has_onboarded, '
+          'coach_mark_seen, default_calendar_ids) VALUES (1, ?, ?, 1, '
+          "'dark', 'dusk', 1, 20, 1, 1, ?)",
+          ['googleMaps', 'google', '{"google":"g-main"}'],
+        );
+        raw.execute('PRAGMA user_version = 10');
       },
     ),
   );

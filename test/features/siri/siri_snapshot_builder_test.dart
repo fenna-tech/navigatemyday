@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
 import 'package:navigatemyday/data/settings/models/app_settings.dart';
+import 'package:navigatemyday/data/siri/models/siri_snapshot.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
 import 'package:navigatemyday/features/home/models/home_stop.dart';
 import 'package:navigatemyday/features/siri/siri_snapshot_builder.dart';
@@ -13,10 +14,16 @@ AppSettings settings({
   MapsAppPreference app = MapsAppPreference.appleMaps,
   TravelMode mode = TravelMode.driving,
   bool use24HourTime = false,
-}) => AppSettings.initial(
-  platform: TargetPlatform.iOS,
-  use24HourTime: use24HourTime,
-).copyWith(mapsApp: app, defaultTravelMode: mode);
+  bool autoStart = false,
+}) =>
+    AppSettings.initial(
+      platform: TargetPlatform.iOS,
+      use24HourTime: use24HourTime,
+    ).copyWith(
+      mapsApp: app,
+      defaultTravelMode: mode,
+      autoStartNavigation: autoStart,
+    );
 
 void main() {
   final now = DateTime.utc(2026, 11, 15, 8);
@@ -504,6 +511,82 @@ void main() {
 
     test('an empty list gives an empty list', () {
       expect(selectCarPlaces(const <PlaceEntry>[]), isEmpty);
+    });
+  });
+
+  group('auto-start (B11)', () {
+    late List<bool> seenAutoStart;
+    setUp(() => seenAutoStart = []);
+
+    /// Records the auto-start flag of every URL the builder asks for.
+    Uri? recording({
+      required String address,
+      required TravelMode mode,
+      MapsAppPreference? app,
+      bool autoStart = false,
+    }) {
+      seenAutoStart.add(autoStart);
+      return fakeUri(
+        address: address,
+        mode: mode,
+        app: app,
+        autoStart: autoStart,
+      );
+    }
+
+    test('B11-R5: buildSiriSnapshot passes the setting as autoStart to the '
+        'next stop and to each place (true)', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a')],
+        places: [fxSaved('p1')],
+        settings: settings(autoStart: true),
+        directionsUri: recording,
+        now: now,
+      );
+
+      expect(seenAutoStart, [true, true]);
+      expect(s.nextStop!.url, contains('as=1'));
+      expect(s.places.single.url, contains('as=1'));
+    });
+
+    test('B11-R5: buildSiriSnapshot passes the setting as autoStart to the '
+        'next stop and to each place (false)', () {
+      final s = buildSiriSnapshot(
+        stops: [stop('a')],
+        places: [fxSaved('p1')],
+        settings: settings(),
+        directionsUri: recording,
+        now: now,
+      );
+
+      expect(seenAutoStart, [false, false]);
+      expect(s.nextStop!.url, isNot(contains('as=1')));
+      expect(s.places.single.url, isNot(contains('as=1')));
+    });
+
+    test('B11-R5: buildSiriSnapshot leaves the CarPlay carUrl identical for '
+        'auto-start on and off', () {
+      SiriSnapshot build({required bool autoStart}) => buildSiriSnapshot(
+        stops: [stop('a'), stop('b')],
+        places: const [],
+        carPlaces: [fxPrivateEntry('p1', name: 'Home')],
+        settings: settings(autoStart: autoStart),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+
+      final on = build(autoStart: true);
+      final off = build(autoStart: false);
+      expect(
+        on.upcomingStops.map((x) => x.carUrl),
+        off.upcomingStops.map((x) => x.carUrl),
+      );
+      expect(
+        on.carPlaces.map((x) => x.carUrl),
+        off.carPlaces.map((x) => x.carUrl),
+      );
+      expect(on.upcomingStops.first.carUrl, isNot(contains('as=1')));
     });
   });
 }

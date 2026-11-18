@@ -61,6 +61,7 @@ AppSettings fxCustomSettings() => const AppSettings(
   themePreference: AppThemePreference.dark,
   use24HourTime: true,
   showPageBar: true,
+  autoStartNavigation: true,
   hasOnboarded: true,
 );
 

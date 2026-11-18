@@ -4,6 +4,17 @@ import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
+/// The Apple unified URL with the auto-start flag off: `start=0` (omitted
+/// autoStart means off, B11-R1).
+Uri appleUnifiedNoStart(String address, TravelMode mode) => Uri(
+  scheme: 'https',
+  host: 'maps.apple.com',
+  path: '/directions',
+  query:
+      'destination=${Uri.encodeComponent(address)}'
+      '&mode=${mode.name}&start=0',
+);
+
 void main() {
   const address = '1 Main St, Apt #2';
 
@@ -28,7 +39,7 @@ void main() {
         app: MapsAppPreference.appleMaps,
       );
 
-      expect(uri, appleDirectionsUri(address, TravelMode.walking));
+      expect(uri, appleUnifiedNoStart(address, TravelMode.walking));
     });
 
     test('Apple Maps below iOS 18.4 returns the legacy URL', () {
@@ -90,6 +101,121 @@ void main() {
       expect(
         l.directionsUri(address: '  \t\n', mode: TravelMode.driving),
         isNull,
+      );
+    });
+
+    group('autoStart', () {
+      test(
+        'B11-R1: directionsUri adds the auto-start flag only to the form that '
+        'supports it (Google dir_action, Apple unified start=0; legacy and geo '
+        'never)',
+        () {
+          final rows =
+              <
+                ({
+                  String name,
+                  TargetPlatform platform,
+                  String osVersion,
+                  MapsAppPreference? app,
+                  String form,
+                })
+              >[
+                (
+                  name: 'Google on iOS',
+                  platform: TargetPlatform.iOS,
+                  osVersion: 'Version 18.4 (Build 1)',
+                  app: MapsAppPreference.googleMaps,
+                  form: 'google',
+                ),
+                (
+                  name: 'Apple unified on iOS 18.4',
+                  platform: TargetPlatform.iOS,
+                  osVersion: 'Version 18.4 (Build 1)',
+                  app: MapsAppPreference.appleMaps,
+                  form: 'unified',
+                ),
+                (
+                  name: 'Apple legacy on iOS 17.4',
+                  platform: TargetPlatform.iOS,
+                  osVersion: 'Version 17.4 (Build 1)',
+                  app: MapsAppPreference.appleMaps,
+                  form: 'legacy',
+                ),
+                (
+                  name: 'Google on Android (no preference)',
+                  platform: TargetPlatform.android,
+                  osVersion: 'Version 18.4 (Build 1)',
+                  app: null,
+                  form: 'google',
+                ),
+              ];
+
+          for (final row in rows) {
+            final l = make(row.platform, osVersion: row.osVersion);
+            Uri? build(bool? autoStart) => autoStart == null
+                ? l.directionsUri(
+                    address: address,
+                    mode: TravelMode.driving,
+                    app: row.app,
+                  )
+                : l.directionsUri(
+                    address: address,
+                    mode: TravelMode.driving,
+                    app: row.app,
+                    autoStart: autoStart,
+                  );
+            final on = build(true)!;
+            final off = build(false)!;
+            final omitted = build(null)!;
+            final reason = row.name;
+
+            expect(omitted, off, reason: reason);
+            switch (row.form) {
+              case 'google':
+                expect(
+                  on.queryParameters['dir_action'],
+                  'navigate',
+                  reason: reason,
+                );
+                expect(
+                  off.queryParameters.containsKey('dir_action'),
+                  isFalse,
+                  reason: reason,
+                );
+                expect(
+                  off.queryParameters.containsKey('start'),
+                  isFalse,
+                  reason: reason,
+                );
+              case 'unified':
+                expect(off.queryParameters['start'], '0', reason: reason);
+                expect(on.queryParameters['start'], isNot('0'), reason: reason);
+                for (final u in [on, off]) {
+                  expect(
+                    u.queryParameters.containsKey('dir_action'),
+                    isFalse,
+                    reason: reason,
+                  );
+                }
+              case 'legacy':
+                expect(on, off, reason: reason);
+                for (final u in [on, off]) {
+                  expect(
+                    u.queryParameters.containsKey('start'),
+                    isFalse,
+                    reason: reason,
+                  );
+                  expect(
+                    u.queryParameters.containsKey('dir_action'),
+                    isFalse,
+                    reason: reason,
+                  );
+                }
+              default:
+                fail('unknown form ${row.form}');
+            }
+          }
+        },
       );
     });
 

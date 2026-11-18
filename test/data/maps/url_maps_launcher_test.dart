@@ -5,6 +5,17 @@ import 'package:navigatemyday/data/maps/maps_app_preference.dart';
 import 'package:navigatemyday/data/maps/url_maps_launcher.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
+/// The Apple unified URL with the auto-start flag off: `start=0`, which is
+/// what an omitted autoStart opens (B11-R1, B11-R2).
+Uri appleUnifiedNoStart(String address, TravelMode mode) => Uri(
+  scheme: 'https',
+  host: 'maps.apple.com',
+  path: '/directions',
+  query:
+      'destination=${Uri.encodeComponent(address)}'
+      '&mode=${mode.name}&start=0',
+);
+
 void main() {
   const address = '1 Main St, Apt #2 & Co';
   const encoded = '1%20Main%20St%2C%20Apt%20%232%20%26%20Co';
@@ -96,7 +107,7 @@ void main() {
         await l.openDirections(address: address, mode: TravelMode.walking),
         isTrue,
       );
-      expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+      expect(launched, [appleUnifiedNoStart(address, TravelMode.walking)]);
     });
 
     test('iOS below 18.4 uses the legacy URL', () async {
@@ -191,6 +202,45 @@ void main() {
       expect(launched, isEmpty);
     });
 
+    group('B11-R2: openDirections passes autoStart to the launched URL', () {
+      test(
+        'B11-R2: Android with autoStart true launches dir_action=navigate',
+        () async {
+          final l = make(TargetPlatform.android, (_) async => true);
+          expect(
+            await l.openDirections(
+              address: address,
+              mode: TravelMode.walking,
+              autoStart: true,
+            ),
+            isTrue,
+          );
+          expect(launched.single.queryParameters['dir_action'], 'navigate');
+        },
+      );
+
+      test(
+        'B11-R2: iOS with appleMaps and autoStart false launches start=0',
+        () async {
+          final l = make(TargetPlatform.iOS, (_) async => true);
+          expect(
+            await l.openDirections(
+              address: address,
+              mode: TravelMode.walking,
+              app: MapsAppPreference.appleMaps,
+              autoStart: false,
+            ),
+            isTrue,
+          );
+          expect(launched.single.queryParameters['start'], '0');
+          expect(
+            launched.single,
+            appleUnifiedNoStart(address, TravelMode.walking),
+          );
+        },
+      );
+    });
+
     group('Settings S-R30 and S-R31: the Maps preference', () {
       Future<bool> open(UrlMapsLauncher l, MapsAppPreference? app) => l
           .openDirections(address: address, mode: TravelMode.walking, app: app);
@@ -198,7 +248,7 @@ void main() {
       test('iOS with appleMaps opens Apple Maps', () async {
         final l = make(TargetPlatform.iOS, (_) async => true);
         expect(await open(l, MapsAppPreference.appleMaps), isTrue);
-        expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+        expect(launched, [appleUnifiedNoStart(address, TravelMode.walking)]);
       });
 
       test('iOS with googleMaps opens the Google Maps link only', () async {
@@ -216,7 +266,7 @@ void main() {
       test('iOS with no preference keeps Apple Maps', () async {
         final l = make(TargetPlatform.iOS, (_) async => true);
         expect(await open(l, null), isTrue);
-        expect(launched, [appleDirectionsUri(address, TravelMode.walking)]);
+        expect(launched, [appleUnifiedNoStart(address, TravelMode.walking)]);
       });
 
       test('iOS googleMaps honors the iOS 18.4 split for Apple only', () async {

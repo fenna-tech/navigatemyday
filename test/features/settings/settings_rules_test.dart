@@ -1424,6 +1424,32 @@ void main() {
       expect(notifications, 1);
     });
 
+    test('B11-R8: SettingsNotifier.setAutoStartNavigation writes only when the '
+        'value changes', () async {
+      final c = _controller();
+      final repo = c.container.read(
+        settingsRepositoryProvider,
+      ) as FakeSettingsRepository;
+      var notifications = 0;
+      c.addListener(() => notifications++);
+
+      c.notifier.setAutoStartNavigation(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(notifications, 0);
+      expect(repo.saved, isEmpty);
+
+      c.notifier.setAutoStartNavigation(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.autoStartNavigation, isTrue);
+      expect(notifications, 1);
+      expect(repo.saved, hasLength(1));
+
+      c.notifier.setAutoStartNavigation(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(notifications, 1);
+      expect(repo.saved, hasLength(1));
+    });
+
     test(
       'S-R42: every preference is written through to the repository and '
       'read once at startup; calendars and permissions are not persisted',

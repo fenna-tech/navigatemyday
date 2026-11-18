@@ -386,6 +386,41 @@ void main() {
       },
       platform: TargetPlatform.android,
     );
+
+    settingsTest('B11-R7: the "Auto-start navigation" row sits above "Announce '
+        'destination", defaults off, and a tap writes autoStartNavigation', (
+      tester,
+    ) async {
+      final h = SettingsV2Harness();
+      await withHarness(tester, h, location: nav, (h) async {
+        expect(find.text('Auto-start navigation'), findsOneWidget);
+        final autoY = tester.getTopLeft(find.text('Auto-start navigation')).dy;
+        final announceY = tester
+            .getTopLeft(find.text('Announce destination'))
+            .dy;
+        expect(autoY, lessThan(announceY));
+
+        expect(h.state.autoStartNavigation, isFalse);
+        await tapText(tester, 'Auto-start navigation');
+        expect(h.state.autoStartNavigation, isTrue);
+        expect(lastSaved(h)?.autoStartNavigation, isTrue);
+
+        await tapText(tester, 'Auto-start navigation');
+        expect(h.state.autoStartNavigation, isFalse);
+        expect(lastSaved(h)?.autoStartNavigation, isFalse);
+      });
+    });
+
+    settingsTest(
+      'B11-R7: on Android the "Auto-start navigation" row is still shown',
+      (tester) async {
+        final h = SettingsV2Harness();
+        await withHarness(tester, h, location: nav, (h) async {
+          expect(find.text('Auto-start navigation'), findsOneWidget);
+        });
+      },
+      platform: TargetPlatform.android,
+    );
   });
 
   // -- Reminders page ---------------------------------------------------------
