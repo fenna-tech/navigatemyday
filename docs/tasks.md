@@ -750,6 +750,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: one-sentence import-path note matching the code (e2d0cd8)
   - [x] **B3-15** Tests for the gaps: `noProviderRetry` returns null; `savedPlacesProvider`/`placePinsProvider` keep delivering while a subscription is paused · agent: test-writer · files: `test/core/provider_retry_test.dart`, `test/features/places/providers/places_stream_pause_test.dart` · depends on: B3-12
         Done: T1–T4 pass; T3/T4 fail with `_UnpausableStream` reverted; full suite 5854 pass / 0 fail / 8 skip (d6aa766)
+        Fix (qa-reviewer): T2 throws `Exception` (riverpod 3 never retries an `Error`); fails with retry on (3 builds) (3318090)
 
 ## Log
 
