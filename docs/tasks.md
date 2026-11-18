@@ -817,6 +817,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
     Done: both workflows parse; no `checks` job, `needs: preflight`, analyze right after pub get, no `flutter test`; memory step writes the exact 4 lines; diff limited to workflows + docs; `flutter analyze` clean (21f784a)
   - [x] **B10-3** Release check: signing, secrets and upload steps unchanged in both workflows · agent: integration-verifier · files: — · depends on: B10-1
     Done: release check READY: signing, secrets, upload, guards and cleanup unchanged; user-level gradle.properties overrides the project file; doc wording on where tests run fixed in 21f784a; runner fit and dispatch are post-merge checks (21f784a)
+  - [x] **B10-4** Tighten the CI memory budget (Marcus, 2026-11-18, PR #58 review: 4 GB heap + 1 GB metaspace + a 1.5 GB Kotlin daemon was too close to ~7 GB): `-Xmx3g`, metaspace 768m, `kotlin.compiler.execution.strategy=in-process` (one JVM), 2 workers, no daemon; `docs/release.md` to match · agent: release-manager · files: `.github/workflows/android-play.yml`, `docs/release.md` · depends on: B10-3
+    Done: YAML parses; the heredoc writes the 4 lines at column 0; signing/upload steps untouched (508f60c)
 
 ### B11: Auto-start navigation (regression) and setting
 - **Found (Marcus, 2026-11-18):** in the legacy app, Google Maps started navigating immediately. Legacy `MapsHandoff.swift` (`.swift-ref/navigatemyday/NavigateMyDay/Data/Navigation/MapsHandoff.swift:7-31`) added `dir_action=navigate` to the Google Maps URL, and Apple's `/directions` URL starts guidance unless `start=0`. The Flutter migration dropped it (`lib/data/maps/url_maps_launcher.dart:15-37`: "no `dir_action=navigate` (no auto-start)"), and there is no recorded decision. Every Directions/Go button and Siri ("Next stop", "Go to <place>", which use the snapshot `url`) now open the route preview and wait for Start. On iOS below 18.4 the Apple legacy `daddr` URL also only previews.
@@ -986,3 +988,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B12 | Queued: background snapshot refresh + stop times for Siri/CarPlay; after B11; in v0.3.2 | |
 | 2026-11-18 | B10 | Started: CI memory limits for the Android bundle build; analyze-only checks on tags in both workflows | |
 | 2026-11-18 | B10 | Ready for review: CI-only Gradle memory limits, analyze-only on tags (both workflows); final-reviewer READY; proof is the v0.3.1 dispatch after merge | https://github.com/mfan88/nmd/pull/58 |
+| 2026-11-18 | B10 | Marcus: tighten CI Gradle memory before merge (3 GB heap, Kotlin in-process) | https://github.com/mfan88/nmd/pull/58 |
