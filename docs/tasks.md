@@ -55,10 +55,15 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
+| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | TODO |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
-| B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | PR OPEN |
+| B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
+| B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | TODO |
+| B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
+| B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
+| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -785,6 +790,33 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
     Done: `flutter build ios --release --no-codesign` with prod passes on Xcode 27.0 and leaves both `Package.resolved` unchanged; analyze clean; 5855 passed, 16 skipped, 0 failed (85ce8f7)
 
+### B6: Groups "Couldn't sync groups" (Beta 1)
+- **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
+- **Flow (bug flow):** find out first which call fails and why: device-ID registration, the groups list with no tokens, or a backend 5xx. Use the prod API with a fresh device ID from a test or script, and `docs/integrations/nmd-backend.md`. If the backend is at fault, stop and report to Marcus (the backend is outside this repo). If the client is at fault (for example calling the API with no group tokens, or a wrong error mapping), write a failing repro test, then api-integrator fixes `lib/data/groups/`. A user with no groups must see no error.
+- **Acceptance:** with no groups, Groups shows the empty state with no banner. A real server error still shows the banner. Repro test passes.
+
+### B7: Calendar session restore hangs, and Home has no status message (Beta 1)
+- **Found (Marcus, 2026-11-18, TestFlight v0.3.1, updated over an earlier build):** Settings → Calendars showed Google as "Checking…" indefinitely until he re-ran onboarding. Home showed only the loading skeleton, with nothing saying what was wrong or what would help.
+- **Decided (Marcus, 2026-11-18):** when a Google (or Microsoft) session can't be restored silently, stop "Checking…" after a timeout, mark the provider as needing sign-in, and show "Sign in again". No automatic sign-in sheet. Home and Events show a banner saying the calendar couldn't load and what to do (Sign in again / Retry), not just the skeleton. Reuse the existing banner pattern and the "Fix" action from the Events sync banner.
+- **Flow (bug flow):** failing repro tests first: silent restore never completes → state becomes needs-sign-in within the timeout; Home shows the banner. Then logic-builder fixes `lib/data/calendars/google/` restore and the calendar status state (opus if the cause is unclear). Copy goes in `lib/l10n/app_en.arb` (feature-builder haiku). The UI changed, so a11y-designer checks the banner. Check whether the hang comes from the B1 change (`PluginGoogleAuth.signIn`) or from the google_sign_in upgrade in B3.
+- **Acceptance:** no provider stays on "Checking…" for more than the timeout; needs-sign-in shows "Sign in again" on Calendars and a banner on Home/Events; signing in again restores events without re-running onboarding; tests pass.
+
+### B8: Nav pill labels show yellow double underlines (Beta 1)
+- **Found (Marcus, 2026-11-18, TestFlight v0.3.1):** the Places/Home/Events labels in the floating pill have Flutter's yellow double underline, the debug style for `Text` with no `Material`/`DefaultTextStyle` ancestor. The pill looks off.
+- **Flow (bug flow):** a failing widget test that the pill labels resolve the theme's label style (not the fallback with yellow `TextDecoration.underline`). Then the builder that owns the shell pill (`lib/features/shell/`) fixes it: wrap in `Material` (type transparency) or give it a `DefaultTextStyle` from the theme. Check whether B3 (Riverpod 3 / Flutter upgrade) moved the pill out of the `Scaffold` overlay. No design pass (bug fix; a11y-designer only if the look changes beyond removing the underline).
+- **Acceptance:** no underline, labels match the R3 spec, the widget test passes.
+
+### B9: iOS: no leave-by or travel time on Home (Beta 1)
+- **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
+- **Flow (bug flow, logic-builder on opus: cause unclear):** check the chain on a release build: location permission → current position → geocoding the event location (a room code like "SEB 2200" may not geocode: then this is expected and the card copy may need a hint, PRODUCT DECISION for Marcus) → `nmd/eta` MapKit channel → `CachingEtaEstimator`. Check whether B3's retry-off / pausing changes or the prod profile affect it. Repro test first for a code cause.
+- **Acceptance:** an event with a geocodable address shows "Leave by" and the ETA on iPhone; the cause and any non-geocodable case are documented.
+
+### R11: Settings polish (Beta 1 feedback)
+- **Found (Marcus, 2026-11-18):** the Settings root looks off in contrast (colored icon tiles, grey value previews on dark), and he isn't sure about the value previews ("Driving", "On, 10 min", "Apple", "No groups", "Off", "Earth"). He also wants a Disconnect for the SSO calendar connections (Google, Microsoft) on iOS in general, not only as a workaround.
+- **Decided (Marcus, 2026-11-18):** let the design pass decide the previews (present options, he picks). Use color-designer (with the `color-expert` and `better-colors` skills) for contrast.
+- **Flow:** change to existing screens → ui-layout-engineer → type ∥ color-designer → a11y-designer → design-reviewer → app-bridge feasibility (canvas-designer applies every FIGMA CHANGE; DECISION NEEDED on previews goes to Marcus) → builders → QA → final-reviewer. Disconnect reuses the existing `calendarDisconnect*` strings and the disconnect flow if one exists. Runs after B7, which changes the Calendars provider states.
+- **Acceptance:** measured contrast passes WCAG AA for every text and icon on the Settings root; Marcus's chosen preview treatment is built; Google and Microsoft can be disconnected from Settings → Calendars on iOS with a confirmation; tests pass.
+
 ## Log
 
 | Date | Task | Event | PR |
@@ -896,3 +928,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B3 | Merged (PR #51); set DONE | https://github.com/mfan88/nmd/pull/51 |
 | 2026-11-17 | B4 | Started: v0.3.0 iOS build crashed Xcode 26.6 on a stale CSQLite pin; Marcus: fix, then tag v0.3.1 | |
 | 2026-11-17 | B4 | Ready for review: csqlite pin removed, local iOS release build passes and leaves lock files unchanged, final-reviewer READY; proof on v0.3.1 CI | https://github.com/mfan88/nmd/pull/53 |
+| 2026-11-18 | B6–B9, R11 | Queued from Beta 1 (v0.3.1) feedback: groups sync error, calendar restore hang + Home status, nav pill underline, no leave-by on iOS, Settings polish + disconnect | |
