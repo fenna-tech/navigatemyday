@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.
+
 ## [0.3.2] - 2026-11-18
 
 ### Fixed

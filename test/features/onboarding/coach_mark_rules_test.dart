@@ -482,4 +482,48 @@ void main() {
       },
     );
   });
+
+  group('B8', () {
+    shellTest(
+      'B8-R2: coach mark title and hint in the real shell render without the '
+      'fallback underline',
+      (tester) async {
+        final h = _fresh();
+        await h.pump(tester);
+        expect(_mark, findsOneWidget);
+        final family = Theme.of(tester.element(_mark))
+            .textTheme
+            .bodyMedium
+            ?.fontFamily;
+        for (final text in [_l10n.coachMarkTitle, _l10n.coachMarkHint]) {
+          final label = find.descendant(of: _mark, matching: find.text(text));
+          expect(label, findsOneWidget);
+          final rich = tester.widget<RichText>(
+            find.descendant(of: label, matching: find.byType(RichText)),
+          );
+          final style = rich.text.style!;
+          expect(
+            style.decoration,
+            anyOf(isNull, TextDecoration.none),
+            reason: '$text decoration',
+          );
+          expect(
+            style.decorationStyle,
+            isNot(TextDecorationStyle.double),
+            reason: '$text decorationStyle',
+          );
+          expect(
+            style.decorationColor,
+            isNot(const Color(0xFFFFFF00)),
+            reason: '$text decorationColor is the fallback yellow',
+          );
+          expect(
+            style.fontFamily,
+            family,
+            reason: '$text fontFamily is the theme family, not the fallback',
+          );
+        }
+      },
+    );
+  });
 }

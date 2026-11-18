@@ -864,4 +864,65 @@ void main() {
       }
     },
   );
+
+  group('B8', () {
+    testWidgets(
+      'B8-R1: nav pill labels render without the fallback underline outside '
+      'a Material',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 852);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          uiApp(
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: NavPill(
+                selected: NavPillDestination.home,
+                onSelect: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.ancestor(
+            of: find.byType(NavPill),
+            matching: find.byType(Material),
+          ),
+          findsNothing,
+        );
+        final l10n = AppLocalizations.of(tester.element(find.byType(NavPill)));
+        for (final label in [
+          l10n.navPillPlaces,
+          l10n.navPillHome,
+          l10n.navPillEvents,
+        ]) {
+          final rich = tester.widget<RichText>(
+            find.descendant(
+              of: find.text(label),
+              matching: find.byType(RichText),
+            ),
+          );
+          final style = rich.text.style!;
+          expect(
+            style.decoration,
+            anyOf(isNull, TextDecoration.none),
+            reason: '$label decoration',
+          );
+          expect(
+            style.decorationStyle,
+            isNot(TextDecorationStyle.double),
+            reason: '$label decorationStyle',
+          );
+          expect(
+            style.decorationColor,
+            isNot(const Color(0xFFFFFF00)),
+            reason: '$label decorationColor is the fallback yellow',
+          );
+        }
+      },
+    );
+  });
 }

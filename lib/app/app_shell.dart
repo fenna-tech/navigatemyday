@@ -349,52 +349,60 @@ class _AppShellState extends ConsumerState<AppShell> {
               onPopInvokedWithResult: (didPop, _) {
                 if (!didPop) navigationShell.goBranch(home);
               },
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Scaffold(
-                    body: NavPillClearance(
-                      extent: clearance,
-                      child: navigationShell,
+              child: DefaultTextStyle(
+                // The pill and coach mark sit beside the Scaffold, outside its
+                // Material, so give the whole layer the theme's body style (B8).
+                style:
+                    Theme.of(context).textTheme.bodyMedium ?? const TextStyle(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Scaffold(
+                      body: NavPillClearance(
+                        extent: clearance,
+                        child: navigationShell,
+                      ),
                     ),
-                  ),
-                  // Before the pill, so it is in traversal just before it
-                  // (V-ONB-9). `clearance` also holds the content gap, so the
-                  // offset to the pill top is computed here.
-                  if (!acNoPill)
-                    CoachMarkHost(
-                      onHome: navigationShell.currentIndex == home,
-                      covered: _covered,
-                      bottomOffset:
-                          _pillHeight + AppSizes.navPillBottomGap + bottomInset,
-                    ),
-                  if (!acNoPill)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          bottom: AppSizes.navPillBottomGap + bottomInset,
-                        ),
-                        child: ListenableBuilder(
-                          listenable: _pill,
-                          builder: (context, _) => NavPill(
-                            selected: NavPillDestination
-                                .values[navigationShell.currentIndex],
-                            visible: _pill.visible,
-                            onSelect: _selectBranch,
-                            onReveal: _pill.activity,
-                            onFocusChange: (focused) =>
-                                _pill.setHold(PillHold.focus, focused),
-                            onHeightChanged: (height) {
-                              if (mounted && height != _pillHeight) {
-                                setState(() => _pillHeight = height);
-                              }
-                            },
+                    // Before the pill, so it is in traversal just before it
+                    // (V-ONB-9). `clearance` also holds the content gap, so the
+                    // offset to the pill top is computed here.
+                    if (!acNoPill)
+                      CoachMarkHost(
+                        onHome: navigationShell.currentIndex == home,
+                        covered: _covered,
+                        bottomOffset:
+                            _pillHeight +
+                            AppSizes.navPillBottomGap +
+                            bottomInset,
+                      ),
+                    if (!acNoPill)
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            bottom: AppSizes.navPillBottomGap + bottomInset,
+                          ),
+                          child: ListenableBuilder(
+                            listenable: _pill,
+                            builder: (context, _) => NavPill(
+                              selected: NavPillDestination
+                                  .values[navigationShell.currentIndex],
+                              visible: _pill.visible,
+                              onSelect: _selectBranch,
+                              onReveal: _pill.activity,
+                              onFocusChange: (focused) =>
+                                  _pill.setHold(PillHold.focus, focused),
+                              onHeightChanged: (height) {
+                                if (mounted && height != _pillHeight) {
+                                  setState(() => _pillHeight = height);
+                                }
+                              },
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
