@@ -156,14 +156,17 @@ void main() {
     AppSettings s, {
     Duration timeout = kBackgroundRefreshTimeout,
     Duration liveSyncTimeout = kBackgroundLiveSyncTimeout,
+    BackgroundEventsHook? onEvents,
   }) => runBackgroundRefresh(
     containerFor(FakeSettingsRepository(stored: s)),
     timeout: timeout,
     liveSyncTimeout: liveSyncTimeout,
+    onEvents: onEvents,
   );
 
   group('RM-1 toggle off', () {
-    test('cancels every pending reminder and does no calendar work', () async {
+    test('cancels every pending reminder and still refreshes and reads the '
+        'cache', () async {
       await seedPending('a');
       await seedPending('b');
       await seedCache([reminderEvent('c', startsAtUtc: inHours(5))]);
@@ -171,8 +174,8 @@ void main() {
       expect(await run(settings(enabled: false)), isTrue);
 
       expect(scheduler.scheduled, isEmpty);
-      expect(repo.refreshes, isEmpty);
-      expect(accounts.restoreCalls, 0);
+      expect(accounts.restoreCalls, 1);
+      expect(repo.refreshes, isNotEmpty);
     });
   });
 
@@ -400,5 +403,141 @@ void main() {
 
       expect(await runBackgroundRefresh(c), isFalse);
     });
+  });
+
+  group('B12 onEvents hook', () {
+    for (final on in [true, false]) {
+      test('B12-R3b: the hook gets both cached events and the loaded settings '
+          'with leave-by reminders ${on ? 'on' : 'off'}', () async {
+        await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+        await seedCache([
+          reminderEvent('x', startsAtUtc: inHours(6)),
+        ], calendarId: 'google_extra');
+        final seen =
+            <
+              ({
+                List<CalendarEvent> events,
+                AppSettings settings,
+                bool cancelled,
+              })
+            >[];
+        final s = settings(enabled: on);
+
+        final result = await run(
+          s,
+          onEvents: (events, loaded, isCancelled) async {
+            seen.add((
+              events: events,
+              settings: loaded,
+              cancelled: isCancelled(),
+            ));
+          },
+        );
+
+        expect(result, isTrue);
+        expect(seen, hasLength(1));
+        expect(
+          seen.single.events.map((e) => e.id),
+          unorderedEquals(['a', 'x']),
+        );
+        expect(seen.single.settings, s);
+        expect(seen.single.cancelled, isFalse);
+        if (on) {
+          expect(scheduler.scheduled.keys.toSet(), idsOf(['a', 'x']));
+        } else {
+          // RM-1 still cancels everything, and the calendars were refreshed.
+          expect(scheduler.scheduled, isEmpty);
+          expect(repo.refreshes, isNotEmpty);
+        }
+      });
+    }
+
+    // Each row is a run with nothing trustworthy to publish from.
+    final nothingToPublish =
+        <
+          ({String label, Future<bool> Function(BackgroundEventsHook hook) act})
+        >[
+          (
+            label: 'a cache that never synced',
+            act: (hook) async {
+              await seedPending('pending');
+              return runBackgroundRefresh(
+                containerFor(FakeSettingsRepository(stored: settings())),
+                onEvents: hook,
+              );
+            },
+          ),
+          (
+            label: 'a run cut off by its timeout',
+            act: (hook) async {
+              await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+              final gate = Completer<void>();
+              repo.hang = gate;
+              final result = await runBackgroundRefresh(
+                containerFor(FakeSettingsRepository(stored: settings())),
+                timeout: const Duration(milliseconds: 100),
+                onEvents: hook,
+              );
+              // The late sync finishes after the run ended: no hook call.
+              gate.complete();
+              for (var i = 0; i < 10; i++) {
+                await Future<void>.delayed(Duration.zero);
+              }
+              return result;
+            },
+          ),
+          (
+            label: 'no calendar chosen',
+            act: (hook) async {
+              await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+              return runBackgroundRefresh(
+                containerFor(
+                  FakeSettingsRepository(stored: settings(choice: null)),
+                ),
+                onEvents: hook,
+              );
+            },
+          ),
+          (
+            label: 'unreadable settings',
+            act: (hook) async => runBackgroundRefresh(
+              containerFor(
+                FakeSettingsRepository(readFailure: const AppFailure.storage()),
+              ),
+              onEvents: hook,
+            ),
+          ),
+        ];
+
+    for (final row in nothingToPublish) {
+      test('B12-R4b: the hook is not called for ${row.label}', () async {
+        final calls = <int>[];
+
+        final result = await row.act((events, loaded, isCancelled) async {
+          calls.add(events.length);
+        });
+
+        expect(result, isTrue);
+        expect(calls, isEmpty);
+      });
+    }
+
+    final BackgroundEventsHook throwing = (events, loaded, isCancelled) =>
+        throw StateError('hook');
+    final BackgroundEventsHook failing = (events, loaded, isCancelled) =>
+        Future<void>.error(StateError('hook'));
+
+    for (final (label, hook) in [
+      ('a hook that throws', throwing),
+      ('a hook whose future fails', failing),
+    ]) {
+      test('B12-R4b: $label does not fail the run, and the reminders are still '
+          'scheduled', () async {
+        await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+
+        expect(await run(settings(), onEvents: hook), isTrue);
+        expect(scheduler.scheduled.keys, [reminderIdFor('a')]);
+      });
+    }
   });
 }

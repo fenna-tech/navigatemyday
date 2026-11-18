@@ -298,4 +298,127 @@ void main() {
       expect(back.carPlaces, isEmpty);
     });
   });
+
+  group('B12 times and stops', () {
+    // Local times on purpose: the contract writes every instant as UTC `Z`.
+    final localStart = DateTime(2026, 11, 18, 13, 30);
+    final localEnd = DateTime(2026, 11, 18, 14, 30);
+
+    final timed = SiriSnapshot(
+      updatedAt: updatedAt,
+      mapsApp: 'appleMaps',
+      nextStop: SiriStop(
+        title: 'Next',
+        url: 'https://x/next',
+        startsAt: localStart,
+        endsAt: localEnd,
+      ),
+      stops: [
+        SiriStop(
+          title: 'Next',
+          url: 'https://x/next',
+          startsAt: localStart,
+          endsAt: localEnd,
+        ),
+        SiriStop(
+          title: 'Later',
+          url: 'https://x/later',
+          startsAt: localEnd,
+          endsAt: localEnd.add(const Duration(hours: 1)),
+        ),
+      ],
+      places: const [],
+      upcomingStops: [
+        SiriCarStop(
+          title: 'Next',
+          timeLabel: '1:30 PM',
+          carUrl: 'car://next',
+          startsAt: localStart,
+          endsAt: localEnd,
+        ),
+      ],
+    );
+
+    void expectUtcZ(Object? text, DateTime at) {
+      expect(text, isA<String>());
+      expect(text as String, endsWith('Z'));
+      expect(DateTime.parse(text), at.toUtc());
+    }
+
+    test('B12-R1a: every startsAt/endsAt in nextStop, stops and upcomingStops '
+        'is the UTC instant with a Z suffix', () {
+      final json = timed.toContractJson();
+      final next = json['nextStop'] as Map<String, dynamic>;
+      final stops = (json['stops'] as List).cast<Map<String, dynamic>>();
+      final upcoming = (json['upcomingStops'] as List)
+          .cast<Map<String, dynamic>>();
+
+      expectUtcZ(next['startsAt'], localStart);
+      expectUtcZ(next['endsAt'], localEnd);
+      expect(stops, hasLength(2));
+      expectUtcZ(stops[0]['startsAt'], localStart);
+      expectUtcZ(stops[0]['endsAt'], localEnd);
+      expectUtcZ(stops[1]['startsAt'], localEnd);
+      expect(upcoming, hasLength(1));
+      expectUtcZ(upcoming.single['startsAt'], localStart);
+      expectUtcZ(upcoming.single['endsAt'], localEnd);
+    });
+
+    test('B12-R1a: the update has version 1, a UTC updatedAt and exactly the '
+        'five contract keys', () {
+      final json = SiriStopsUpdate(
+        version: 1,
+        updatedAt: localStart,
+        nextStop: timed.nextStop,
+        stops: timed.stops,
+        upcomingStops: timed.upcomingStops,
+      ).toContractJson();
+
+      expect(json.keys.toSet(), {
+        'version',
+        'updatedAt',
+        'nextStop',
+        'stops',
+        'upcomingStops',
+      });
+      expect(json['version'], 1);
+      expectUtcZ(json['updatedAt'], localStart);
+      expectUtcZ(
+        (json['stops'] as List).cast<Map<String, dynamic>>().first['endsAt'],
+        localEnd,
+      );
+      expect(json.containsKey('places'), isFalse);
+      expect(json.containsKey('carPlaces'), isFalse);
+    });
+
+    test('B12-R1a: the snapshot always writes stops ([] when none) and an '
+        'explicit null nextStop, and null times stay null', () {
+      final empty = snapshot().toContractJson();
+      expect(empty.containsKey('stops'), isTrue);
+      expect(empty['stops'], isEmpty);
+      expect(empty.containsKey('nextStop'), isTrue);
+      expect(empty['nextStop'], isNull);
+
+      final untimed = snapshot(
+        nextStop: const SiriStop(title: 'T', url: 'https://x/1'),
+      ).toContractJson();
+      final stop = untimed['nextStop'] as Map<String, dynamic>;
+      expect(stop.containsKey('startsAt'), isTrue);
+      expect(stop['startsAt'], isNull);
+      expect(stop.containsKey('endsAt'), isTrue);
+      expect(stop['endsAt'], isNull);
+    });
+
+    test('B12-R1a: the times and stops round-trip through fromJson', () {
+      final back = SiriSnapshot.fromJson(
+        jsonDecode(jsonEncode(timed.toContractJson())) as Map<String, dynamic>,
+      );
+
+      expect(back.nextStop!.startsAt, localStart.toUtc());
+      expect(back.nextStop!.endsAt, localEnd.toUtc());
+      expect(back.stops, hasLength(2));
+      expect(back.stops.first.title, 'Next');
+      expect(back.upcomingStops.single.endsAt, localEnd.toUtc());
+    });
+  });
 }
