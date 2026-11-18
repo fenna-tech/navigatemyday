@@ -73,7 +73,7 @@ Do not delete and re-push a tag that has already uploaded a build; create a new 
 ### 2. GitHub environment, secrets and tag protection
 
 1. Settings, Environments, **New environment**: `testflight`.
-2. In that environment, under **Deployment branches and tags**, choose "Selected branches and tags" and add a tag rule `v*` only. Optionally add a required reviewer so each upload needs approval.
+2. In that environment, under **Deployment branches and tags**, choose "Selected branches and tags" and add two rules: a tag rule `v*`, and a branch rule `main`. The branch rule is needed for manual runs, which GitHub checks against `main`. Optionally add a required reviewer so each upload needs approval.
 3. Add the four secrets to the **environment** (Environment secrets, not repository secrets):
 
 | Secret | Value |
@@ -82,6 +82,15 @@ Do not delete and re-push a tag that has already uploaded a build; create a new 
 | `ASC_ISSUER_ID` | the Issuer ID |
 | `ASC_KEY_P8_B64` | `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
 | `ENV_PROD_JSON_B64` | `base64 -i env/prod.json \| pbcopy` (your real, filled-in prod env file; `APP_FLAVOR` must be `prod`) |
+
+Android: create a second environment, `playconsole`, the same way. Use the same deployment rules: tag `v*` and branch `main`. Add these four secrets to the **playconsole** environment:
+
+| Secret | Value |
+|---|---|
+| `PLAY_SERVICE_ACCOUNT_JSON_B64` | base64 of the Play service account key JSON |
+| `ENV_PROD_JSON_B64` | base64 of `env/prod.json` (`APP_FLAVOR` must be `prod`) |
+| `ANDROID_UPLOAD_KEYSTORE_B64` | base64 of `android/upload-keystore.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password. It is also the key password, and the key alias is `upload`. It is written to a Java `.properties` file; the workflow escapes backslashes, but do not add leading or trailing spaces. |
 
 4. Settings, Rules, Rulesets, **New tag ruleset**: target tags matching `v*`, restrict creations, deletions and updates so only maintainers can create or delete release tags. Anyone who can push a `v*` tag can start an upload.
 
