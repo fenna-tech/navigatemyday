@@ -1,6 +1,6 @@
 # Tasks
 
-The task queue, worked one task per session with `/task <ID>` or `/next` (see `.claude/skills/task/SKILL.md`). M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
+The task queue, worked one task per session with `/task <ID>` or `/next` (see `.claude/skills/task/SKILL.md`). Beta releases (`BT` series) have their own queue in `docs/beta-tasks.md`. M1–M8 were the legacy migrations (history kept below); M9 onward bring the Flutter app to parity with the legacy Swift app's features (middleware only, never its UI) before the UI redesign.
 
 **Status values:** `TODO` → `IN PROGRESS` → `PR OPEN` → `DONE` (merged into `main`), or `BLOCKED` (with the reason).
 **Eligible for `/next`:** `TODO`, every dependency `DONE`, and every listed decision answered. Never stack on an unmerged branch.
@@ -809,4 +809,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | R10 | Merged (PR #42); set DONE | https://github.com/mfan88/nmd/pull/42 |
 | 2026-11-17 | B1 | Started; cause confirmed (redundant `authorizeScopes` round trips on iOS), silent check first, no timeouts; beta 1 = minor (v0.3.0) after merge | |
 | 2026-11-17 | B1 | Ready for review: silent scope check before `authorizeScopes`; reviews APPROVE, final-reviewer READY; 5842 tests pass | https://github.com/mfan88/nmd/pull/43 |
-| 2026-11-18 | B1 | Merged (PR #43); set DONE | https://github.com/mfan88/nmd/pull/43 |
+| 2026-11-17 | B1 | Merged (PR #43); set DONE | https://github.com/mfan88/nmd/pull/43 |

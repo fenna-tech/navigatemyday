@@ -33,7 +33,7 @@ Read this file, then **only** the files your PM work order names. Stack rules: `
 - **Commits: agents** (techne large mode). Follow your work order's `Commit:` line; when it says `no`, don't stage or commit and list your changed files instead. Agents running in parallel commit too: if git reports `index.lock`, wait 5 seconds and retry, up to 3 times.
 - Branches: `feature/`, `fix/` or `misc/` plus a kebab-case description, created by the PM only.
 - Work on the current branch only. Never switch, create, or delete branches; never push; never touch PRs.
-- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf; it edits only `docs/tasks.md` (ticks, status, Log) and decision records.
+- **Subagents commit their own work** on the current branch when they finish a step. The PM does not commit on their behalf; it edits only the task files (`docs/tasks.md`, `docs/beta-tasks.md`) (ticks, status, Log) and decision records.
 - Stage explicit paths only (`git add <paths>`). Never use `git add -A` or `git add .`, so that parallel agents never sweep up each other's files. The PM runs agents in parallel only when their files do not overlap.
 - Message format, using Conventional Commits:
   ```
@@ -50,7 +50,7 @@ Read this file, then **only** the files your PM work order names. Stack rules: `
 
 ## Project conventions
 
-Current state after the migration (M1–M8, PRs #4–#18). Follow the Hard rules for new code. Remaining leftovers and the migration summary are in `docs/legacy-inventory.md`; the queue is `docs/tasks.md`. Code wins over docs.
+Current state after the migration (M1–M8, PRs #4–#18). Follow the Hard rules for new code. Remaining leftovers and the migration summary are in `docs/legacy-inventory.md`; the queue is `docs/tasks.md` (beta releases: `docs/beta-tasks.md`). Code wins over docs.
 
 - **Flutter / Dart:** Flutter 3.47.9 stable, Dart 3.13.7; `environment: sdk: ^3.13.7` (`pubspec.yaml`). Package name `navigatemyday`. Lints: `flutter_lints` (`analysis_options.yaml`).
 - **Dependencies** (`pubspec.yaml`): `flutter`, `flutter_localizations`, `flutter_riverpod`, `riverpod`, `riverpod_annotation`, `freezed_annotation`, `json_annotation`, `intl`, `dio`, `flutter_secure_storage`, `url_launcher`, `drift`, `drift_flutter`, `google_sign_in`, `msal_auth`, `flutter_timezone`, `flutter_tts`, `geocoding`, `app_links`, `mobile_scanner`, `qr_flutter`, `share_plus`, `geolocator`, `flutter_local_notifications`, `timezone`, `workmanager`, `go_router`, `package_info_plus`; dev: `flutter_test`, `flutter_lints`, `riverpod_generator`, `freezed`, `json_serializable`, `build_runner`, `drift_dev`. `drift` and `drift_dev` are pinned to 2.28.0 and `drift_flutter` to 0.2.6 because `drift_dev` 2.28.1+ needs `source_gen` 3 while `riverpod_generator` 2.6.5 needs `source_gen` 2; lift the pins with a `riverpod_generator` upgrade. Icons are Phosphor fonts vendored in `assets/fonts/phosphor/` (MIT; `phosphor_flutter` doesn't compile on Flutter 3.47), used only through `AppIcons`; no `CupertinoIcons`. `package_info_plus` is used only for the About version row (`appVersionProvider`, `lib/data/app_info/`); never for signatures: its Android `buildSignature` is SHA-256 and Google needs SHA-1, so `MainActivity.kt` returns the SHA-1 over the `navigatemyday/app_identity` method channel (see `docs/integrations/google-places.md`).
