@@ -108,6 +108,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setAnnounceDestination(bool enabled) =>
       _update(state.copyWith(announceDestination: enabled));
 
+  void setAutoStartNavigation(bool enabled) =>
+      _update(state.copyWith(autoStartNavigation: enabled));
+
   // Calendars
 
   void setActiveSource(CalendarSource source) =>

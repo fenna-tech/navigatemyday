@@ -138,6 +138,7 @@ class AnnouncedDirections {
         address: address,
         mode: mode,
         app: settings.mapsApp,
+        autoStart: settings.autoStartNavigation,
       );
       return opened ? AnnouncedOpenResult.opened : AnnouncedOpenResult.failed;
     } on Object {
