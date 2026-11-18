@@ -834,14 +834,24 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (PM, 2026-11-18):** URL forms follow legacy `MapsHandoff.swift`. Google `https://www.google.com/maps/dir/`: append `&dir_action=navigate` when on, nothing when off. Apple unified `/directions` (iOS 18.4+): append `&start=0` when off, nothing when on (legacy: "Apple Maps starts guidance unless told to only show the route"). Apple legacy `daddr` (below 18.4): unchanged, no auto-start parameter exists, so it always previews (documented limitation). Android `geo:` fallback unchanged. CarPlay `comgooglemaps://` unchanged. API: a named `bool autoStart = false` on `UrlMapsLauncher.directionsUri`, `MapsLauncher.openDirections` and the `DirectionsUriBuilder` typedef; callers pass `settings.autoStartNavigation`. Device check of the Apple form goes in the PR's Open items.
 
 **Subtasks**
-- [ ] **B11-1** Spec the Auto-start navigation switch row (placement, copy, behavior rules S-R45..) · agent: ui-layout-engineer · files: `docs/design/settings/spec.md` · depends on: —
-- [ ] **B11-2** a11y check of the new row · agent: a11y-designer · files: `docs/design/settings/a11y.md` (create if missing) · depends on: B11-1
-- [ ] **B11-3** Failing-test plan (URL builders on/off, settings default/persist/migration v10→v11, snapshot URL follows setting, launcher receives the setting, row toggles) · agent: test-designer · files: `.qa/b11-auto-start-navigation/test-plan.md` · depends on: B11-1
-- [ ] **B11-4** Write the failing tests · agent: test-writer · files: tests named in the plan, `test/fixtures/settings_fixtures.dart` · depends on: B11-3
-- [ ] **B11-5** URL builders + launcher interface + fake + maps doc · agent: api-integrator · files: `lib/data/maps/url_maps_launcher.dart`, `lib/data/maps/maps_launcher.dart`, `lib/data/fakes/fake_maps_launcher.dart`, `docs/integrations/maps.md` · depends on: B11-4
-- [ ] **B11-6** `AppSettings.autoStartNavigation`, drift column, v11 migration, repository · agent: logic-builder · files: `lib/data/settings/models/app_settings.dart`, `lib/data/db/app_settings_table.dart`, `lib/data/db/app_database.dart`, `lib/data/settings/drift_settings_repository.dart` (+ generated) · depends on: B11-4
-- [ ] **B11-7** Callers pass the setting; notifier setter · agent: logic-builder · files: `lib/features/announce/announced_directions.dart`, `lib/features/siri/siri_snapshot_builder.dart`, `lib/features/settings/providers/settings_notifier.dart` · depends on: B11-5, B11-6
-- [ ] **B11-8** Switch row + strings · agent: feature-builder (haiku: copy and one existing row) · files: `lib/features/settings/pages/navigation_settings_page.dart`, `lib/l10n/app_en.arb` (+ generated) · depends on: B11-2, B11-7
+- [x] **B11-1** Spec the Auto-start navigation switch row (placement, copy, behavior rules S-R45..) · agent: ui-layout-engineer · files: `docs/design/settings/spec.md` · depends on: —
+      Done: section 2.9 + S-R45..S-R50; row above Announce; subtitle "Start directions right away when Maps supports it" (80d06da)
+- [x] **B11-2** a11y check of the new row · agent: a11y-designer · files: `docs/design/settings/a11y.md` (create if missing) · depends on: B11-1
+      Done: PASS, no findings; Figma row 184:8668 added by canvas-designer (no commit) (f55d014)
+- [x] **B11-3** Failing-test plan (URL builders on/off, settings default/persist/migration v10→v11, snapshot URL follows setting, launcher receives the setting, row toggles) · agent: test-designer · files: `.qa/b11-auto-start-navigation/test-plan.md` · depends on: B11-1
+      Done: 8 cases B11-R1..R8 (7 unit, 1 widget); `.qa/` git-ignored (—)
+- [x] **B11-4** Write the failing tests · agent: test-writer · files: tests named in the plan, `test/fixtures/settings_fixtures.dart` · depends on: B11-3
+      Done: B11-R1..R8 written; all fail (compile: new names missing; schema version 10≠11) (62672b7)
+      Stale expectations updated after the build: Apple URL default `start=0` (2394fd7); `auto_start_navigation` column allowed again (67b6e1a)
+      Launcher doubles take `autoStart`; S-R18 no longer lists auto-start (model, column, Navigation row); B11-R6, R8 pass (8dc3dd9)
+- [x] **B11-5** URL builders + launcher interface + fake + maps doc · agent: api-integrator · files: `lib/data/maps/url_maps_launcher.dart`, `lib/data/maps/maps_launcher.dart`, `lib/data/fakes/fake_maps_launcher.dart`, `docs/integrations/maps.md` · depends on: B11-4
+      Done: `autoStart` on builders, launcher, fake (`autoStarts`); maps.md updated; B11-R1, R2 pass (f0516a9)
+- [x] **B11-6** `AppSettings.autoStartNavigation`, drift column, v11 migration, repository · agent: logic-builder · files: `lib/data/settings/models/app_settings.dart`, `lib/data/db/app_settings_table.dart`, `lib/data/db/app_database.dart`, `lib/data/settings/drift_settings_repository.dart` (+ generated) · depends on: B11-4
+      Done: field, column, schema v11 migration (existing rows false), repository; B11-R3, R4 pass (bebaca4)
+- [x] **B11-7** Callers pass the setting; notifier setter · agent: logic-builder · files: `lib/features/announce/announced_directions.dart`, `lib/features/siri/siri_snapshot_builder.dart`, `lib/features/settings/providers/settings_notifier.dart` · depends on: B11-5, B11-6
+      Done: launcher call and Siri builder pass the setting; `setAutoStartNavigation`; B11-R5 passes; test doubles need `autoStart` (B11-4d) (51672b6)
+- [x] **B11-8** Switch row + strings · agent: feature-builder (haiku: copy and one existing row) · files: `lib/features/settings/pages/navigation_settings_page.dart`, `lib/l10n/app_en.arb` (+ generated) · depends on: B11-2, B11-7
+      Done: row above Announce on every platform; `settingsAutoStartNavigation*` strings; analyze clean (713eae1)
 - [ ] **B11-9** analyze + full tests · agent: tester · depends on: B11-8
 - [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-9
 
