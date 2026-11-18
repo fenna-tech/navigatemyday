@@ -9,7 +9,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | ID | Task | Branch | Depends on | Status |
 |---|---|---|---|---|
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
-| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2 | BLOCKED: B2 (Microsoft sign-in redirect on Android release builds) |
+| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | BLOCKED: B2 (PR #50) and B3 (Riverpod 3 migration) not merged |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
 - Version: `minor` → **v0.3.0** (last tag v0.2.0).
@@ -45,6 +45,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
   - [ ] **BT2-3** final-reviewer → PR → (Marcus merges, `APPROVED TO RELEASE`) → tag `v0.3.0` → watch both workflows · agent: PM · files: — · depends on: BT2-2
 - **Release check (BT2-1, 2026-11-17): NOT READY.** Android MSAL redirect exists only for the debug key (`AndroidManifest.xml` BrowserTabActivity, `msal_client.dart`); CI signs with the upload key and Play re-signs with the Play App Signing key, so Microsoft sign-in fails on Play builds. Expected signature hashes (computed from `docs/integrations/google.md` SHA-1s, to confirm): upload `KHNkHbChKrRWAJkzJdW138o2NDY=`, Play `BPrkAjDLqU+WO2zZgHKNZi+6qKE=`. Everything else passed.
 - **Decided (Marcus, 2026-11-17):** fix before Beta 1 as `B2` (`docs/tasks.md`); BT2 waits for B2 to merge, then reruns BT2-1. Stale `GOOGLE_MAPS_API_KEY` and `GOOGLE_ANDROID_CLIENT_ID` in `env/prod.json` stay for now (unused; later cleanup, Marcus re-uploads `ENV_PROD_JSON_B64`).
+- **Decided (Marcus, 2026-11-17):** the Riverpod 3 / freezed 4 / drift 2.35 bump on `main` (`b7ab907`) left stale generated code, so `main` fails analyze/tests and CI would fail on any tag. Beta 1 waits for B3 (the migration) to merge; no revert.
 - **Marcus, before the tag:** (done, Marcus 2026-11-17) internal testers added in App Store Connect (TestFlight → Internal Testing) and a Play internal testers email list on the internal track.
 
 ## Log
@@ -57,3 +58,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-17 | BT1 | Merged (PR #49) | https://github.com/mfan88/nmd/pull/49 |
 | 2026-11-17 | BT2 | Started on `misc/release-0.3.0`; tester lists confirmed set up | |
 | 2026-11-17 | BT2 | Blocked on B2: release check found no MSAL redirect for Android upload/Play keys | |
+| 2026-11-17 | BT2 | B2 open as PR #50; also waits for B3 (Riverpod 3 migration), Marcus's call | https://github.com/mfan88/nmd/pull/50 |
