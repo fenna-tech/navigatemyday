@@ -717,7 +717,9 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Flow:** tester baseline → subtasks by area (riverpod imports/`Override`, codegen regen, freezed 4 classes, drift 2.35), each to the builder that owns its files → tester (analyze, full tests, `flutter build appbundle` and `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR.
 - **Done when:** `flutter analyze` is clean, the full test suite passes, both builds succeed, PR open. BT2 (Beta 1) waits on B2 and B3.
 - **Subtasks:**
-  - [ ] **B3-0** Baseline analyze errors grouped by area · agent: tester · files: — · depends on: —
+  - [x] **B3-0** Baseline analyze errors grouped by area · agent: tester · files: — · depends on: —
+        Done: 204 errors (lib 164, test 40), 20 warnings, 3 infos; all riverpod 3 (42 in stale `*.g.dart`, legacy `StateProvider`/`Override`/`ProviderRef`/`valueOrNull`); no freezed 4 or drift 2.35 errors (1a54974)
+  - [ ] **B3-1** Regenerate riverpod codegen for riverpod_generator 4 (functional providers take `Ref`), `build.yaml` comment · agent: logic-builder (effort high: generator/analyzer behavior) · files: the 10 riverpod `generate_for` inputs in `build.yaml` + their `.g.dart`, `build.yaml` · depends on: B3-0
 
 ## Log
 
