@@ -44,7 +44,7 @@ class PermissionStatuses {
 /// `changes` and when [onAppResumed] runs (S-R37). Widgets read it with
 /// `ref.watch(permissionStatusNotifierProvider)`; the request methods go
 /// through `.notifier`.
-@Riverpod(keepAlive: true)
+@Riverpod(name: 'permissionStatusNotifierProvider', keepAlive: true)
 class PermissionStatusNotifier extends _$PermissionStatusNotifier {
   bool _disposed = false;
 

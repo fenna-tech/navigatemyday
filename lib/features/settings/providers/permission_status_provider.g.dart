@@ -16,7 +16,7 @@ part of 'permission_status_provider.dart';
 /// through `.notifier`.
 
 @ProviderFor(PermissionStatusNotifier)
-final permissionStatusProvider = PermissionStatusNotifierProvider._();
+final permissionStatusNotifierProvider = PermissionStatusNotifierProvider._();
 
 /// The OS permission statuses from [permissionServiceProvider].
 ///
@@ -38,7 +38,7 @@ final class PermissionStatusNotifierProvider
         from: null,
         argument: null,
         retry: null,
-        name: r'permissionStatusProvider',
+        name: r'permissionStatusNotifierProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -53,7 +53,7 @@ final class PermissionStatusNotifierProvider
 }
 
 String _$permissionStatusNotifierHash() =>
-    r'29ff14eb3730c4a99bd2eef898f406d1ea979481';
+    r'dbb2b7ec0fcb764e6d522061ab4490c63664b244';
 
 /// The OS permission statuses from [permissionServiceProvider].
 ///

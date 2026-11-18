@@ -16,7 +16,7 @@ part of 'groups_notifier.dart';
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
 
 @ProviderFor(GroupsNotifier)
-final groupsProvider = GroupsNotifierProvider._();
+final groupsNotifierProvider = GroupsNotifierProvider._();
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
@@ -37,7 +37,7 @@ final class GroupsNotifierProvider
         from: null,
         argument: null,
         retry: null,
-        name: r'groupsProvider',
+        name: r'groupsNotifierProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -59,7 +59,7 @@ final class GroupsNotifierProvider
   }
 }
 
-String _$groupsNotifierHash() => r'0f375024b0e260b0782076835f06a3d28824c9a6';
+String _$groupsNotifierHash() => r'63618991c6d7ca274c042cc125f4d2c1d1e9c74b';
 
 /// Groups state on top of [groupsRepositoryProvider].
 ///
