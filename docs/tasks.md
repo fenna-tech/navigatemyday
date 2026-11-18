@@ -866,6 +866,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-13
       Progress: code-reviewer APPROVE on re-review (CarPlay fix); qa-reviewer APPROVE; CHANGELOG `### Added` entry (1166490); final run analyze clean, 5879 pass, 16 skip, 0 fail (1166490)
       final-reviewer NOT READY (docs/naming): Home/Places/AC specs synced (d6593bf); legacy inventory auto-start MIGRATED (db5aee2); tests renamed to S-R45..S-R50 (6e91093)
+      Rerun analyze clean, 5879 pass, 16 skip, 0 fail (9e53a27); qa-reviewer relabel B11-R9 → S-R50 (1772997, names only, 21/21)
 
 ### B12: Siri and CarPlay next stop goes stale
 - **Found (PM, 2026-11-18; Marcus asked to fix it for v0.3.2):** "Hey Siri, next stop in My Day" and CarPlay's stop list read the snapshot Dart writes to `UserDefaults` (`nmd.siri.snapshot`, `docs/integrations/siri.md`). `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) only runs while the app is open, not in the background refresh (`lib/data/background/`, about every 30 minutes). The snapshot's `nextStop` and `upcomingStops` carry no start/end time, so Swift can't skip a stop that has ended. Result: if the app hasn't been opened since the 12:30 class ended, Siri still navigates to it.
