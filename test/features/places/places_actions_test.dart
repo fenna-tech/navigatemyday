@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -90,6 +91,7 @@ class _Setup {
         ...fxSettingsOverrides(settings: fxDemoSettings()),
         clockProvider.overrideWithValue(FixedClock(fxPlacesNow)),
       ]),
+      retry: noProviderRetry,
     );
     // The actions notifier is auto-dispose: keep it alive for the test.
     container.listen(placesActionsProvider, (_, _) {});

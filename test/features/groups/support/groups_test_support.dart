@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -22,6 +23,7 @@ ProviderContainer groupsContainer(GroupsRepository repo) {
       groupsRepositoryProvider.overrideWithValue(repo),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
     ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   return container;
@@ -46,6 +48,7 @@ Future<ProviderContainer> pumpGroupsApp(
         groupsRepositoryProvider.overrideWithValue(repo),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
       ]),
+      retry: noProviderRetry,
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,

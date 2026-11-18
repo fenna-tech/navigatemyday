@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/data/permissions/location_aware_permission_service.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
@@ -236,6 +237,7 @@ void main() {
             appFlavorProvider.overrideWithValue(AppFlavor.prod),
             liveLocationPermissionProvider.overrideWith((ref) => location),
           ]),
+          retry: noProviderRetry,
         );
         final s = container.read(permissionServiceProvider);
         expect(s, isA<LocationAwarePermissionService>());
@@ -253,6 +255,7 @@ void main() {
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
           liveLocationPermissionProvider.overrideWith((ref) => location),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(

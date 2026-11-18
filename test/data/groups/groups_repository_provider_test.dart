@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
@@ -35,6 +36,7 @@ void main() {
   test('the provider resolves with an overridden secure store (default flavor is dev)', () {
     final container = ProviderContainer(
       overrides: [secureStoreProvider.overrideWithValue(FakeSecureStore())],
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final repo = container.read(groupsRepositoryProvider);
@@ -43,7 +45,7 @@ void main() {
   });
 
   test('without a secure store override reading the provider fails loudly', () {
-    final container = ProviderContainer();
+    final container = ProviderContainer(retry: noProviderRetry);
     addTearDown(container.dispose);
     expect(() => container.read(groupsRepositoryProvider), throwsA(anything));
   });
@@ -55,6 +57,7 @@ void main() {
           FakeGroupsRepository(clock: clock),
         ),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     expect(

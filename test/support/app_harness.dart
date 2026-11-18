@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/main.dart';
 import 'package:navigatemyday/ui/nav_pill.dart';
 
@@ -76,7 +77,10 @@ Future<ProviderContainer> pumpAppWithOverrides(
   Size size = const Size(800, 1400),
   double textScale = 1.0,
 }) async {
-  final container = ProviderContainer(overrides: dedupeOverrides(overrides));
+  final container = ProviderContainer(
+    overrides: dedupeOverrides(overrides),
+    retry: noProviderRetry,
+  );
   addTearDown(container.dispose);
   await pumpAppAt(
     tester,

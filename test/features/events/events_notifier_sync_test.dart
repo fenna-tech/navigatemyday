@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/clock.dart';
@@ -127,6 +128,7 @@ class _Harness {
         clockProvider.overrideWithValue(clock),
         ...calendar.overrides,
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(eventsProvider, (_, _) => notifications++);

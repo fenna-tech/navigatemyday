@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -33,6 +34,7 @@ ProviderContainer _container(List<CalendarEvent> initial) {
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...fxCalendarOverrides(events: initial),
     ]),
+    retry: noProviderRetry,
   );
   container.listen(eventsProvider, (_, _) {});
   return container;

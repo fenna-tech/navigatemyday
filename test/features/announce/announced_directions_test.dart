@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -308,6 +309,7 @@ void main() {
           ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
           mapsLauncherProvider.overrideWithValue(maps),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 

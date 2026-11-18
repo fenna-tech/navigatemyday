@@ -2,6 +2,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
@@ -26,6 +27,7 @@ void main() {
       overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];
@@ -62,6 +64,7 @@ void main() {
       overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(currentNowProvider, (_, _) {});
@@ -90,6 +93,7 @@ void main() {
       overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];
@@ -124,6 +128,7 @@ void main() {
       overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];

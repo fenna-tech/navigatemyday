@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
@@ -178,6 +179,7 @@ void main() {
           mapsLauncherProvider.overrideWithValue(maps),
           currentAreaResolverProvider.overrideWithValue(resolver()),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 

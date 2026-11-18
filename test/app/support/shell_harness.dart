@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -120,6 +121,7 @@ class ShellHarness {
         deepLinkSourceProvider.overrideWithValue(this.links),
         ...overrides,
       ]),
+      retry: noProviderRetry,
     );
   }
 

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/pending_reminder_event.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -75,6 +76,7 @@ void main() {
         etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
         ...fxCalendar(events: const [], repository: repository).overrides,
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
   }

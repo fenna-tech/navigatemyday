@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
@@ -45,6 +46,7 @@ class _Setup {
         }),
         calendarCacheProvider.overrideWithValue(cache),
       ]),
+      retry: noProviderRetry,
     );
   }
 

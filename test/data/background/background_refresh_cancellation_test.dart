@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/background/background_refresh_runner.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
@@ -145,6 +146,7 @@ void main() {
           );
         }),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     return container;

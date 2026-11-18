@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/db/app_database_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
@@ -137,6 +138,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           placesApiKeysProvider.overrideWithValue((ios: '', android: '')),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 
@@ -163,6 +165,7 @@ void main() {
             android: 'android-key',
           )),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(
@@ -179,6 +182,7 @@ void main() {
             android: 'android-key',
           )),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(onIos.dispose);
       expect(onIos.read(addressSearchProvider), isA<NoAddressSearch>());

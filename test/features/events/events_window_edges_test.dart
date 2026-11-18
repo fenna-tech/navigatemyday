@@ -1,6 +1,7 @@
 // D2 edge cases for the window and day listing (spec R1, R2, R4).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
@@ -21,6 +22,7 @@ Map<String, List<String>> _days(List<CalendarEvent> events) {
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
       ...fxCalendarOverrides(events: events),
     ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   container.listen(eventsProvider, (_, _) {});

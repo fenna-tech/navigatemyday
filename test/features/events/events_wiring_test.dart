@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_shell.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
@@ -53,6 +54,7 @@ void main() {
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           ...fxCalendarOverrides(),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});
@@ -91,7 +93,7 @@ void main() {
     // so only the default (dev) flavor is observable through the provider.
     test('in the default flavor (dev) provides an empty repository', () {
       expect(AppEnv.flavor, AppFlavor.dev);
-      final container = ProviderContainer();
+      final container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
       expect(container.read(eventsRepositoryProvider).loadEvents(), isEmpty);
     });

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -49,6 +50,7 @@ Widget scopedSettingsTestApp(Widget child, {List<Override>? overrides}) {
             FakeGroupsRepository.empty(),
           ),
         ],
+    retry: noProviderRetry,
     child: settingsTestApp(child),
   );
 }
@@ -126,6 +128,7 @@ class TestSettings {
         ),
         ...overrides,
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
   }

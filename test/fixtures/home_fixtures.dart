@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/clock.dart';
@@ -207,6 +208,7 @@ class HomeHarness {
         notificationSchedulerProvider.overrideWithValue(this.scheduler),
         ...overrides,
       ]),
+      retry: noProviderRetry,
     );
     configure?.call(settings);
     container.listen(eventsProvider, (_, _) {});

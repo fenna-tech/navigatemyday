@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
@@ -119,6 +120,7 @@ Future<void> _pumpPage(WidgetTester tester) async {
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...fxCalendar(repository: _repository).overrides,
     ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   _toastController = container.read(toastControllerProvider);

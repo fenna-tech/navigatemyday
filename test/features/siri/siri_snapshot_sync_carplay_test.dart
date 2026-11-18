@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -123,6 +124,7 @@ void main() {
           ),
         ],
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     sync = SiriSnapshotSync(

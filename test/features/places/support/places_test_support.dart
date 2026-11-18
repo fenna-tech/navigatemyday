@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
@@ -115,6 +116,7 @@ class PlacesHarness {
           groupsOverride ?? this.groups,
         ),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     addTearDown(toasts.dispose);

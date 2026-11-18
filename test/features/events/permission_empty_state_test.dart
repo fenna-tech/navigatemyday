@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
@@ -45,6 +46,7 @@ class _Case {
         ...fxSettingsOverrides(settings: fxDemoSettings(activeSource: source)),
         ...calendar.overrides,
       ]),
+      retry: noProviderRetry,
     );
   }
 

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
@@ -67,6 +68,7 @@ Future<FxCalendar> _pump(
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...calendar.overrides,
     ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   tester.view.physicalSize = const Size(1170, 2532);
@@ -262,6 +264,7 @@ void main() {
           calendarCacheProvider.overrideWithValue(FakeCalendarCache()),
           calendarSyncRepositoryProvider.overrideWithValue(repository),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       tester.view.physicalSize = const Size(1170, 2532);

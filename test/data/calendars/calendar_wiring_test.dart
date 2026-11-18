@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/apple/apple_calendar_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache.dart';
@@ -86,6 +87,7 @@ void main() {
     test('the live overrides build the real providers per platform', () {
       final android = ProviderContainer(
         overrides: calendarLiveOverrides(platform: TargetPlatform.android),
+        retry: noProviderRetry,
       );
       addTearDown(android.dispose);
       final androidProviders = android.read(calendarProvidersProvider);
@@ -107,6 +109,7 @@ void main() {
           platform: TargetPlatform.iOS,
           eventKit: FakeEventKitApi(),
         ),
+        retry: noProviderRetry,
       );
       addTearDown(ios.dispose);
       expect(
@@ -118,6 +121,7 @@ void main() {
     test('without client ids the live providers are notConfigured', () {
       final container = ProviderContainer(
         overrides: calendarLiveOverrides(platform: TargetPlatform.android),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       final accounts = container.read(calendarAccountsProvider);
@@ -148,6 +152,7 @@ void main() {
             (ref) => throw StateError('the demo must not open the database'),
           ),
         ]),
+        retry: noProviderRetry,
       );
     });
 
@@ -209,6 +214,7 @@ void main() {
             CalendarSource.google: google,
           }),
         ]),
+        retry: noProviderRetry,
       );
     });
 

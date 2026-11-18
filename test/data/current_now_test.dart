@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
@@ -28,6 +29,7 @@ void main() {
           clockProvider.overrideWithValue(clock),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(currentNowProvider, (_, _) {});
@@ -61,6 +63,7 @@ void main() {
           ...fxCalendarOverrides(),
           eventsRepositoryProvider.overrideWithValue(repository),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});

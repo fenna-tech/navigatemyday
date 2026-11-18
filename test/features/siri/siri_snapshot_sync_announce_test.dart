@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
 import 'package:navigatemyday/data/fakes/fake_siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -67,6 +68,7 @@ void main() {
               .whenData((p) => [for (final x in p) PlaceEntry.private(x)]),
         ),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     sync = SiriSnapshotSync(

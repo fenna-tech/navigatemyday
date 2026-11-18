@@ -4,6 +4,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
@@ -122,6 +123,7 @@ class _Setup {
         addressSearchProvider.overrideWithValue(FakeAddressSearch()),
         clockProvider.overrideWithValue(clock),
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     // The session-long providers: saved places (which starts the cleanup).
@@ -590,6 +592,7 @@ void main() {
           addressSearchProvider.overrideWithValue(FakeAddressSearch()),
           clockProvider.overrideWithValue(clock),
         ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       final notifier = container.read(groupsNotifierProvider.notifier);

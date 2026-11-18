@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
@@ -108,6 +109,7 @@ class _Harness {
         etaEstimatorProvider.overrideWithValue(eta ?? _SyncEta(18)),
         ...calendar.overrides,
       ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(eventsProvider, (_, _) => notifications++);

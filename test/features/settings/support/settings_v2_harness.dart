@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/app_info/app_version.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
@@ -120,6 +121,7 @@ class SettingsV2Harness {
         appVersionProvider.overrideWith((ref) async => version),
         ...overrides,
       ]),
+      retry: noProviderRetry,
     );
   }
 

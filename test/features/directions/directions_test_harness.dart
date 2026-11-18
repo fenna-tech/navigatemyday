@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -174,6 +175,7 @@ Future<DirectionsHost> pumpDirectionsHost(
       mapsLauncherProvider.overrideWithValue(launcher),
       addressGeocoderProvider.overrideWithValue(lookup),
     ]),
+    retry: noProviderRetry,
   );
   _live.add(container);
   final settings = container.read(settingsNotifierProvider.notifier)

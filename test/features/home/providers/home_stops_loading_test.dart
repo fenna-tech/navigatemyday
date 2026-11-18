@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
@@ -95,6 +96,7 @@ ProviderContainer _container({
       if (overrideAccess)
         activeCalendarAccessProvider.overrideWithValue(access),
     ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   container.listen(eventsProvider, (_, _) {});
