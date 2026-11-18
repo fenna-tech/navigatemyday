@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart' show Override;
+import 'package:riverpod/misc.dart' show Override;
 
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/notifications/local_notification_scheduler.dart';

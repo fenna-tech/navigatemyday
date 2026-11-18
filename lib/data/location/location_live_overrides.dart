@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart' show Override;
+import 'package:riverpod/misc.dart' show Override;
 
 import 'package:navigatemyday/data/location/geolocator_location_permission.dart';
 import 'package:navigatemyday/data/location/geolocator_location_service.dart';

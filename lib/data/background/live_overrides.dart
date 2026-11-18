@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart' show Override;
+import 'package:riverpod/misc.dart' show Override;
 
 import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
 import 'package:navigatemyday/data/eta/eta_live_overrides.dart';
