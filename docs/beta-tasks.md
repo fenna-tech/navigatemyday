@@ -1,0 +1,49 @@
+# Beta tasks
+
+The beta release queue, worked like `docs/tasks.md` (same status values, subtask format, Log and rules; see that file's header). `/next` reads `docs/tasks.md` first, then this file; `/task <ID>` finds an ID in either. Series `BT` (beta). Bugs found in a beta go to `docs/tasks.md` as `B<n>` tasks and ship in the next beta.
+
+Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, and CI uploads iOS to TestFlight and Android to Play internal testing. Version = tag without `v`; build number / version code = `git rev-list --count <tagged commit>` (`docs/release.md`). Nothing is tagged without Marcus's `APPROVED TO RELEASE`.
+
+## Queue
+
+| ID | Task | Branch | Depends on | Status |
+|---|---|---|---|---|
+| BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | TODO |
+| BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1 | TODO |
+
+## Decisions for Beta 1 (Marcus, 2026-11-17)
+- Version: `minor` → **v0.3.0** (last tag v0.2.0).
+- Platforms: iOS (TestFlight) and Android (Play internal testing), both from CI on the same tag. Android CI is wired up first (BT1); approved as an approach, Marcus reviews the workflow in BT1's PR.
+- Testers: **internal only** on iOS (App Store Connect team, no Beta App Review); Play internal testing list on Android.
+- No separate device-QA task before tagging: the beta is the QA pass. Device checks left open by R10 (a11y section 8) and B1 (connect speed on iPhone, Android consent) go into the tester notes; findings become `B<n>` tasks for Beta 2.
+- Android signing and console setup are done (Marcus, 2026-11-17): upload key (`android/upload-keystore.jks`, alias `upload`, untracked), Play App Signing enrolled with a manual upload (0.2.0 / version code 735), three Android OAuth clients and the Places key restriction (`docs/integrations/google.md`). GitHub environment `playconsole` holds `PLAY_SERVICE_ACCOUNT_JSON_B64`, `ENV_PROD_JSON_B64`, `ANDROID_UPLOAD_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` (the key password equals the store password; alias `upload`).
+
+### BT1: Android CI (Play internal testing)
+- **Goal:** pushing a `vX.Y.Z` tag also builds a signed AAB and uploads it to Play **internal** testing, mirroring `.github/workflows/ios-testflight.yml`.
+- **Decided (PM, 2026-11-17):**
+  - New workflow `.github/workflows/android-play.yml`, separate from the iOS one (a failure on one platform never blocks the other). Same triggers: tag push `v[0-9]+.[0-9]+.[0-9]+`, and `workflow_dispatch` with `tag` (existing tag) plus `upload` (boolean, default `true`; `false` = build only, a dry run that uploads nothing). Same concurrency pattern and `permissions: contents: read`.
+  - Jobs: `checks` (pub get, analyze, test; same as iOS) → `android` on `ubuntu-latest`, `environment: playconsole`. It checks the tagged commit is an ancestor of `origin/main` (same message as iOS), derives version name (tag without `v`) and version code (`git rev-list --count HEAD`), writes `env/prod.json` from `ENV_PROD_JSON_B64` (same validation as iOS: valid JSON, `APP_FLAVOR` = `prod`, no values printed), decodes `ANDROID_UPLOAD_KEYSTORE_B64` to `android/upload-keystore.jks` and writes `android/key.properties` (`storeFile=upload-keystore.jks`, `keyAlias=upload`, both passwords from `ANDROID_KEYSTORE_PASSWORD`), runs `flutter build appbundle --release --dart-define-from-file=env/prod.json --build-name <v> --build-number <n>`, checks the AAB is signed with the upload key SHA-1 `28:73:64:1D:B0:A1:2A:B4:56:00:99:32:5D:5B:5D:FC:A3:63:43:61` (`keytool -printcert -jarfile`), then uploads.
+  - Java 17 (`actions/setup-java`, temurin) and the same pinned `subosito/flutter-action` and Flutter version as iOS. Upload with `r0adkll/upload-google-play` pinned to its current release by SHA (`gh api repos/r0adkll/upload-google-play/releases/latest`), `packageName: tech.fenna.navigatemyday`, `track: internal`, `status: completed`, service account JSON decoded from `PLAY_SERVICE_ACCOUNT_JSON_B64` into the runner temp dir. Keystore, key.properties and JSON are deleted in an `always()` step.
+  - Job summary like iOS (tag, version, version code, commit). The AAB is kept as a workflow artifact for 7 days.
+  - No change to `scripts/release_tag.sh`, `pubspec.yaml`, `android/app/build.gradle.kts` (it already reads `key.properties`) or the iOS workflow.
+  - Docs: `.claude/release.md` targets become `ios-asc, android-play` with the `playconsole` environment and secret names; `docs/release.md` gets an Android section (what the workflow does, secrets by name, the dry-run input, version code rule, the 735 manual upload, "Only releases with status draft may be created on draft app" → switch `status` to `draft` until the app leaves draft, re-running a tag). The title becomes "Releasing to TestFlight and Play".
+- **Subtasks:**
+  - [ ] **BT1-1** `android-play.yml` · agent: release-manager (setup mode) · files: `.github/workflows/android-play.yml` · depends on: —
+  - [ ] **BT1-2** Runbook and release config · agent: docs-writer · files: `docs/release.md`, `.claude/release.md` · depends on: BT1-1
+  - [ ] **BT1-3** Validate (`actionlint` or YAML parse, `bash -n` on run steps) → integration-verifier (release config: secrets by name, no secret printed or committed, signing matches `docs/integrations/google.md`) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT1-1, BT1-2
+  - After merge (Marcus): Actions → **Android Play** → Run workflow with tag `v0.2.0` and `upload: false` to prove the build and signing on CI.
+
+### BT2: Beta 1 (v0.3.0)
+- **Goal:** v0.3.0 on TestFlight (internal testers) and Play internal testing, with tester notes.
+- **Flow:** integration-verifier (release check, Google and Microsoft) → release-manager (release mode) on `misc/release-0.3.0` → final-reviewer → PR → Marcus merges → Marcus says `APPROVED TO RELEASE` → PM runs `scripts/release_tag.sh minor --dry-run`, then `scripts/release_tag.sh minor` → both workflows run → Marcus pastes the notes into TestFlight "What to Test" and checks the Play internal release.
+- **Subtasks:**
+  - [ ] **BT2-1** Release check, Google and Microsoft (config consistency, scopes, client ids in `env/prod.json`, Android SHA-1s, no debug flags) · agent: integration-verifier · files: — · depends on: —
+  - [ ] **BT2-2** Release prep: `CHANGELOG.md` `## [Unreleased]` → `## [0.3.0] - <date>` with a fresh `## [Unreleased]`; `release/notes-0.3.0.md` (TestFlight "What to Test" under 4000 characters, Play "What's new" under 500 characters; what's new = the v2 redesign and B1; what to test = concrete steps incl. the R10 a11y device checks and B1's connect speed / Android consent; known issues); prove `flutter build ipa` and `flutter build appbundle` with `env/prod.json`. No `pubspec.yaml` bump · agent: release-manager (release mode) · files: `CHANGELOG.md`, `release/notes-0.3.0.md` · depends on: BT2-1
+  - [ ] **BT2-3** final-reviewer → PR → (Marcus merges, `APPROVED TO RELEASE`) → tag `v0.3.0` → watch both workflows · agent: PM · files: — · depends on: BT2-2
+- **Marcus, before the tag:** internal testers added in App Store Connect (TestFlight → Internal Testing) and a Play internal testers email list on the internal track.
+
+## Log
+
+| Date | Task | Event | PR |
+|---|---|---|---|
+| 2026-11-17 | BT1, BT2 | Queued: Beta 1 = v0.3.0 on iOS + Android, Android CI first, internal testers, no pre-tag device QA | |
