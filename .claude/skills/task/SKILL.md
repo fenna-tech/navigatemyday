@@ -7,7 +7,7 @@ disable-model-invocation: true
 Start the task named by the first word of **$ARGUMENTS** (the ID). Follow CLAUDE.md for mode, limits and the project overrides. The queue is `docs/tasks.md` (M/R/B/C/D series) and `docs/beta-tasks.md` (BT series, beta releases), not `tasks/*-tasks.md`.
 
 ## 1. Find it
-- `grep -n "^| <ID> |" docs/tasks.md docs/beta-tasks.md` for its Queue row (branch, dependencies, status), then `grep -n "^### <ID>:" docs/tasks.md docs/beta-tasks.md` and read only that section. "The task's file" is the one that holds its row.
+- Start with `git fetch origin`. Then grep the Queue row (branch, dependencies, status) in `git show origin/main:docs/tasks.md` and `git show origin/main:docs/beta-tasks.md` with `^| <ID> |`, then grep `^### <ID>:` in the same two files and read only that section. "The task's file" is the one that holds its row. Never read the queue from the working tree: another session may have a different branch checked out.
 - Not found, or no ID given: stop and say so.
 
 ## 2. Verify it can start (all must pass)
