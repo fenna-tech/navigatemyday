@@ -108,3 +108,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Places: Go, filter and add buttons work with screen readers.
 - Home no longer shows "Calendar access denied" for Google/Microsoft accounts; the calendar empty-state button is readable in dark mode and has a 48 dp tap target.
 - A Google or Microsoft calendar account that needs sign-in can now be disconnected.
+- Dependencies upgraded (Riverpod 3, freezed 4, drift 2.35) and the app code migrated to match; no change in behavior.
