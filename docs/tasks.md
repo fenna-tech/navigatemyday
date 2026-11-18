@@ -66,6 +66,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | IN PROGRESS |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
+| B11 | Coach mark text shows the fallback underline (same root cause as B8) | `fix/coach-mark-text-style` | B8 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -801,6 +802,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
     Done: key added after `NSLocationWhenInUseUsageDescription` (+2 lines, `plutil -lint` OK); `## [0.3.2]` changelog entry (84a2c54)
   - [x] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
     Done: built `Runner.app` (prod, Xcode 27.0) carries both location keys; no tracked files modified; analyze clean; 5855 passed, 16 skipped, 0 failed (84a2c54)
+### B11: Coach mark text shows the fallback underline (same root cause as B8)
+- **Found (code-reviewer during B8, 2026-11-18):** `CoachMarkHost` sits in `AppShell`'s `Stack` beside the `Scaffold` (`lib/app/app_shell.dart`), outside any `Material`. `CoachMark` (`lib/features/onboarding/coach_mark.dart`) renders its title and hint with bare `TextStyle`s that merge into the fallback `DefaultTextStyle`, so they likely show the yellow double underline and lose the theme font. Not yet confirmed on device.
+- **Flow (bug flow):** a failing widget test with the coach mark outside a `Material`, then the fix. Options: give `CoachMarkHost` a transparent `Material` or a `DefaultTextStyle` from the theme, or wrap the whole shell `Stack` once (covers future siblings; would make B8's local fix redundant but harmless). PM picks at start; also check `AppButton` inside the coach mark.
+- **Acceptance:** no underline on coach-mark text, theme font family, test passes.
+
 ### B10: Android CI: release bundle build killed on the runner
 - **Found (2026-11-18):** Android Play runs for v0.3.0 (run 44236883487, after a re-run for a Flutter SDK download error) and v0.3.1 (run 44239507822) both died in "Build release app bundle" after 8–10 minutes with "The operation was canceled". The job then hung in "Complete job" (the runner stopped reporting) until the PM cancelled it. Nothing reached Play. This is the workflow's first real build; BT1 was verified statically only.
 - **Likely cause:** `android/gradle.properties` sets `org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G`. The repo is private, so `ubuntu-latest` is the standard private runner with 2 vCPUs and about 7 GB of RAM. Gradle's 8 GB heap plus the Kotlin daemon and R8 exceed that, the OOM killer takes down the runner agent, and you get exactly a cancelled step and a job that never completes. The same bundle builds locally (81 MB, BT2-2).
@@ -828,10 +834,14 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Fix decision:** `NavPill` bases its label style on `Theme.of(context).textTheme.bodyMedium` (what `Scaffold`'s `Material` provides, so sizes and measurement match what the tests and spec saw), then merges the existing caption size and weights. No look change beyond the underline, so no a11y pass.
 
 **Subtasks**
-- [ ] **B8-1** Repro case plan (1 case) · agent: test-designer · files: `.qa/b8-nav-pill-text-style/test-plan.md` · depends on: —
-- [ ] **B8-2** Write the failing repro test · agent: test-writer · files: `test/ui/nav_pill_test.dart` · depends on: B8-1
-- [ ] **B8-3** Fix the label base style · agent: component-builder · files: `lib/ui/nav_pill.dart` · depends on: B8-2
-- [ ] **B8-4** analyze + full tests · agent: tester · depends on: B8-3
+- [x] **B8-1** Repro case plan (1 case) · agent: test-designer · files: `.qa/b8-nav-pill-text-style/test-plan.md` · depends on: —
+      Done: planned B8-R1 (labels outside a Material render without the fallback underline); `.qa/` is git-ignored, not committed (—)
+- [x] **B8-2** Write the failing repro test · agent: test-writer · files: `test/ui/nav_pill_test.dart` · depends on: B8-1
+      Done: B8-R1 added; failed on `TextDecoration.underline` before the fix (3324b1e)
+- [x] **B8-3** Fix the label base style · agent: component-builder · files: `lib/ui/nav_pill.dart` · depends on: B8-2
+      Done: label base style from `textTheme.bodyMedium` instead of `DefaultTextStyle` (d0b6443)
+- [x] **B8-4** analyze + full tests · agent: tester · depends on: B8-3
+      Done: analyze clean; 5864 pass, 8 skip, 0 fail; B8-R1 passes (d0b6443)
 - [ ] **B8-5** code-reviewer ∥ qa-reviewer, then final-reviewer · depends on: B8-4
 
 ### B9: iOS: no leave-by or travel time on Home (Beta 1)
@@ -963,3 +973,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
 | 2026-11-18 | B8 | Started; cause found (pill outside the Scaffold's Material) | |
+| 2026-11-18 | B8 | Fix and repro test done; tester PASS, code-reviewer and qa-reviewer APPROVE | |
+| 2026-11-18 | B11 | Queued from B8 code review: coach mark has the same fallback-style bug | |
