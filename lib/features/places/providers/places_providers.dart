@@ -93,7 +93,7 @@ final placeEntriesProvider = Provider.autoDispose<AsyncValue<List<PlaceEntry>>>(
       ),
     );
     final pinsLoading = !pinsAsync.hasValue && !pinsAsync.hasError;
-    final pins = pinsAsync.valueOrNull ?? const <String, int>{};
+    final pins = pinsAsync.value ?? const <String, int>{};
 
     final entries = saved.whenData((private) {
       final shared = <PlaceEntry>[

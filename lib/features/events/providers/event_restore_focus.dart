@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart';
 
 /// Id of the event whose row should take focus after an Undo (V-EV-20, A11Y-SYS-5).
 ///

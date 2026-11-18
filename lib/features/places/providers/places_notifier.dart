@@ -33,7 +33,7 @@ enum PlaceMoveOutcome {
 /// Every method returns a [Result] and never throws; the UI maps the
 /// [AppFailure] to copy. All dependencies are read before the first `await`,
 /// so a call completes even if the provider is disposed meanwhile.
-class PlacesActions extends AutoDisposeNotifier<void> {
+class PlacesActions extends Notifier<void> {
   @override
   void build() {}
 

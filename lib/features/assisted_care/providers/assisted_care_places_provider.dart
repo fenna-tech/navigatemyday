@@ -70,7 +70,7 @@ AssistedCarePlaces selectAssistedCarePlaces(
 final assistedCarePlacesProvider = Provider.autoDispose<AssistedCarePlaces>((
   ref,
 ) {
-  final entries = ref.watch(placeEntriesProvider).valueOrNull;
+  final entries = ref.watch(placeEntriesProvider).value;
   if (entries == null) return const AssistedCarePlaces();
   final group = ref.watch(assistedCareGroupProvider);
   return selectAssistedCarePlaces(

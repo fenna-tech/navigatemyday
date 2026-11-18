@@ -31,7 +31,7 @@ final activeCalendarAccessProvider = Provider<CalendarPermissionState?>((ref) {
     settingsNotifierProvider.select((s) => s.activeSource),
   );
   if (source == CalendarSource.apple) {
-    return ref.watch(permissionStatusNotifierProvider).valueOrNull?.calendar;
+    return ref.watch(permissionStatusNotifierProvider).value?.calendar;
   }
   final connection = ref.watch(
     calendarAccountsProvider.select((accounts) => accounts[source]?.connection),

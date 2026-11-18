@@ -49,12 +49,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     // Stored choices may name calendars that no longer exist (S-R29, Q14);
     // prune them when the catalog is loaded. Reading starts the load.
     ref.listen(calendarsBySourceProvider, (_, next) {
-      final catalog = next.valueOrNull;
+      final catalog = next.value;
       if (catalog != null) _pruneAgainst(catalog);
     });
     // No loop: prune returns the identical instance when nothing changes, and
     // _update skips equal state, so the listen above cannot re-trigger itself.
-    final catalog = ref.read(calendarsBySourceProvider).valueOrNull;
+    final catalog = ref.read(calendarsBySourceProvider).value;
     if (catalog == null) return initial;
 
     final pruned = pruneCalendarChoices(initial.choicesBySource, catalog);

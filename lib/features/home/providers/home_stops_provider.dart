@@ -38,7 +38,7 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
     final read = ref.watch(permissionStatusNotifierProvider);
     if (settings.activeSource == CalendarSource.apple &&
         read.hasError &&
-        read.valueOrNull == null) {
+        read.value == null) {
       return const HomeStopsState(hasCalendarAccess: false);
     }
     return const HomeStopsState(hasCalendarAccess: false, isLoading: true);
