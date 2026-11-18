@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
@@ -19,6 +20,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _Call {
   final Completer<int?> answer = Completer<int?>();
@@ -101,12 +103,13 @@ class _Harness {
   }) : clock = _MutableClock(eventsFixtureNow) {
     final calendar = fxCalendar(repository: repository);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: settings ?? fxDemoSettings()),
         clockProvider.overrideWithValue(clock),
         etaEstimatorProvider.overrideWithValue(eta ?? _SyncEta(18)),
         ...calendar.overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(eventsProvider, (_, _) => notifications++);

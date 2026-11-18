@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
-import 'package:riverpod/riverpod.dart' show Override;
+import 'package:riverpod/misc.dart' show Override;
 
 import 'package:navigatemyday/data/calendars/apple/apple_calendar_provider.dart';
 import 'package:navigatemyday/data/calendars/apple/eventkit_channel.dart';

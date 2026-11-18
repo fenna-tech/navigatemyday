@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'saved_place.dart';
@@ -9,6 +9,7 @@ part of 'saved_place.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -42,16 +43,21 @@ $SavedPlaceCopyWith<SavedPlace> get copyWith => _$SavedPlaceCopyWithImpl<SavedPl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as SavedPlace;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedPlace&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.lat, _this.lat) || other.lat == _this.lat)&&(identical(other.lng, _this.lng) || other.lng == _this.lng)&&(identical(other.googlePlaceId, _this.googlePlaceId) || other.googlePlaceId == _this.googlePlaceId)&&(identical(other.coordinatesFetchedAt, _this.coordinatesFetchedAt) || other.coordinatesFetchedAt == _this.coordinatesFetchedAt)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.pinOrder, _this.pinOrder) || other.pinOrder == _this.pinOrder)&&(identical(other.siriPhrase, _this.siriPhrase) || other.siriPhrase == _this.siriPhrase)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,icon,pinOrder,siriPhrase,createdAt,updatedAt);
+int get hashCode {
+  final _this = this as SavedPlace;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.address,_this.lat,_this.lng,_this.googlePlaceId,_this.coordinatesFetchedAt,_this.category,_this.icon,_this.pinOrder,_this.siriPhrase,_this.createdAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, icon: $icon, pinOrder: $pinOrder, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+  final _this = this as SavedPlace;
+  return 'SavedPlace(id: ${_this.id}, name: ${_this.name}, address: ${_this.address}, lat: ${_this.lat}, lng: ${_this.lng}, googlePlaceId: ${_this.googlePlaceId}, coordinatesFetchedAt: ${_this.coordinatesFetchedAt}, category: ${_this.category}, icon: ${_this.icon}, pinOrder: ${_this.pinOrder}, siriPhrase: ${_this.siriPhrase}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -80,7 +86,7 @@ class _$SavedPlaceCopyWithImpl<$Res>
 /// Create a copy of SavedPlace
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,Object? googlePlaceId = freezed,Object? coordinatesFetchedAt = freezed,Object? category = null,Object? icon = freezed,Object? pinOrder = freezed,Object? siriPhrase = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(SavedPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -279,16 +285,18 @@ _$SavedPlaceCopyWith<_SavedPlace> get copyWith => __$SavedPlaceCopyWithImpl<_Sav
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng)&&(identical(other.googlePlaceId, googlePlaceId) || other.googlePlaceId == googlePlaceId)&&(identical(other.coordinatesFetchedAt, coordinatesFetchedAt) || other.coordinatesFetchedAt == coordinatesFetchedAt)&&(identical(other.category, category) || other.category == category)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder)&&(identical(other.siriPhrase, siriPhrase) || other.siriPhrase == siriPhrase)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,icon,pinOrder,siriPhrase,createdAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,address,lat,lng,googlePlaceId,coordinatesFetchedAt,category,icon,pinOrder,siriPhrase,createdAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, icon: $icon, pinOrder: $pinOrder, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'SavedPlace(id: $id, name: $name, address: $address, lat: $lat, lng: $lng, googlePlaceId: $googlePlaceId, coordinatesFetchedAt: $coordinatesFetchedAt, category: $category, icon: $icon, pinOrder: $pinOrder, siriPhrase: $siriPhrase, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 

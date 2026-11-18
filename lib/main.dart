@@ -11,6 +11,7 @@ import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/background/background_refresh.dart';
 import 'package:navigatemyday/data/background/live_overrides.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
   // A failed read falls back to the defaults.
   late final AppSettings startupSettings;
   final container = ProviderContainer(
+    retry: noProviderRetry,
     overrides: [
       initialSettingsProvider.overrideWith((ref) => startupSettings),
       // Universal / App Links and the legacy scheme (plugin: it cannot be

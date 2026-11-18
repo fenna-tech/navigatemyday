@@ -4,6 +4,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
@@ -26,6 +27,7 @@ import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 
 import '../../../fixtures/places_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 /// The fake Groups backend, whose `syncAll` answers from [next] first (one
 /// scripted outcome per call), then with the fake's full snapshot.
@@ -115,12 +117,13 @@ class _Setup {
        groups = _ScriptedGroups() {
     seedPins.forEach(repo.pins.seedPin);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         placesRepositoryProvider.overrideWithValue(repo),
         groupsRepositoryProvider.overrideWithValue(groups),
         addressSearchProvider.overrideWithValue(FakeAddressSearch()),
         clockProvider.overrideWithValue(clock),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     // The session-long providers: saved places (which starts the cleanup).
@@ -578,7 +581,7 @@ void main() {
       final groups = _ScriptedGroups()..next.addAll(answers);
       final clock = FixedClock(fxPlacesNow.add(after));
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           placesRepositoryProvider.overrideWithValue(
             DriftPlacesRepository(db, clock: clock),
           ),
@@ -588,7 +591,8 @@ void main() {
           groupsRepositoryProvider.overrideWithValue(groups),
           addressSearchProvider.overrideWithValue(FakeAddressSearch()),
           clockProvider.overrideWithValue(clock),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       final notifier = container.read(groupsNotifierProvider.notifier);

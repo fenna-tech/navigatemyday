@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -13,14 +14,16 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 import '../../../fixtures/settings_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 /// A [ProviderContainer] on [repo], disposed with the test.
 ProviderContainer groupsContainer(GroupsRepository repo) {
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       groupsRepositoryProvider.overrideWithValue(repo),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
-    ],
+    ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   return container;
@@ -41,10 +44,11 @@ Future<ProviderContainer> pumpGroupsApp(
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
+      overrides: dedupeOverrides([
         groupsRepositoryProvider.overrideWithValue(repo),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
-      ],
+      ]),
+      retry: noProviderRetry,
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,

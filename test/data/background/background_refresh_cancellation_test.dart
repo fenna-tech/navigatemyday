@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/background/background_refresh_runner.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
@@ -28,6 +29,7 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 
 import '../../fixtures/reminder_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _SlowSettingsRepository extends FakeSettingsRepository {
   _SlowSettingsRepository({super.stored});
@@ -119,7 +121,7 @@ void main() {
     final theCache = cache ?? FakeCalendarCache(clock: FixedClock(now));
     final theRepo = repo ?? FakeCalendarSyncRepository();
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         settingsRepositoryProvider.overrideWithValue(settingsRepo),
         notificationSchedulerProvider.overrideWithValue(scheduler),
         etaEstimatorProvider.overrideWithValue(eta),
@@ -143,7 +145,8 @@ void main() {
             clock: FixedClock(now),
           );
         }),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     return container;

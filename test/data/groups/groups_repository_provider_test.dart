@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
@@ -7,6 +8,8 @@ import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../../support/override_utils.dart';
 
 void main() {
   final clock = FixedClock(DateTime(2026, 11, 15, 9));
@@ -33,6 +36,7 @@ void main() {
   test('the provider resolves with an overridden secure store (default flavor is dev)', () {
     final container = ProviderContainer(
       overrides: [secureStoreProvider.overrideWithValue(FakeSecureStore())],
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final repo = container.read(groupsRepositoryProvider);
@@ -41,18 +45,19 @@ void main() {
   });
 
   test('without a secure store override reading the provider fails loudly', () {
-    final container = ProviderContainer();
+    final container = ProviderContainer(retry: noProviderRetry);
     addTearDown(container.dispose);
     expect(() => container.read(groupsRepositoryProvider), throwsA(anything));
   });
 
   test('a test can override the repository with the fake', () {
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         groupsRepositoryProvider.overrideWithValue(
           FakeGroupsRepository(clock: clock),
         ),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     expect(

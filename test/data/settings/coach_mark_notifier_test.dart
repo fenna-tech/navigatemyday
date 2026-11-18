@@ -2,11 +2,14 @@
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+
+import '../../support/override_utils.dart';
 
 void main() {
   late FakeSettingsRepository repo;
@@ -15,13 +18,14 @@ void main() {
   void start(AppSettings initial) {
     repo = FakeSettingsRepository(stored: initial);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         initialSettingsProvider.overrideWithValue(initial),
         settingsRepositoryProvider.overrideWithValue(repo),
         calendarsBySourceProvider.overrideWith(
           (ref) async => const <CalendarSource, List<CalendarInfo>>{},
         ),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
   }

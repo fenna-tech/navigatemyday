@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/data/permissions/location_aware_permission_service.dart';
 import 'package:navigatemyday/data/permissions/permission_service.dart';
@@ -9,6 +10,7 @@ import 'package:navigatemyday/data/permissions/permission_service_provider.dart'
 import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 
 import '../../fixtures/location_fixtures.dart';
+import '../../support/override_utils.dart';
 
 void main() {
   late FakePermissionService inner;
@@ -231,10 +233,11 @@ void main() {
       'binds the location-aware service and disposes it with the container',
       () async {
         final container = ProviderContainer(
-          overrides: [
+          overrides: dedupeOverrides([
             appFlavorProvider.overrideWithValue(AppFlavor.prod),
             liveLocationPermissionProvider.overrideWith((ref) => location),
-          ],
+          ]),
+          retry: noProviderRetry,
         );
         final s = container.read(permissionServiceProvider);
         expect(s, isA<LocationAwarePermissionService>());
@@ -248,10 +251,11 @@ void main() {
 
     test('demo keeps the fake whatever the source', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
           liveLocationPermissionProvider.overrideWith((ref) => location),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(

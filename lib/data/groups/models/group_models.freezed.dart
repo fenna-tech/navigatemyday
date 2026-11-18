@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'group_models.dart';
@@ -9,6 +9,7 @@ part of 'group_models.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -29,16 +30,21 @@ $SharedGroupCopyWith<SharedGroup> get copyWith => _$SharedGroupCopyWithImpl<Shar
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.joinCode, joinCode) || other.joinCode == joinCode)&&(identical(other.role, role) || other.role == role)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.changeSeq, changeSeq) || other.changeSeq == changeSeq));
+  final _this = this as SharedGroup;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedGroup&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.joinCode, _this.joinCode) || other.joinCode == _this.joinCode)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount)&&(identical(other.changeSeq, _this.changeSeq) || other.changeSeq == _this.changeSeq));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,joinCode,role,memberCount,changeSeq);
+int get hashCode {
+  final _this = this as SharedGroup;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.joinCode,_this.role,_this.memberCount,_this.changeSeq);
+}
 
 @override
 String toString() {
-  return 'SharedGroup(id: $id, name: $name, joinCode: $joinCode, role: $role, memberCount: $memberCount, changeSeq: $changeSeq)';
+  final _this = this as SharedGroup;
+  return 'SharedGroup(id: ${_this.id}, name: ${_this.name}, joinCode: ${_this.joinCode}, role: ${_this.role}, memberCount: ${_this.memberCount}, changeSeq: ${_this.changeSeq})';
 }
 
 
@@ -67,7 +73,7 @@ class _$SharedGroupCopyWithImpl<$Res>
 /// Create a copy of SharedGroup
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? joinCode = null,Object? role = null,Object? memberCount = freezed,Object? changeSeq = null,}) {
-  return _then(_self.copyWith(
+  return _then(SharedGroup(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,joinCode: null == joinCode ? _self.joinCode : joinCode // ignore: cast_nullable_to_non_nullable
@@ -239,16 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.joinCode, joinCode) || other.joinCode == joinCode)&&(identical(other.role, role) || other.role == role)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.changeSeq, changeSeq) || other.changeSeq == changeSeq));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.joinCode, joinCode) || other.joinCode == joinCode)&&(identical(other.role, role) || other.role == role)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.changeSeq, changeSeq) || other.changeSeq == changeSeq));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,joinCode,role,memberCount,changeSeq);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,joinCode,role,memberCount,changeSeq);
+}
 
 @override
 String toString() {
-  return 'SharedGroup(id: $id, name: $name, joinCode: $joinCode, role: $role, memberCount: $memberCount, changeSeq: $changeSeq)';
+    return 'SharedGroup(id: $id, name: $name, joinCode: $joinCode, role: $role, memberCount: $memberCount, changeSeq: $changeSeq)';
 }
 
 
@@ -309,16 +317,21 @@ $GroupMemberCopyWith<GroupMember> get copyWith => _$GroupMemberCopyWithImpl<Grou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.email, email) || other.email == email)&&(identical(other.joinedAt, joinedAt) || other.joinedAt == joinedAt));
+  final _this = this as GroupMember;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupMember&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.isMe, _this.isMe) || other.isMe == _this.isMe)&&(identical(other.provider, _this.provider) || other.provider == _this.provider)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.joinedAt, _this.joinedAt) || other.joinedAt == _this.joinedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider,email,joinedAt);
+int get hashCode {
+  final _this = this as GroupMember;
+  return Object.hash(runtimeType,_this.id,_this.displayName,_this.role,_this.isMe,_this.provider,_this.email,_this.joinedAt);
+}
 
 @override
 String toString() {
-  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider, email: $email, joinedAt: $joinedAt)';
+  final _this = this as GroupMember;
+  return 'GroupMember(id: ${_this.id}, displayName: ${_this.displayName}, role: ${_this.role}, isMe: ${_this.isMe}, provider: ${_this.provider}, email: ${_this.email}, joinedAt: ${_this.joinedAt})';
 }
 
 
@@ -347,7 +360,7 @@ class _$GroupMemberCopyWithImpl<$Res>
 /// Create a copy of GroupMember
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? isMe = null,Object? provider = freezed,Object? email = freezed,Object? joinedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GroupMember(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -521,16 +534,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.email, email) || other.email == email)&&(identical(other.joinedAt, joinedAt) || other.joinedAt == joinedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupMember&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.isMe, isMe) || other.isMe == isMe)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.email, email) || other.email == email)&&(identical(other.joinedAt, joinedAt) || other.joinedAt == joinedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,isMe,provider,email,joinedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,displayName,role,isMe,provider,email,joinedAt);
+}
 
 @override
 String toString() {
-  return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider, email: $email, joinedAt: $joinedAt)';
+    return 'GroupMember(id: $id, displayName: $displayName, role: $role, isMe: $isMe, provider: $provider, email: $email, joinedAt: $joinedAt)';
 }
 
 
@@ -592,16 +607,21 @@ $GroupPlaceCopyWith<GroupPlace> get copyWith => _$GroupPlaceCopyWithImpl<GroupPl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+  final _this = this as GroupPlace;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupPlace&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.lat, _this.lat) || other.lat == _this.lat)&&(identical(other.lng, _this.lng) || other.lng == _this.lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,name,address,lat,lng);
+int get hashCode {
+  final _this = this as GroupPlace;
+  return Object.hash(runtimeType,_this.id,_this.groupId,_this.name,_this.address,_this.lat,_this.lng);
+}
 
 @override
 String toString() {
-  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address, lat: $lat, lng: $lng)';
+  final _this = this as GroupPlace;
+  return 'GroupPlace(id: ${_this.id}, groupId: ${_this.groupId}, name: ${_this.name}, address: ${_this.address}, lat: ${_this.lat}, lng: ${_this.lng})';
 }
 
 
@@ -630,7 +650,7 @@ class _$GroupPlaceCopyWithImpl<$Res>
 /// Create a copy of GroupPlace
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? name = null,Object? address = null,Object? lat = freezed,Object? lng = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GroupPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -802,16 +822,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,name,address,lat,lng);
+int get hashCode {
+    return Object.hash(runtimeType,id,groupId,name,address,lat,lng);
+}
 
 @override
 String toString() {
-  return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address, lat: $lat, lng: $lng)';
+    return 'GroupPlace(id: $id, groupId: $groupId, name: $name, address: $address, lat: $lat, lng: $lng)';
 }
 
 
@@ -872,16 +894,21 @@ $GroupEventCopyWith<GroupEvent> get copyWith => _$GroupEventCopyWithImpl<GroupEv
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+  final _this = this as GroupEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupEvent&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.endsAt, _this.endsAt) || other.endsAt == _this.endsAt)&&(identical(other.lat, _this.lat) || other.lat == _this.lat)&&(identical(other.lng, _this.lng) || other.lng == _this.lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt,lat,lng);
+int get hashCode {
+  final _this = this as GroupEvent;
+  return Object.hash(runtimeType,_this.id,_this.groupId,_this.title,_this.address,_this.startsAt,_this.endsAt,_this.lat,_this.lng);
+}
 
 @override
 String toString() {
-  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, lat: $lat, lng: $lng)';
+  final _this = this as GroupEvent;
+  return 'GroupEvent(id: ${_this.id}, groupId: ${_this.groupId}, title: ${_this.title}, address: ${_this.address}, startsAt: ${_this.startsAt}, endsAt: ${_this.endsAt}, lat: ${_this.lat}, lng: ${_this.lng})';
 }
 
 
@@ -910,7 +937,7 @@ class _$GroupEventCopyWithImpl<$Res>
 /// Create a copy of GroupEvent
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? lat = freezed,Object? lng = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GroupEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -1086,16 +1113,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt,lat,lng);
+int get hashCode {
+    return Object.hash(runtimeType,id,groupId,title,address,startsAt,endsAt,lat,lng);
+}
 
 @override
 String toString() {
-  return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, lat: $lat, lng: $lng)';
+    return 'GroupEvent(id: $id, groupId: $groupId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, lat: $lat, lng: $lng)';
 }
 
 
@@ -1157,16 +1186,21 @@ $GroupDaySheetCopyWith<GroupDaySheet> get copyWith => _$GroupDaySheetCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupDaySheet&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.date, date) || other.date == date)&&const DeepCollectionEquality().equals(other.eventIds, eventIds));
+  final _this = this as GroupDaySheet;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupDaySheet&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.date, _this.date) || other.date == _this.date)&&const DeepCollectionEquality().equals(other.eventIds, _this.eventIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,groupId,date,const DeepCollectionEquality().hash(eventIds));
+int get hashCode {
+  final _this = this as GroupDaySheet;
+  return Object.hash(runtimeType,_this.groupId,_this.date,const DeepCollectionEquality().hash(_this.eventIds));
+}
 
 @override
 String toString() {
-  return 'GroupDaySheet(groupId: $groupId, date: $date, eventIds: $eventIds)';
+  final _this = this as GroupDaySheet;
+  return 'GroupDaySheet(groupId: ${_this.groupId}, date: ${_this.date}, eventIds: ${_this.eventIds})';
 }
 
 
@@ -1195,7 +1229,7 @@ class _$GroupDaySheetCopyWithImpl<$Res>
 /// Create a copy of GroupDaySheet
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? groupId = null,Object? date = null,Object? eventIds = null,}) {
-  return _then(_self.copyWith(
+  return _then(GroupDaySheet(
 groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as String,eventIds: null == eventIds ? _self.eventIds : eventIds // ignore: cast_nullable_to_non_nullable
@@ -1360,16 +1394,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupDaySheet&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.date, date) || other.date == date)&&const DeepCollectionEquality().equals(other.eventIds, eventIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupDaySheet&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.date, date) || other.date == date)&&const DeepCollectionEquality().equals(other.eventIds, eventIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,groupId,date,const DeepCollectionEquality().hash(eventIds));
+int get hashCode {
+    return Object.hash(runtimeType,groupId,date,const DeepCollectionEquality().hash(eventIds));
+}
 
 @override
 String toString() {
-  return 'GroupDaySheet(groupId: $groupId, date: $date, eventIds: $eventIds)';
+    return 'GroupDaySheet(groupId: $groupId, date: $date, eventIds: $eventIds)';
 }
 
 
@@ -1426,16 +1462,21 @@ $SyncResponseCopyWith<SyncResponse> get copyWith => _$SyncResponseCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncResponse&&(identical(other.cursor, cursor) || other.cursor == cursor)&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&const DeepCollectionEquality().equals(other.daySheets, daySheets)&&const DeepCollectionEquality().equals(other.deletedGroupIds, deletedGroupIds)&&const DeepCollectionEquality().equals(other.deletedPlaceIds, deletedPlaceIds)&&const DeepCollectionEquality().equals(other.deletedEventIds, deletedEventIds)&&const DeepCollectionEquality().equals(other.revokedGroupIds, revokedGroupIds)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore));
+  final _this = this as SyncResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncResponse&&(identical(other.cursor, _this.cursor) || other.cursor == _this.cursor)&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&const DeepCollectionEquality().equals(other.places, _this.places)&&const DeepCollectionEquality().equals(other.events, _this.events)&&const DeepCollectionEquality().equals(other.daySheets, _this.daySheets)&&const DeepCollectionEquality().equals(other.deletedGroupIds, _this.deletedGroupIds)&&const DeepCollectionEquality().equals(other.deletedPlaceIds, _this.deletedPlaceIds)&&const DeepCollectionEquality().equals(other.deletedEventIds, _this.deletedEventIds)&&const DeepCollectionEquality().equals(other.revokedGroupIds, _this.revokedGroupIds)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,cursor,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),const DeepCollectionEquality().hash(daySheets),const DeepCollectionEquality().hash(deletedGroupIds),const DeepCollectionEquality().hash(deletedPlaceIds),const DeepCollectionEquality().hash(deletedEventIds),const DeepCollectionEquality().hash(revokedGroupIds),hasMore);
+int get hashCode {
+  final _this = this as SyncResponse;
+  return Object.hash(runtimeType,_this.cursor,const DeepCollectionEquality().hash(_this.groups),const DeepCollectionEquality().hash(_this.places),const DeepCollectionEquality().hash(_this.events),const DeepCollectionEquality().hash(_this.daySheets),const DeepCollectionEquality().hash(_this.deletedGroupIds),const DeepCollectionEquality().hash(_this.deletedPlaceIds),const DeepCollectionEquality().hash(_this.deletedEventIds),const DeepCollectionEquality().hash(_this.revokedGroupIds),_this.hasMore);
+}
 
 @override
 String toString() {
-  return 'SyncResponse(cursor: $cursor, groups: $groups, places: $places, events: $events, daySheets: $daySheets, deletedGroupIds: $deletedGroupIds, deletedPlaceIds: $deletedPlaceIds, deletedEventIds: $deletedEventIds, revokedGroupIds: $revokedGroupIds, hasMore: $hasMore)';
+  final _this = this as SyncResponse;
+  return 'SyncResponse(cursor: ${_this.cursor}, groups: ${_this.groups}, places: ${_this.places}, events: ${_this.events}, daySheets: ${_this.daySheets}, deletedGroupIds: ${_this.deletedGroupIds}, deletedPlaceIds: ${_this.deletedPlaceIds}, deletedEventIds: ${_this.deletedEventIds}, revokedGroupIds: ${_this.revokedGroupIds}, hasMore: ${_this.hasMore})';
 }
 
 
@@ -1464,7 +1505,7 @@ class _$SyncResponseCopyWithImpl<$Res>
 /// Create a copy of SyncResponse
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? cursor = freezed,Object? groups = null,Object? places = null,Object? events = null,Object? daySheets = null,Object? deletedGroupIds = null,Object? deletedPlaceIds = null,Object? deletedEventIds = null,Object? revokedGroupIds = null,Object? hasMore = null,}) {
-  return _then(_self.copyWith(
+  return _then(SyncResponse(
 cursor: freezed == cursor ? _self.cursor : cursor // ignore: cast_nullable_to_non_nullable
 as String?,groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
 as List<SharedGroup>,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
@@ -1643,16 +1684,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncResponse&&(identical(other.cursor, cursor) || other.cursor == cursor)&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&const DeepCollectionEquality().equals(other.daySheets, daySheets)&&const DeepCollectionEquality().equals(other.deletedGroupIds, deletedGroupIds)&&const DeepCollectionEquality().equals(other.deletedPlaceIds, deletedPlaceIds)&&const DeepCollectionEquality().equals(other.deletedEventIds, deletedEventIds)&&const DeepCollectionEquality().equals(other.revokedGroupIds, revokedGroupIds)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncResponse&&(identical(other.cursor, cursor) || other.cursor == cursor)&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&const DeepCollectionEquality().equals(other.daySheets, daySheets)&&const DeepCollectionEquality().equals(other.deletedGroupIds, deletedGroupIds)&&const DeepCollectionEquality().equals(other.deletedPlaceIds, deletedPlaceIds)&&const DeepCollectionEquality().equals(other.deletedEventIds, deletedEventIds)&&const DeepCollectionEquality().equals(other.revokedGroupIds, revokedGroupIds)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,cursor,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),const DeepCollectionEquality().hash(daySheets),const DeepCollectionEquality().hash(deletedGroupIds),const DeepCollectionEquality().hash(deletedPlaceIds),const DeepCollectionEquality().hash(deletedEventIds),const DeepCollectionEquality().hash(revokedGroupIds),hasMore);
+int get hashCode {
+    return Object.hash(runtimeType,cursor,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),const DeepCollectionEquality().hash(daySheets),const DeepCollectionEquality().hash(deletedGroupIds),const DeepCollectionEquality().hash(deletedPlaceIds),const DeepCollectionEquality().hash(deletedEventIds),const DeepCollectionEquality().hash(revokedGroupIds),hasMore);
+}
 
 @override
 String toString() {
-  return 'SyncResponse(cursor: $cursor, groups: $groups, places: $places, events: $events, daySheets: $daySheets, deletedGroupIds: $deletedGroupIds, deletedPlaceIds: $deletedPlaceIds, deletedEventIds: $deletedEventIds, revokedGroupIds: $revokedGroupIds, hasMore: $hasMore)';
+    return 'SyncResponse(cursor: $cursor, groups: $groups, places: $places, events: $events, daySheets: $daySheets, deletedGroupIds: $deletedGroupIds, deletedPlaceIds: $deletedPlaceIds, deletedEventIds: $deletedEventIds, revokedGroupIds: $revokedGroupIds, hasMore: $hasMore)';
 }
 
 

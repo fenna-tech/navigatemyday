@@ -9,6 +9,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
@@ -1364,20 +1365,14 @@ void main() {
       final c = _controller();
       await fxSettleSettings(c.container);
       expect(
-        c.container
-            .read(permissionStatusNotifierProvider)
-            .valueOrNull
-            ?.calendar,
+        c.container.read(permissionStatusNotifierProvider).value?.calendar,
         CalendarPermissionState.fullAccess,
       );
 
       c.setPermissionState(CalendarPermissionState.denied);
       await fxSettleSettings(c.container);
       expect(
-        c.container
-            .read(permissionStatusNotifierProvider)
-            .valueOrNull
-            ?.calendar,
+        c.container.read(permissionStatusNotifierProvider).value?.calendar,
         CalendarPermissionState.denied,
       );
     });

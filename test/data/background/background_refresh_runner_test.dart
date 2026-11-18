@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/background/background_refresh_runner.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
@@ -30,6 +31,7 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 
 import '../../fixtures/reminder_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// A sync repository whose refresh is scripted.
 class _ScriptedSyncRepository extends FakeCalendarSyncRepository {
@@ -107,7 +109,7 @@ void main() {
 
   ProviderContainer containerFor(SettingsRepository settingsRepo) {
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         settingsRepositoryProvider.overrideWithValue(settingsRepo),
         notificationSchedulerProvider.overrideWithValue(scheduler),
         etaEstimatorProvider.overrideWithValue(eta),
@@ -115,7 +117,8 @@ void main() {
         calendarCacheProvider.overrideWithValue(cache),
         calendarSyncRepositoryProvider.overrideWithValue(repo),
         calendarAccountsProvider.overrideWith(() => accounts),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     return container;

@@ -43,9 +43,7 @@ class ReminderCoordinator with WidgetsBindingObserver {
         (_, _) => _schedule(),
       ),
       _ref.listen(
-        permissionStatusNotifierProvider.select(
-          (s) => s.valueOrNull?.notifications,
-        ),
+        permissionStatusNotifierProvider.select((s) => s.value?.notifications),
         (_, _) => _schedule(),
       ),
     ]);

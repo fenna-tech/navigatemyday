@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'sync_outcome.dart';
@@ -9,6 +9,7 @@ part of 'sync_outcome.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -29,16 +30,21 @@ $SyncOutcomeCopyWith<SyncOutcome> get copyWith => _$SyncOutcomeCopyWithImpl<Sync
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncOutcome&&const DeepCollectionEquality().equals(other.failures, failures)&&(identical(other.anySucceeded, anySucceeded) || other.anySucceeded == anySucceeded)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
+  final _this = this as SyncOutcome;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncOutcome&&const DeepCollectionEquality().equals(other.failures, _this.failures)&&(identical(other.anySucceeded, _this.anySucceeded) || other.anySucceeded == _this.anySucceeded)&&(identical(other.lastSuccessAt, _this.lastSuccessAt) || other.lastSuccessAt == _this.lastSuccessAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(failures),anySucceeded,lastSuccessAt);
+int get hashCode {
+  final _this = this as SyncOutcome;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.failures),_this.anySucceeded,_this.lastSuccessAt);
+}
 
 @override
 String toString() {
-  return 'SyncOutcome(failures: $failures, anySucceeded: $anySucceeded, lastSuccessAt: $lastSuccessAt)';
+  final _this = this as SyncOutcome;
+  return 'SyncOutcome(failures: ${_this.failures}, anySucceeded: ${_this.anySucceeded}, lastSuccessAt: ${_this.lastSuccessAt})';
 }
 
 
@@ -67,7 +73,7 @@ class _$SyncOutcomeCopyWithImpl<$Res>
 /// Create a copy of SyncOutcome
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? failures = null,Object? anySucceeded = null,Object? lastSuccessAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SyncOutcome(
 failures: null == failures ? _self.failures : failures // ignore: cast_nullable_to_non_nullable
 as Map<String, AppFailure>,anySucceeded: null == anySucceeded ? _self.anySucceeded : anySucceeded // ignore: cast_nullable_to_non_nullable
 as bool,lastSuccessAt: freezed == lastSuccessAt ? _self.lastSuccessAt : lastSuccessAt // ignore: cast_nullable_to_non_nullable
@@ -233,16 +239,18 @@ _$SyncOutcomeCopyWith<_SyncOutcome> get copyWith => __$SyncOutcomeCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncOutcome&&const DeepCollectionEquality().equals(other.failures, failures)&&(identical(other.anySucceeded, anySucceeded) || other.anySucceeded == anySucceeded)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncOutcome&&const DeepCollectionEquality().equals(other.failures, failures)&&(identical(other.anySucceeded, anySucceeded) || other.anySucceeded == anySucceeded)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(failures),anySucceeded,lastSuccessAt);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(failures),anySucceeded,lastSuccessAt);
+}
 
 @override
 String toString() {
-  return 'SyncOutcome(failures: $failures, anySucceeded: $anySucceeded, lastSuccessAt: $lastSuccessAt)';
+    return 'SyncOutcome(failures: $failures, anySucceeded: $anySucceeded, lastSuccessAt: $lastSuccessAt)';
 }
 
 

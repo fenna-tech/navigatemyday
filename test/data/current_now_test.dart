@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/events/events_repository_provider.dart';
@@ -9,6 +10,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import '../fixtures/events_fixtures.dart';
 import '../fixtures/settings_fixtures.dart';
 import '../support/calendar_test_overrides.dart';
+import '../support/override_utils.dart';
 
 class _MutableClock implements Clock {
   _MutableClock(this.current);
@@ -23,10 +25,11 @@ void main() {
         'unchanged', () {
       final clock = _MutableClock(DateTime(2026, 11, 15, 9));
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           clockProvider.overrideWithValue(clock),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(currentNowProvider, (_, _) {});
@@ -53,13 +56,14 @@ void main() {
       final clock = _MutableClock(fixtureDay(0, 9));
       final repository = InMemoryEventsRepository();
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           clockProvider.overrideWithValue(clock),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           // The seed repository of the group events, as the notifier reads it.
           ...fxCalendarOverrides(),
           eventsRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});

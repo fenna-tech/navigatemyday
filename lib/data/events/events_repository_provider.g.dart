@@ -6,7 +6,17 @@ part of 'events_repository_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$eventsRepositoryHash() => r'b6399692f5b6c880f21568f2c1ce872eacd9c9c0';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// The events data source for the current flavor.
+///
+/// The demo seed is built from [sessionNowProvider], the same instant the
+/// Events "now" uses, so the sample dates and "now" cannot differ. In memory
+/// only: recreated (empty, or freshly seeded) whenever nothing listens any
+/// more, like the old `AppShell`-owned controller.
+
+@ProviderFor(eventsRepository)
+final eventsRepositoryProvider = EventsRepositoryProvider._();
 
 /// The events data source for the current flavor.
 ///
@@ -14,21 +24,52 @@ String _$eventsRepositoryHash() => r'b6399692f5b6c880f21568f2c1ce872eacd9c9c0';
 /// Events "now" uses, so the sample dates and "now" cannot differ. In memory
 /// only: recreated (empty, or freshly seeded) whenever nothing listens any
 /// more, like the old `AppShell`-owned controller.
-///
-/// Copied from [eventsRepository].
-@ProviderFor(eventsRepository)
-final eventsRepositoryProvider = AutoDisposeProvider<EventsRepository>.internal(
-  eventsRepository,
-  name: r'eventsRepositoryProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$eventsRepositoryHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
 
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef EventsRepositoryRef = AutoDisposeProviderRef<EventsRepository>;
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+final class EventsRepositoryProvider
+    extends
+        $FunctionalProvider<
+          EventsRepository,
+          EventsRepository,
+          EventsRepository
+        >
+    with $Provider<EventsRepository> {
+  /// The events data source for the current flavor.
+  ///
+  /// The demo seed is built from [sessionNowProvider], the same instant the
+  /// Events "now" uses, so the sample dates and "now" cannot differ. In memory
+  /// only: recreated (empty, or freshly seeded) whenever nothing listens any
+  /// more, like the old `AppShell`-owned controller.
+  EventsRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'eventsRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$eventsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<EventsRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  EventsRepository create(Ref ref) {
+    return eventsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(EventsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<EventsRepository>(value),
+    );
+  }
+}
+
+String _$eventsRepositoryHash() => r'b6399692f5b6c880f21568f2c1ce872eacd9c9c0';

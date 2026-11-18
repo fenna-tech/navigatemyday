@@ -16,10 +16,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/app_info/app_version.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
@@ -50,6 +52,7 @@ import '../../../fixtures/places_fixtures.dart' show fxAddGroup;
 import '../../../fixtures/settings_fixtures.dart';
 import '../../../support/calendar_test_overrides.dart';
 import '../../../ui/support/semantics_probe.dart';
+import '../../../support/override_utils.dart';
 
 export 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart'
     show AccountStatus, CalendarConnection;
@@ -102,7 +105,7 @@ class SettingsV2Harness {
        toasts = ToastController() {
     calendar = fxCalendar(accounts: accounts);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         groupsRepositoryProvider.overrideWithValue(groups),
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         ...fxSettingsOverrides(
@@ -117,7 +120,8 @@ class SettingsV2Harness {
         externalUrlLauncherProvider.overrideWithValue(launcher),
         appVersionProvider.overrideWith((ref) async => version),
         ...overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
   }
 

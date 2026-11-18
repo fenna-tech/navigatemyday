@@ -75,7 +75,7 @@ class _PickPlaceSheet extends ConsumerWidget {
     final palette = context.palette;
     final async = ref.watch(unpinnedPlacesProvider);
     // Already sorted by name then id (V-HOME-16).
-    final places = async.valueOrNull ?? const <PlaceEntry>[];
+    final places = async.value ?? const <PlaceEntry>[];
     final isEmpty = async.hasValue && places.isEmpty;
 
     return SheetContainer(

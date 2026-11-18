@@ -2,8 +2,11 @@
 // version row). No platform channel: `PackageInfo.setMockInitialValues`.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/app_info/app_version.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import '../../support/override_utils.dart';
 
 void _mockPackage({String version = '1.2.3', String build = '45'}) {
   PackageInfo.setMockInitialValues(
@@ -38,7 +41,7 @@ void main() {
       'appVersionProvider reads version and build from PackageInfo',
       () async {
         _mockPackage();
-        final container = ProviderContainer();
+        final container = ProviderContainer(retry: noProviderRetry);
         addTearDown(container.dispose);
 
         final version = await container.read(appVersionProvider.future);
@@ -50,7 +53,7 @@ void main() {
 
     test('appVersionProvider keeps the build number as text', () async {
       _mockPackage(version: '2.0.0', build: '007');
-      final container = ProviderContainer();
+      final container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
 
       final version = await container.read(appVersionProvider.future);
@@ -62,12 +65,13 @@ void main() {
       'appVersionProvider can be overridden with a fixed AppVersion',
       () async {
         final container = ProviderContainer(
-          overrides: [
+          overrides: dedupeOverrides([
             appVersionProvider.overrideWith(
               (ref) async =>
                   const AppVersion(version: '9.9.9', buildNumber: '1'),
             ),
-          ],
+          ]),
+          retry: noProviderRetry,
         );
         addTearDown(container.dispose);
 

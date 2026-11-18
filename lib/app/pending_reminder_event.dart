@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart';
 
 /// The id of the event a reminder tap asked to open (V-NAV-18, V-AC-3).
 ///

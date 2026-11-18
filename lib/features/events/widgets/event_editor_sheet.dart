@@ -412,7 +412,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   }
 
   List<PlaceEntry> get _savedPlaces => _savedPlacesForPicker(
-    ref.read(placeEntriesProvider).valueOrNull ?? const <PlaceEntry>[],
+    ref.read(placeEntriesProvider).value ?? const <PlaceEntry>[],
   );
 
   /// Saved places with a non-blank address: pinned first, then A-Z by name,

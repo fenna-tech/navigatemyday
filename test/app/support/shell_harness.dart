@@ -7,9 +7,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
@@ -38,6 +40,7 @@ import '../../fixtures/home_fixtures.dart' show MutableClock;
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// A [DeepLinkSource] a test pushes links into.
 class ShellLinks implements DeepLinkSource {
@@ -100,7 +103,7 @@ class ShellHarness {
     );
     calendar = fxCalendar(events: this.events);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxPlacesOverrides(groups: groups),
         ...fxSettingsOverrides(
           settings: base.copyWith(
@@ -117,7 +120,8 @@ class ShellHarness {
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         deepLinkSourceProvider.overrideWithValue(this.links),
         ...overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
   }
 

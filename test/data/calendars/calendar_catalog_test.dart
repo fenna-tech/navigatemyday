@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
@@ -14,6 +15,7 @@ import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 void main() {
   group('catalogs', () {
@@ -75,7 +77,7 @@ void main() {
     });
 
     test('the provider follows the current flavor (dev in tests)', () {
-      final container = ProviderContainer();
+      final container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
       expect(
         container.read(calendarCatalogProvider),
@@ -86,6 +88,7 @@ void main() {
     test('the provider binds the fake in the demo flavor', () {
       final container = ProviderContainer(
         overrides: [appFlavorProvider.overrideWithValue(AppFlavor.demo)],
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(
@@ -96,7 +99,7 @@ void main() {
 
     test('dev lists the calendars of the live providers', () async {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           liveCalendarProvidersProvider.overrideWithValue({
             CalendarSource.google: FakeCalendarProvider(
               source: CalendarSource.google,
@@ -110,7 +113,8 @@ void main() {
               ],
             ),
           }),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       final loaded =

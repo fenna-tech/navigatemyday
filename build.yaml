@@ -1,19 +1,17 @@
 # Limits each code generator to the files that need it.
 #
-# riverpod_generator 2.6.5 runs on analyzer 7.6.0, which cannot link Dart 3.13
-# dot-shorthand syntax: it throws `visitDotShorthandPropertyAccess` and the
-# build hangs. Flutter's own framework libraries use dot shorthands (e.g.
-# default values in `package:flutter/src/services/platform_views.dart`), so
-# any generator input that imports `package:flutter/widgets.dart` or
-# `package:flutter/material.dart` (directly, or through `flutter_riverpod`)
-# triggers it.
+# riverpod_generator 4 runs on analyzer 13+, which links Dart 3.13
+# dot-shorthand syntax: verified by building a generator input that imported
+# `flutter_riverpod` and `package:flutter/material.dart` and used a dot
+# shorthand (no error, no hang). Before the upgrade (riverpod_generator 2.6.5,
+# analyzer 7.6.0) such an input threw `visitDotShorthandPropertyAccess` and the
+# build hung, so provider files stayed free of Flutter imports; that is no
+# longer required.
 #
-# So: provider files import `riverpod` / `riverpod_annotation` only (never
-# `flutter_riverpod`, `package:flutter/widgets.dart` or
-# `package:flutter/material.dart`), use no dot shorthands themselves, and are
-# listed here. `package:flutter/foundation.dart` is fine (it has no dot
-# shorthands). Add new provider or model paths when a feature migrates: if a
-# provider's `.g.dart` is not generated, its path is not listed below.
+# Scoping stays as is: only files that contain `@riverpod` are generator
+# inputs, because every extra input costs analysis time. Add new provider
+# paths when a feature migrates: if a provider's `.g.dart` is not generated,
+# its path is not listed below.
 targets:
   $default:
     builders:
@@ -31,7 +29,8 @@ targets:
           - lib/features/settings/providers/permission_status_provider.dart
       # drift_dev analyzes every input it is given, so list only the database
       # and its table files. The connection and provider files import
-      # `drift_flutter`, and must not be inputs (same analyzer limit as above).
+      # `drift_flutter` and stay out of the inputs (the dot-shorthand limit above was
+      # lifted for riverpod_generator only; not re-checked for drift_dev).
       drift_dev:
         generate_for:
           - lib/data/db/app_database.dart

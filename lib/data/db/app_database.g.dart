@@ -4182,7 +4182,16 @@ class $$SavedPlacesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SavedPlacesTable, SavedPlaceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SavedPlacesTable,
+                    SavedPlaceRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4703,7 +4712,16 @@ class $$StoredSettingsTableTableManager
                 coachMarkSeen: coachMarkSeen,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$StoredSettingsTable, StoredSettingsRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StoredSettingsTable,
+                    StoredSettingsRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5087,7 +5105,16 @@ class $$CachedEventsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CachedEventsTable, CachedEventRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CachedEventsTable,
+                    CachedEventRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5349,7 +5376,18 @@ class $$CalendarSyncStatesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CalendarSyncStatesTable, CalendarSyncStateRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CalendarSyncStatesTable,
+                    CalendarSyncStateRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5508,7 +5546,18 @@ class $$CalendarCacheOwnersTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CalendarCacheOwnersTable, CalendarCacheOwnerRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CalendarCacheOwnersTable,
+                    CalendarCacheOwnerRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5693,7 +5742,16 @@ class $$PlacePinsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlacePinsTable, PlacePinRow>(table),
+                  BaseReferences<_$AppDatabase, $PlacePinsTable, PlacePinRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

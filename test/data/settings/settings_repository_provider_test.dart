@@ -3,11 +3,14 @@ import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/db/app_database_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_settings_repository.dart';
 import 'package:navigatemyday/data/settings/drift_settings_repository.dart';
 import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
+
+import '../../support/override_utils.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -42,10 +45,11 @@ void main() {
   test('the provider reads the OS clock format through its own provider', () {
     final db = AppDatabase.inMemory();
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(db),
         systemUses24HourTimeProvider.overrideWithValue(() => true),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     addTearDown(db.close);

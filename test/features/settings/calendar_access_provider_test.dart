@@ -2,6 +2,7 @@
 // calendar source, as the CalendarPermissionState the empty states read.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
@@ -9,6 +10,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _Harness {
   _Harness({
@@ -25,14 +27,15 @@ class _Harness {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(
           settings: fxDemoSettings(activeSource: source),
           permissions: this.permissions,
           syncProviders: syncProviders,
         ),
         ...calendar.overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
   }

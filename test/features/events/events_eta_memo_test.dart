@@ -4,7 +4,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
@@ -17,6 +19,7 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _Call {
   _Call(this.destination, this.mode, this.eventStart);
@@ -105,12 +108,13 @@ class _Harness {
   _Harness(this.eta) {
     clock = _MutableClock(eventsFixtureNow);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: fxDemoSettings()),
         clockProvider.overrideWithValue(clock),
         etaEstimatorProvider.overrideWithValue(eta),
         ...fxCalendarOverrides(events: const []),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(eventsProvider, (_, _) => notifications++);
@@ -518,12 +522,13 @@ void main() {
       final second = _ManualEta();
       final holder = StateProvider<EtaEstimator>((_) => first);
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           clockProvider.overrideWithValue(_MutableClock(eventsFixtureNow)),
           etaEstimatorProvider.overrideWith((ref) => ref.watch(holder)),
           ...fxCalendarOverrides(events: const []),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});

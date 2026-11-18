@@ -31,6 +31,7 @@ class AssistedCareSync extends Notifier<bool> {
   Future<void> _run(Future<Object?> Function() sync) async {
     try {
       final failure = await sync();
+      if (!ref.mounted) return;
       if (failure != null) {
         debugPrint('Assisted Care group sync failed: $failure');
         return;

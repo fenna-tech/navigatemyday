@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_siri_snapshot_publisher.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -22,6 +24,7 @@ import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../fixtures/siri_fixtures.dart';
+import '../../support/override_utils.dart';
 
 /// Publisher whose calls finish only when the test says so, and which records
 /// the highest number of publishes running at once.
@@ -71,7 +74,7 @@ void main() {
     AppSettings? settings,
   }) {
     final c = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(
           settings:
               settings ??
@@ -91,7 +94,8 @@ void main() {
               .watch(savedPlacesProvider)
               .whenData((p) => [for (final x in p) PlaceEntry.private(x)]),
         ),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(c.dispose);
     return c;

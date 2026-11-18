@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
@@ -18,6 +19,7 @@ import 'package:navigatemyday/features/announce/announced_directions.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 const _portland = GeocodedAddress(
   city: 'Portland',
@@ -172,11 +174,12 @@ void main() {
   group('announcedDirectionsProvider', () {
     test('uses the current area resolver provider', () async {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
           mapsLauncherProvider.overrideWithValue(maps),
           currentAreaResolverProvider.overrideWithValue(resolver()),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 

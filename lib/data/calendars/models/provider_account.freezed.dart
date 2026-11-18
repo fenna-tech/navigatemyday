@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'provider_account.dart';
@@ -9,6 +9,7 @@ part of 'provider_account.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -29,16 +30,21 @@ $ProviderAccountCopyWith<ProviderAccount> get copyWith => _$ProviderAccountCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProviderAccount&&(identical(other.source, source) || other.source == source)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.label, label) || other.label == label));
+  final _this = this as ProviderAccount;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProviderAccount&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.label, _this.label) || other.label == _this.label));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,source,accountId,label);
+int get hashCode {
+  final _this = this as ProviderAccount;
+  return Object.hash(runtimeType,_this.source,_this.accountId,_this.label);
+}
 
 @override
 String toString() {
-  return 'ProviderAccount(source: $source, accountId: $accountId, label: $label)';
+  final _this = this as ProviderAccount;
+  return 'ProviderAccount(source: ${_this.source}, accountId: ${_this.accountId}, label: ${_this.label})';
 }
 
 
@@ -67,7 +73,7 @@ class _$ProviderAccountCopyWithImpl<$Res>
 /// Create a copy of ProviderAccount
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? source = null,Object? accountId = null,Object? label = null,}) {
-  return _then(_self.copyWith(
+  return _then(ProviderAccount(
 source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as CalendarSource,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -233,16 +239,18 @@ _$ProviderAccountCopyWith<_ProviderAccount> get copyWith => __$ProviderAccountCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProviderAccount&&(identical(other.source, source) || other.source == source)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.label, label) || other.label == label));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProviderAccount&&(identical(other.source, source) || other.source == source)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.label, label) || other.label == label));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,source,accountId,label);
+int get hashCode {
+    return Object.hash(runtimeType,source,accountId,label);
+}
 
 @override
 String toString() {
-  return 'ProviderAccount(source: $source, accountId: $accountId, label: $label)';
+    return 'ProviderAccount(source: $source, accountId: $accountId, label: $label)';
 }
 
 

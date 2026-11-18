@@ -31,9 +31,8 @@ enum PlaceMoveOutcome {
 /// The Places mutations (P-R14, P-R24, P-R25, P-R36..P-R38, P-R44).
 ///
 /// Every method returns a [Result] and never throws; the UI maps the
-/// [AppFailure] to copy. All dependencies are read before the first `await`,
-/// so a call completes even if the provider is disposed meanwhile.
-class PlacesActions extends AutoDisposeNotifier<void> {
+/// [AppFailure] to copy. All dependencies are read before the first `await`.
+class PlacesActions extends Notifier<void> {
   @override
   void build() {}
 
@@ -319,6 +318,12 @@ class PlacesActions extends AutoDisposeNotifier<void> {
 }
 
 /// The [PlacesActions] mutations.
-final placesActionsProvider = NotifierProvider.autoDispose<PlacesActions, void>(
+///
+/// Kept alive (not auto-dispose): Riverpod 3 throws when a disposed
+/// notifier's `ref` is used, and callers hold the notifier from
+/// `ref.read(placesActionsProvider.notifier)` without listening to it, so an
+/// auto-dispose one would be gone before its method runs. [PlacesActions]
+/// holds no state, so keeping it alive is safe.
+final placesActionsProvider = NotifierProvider<PlacesActions, void>(
   PlacesActions.new,
 );

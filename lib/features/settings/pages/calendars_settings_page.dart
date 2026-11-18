@@ -157,7 +157,7 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
     final catalog = ref.watch(calendarsBySourceProvider);
     final calendarPermission = ref
         .watch(permissionStatusNotifierProvider)
-        .valueOrNull
+        .value
         ?.calendar;
 
     final sources = CalendarSource.values

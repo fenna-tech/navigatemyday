@@ -3,9 +3,11 @@
 // `LocalNotificationScheduler` needs the platform plugin and is covered on
 // device.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_notification_scheduler.dart';
 import 'package:navigatemyday/data/notifications/no_notification_scheduler.dart';
 import 'package:navigatemyday/data/notifications/notification_scheduler_provider.dart';
@@ -137,6 +139,7 @@ void main() {
     }) {
       final c = ProviderContainer(
         overrides: [appFlavorProvider.overrideWithValue(flavor), ...extra],
+        retry: noProviderRetry,
       );
       addTearDown(c.dispose);
       return c;

@@ -1219,9 +1219,9 @@ void main() {
       await _openCreate(tester, h);
 
       // The editor alone keeps the saved places loaded while it is open.
-      expect(h.container.exists(placeEntriesProvider), isTrue);
+      expect(h.container.read(placeEntriesProvider.exists), isTrue);
       expect(
-        h.container.read(placeEntriesProvider).valueOrNull,
+        h.container.read(placeEntriesProvider).value,
         isNotNull,
         reason: 'the saved places finished loading while the editor was open',
       );

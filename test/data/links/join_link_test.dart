@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/links/deep_link_providers.dart';
 import 'package:navigatemyday/data/links/join_link.dart';
 
@@ -94,7 +95,7 @@ void main() {
 
   group('PendingJoinCodeNotifier', () {
     test('offer then consume returns the code, a second consume is null', () {
-      final c = ProviderContainer();
+      final c = ProviderContainer(retry: noProviderRetry);
       addTearDown(c.dispose);
       final n = c.read(pendingJoinCodeProvider.notifier);
       expect(c.read(pendingJoinCodeProvider), isNull);
@@ -106,7 +107,7 @@ void main() {
     });
 
     test('a later offer replaces an unapplied code', () {
-      final c = ProviderContainer();
+      final c = ProviderContainer(retry: noProviderRetry);
       addTearDown(c.dispose);
       final n = c.read(pendingJoinCodeProvider.notifier);
       n.offer('AAAA11');

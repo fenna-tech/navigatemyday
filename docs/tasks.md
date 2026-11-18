@@ -56,8 +56,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
-| B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | PR OPEN |
-| B3 | Migrate to riverpod 3 / riverpod_generator 4 / freezed 4 / drift 2.35 after `pub updates` (b7ab907); `main` fails analyze | `fix/dependency-upgrade-migration` | — | TODO |
+| B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
+| B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -731,9 +731,47 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B2-4** tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B2-2, B2-3
         Progress: tester @ f66cd6c scoped gate PASS (B2 files analyze clean, Microsoft 98/98; 5 calendar/places files fail to load on stale riverpod codegen = B3); integration-verifier all items PASS except release build BLOCKED by B3 and device smoke DEFERRED to Beta 1 notes (MSAL checks redirect vs signature only in broker mode, so the Play failure was inferred, not observed); code-reviewer and qa-reviewer APPROVE @ 7e6c48d (follow-up: move cert lookup out of `lib/data/places/`); final-reviewer READY; PR #50
 
-### B3: Dependency upgrade migration (riverpod 3, freezed 4, drift 2.35)
+### B3: Migrate code to the dependency upgrade (`b7ab907 pub updates`)
 - **Report (PM, 2026-11-17, found in B2):** `b7ab907 pub updates` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` 2.28.0 → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` on `main` now reports ~227 errors (e.g. riverpod's `Override` no longer exported: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`). Release builds for BT2 likely fail too.
-- **Decided (Marcus, 2026-11-17):** keep the upgrade and migrate the code to it (not revert); separate task from B2; BT2 waits on it. Needs its own session, subtasks and plan (dependency change: Marcus approves anything beyond the versions already in `pubspec.yaml`).
+- **Decided (PM, 2026-11-18):** public provider names stay unchanged (`@Riverpod(name:)` where generator 4 would drop the `Notifier` suffix); riverpod 3's default auto-retry is turned off app-wide (`retry` returns null on every `ProviderContainer`) so failures surface as before (no behavior change); riverpod 3 pausing is neutralized where it changed behavior: `PlacesActions` stays alive, the two places `StreamProvider`s keep delivering while paused, `_HomeBranchRoot` reacts via `ref.listen`; mechanical API migration may span more than ~3 files per subtask, grouped by owner.
+- **Decided (Marcus, 2026-11-17):** keep the upgrade and migrate the code to it (not revert); separate task from B2; BT2 waits on it. Needs its own session, subtasks and plan (dependency change: Marcus approves anything beyond the versions already in `pubspec.yaml`). No version changes beyond `pubspec.yaml`; generated files regenerated with `build_runner`, never hand-edited.
+- **Flow:** tester baseline → subtasks by area (riverpod imports/`Override`, codegen regen, freezed 4 classes, drift 2.35), each to the builder that owns its files → tester (analyze, full tests, `flutter build appbundle` and `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR.
+- **Done when:** `flutter analyze` is clean, the full test suite passes, both builds succeed, PR open. BT2 (Beta 1) waits on B2 and B3.
+- **Subtasks:**
+  - [x] **B3-0** Baseline analyze errors grouped by area · agent: tester · files: — · depends on: —
+        Done: 204 errors (lib 164, test 40), 20 warnings, 3 infos; all riverpod 3 (42 in stale `*.g.dart`, legacy `StateProvider`/`Override`/`ProviderRef`/`valueOrNull`); no freezed 4 or drift 2.35 errors (1a54974)
+  - [x] **B3-1** Regenerate riverpod codegen for riverpod_generator 4 (functional providers take `Ref`), `build.yaml` comment · agent: logic-builder (effort high: generator/analyzer behavior) · files: the 10 riverpod `generate_for` inputs in `build.yaml` + their `.g.dart`, `build.yaml` · depends on: B3-0
+        Done: all generator inputs and `.g.dart` clean; freezed 4/drift 2.35 outputs regenerated as a side effect; `build.yaml` comment: analyzer now handles dot shorthands (scoping kept); 196 errors left (17abe51)
+  - [x] **B3-2** Keep provider names: `@Riverpod(name: ...)` so generator 4 still emits `groupsNotifierProvider` and `permissionStatusNotifierProvider` (104 references) · agent: logic-builder · files: `lib/features/groups/providers/groups_notifier.dart`, `lib/features/settings/providers/permission_status_provider.dart` + `.g.dart` · depends on: B3-1
+        Done: both names restored with `@Riverpod(name:, keepAlive: true)`; no other generator name changed (3eb9e3e)
+  - [x] **B3-3** `Override` from `package:riverpod/misc.dart` in the live overrides · agent: api-integrator (effort low: import only) · files: `lib/data/{background/live_overrides,calendars/calendar_live_overrides,eta/eta_live_overrides,location/location_live_overrides,notifications/notifications_live_overrides}.dart` · depends on: B3-0
+        Done: 5 files import `Override` from `package:riverpod/misc.dart`; analyze clean (671603a)
+  - [x] **B3-4** Hand-written providers to riverpod 3 (`AutoDisposeNotifier` → `Notifier`, legacy `StateProvider` import, `valueOrNull` → `value`) · agent: logic-builder · files: `lib/features/*/providers/**` (non-generated), `lib/app/pending_reminder_event.dart`, `lib/features/siri/siri_snapshot_sync.dart` · depends on: B3-0
+        Done: `Notifier` for `Events`/`PlacesActions`, legacy `StateProvider` import, `.value`; one `ref.mounted` guard in `assisted_care_sync_provider` `_run`; auto-retry on `savedPlacesProvider`/`calendarsBySourceProvider` flagged for QA (a31377f)
+  - [x] **B3-5** UI layer to riverpod 3 (`valueOrNull` → `value`, legacy `StateProvider`/`StateController` import) · agent: feature-builder · files: `lib/app/{app_shell,reminder_coordinator}.dart`, `lib/features/events/{event_delete_flow,widgets/event_editor_sheet}.dart`, `lib/features/home/{home_page,widgets/home_pinned_row_slot,widgets/pick_place_sheet}.dart`, `lib/features/places/places_page.dart`, `lib/features/settings/pages/{about,calendars,reminders}_settings_page.dart` · depends on: B3-4
+        Done: `.value` in 9 files, legacy imports in `app_shell`/`event_delete_flow`; analyze clean (cec661d)
+  - [x] **B3-6** Tests and test support to riverpod 3 (`Override` from misc, legacy `StateProvider`, `valueOrNull`, deprecated `exists`, internal `copyWithPrevious`) · agent: test-writer (sonnet: API migration across ~25 files) · files: `test/**` with analyze issues · depends on: B3-4
+        Done: 56 test files; `Override`/legacy/`.value`/`p.exists`; `copyWithPrevious` call dropped (riverpod 3 applies it); `test/support/override_utils.dart` `dedupeOverrides` (riverpod 3 rejects double overrides); analyze 0 issues; 5818 pass / 32 fail / 8 skip (b486e01)
+  - [x] **B3-7** Docs: `AGENTS.md` (Riverpod 3, lifted drift pins, generator may import Flutter), `pubspec.yaml` comments, CHANGELOG `Fixed` · agent: docs-writer · files: `AGENTS.md`, `pubspec.yaml` (comments only), `CHANGELOG.md` · depends on: B3-1
+        Done: AGENTS.md Riverpod 3 + generator notes, stale pin comment removed from pubspec.yaml, CHANGELOG Fixed (2f5d2a6)
+  - [x] **B3-8** Fix the 32 riverpod 3 runtime failures (Assisted Care AC-R3/R17–R20/R26–R28 empty data; Places read-failure error card vs auto-retry; `UnmountedRefException` in `PlacesActions`) · agent: logic-builder (model opus, effort high: cause unclear) · files: `lib/main.dart`, `lib/data/background/*` container setup, the failing providers · depends on: B3-6
+        Done (partial): `noProviderRetry` on both app containers; causes found: retry timers, `PlacesActions` disposed while unlistened, `StreamProvider` pause without listeners, `ref.watch` paused under `TickerMode` off (a4a1efe)
+  - [x] **B3-9** `PlacesActions` not auto-disposed; `savedPlacesProvider`/`placePinsProvider` keep delivering while paused (riverpod 2 semantics, incl. the background container with no widgets) · agent: logic-builder · files: `lib/features/places/providers/places_notifier.dart`, `lib/features/places/providers/places_providers.dart` · depends on: B3-8
+        Done: `placesActionsProvider` plain `NotifierProvider`; `_UnpausableStream` wraps the two places streams; assisted_care + places tests 459 pass / 0 fail (c756869)
+  - [x] **B3-10** `_HomeBranchRoot` swaps while hidden under Settings (AC-R3): rebuild from `ref.listen`, not a paused `ref.watch` · agent: wiring-builder (sonnet: riverpod 3 pause semantics) · files: `lib/app/app_router.dart` · depends on: B3-8
+        Done: `_HomeBranchRoot` `ConsumerStatefulWidget` with `listenManual` (not paused by `TickerMode`); AC-R3 and `test/app/` pass (78e9fe2)
+  - [x] **B3-11** Test containers mirror the app: `retry: noProviderRetry` · agent: test-writer · files: `test/**` that build a `ProviderContainer`/`ProviderScope` · depends on: B3-8
+        Done: `retry: noProviderRetry` on 78 root containers in 50 files; analyze 0 issues; full suite 5850 pass / 0 fail / 8 skip (d6a23ee)
+  - [x] **B3-12** Gate: tester (analyze, full tests, `flutter build appbundle` + `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B3-1..B3-11
+        Progress: tester @ 667d0f3 analyze 0, format clean, 5850 pass / 0 fail / 8 skip, regen no diff; appbundle BLOCKED (no Android SDK, `dl.google.com` denied by network policy); iOS BLOCKED (Linux, no Xcode); code-reviewer APPROVE (5 LOW), qa-reviewer APPROVE (2 MED gap notes, LOW)
+        Done: re-reviews APPROVE (code @ d261024, tests @ 3318090); main (B2) merged (a074aa0); final-reviewer READY @ a074aa0: analyze clean, 5863 pass / 0 fail / 8 skip; builds BLOCKED here (Open items); PR #51
+  - [x] **B3-13** Review LOWs: `event_delete_flow` uses `package:riverpod/legacy.dart`; stale comments in `siri_snapshot_sync.dart:174` and `places_notifier.dart:33-35` · agent: logic-builder · files: those 3 · depends on: B3-12
+        Done: `riverpod/legacy.dart` in `event_delete_flow`; two stale comments fixed (987027b)
+  - [x] **B3-14** `AGENTS.md`: `Override` from `package:riverpod/misc.dart` or `flutter_riverpod/misc.dart` (matching the code) · agent: docs-writer · files: `AGENTS.md` · depends on: B3-12
+        Done: one-sentence import-path note matching the code (e2d0cd8)
+  - [x] **B3-15** Tests for the gaps: `noProviderRetry` returns null; `savedPlacesProvider`/`placePinsProvider` keep delivering while a subscription is paused · agent: test-writer · files: `test/core/provider_retry_test.dart`, `test/features/places/providers/places_stream_pause_test.dart` · depends on: B3-12
+        Done: T1–T4 pass; T3/T4 fail with `_UnpausableStream` reverted; full suite 5854 pass / 0 fail / 8 skip (d6aa766)
+        Fix (qa-reviewer): T2 throws `Exception` (riverpod 3 never retries an `Error`); fails with retry on (3 builds) (3318090)
 
 ## Log
 
@@ -840,3 +878,6 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B2 | B2-1, B2-2 done; `main` red since b7ab907 (dependency bump), B2 on a scoped gate; B3 queued (Marcus) | |
 | 2026-11-17 | B2 | Verified on the scoped gate; code-reviewer and qa-reviewer APPROVE | |
 | 2026-11-17 | B2 | Ready for review: Android MSAL redirect per signing key (runtime from signing SHA-1); scoped gate (main red, B3); reviews APPROVE, final-reviewer READY | https://github.com/mfan88/nmd/pull/50 |
+| 2026-11-18 | B2 | Merged (PR #50); set DONE | https://github.com/mfan88/nmd/pull/50 |
+| 2026-11-18 | B3 | Started from main after `b7ab907`; Marcus: keep the upgrade, migrate the code | |
+| 2026-11-18 | B3 | Ready for review: riverpod 3 / freezed 4 / drift 2.35 migration, retry off, pausing neutralized; reviews APPROVE, final-reviewer READY; 5863 tests pass; builds to run locally | https://github.com/mfan88/nmd/pull/51 |

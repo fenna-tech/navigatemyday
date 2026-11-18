@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:riverpod/riverpod.dart' show Provider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:navigatemyday/data/groups/app_failure.dart';
@@ -107,7 +108,7 @@ final groupsSignalsProvider = Provider<GroupsSignals>((ref) {
 /// join return a record with the new group); the UI maps
 /// failures with `groupFailureMessage`. Overall sync status is in
 /// [GroupsState.isSyncing] and [GroupsState.syncFailure].
-@Riverpod(keepAlive: true)
+@Riverpod(name: 'groupsNotifierProvider', keepAlive: true)
 class GroupsNotifier extends _$GroupsNotifier {
   Future<AppFailure?>? _syncing;
   Future<AppFailure?>? _restoring;
