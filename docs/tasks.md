@@ -726,8 +726,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
         Done: 9 cases for `msalAndroidRedirectUri` (three keys, colon/lowercase, null/invalid → debug) and `resolveAndroidRedirectUri` (lookup used, null/throw → debug, override skips lookup); fail to compile before B2-2 (1e72eee)
   - [ ] **B2-2** Redirect per signing key: manifest paths, runtime selection, wiring, docs · agent: api-integrator (effort high) · files: `android/app/src/main/AndroidManifest.xml`, `lib/data/calendars/microsoft/msal_client.dart`, `lib/data/calendars/calendar_live_overrides.dart`, `docs/integrations/microsoft.md` · depends on: B2-1
         Done: redirect derived at runtime from the signing SHA-1 (debug fallback), three manifest paths, microsoft.md updated; `calendar_live_overrides.dart` unchanged; Microsoft tests 98 pass (d65874a)
-  - [ ] **B2-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B2-2
+  - [x] **B2-3** CHANGELOG `Fixed` entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B2-2
+        Done: one `Fixed` bullet under Unreleased (f66cd6c); after verification: malformed-input cases added to B2-1.5 (7e6c48d), microsoft.md derivation note (70fa612), plan wording (b05a94f)
   - [ ] **B2-4** tester → integration-verifier (plan checklist) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B2-2, B2-3
+        Progress: tester @ f66cd6c scoped gate PASS (B2 files analyze clean, Microsoft 98/98; 5 calendar/places files fail to load on stale riverpod codegen = B3); integration-verifier all items PASS except release build BLOCKED by B3 and device smoke DEFERRED to Beta 1 notes (MSAL checks redirect vs signature only in broker mode, so the Play failure was inferred, not observed); code-reviewer and qa-reviewer APPROVE @ 7e6c48d (follow-up: move cert lookup out of `lib/data/places/`)
 
 ### B3: Dependency upgrade migration (riverpod 3, freezed 4, drift 2.35)
 - **Report (PM, 2026-11-17, found in B2):** `b7ab907 pub updates` on `main` bumped `flutter_riverpod`/`riverpod` ^2.6.1 → ^3.5.0, `riverpod_annotation` → ^4.0.8, `riverpod_generator` → ^4.0.10, `freezed` → ^4.0.3, `drift`/`drift_dev` 2.28.0 → ^2.35, `drift_flutter` → ^0.3.1. `flutter analyze` on `main` now reports ~227 errors (e.g. riverpod's `Override` no longer exported: `lib/data/calendars/calendar_live_overrides.dart`, `test/support/calendar_test_overrides.dart`). Release builds for BT2 likely fail too.
@@ -836,3 +838,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B2 | Started from main; runtime redirect from the signing SHA-1, upload hash corrected | |
 | 2026-11-17 | B2 | Plan APPROVED; Entra upload + Play redirects added (Marcus) | |
 | 2026-11-17 | B2 | B2-1, B2-2 done; `main` red since b7ab907 (dependency bump), B2 on a scoped gate; B3 queued (Marcus) | |
+| 2026-11-17 | B2 | Verified on the scoped gate; code-reviewer and qa-reviewer APPROVE | |
