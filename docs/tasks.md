@@ -844,6 +844,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: B11-R1..R8 written; all fail (compile: new names missing; schema version 10≠11) (62672b7)
       Stale expectations updated after the build: Apple URL default `start=0` (2394fd7); `auto_start_navigation` column allowed again (67b6e1a)
       Launcher doubles take `autoStart`; S-R18 no longer lists auto-start (model, column, Navigation row); B11-R6, R8 pass (8dc3dd9)
+      After the first full run (4 stale): A11Y-SET-2, V-SET-17, V-SET-4 scoped to the Announce row; H-R25 Apple URL ends `&start=0` (2d6bbdc)
 - [x] **B11-5** URL builders + launcher interface + fake + maps doc · agent: api-integrator · files: `lib/data/maps/url_maps_launcher.dart`, `lib/data/maps/maps_launcher.dart`, `lib/data/fakes/fake_maps_launcher.dart`, `docs/integrations/maps.md` · depends on: B11-4
       Done: `autoStart` on builders, launcher, fake (`autoStarts`); maps.md updated; B11-R1, R2 pass (f0516a9)
 - [x] **B11-6** `AppSettings.autoStartNavigation`, drift column, v11 migration, repository · agent: logic-builder · files: `lib/data/settings/models/app_settings.dart`, `lib/data/db/app_settings_table.dart`, `lib/data/db/app_database.dart`, `lib/data/settings/drift_settings_repository.dart` (+ generated) · depends on: B11-4
