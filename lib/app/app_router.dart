@@ -279,14 +279,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
 /// The Home branch root: Assisted Care Home or the regular Home, switching
 /// live when the setting changes (V-NAV-22).
-class _HomeBranchRoot extends ConsumerWidget {
+///
+/// Uses `listenManual` rather than `ref.watch`: riverpod 3 pauses watch
+/// subscriptions while the branch is hidden (TickerMode off), e.g. under Settings.
+class _HomeBranchRoot extends ConsumerStatefulWidget {
   const _HomeBranchRoot();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final assistedCare = ref.watch(
+  ConsumerState<_HomeBranchRoot> createState() => _HomeBranchRootState();
+}
+
+class _HomeBranchRootState extends ConsumerState<_HomeBranchRoot> {
+  late bool _assistedCare;
+
+  @override
+  void initState() {
+    super.initState();
+    _assistedCare = ref.read(
       settingsNotifierProvider.select((s) => s.assistedCareEnabled),
     );
-    return assistedCare ? const AssistedCareHomePage() : const HomePage();
+    ref.listenManual(
+      settingsNotifierProvider.select((s) => s.assistedCareEnabled),
+      (prev, next) {
+        if (next != _assistedCare) setState(() => _assistedCare = next);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _assistedCare ? const AssistedCareHomePage() : const HomePage();
   }
 }
