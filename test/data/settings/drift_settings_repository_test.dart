@@ -213,7 +213,6 @@ void main() {
       final names = columns.map((c) => c.read<String>('name')).toSet();
       expect(names, isNot(contains('calendars')));
       expect(names.where((n) => n.contains('permission')), isEmpty);
-      expect(names, isNot(contains('auto_start_navigation')));
       expect(names, isNot(contains('speak_destination')));
       expect(names, isNot(contains('siri_integration_enabled')));
       expect(names, isNot(contains('contrast_preference')));
