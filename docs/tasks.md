@@ -892,7 +892,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 #### Subtasks
 - [x] **B12-1** Failing-test plan for B12-R1..R7 · agent: test-designer · files: `.qa/b12-siri-background/test-plan.md` · depends on: —
       Done: 10 unit cases (7 Dart, 3 Swift); PM: `nextStop` = first stop with a url; RM-1 off-test now expects the refresh plus cancel-all; `.qa/` git-ignored (—)
-- [ ] **B12-2** Write the failing tests (Dart R1–R4; Swift R5–R7 in `ios/RunnerTests/`) · agent: test-writer · files: tests named in the plan · depends on: B12-1
+- [x] **B12-2** Write the failing tests (Dart R1–R4; Swift R5–R7 in `ios/RunnerTests/`) · agent: test-writer · files: tests named in the plan · depends on: B12-1
+      Done: 10 cases in 5 Dart + 1 Swift test files (Swift file added to RunnerTests in pbxproj); fail to compile on the new symbols; fake records `updates` (2c76fb5)
 - [ ] **B12-3** Models, `publishStops` publisher + fake, contract doc · agent: api-integrator · files: `lib/data/siri/models/siri_snapshot.dart` (+ generated), `lib/data/siri/siri_snapshot_publisher.dart`, `lib/data/fakes/fake_siri_snapshot_publisher.dart`, `docs/integrations/siri.md` · depends on: B12-2
 - [ ] **B12-4** Swift: channel merge, background registration, reader times and selection, intent, CarPlay · agent: api-integrator · files: `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner/AppDelegate.swift`, `ios/Runner/AppIntents/SiriSnapshot.swift`, `ios/Runner/AppIntents/NextStopIntent.swift`, `ios/Runner/CarPlay/CarPlaySceneDelegate.swift` · depends on: B12-2
 - [ ] **B12-5** Builder `buildSiriStops` with times and `stops` · agent: logic-builder · files: `lib/features/siri/siri_snapshot_builder.dart` · depends on: B12-3
