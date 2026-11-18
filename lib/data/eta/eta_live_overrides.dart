@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
-import 'package:riverpod/riverpod.dart' show Override;
+import 'package:riverpod/misc.dart' show Override;
 
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/data/eta/eta_estimator_provider.dart';

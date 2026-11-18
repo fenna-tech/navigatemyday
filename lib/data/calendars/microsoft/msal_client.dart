@@ -1,5 +1,10 @@
+import 'dart:convert' show base64Encode;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:msal_auth/msal_auth.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/data/places/google_app_identity.dart';
+import 'package:navigatemyday/data/places/method_channel_android_cert_lookup.dart';
 
 /// Why an MSAL call failed, in terms the provider can act on.
 enum MsalErrorKind {
@@ -95,42 +100,98 @@ abstract interface class MsalClient {
   Future<void> signOut();
 }
 
-/// Android redirect URI for the debug signing key
-/// (`msauth://<package>/<url-encoded base64 SHA-1 signature hash>`). It must
-/// equal the redirect registered in Entra and the `BrowserTabActivity` path in
-/// `AndroidManifest.xml`. Upload and Play app signing keys need their own
-/// (docs/integrations/microsoft.md).
+/// Android redirect URIs, one per signing key
+/// (`msauth://<package>/<url-encoded base64 SHA-1 signature hash>`). Each must
+/// equal the redirect registered in Entra and a `BrowserTabActivity` path in
+/// `AndroidManifest.xml` (docs/integrations/microsoft.md). The app picks the
+/// one that matches the certificate it is signed with at runtime
+/// ([msalAndroidRedirectUri]).
+///
+/// Debug key (`~/.android/debug.keystore`): the fallback when the signing
+/// certificate cannot be read.
 const String kMsalAndroidDebugRedirectUri =
     'msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D';
+
+/// Upload key (CI signs release builds with it; installs straight from CI
+/// artifacts).
+const String kMsalAndroidUploadRedirectUri =
+    'msauth://tech.fenna.navigatemyday/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D';
+
+/// Play App Signing key (Google Play re-signs uploaded builds with it;
+/// Play-installed builds).
+const String kMsalAndroidPlayRedirectUri =
+    'msauth://tech.fenna.navigatemyday/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D';
+
+/// The Android redirect URI for the signing certificate whose SHA-1 is
+/// [certSha1] (hex, with or without colons, any case): `msauth://<package>/`
+/// plus the URL-encoded base64 of the SHA-1 bytes, which is what MSAL itself
+/// computes from the APK's certificate. Null or anything that is not a SHA-1
+/// gives [kMsalAndroidDebugRedirectUri].
+String msalAndroidRedirectUri(String? certSha1) {
+  final hex = normalizeAndroidCert(certSha1);
+  if (hex == null) return kMsalAndroidDebugRedirectUri;
+  final bytes = <int>[
+    for (var i = 0; i < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ];
+  return 'msauth://$kAndroidPackage/'
+      '${Uri.encodeComponent(base64Encode(bytes))}';
+}
 
 /// Asset with the Android MSAL options (see docs/integrations/microsoft.md).
 const String kMsalAndroidConfigAsset = 'assets/msal/android_options.json';
 
 /// [MsalClient] over the `msal_auth` plugin (`SingleAccountPca`). The public
 /// client application is created on first use, once.
+///
+/// On Android the redirect URI must match the key the APK is signed with
+/// (debug, upload or Play App Signing). Unless [androidRedirectUri] is given,
+/// it is derived from the signing certificate read through [androidCert].
 class PluginMsalClient implements MsalClient {
   PluginMsalClient({
     String? clientId,
     String? tenant,
-    this.androidRedirectUri = kMsalAndroidDebugRedirectUri,
+    this.androidRedirectUri,
+    AndroidCertLookup? androidCert,
   }) : clientId = clientId ?? AppEnv.msalClientId,
-       tenant = tenant ?? AppEnv.msalTenant;
+       tenant = tenant ?? AppEnv.msalTenant,
+       _androidCert = androidCert ?? MethodChannelAndroidCertLookup().call;
 
   final String clientId;
 
   /// `common`, `organizations`, `consumers` or a tenant id.
   final String tenant;
 
-  final String androidRedirectUri;
+  /// An explicit Android redirect URI, used as-is with no certificate lookup.
+  final String? androidRedirectUri;
+
+  final AndroidCertLookup _androidCert;
 
   Future<SingleAccountPca>? _pca;
 
-  Future<SingleAccountPca> _client() {
-    return _pca ??= SingleAccountPca.create(
+  /// The Android redirect URI to configure MSAL with: [androidRedirectUri] when
+  /// set, else the one for the signing certificate [androidCert] reports. A
+  /// missing, malformed or failing lookup gives [kMsalAndroidDebugRedirectUri].
+  @visibleForTesting
+  Future<String> resolveAndroidRedirectUri() async {
+    final explicit = androidRedirectUri;
+    if (explicit != null) return explicit;
+    try {
+      return msalAndroidRedirectUri(await _androidCert());
+    } on Object {
+      return kMsalAndroidDebugRedirectUri;
+    }
+  }
+
+  Future<SingleAccountPca> _client() => _pca ??= _createPca();
+
+  Future<SingleAccountPca> _createPca() async {
+    final redirectUri = await resolveAndroidRedirectUri();
+    return SingleAccountPca.create(
       clientId: clientId,
       androidConfig: AndroidConfig(
         configFilePath: kMsalAndroidConfigAsset,
-        redirectUri: androidRedirectUri,
+        redirectUri: redirectUri,
       ),
       // Broker off, as in the Swift app: the system browser handles sign-in.
       appleConfig: AppleConfig(

@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
@@ -14,6 +15,7 @@ import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
@@ -40,10 +42,11 @@ class _Case {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: fxDemoSettings(activeSource: source)),
         ...calendar.overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/background/background_refresh_runner.dart';
 import 'package:navigatemyday/data/background/live_overrides.dart';
 
@@ -32,7 +33,10 @@ const Duration kBackgroundRefreshFrequency = Duration(minutes: 30);
 void backgroundCallbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     DartPluginRegistrant.ensureInitialized();
-    final container = ProviderContainer(overrides: liveOverrides());
+    final container = ProviderContainer(
+      retry: noProviderRetry,
+      overrides: liveOverrides(),
+    );
     try {
       return await runBackgroundRefresh(container);
     } on Object catch (e) {

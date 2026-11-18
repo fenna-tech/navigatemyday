@@ -171,8 +171,9 @@ class SiriSnapshotSync {
         !placesAsync.hasError) {
       return; // wait for the places to load
     }
-    // On AsyncError `.value` rethrows; fall back to previous data or [].
-    final places = placesAsync.valueOrNull ?? const [];
+    // `.value` never throws: on loading or error it returns the last data, or
+    // null, so fall back to [] in that case.
+    final places = placesAsync.value ?? const [];
     final settings = _container.read(settingsNotifierProvider);
     // CarPlay and Siri follow the phone's mode (M10): Assisted Care's stops
     // and places when it is on, else Home's stops and all places.
@@ -183,7 +184,7 @@ class SiriSnapshotSync {
     final carPlaces = assisted
         ? _container.read(assistedCarePlacesProvider).entries
         : selectCarPlaces(
-            _container.read(placeEntriesProvider).valueOrNull ?? const [],
+            _container.read(placeEntriesProvider).value ?? const [],
           );
     // Only with the setting on: no geocoding (and no await) otherwise.
     Map<String, String> announcements = const {};

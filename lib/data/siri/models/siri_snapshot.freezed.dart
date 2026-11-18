@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'siri_snapshot.dart';
@@ -9,6 +9,7 @@ part of 'siri_snapshot.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -37,16 +38,21 @@ $SiriSnapshotCopyWith<SiriSnapshot> get copyWith => _$SiriSnapshotCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.announce, announce) || other.announce == announce)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
+  final _this = this as SiriSnapshot;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriSnapshot&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.mapsApp, _this.mapsApp) || other.mapsApp == _this.mapsApp)&&(identical(other.announce, _this.announce) || other.announce == _this.announce)&&(identical(other.nextStop, _this.nextStop) || other.nextStop == _this.nextStop)&&const DeepCollectionEquality().equals(other.places, _this.places)&&const DeepCollectionEquality().equals(other.upcomingStops, _this.upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, _this.carPlaces));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,announce,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
+int get hashCode {
+  final _this = this as SiriSnapshot;
+  return Object.hash(runtimeType,_this.version,_this.updatedAt,_this.mapsApp,_this.announce,_this.nextStop,const DeepCollectionEquality().hash(_this.places),const DeepCollectionEquality().hash(_this.upcomingStops),const DeepCollectionEquality().hash(_this.carPlaces));
+}
 
 @override
 String toString() {
-  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, announce: $announce, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
+  final _this = this as SiriSnapshot;
+  return 'SiriSnapshot(version: ${_this.version}, updatedAt: ${_this.updatedAt}, mapsApp: ${_this.mapsApp}, announce: ${_this.announce}, nextStop: ${_this.nextStop}, places: ${_this.places}, upcomingStops: ${_this.upcomingStops}, carPlaces: ${_this.carPlaces})';
 }
 
 
@@ -75,7 +81,7 @@ class _$SiriSnapshotCopyWithImpl<$Res>
 /// Create a copy of SiriSnapshot
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? updatedAt = null,Object? mapsApp = null,Object? announce = null,Object? nextStop = freezed,Object? places = null,Object? upcomingStops = null,Object? carPlaces = null,}) {
-  return _then(_self.copyWith(
+  return _then(SiriSnapshot(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,mapsApp: null == mapsApp ? _self.mapsApp : mapsApp // ignore: cast_nullable_to_non_nullable
@@ -271,16 +277,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.announce, announce) || other.announce == announce)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriSnapshot&&(identical(other.version, version) || other.version == version)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mapsApp, mapsApp) || other.mapsApp == mapsApp)&&(identical(other.announce, announce) || other.announce == announce)&&(identical(other.nextStop, nextStop) || other.nextStop == nextStop)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.upcomingStops, upcomingStops)&&const DeepCollectionEquality().equals(other.carPlaces, carPlaces));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,updatedAt,mapsApp,announce,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
+int get hashCode {
+    return Object.hash(runtimeType,version,updatedAt,mapsApp,announce,nextStop,const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(upcomingStops),const DeepCollectionEquality().hash(carPlaces));
+}
 
 @override
 String toString() {
-  return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, announce: $announce, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
+    return 'SiriSnapshot(version: $version, updatedAt: $updatedAt, mapsApp: $mapsApp, announce: $announce, nextStop: $nextStop, places: $places, upcomingStops: $upcomingStops, carPlaces: $carPlaces)';
 }
 
 
@@ -357,16 +365,21 @@ $SiriStopCopyWith<SiriStop> get copyWith => _$SiriStopCopyWithImpl<SiriStop>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+  final _this = this as SiriStop;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriStop&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.announcement, _this.announcement) || other.announcement == _this.announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,url,announcement);
+int get hashCode {
+  final _this = this as SiriStop;
+  return Object.hash(runtimeType,_this.title,_this.address,_this.url,_this.announcement);
+}
 
 @override
 String toString() {
-  return 'SiriStop(title: $title, address: $address, url: $url, announcement: $announcement)';
+  final _this = this as SiriStop;
+  return 'SiriStop(title: ${_this.title}, address: ${_this.address}, url: ${_this.url}, announcement: ${_this.announcement})';
 }
 
 
@@ -395,7 +408,7 @@ class _$SiriStopCopyWithImpl<$Res>
 /// Create a copy of SiriStop
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SiriStop(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
@@ -565,16 +578,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,url,announcement);
+int get hashCode {
+    return Object.hash(runtimeType,title,address,url,announcement);
+}
 
 @override
 String toString() {
-  return 'SiriStop(title: $title, address: $address, url: $url, announcement: $announcement)';
+    return 'SiriStop(title: $title, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -633,16 +648,21 @@ $SiriPlaceCopyWith<SiriPlace> get copyWith => _$SiriPlaceCopyWithImpl<SiriPlace>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+  final _this = this as SiriPlace;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriPlace&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.announcement, _this.announcement) || other.announcement == _this.announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,url,announcement);
+int get hashCode {
+  final _this = this as SiriPlace;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.address,_this.url,_this.announcement);
+}
 
 @override
 String toString() {
-  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url, announcement: $announcement)';
+  final _this = this as SiriPlace;
+  return 'SiriPlace(id: ${_this.id}, name: ${_this.name}, address: ${_this.address}, url: ${_this.url}, announcement: ${_this.announcement})';
 }
 
 
@@ -671,7 +691,7 @@ class _$SiriPlaceCopyWithImpl<$Res>
 /// Create a copy of SiriPlace
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? url = null,Object? announcement = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SiriPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -841,16 +861,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.url, url) || other.url == url)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,url,announcement);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,address,url,announcement);
+}
 
 @override
 String toString() {
-  return 'SiriPlace(id: $id, name: $name, address: $address, url: $url, announcement: $announcement)';
+    return 'SiriPlace(id: $id, name: $name, address: $address, url: $url, announcement: $announcement)';
 }
 
 
@@ -910,16 +932,21 @@ $SiriCarStopCopyWith<SiriCarStop> get copyWith => _$SiriCarStopCopyWithImpl<Siri
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+  final _this = this as SiriCarStop;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarStop&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.timeLabel, _this.timeLabel) || other.timeLabel == _this.timeLabel)&&(identical(other.carUrl, _this.carUrl) || other.carUrl == _this.carUrl)&&(identical(other.carFallbackUrl, _this.carFallbackUrl) || other.carFallbackUrl == _this.carFallbackUrl)&&(identical(other.announcement, _this.announcement) || other.announcement == _this.announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl,announcement);
+int get hashCode {
+  final _this = this as SiriCarStop;
+  return Object.hash(runtimeType,_this.title,_this.address,_this.timeLabel,_this.carUrl,_this.carFallbackUrl,_this.announcement);
+}
 
 @override
 String toString() {
-  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
+  final _this = this as SiriCarStop;
+  return 'SiriCarStop(title: ${_this.title}, address: ${_this.address}, timeLabel: ${_this.timeLabel}, carUrl: ${_this.carUrl}, carFallbackUrl: ${_this.carFallbackUrl}, announcement: ${_this.announcement})';
 }
 
 
@@ -948,7 +975,7 @@ class _$SiriCarStopCopyWithImpl<$Res>
 /// Create a copy of SiriCarStop
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? title = null,Object? address = freezed,Object? timeLabel = null,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SiriCarStop(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,timeLabel: null == timeLabel ? _self.timeLabel : timeLabel // ignore: cast_nullable_to_non_nullable
@@ -1120,16 +1147,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarStop&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.timeLabel, timeLabel) || other.timeLabel == timeLabel)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl,announcement);
+int get hashCode {
+    return Object.hash(runtimeType,title,address,timeLabel,carUrl,carFallbackUrl,announcement);
+}
 
 @override
 String toString() {
-  return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
+    return 'SiriCarStop(title: $title, address: $address, timeLabel: $timeLabel, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 
@@ -1190,16 +1219,21 @@ $SiriCarPlaceCopyWith<SiriCarPlace> get copyWith => _$SiriCarPlaceCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+  final _this = this as SiriCarPlace;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SiriCarPlace&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.carUrl, _this.carUrl) || other.carUrl == _this.carUrl)&&(identical(other.carFallbackUrl, _this.carFallbackUrl) || other.carFallbackUrl == _this.carFallbackUrl)&&(identical(other.announcement, _this.announcement) || other.announcement == _this.announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl,announcement);
+int get hashCode {
+  final _this = this as SiriCarPlace;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.address,_this.carUrl,_this.carFallbackUrl,_this.announcement);
+}
 
 @override
 String toString() {
-  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
+  final _this = this as SiriCarPlace;
+  return 'SiriCarPlace(id: ${_this.id}, name: ${_this.name}, address: ${_this.address}, carUrl: ${_this.carUrl}, carFallbackUrl: ${_this.carFallbackUrl}, announcement: ${_this.announcement})';
 }
 
 
@@ -1228,7 +1262,7 @@ class _$SiriCarPlaceCopyWithImpl<$Res>
 /// Create a copy of SiriCarPlace
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? address = freezed,Object? carUrl = null,Object? carFallbackUrl = freezed,Object? announcement = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SiriCarPlace(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -1400,16 +1434,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SiriCarPlace&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.carUrl, carUrl) || other.carUrl == carUrl)&&(identical(other.carFallbackUrl, carFallbackUrl) || other.carFallbackUrl == carFallbackUrl)&&(identical(other.announcement, announcement) || other.announcement == announcement));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl,announcement);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,address,carUrl,carFallbackUrl,announcement);
+}
 
 @override
 String toString() {
-  return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
+    return 'SiriCarPlace(id: $id, name: $name, address: $address, carUrl: $carUrl, carFallbackUrl: $carFallbackUrl, announcement: $announcement)';
 }
 
 

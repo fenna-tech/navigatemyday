@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'sync_state.dart';
@@ -9,6 +9,7 @@ part of 'sync_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -30,16 +31,21 @@ $SyncStateCopyWith<SyncState> get copyWith => _$SyncStateCopyWithImpl<SyncState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncState&&(identical(other.syncToken, syncToken) || other.syncToken == syncToken)&&(identical(other.windowStart, windowStart) || other.windowStart == windowStart)&&(identical(other.windowEnd, windowEnd) || other.windowEnd == windowEnd)&&(identical(other.lastFullSyncAt, lastFullSyncAt) || other.lastFullSyncAt == lastFullSyncAt)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
+  final _this = this as SyncState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncState&&(identical(other.syncToken, _this.syncToken) || other.syncToken == _this.syncToken)&&(identical(other.windowStart, _this.windowStart) || other.windowStart == _this.windowStart)&&(identical(other.windowEnd, _this.windowEnd) || other.windowEnd == _this.windowEnd)&&(identical(other.lastFullSyncAt, _this.lastFullSyncAt) || other.lastFullSyncAt == _this.lastFullSyncAt)&&(identical(other.lastSuccessAt, _this.lastSuccessAt) || other.lastSuccessAt == _this.lastSuccessAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,syncToken,windowStart,windowEnd,lastFullSyncAt,lastSuccessAt);
+int get hashCode {
+  final _this = this as SyncState;
+  return Object.hash(runtimeType,_this.syncToken,_this.windowStart,_this.windowEnd,_this.lastFullSyncAt,_this.lastSuccessAt);
+}
 
 @override
 String toString() {
-  return 'SyncState(syncToken: $syncToken, windowStart: $windowStart, windowEnd: $windowEnd, lastFullSyncAt: $lastFullSyncAt, lastSuccessAt: $lastSuccessAt)';
+  final _this = this as SyncState;
+  return 'SyncState(syncToken: ${_this.syncToken}, windowStart: ${_this.windowStart}, windowEnd: ${_this.windowEnd}, lastFullSyncAt: ${_this.lastFullSyncAt}, lastSuccessAt: ${_this.lastSuccessAt})';
 }
 
 
@@ -68,7 +74,7 @@ class _$SyncStateCopyWithImpl<$Res>
 /// Create a copy of SyncState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? syncToken = freezed,Object? windowStart = null,Object? windowEnd = null,Object? lastFullSyncAt = null,Object? lastSuccessAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(SyncState(
 syncToken: freezed == syncToken ? _self.syncToken : syncToken // ignore: cast_nullable_to_non_nullable
 as String?,windowStart: null == windowStart ? _self.windowStart : windowStart // ignore: cast_nullable_to_non_nullable
 as DateTime,windowEnd: null == windowEnd ? _self.windowEnd : windowEnd // ignore: cast_nullable_to_non_nullable
@@ -239,16 +245,18 @@ _$SyncStateCopyWith<_SyncState> get copyWith => __$SyncStateCopyWithImpl<_SyncSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncState&&(identical(other.syncToken, syncToken) || other.syncToken == syncToken)&&(identical(other.windowStart, windowStart) || other.windowStart == windowStart)&&(identical(other.windowEnd, windowEnd) || other.windowEnd == windowEnd)&&(identical(other.lastFullSyncAt, lastFullSyncAt) || other.lastFullSyncAt == lastFullSyncAt)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncState&&(identical(other.syncToken, syncToken) || other.syncToken == syncToken)&&(identical(other.windowStart, windowStart) || other.windowStart == windowStart)&&(identical(other.windowEnd, windowEnd) || other.windowEnd == windowEnd)&&(identical(other.lastFullSyncAt, lastFullSyncAt) || other.lastFullSyncAt == lastFullSyncAt)&&(identical(other.lastSuccessAt, lastSuccessAt) || other.lastSuccessAt == lastSuccessAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,syncToken,windowStart,windowEnd,lastFullSyncAt,lastSuccessAt);
+int get hashCode {
+    return Object.hash(runtimeType,syncToken,windowStart,windowEnd,lastFullSyncAt,lastSuccessAt);
+}
 
 @override
 String toString() {
-  return 'SyncState(syncToken: $syncToken, windowStart: $windowStart, windowEnd: $windowEnd, lastFullSyncAt: $lastFullSyncAt, lastSuccessAt: $lastSuccessAt)';
+    return 'SyncState(syncToken: $syncToken, windowStart: $windowStart, windowEnd: $windowEnd, lastFullSyncAt: $lastFullSyncAt, lastSuccessAt: $lastSuccessAt)';
 }
 
 

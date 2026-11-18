@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
@@ -16,6 +17,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 
 import '../calendar_test_support.dart';
+import '../../../support/override_utils.dart';
 
 const _google = CalendarSource.google;
 const _ms = CalendarSource.microsoft;
@@ -36,14 +38,15 @@ class _Setup {
        apple = apple,
        cache = FakeCalendarCache() {
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         calendarProvidersProvider.overrideWithValue({
           _google: this.google,
           _ms: this.microsoft,
           _apple: ?apple,
         }),
         calendarCacheProvider.overrideWithValue(cache),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
   }
 

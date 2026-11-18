@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'eventkit_models.dart';
@@ -9,6 +9,7 @@ part of 'eventkit_models.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -31,16 +32,21 @@ $EventKitCalendarDtoCopyWith<EventKitCalendarDto> get copyWith => _$EventKitCale
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitCalendarDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.accountLabel, accountLabel) || other.accountLabel == accountLabel)&&(identical(other.allowsContentModifications, allowsContentModifications) || other.allowsContentModifications == allowsContentModifications)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue));
+  final _this = this as EventKitCalendarDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitCalendarDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.accountLabel, _this.accountLabel) || other.accountLabel == _this.accountLabel)&&(identical(other.allowsContentModifications, _this.allowsContentModifications) || other.allowsContentModifications == _this.allowsContentModifications)&&(identical(other.colorValue, _this.colorValue) || other.colorValue == _this.colorValue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,accountLabel,allowsContentModifications,colorValue);
+int get hashCode {
+  final _this = this as EventKitCalendarDto;
+  return Object.hash(runtimeType,_this.id,_this.title,_this.accountLabel,_this.allowsContentModifications,_this.colorValue);
+}
 
 @override
 String toString() {
-  return 'EventKitCalendarDto(id: $id, title: $title, accountLabel: $accountLabel, allowsContentModifications: $allowsContentModifications, colorValue: $colorValue)';
+  final _this = this as EventKitCalendarDto;
+  return 'EventKitCalendarDto(id: ${_this.id}, title: ${_this.title}, accountLabel: ${_this.accountLabel}, allowsContentModifications: ${_this.allowsContentModifications}, colorValue: ${_this.colorValue})';
 }
 
 
@@ -69,7 +75,7 @@ class _$EventKitCalendarDtoCopyWithImpl<$Res>
 /// Create a copy of EventKitCalendarDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? accountLabel = null,Object? allowsContentModifications = null,Object? colorValue = null,}) {
-  return _then(_self.copyWith(
+  return _then(EventKitCalendarDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,accountLabel: null == accountLabel ? _self.accountLabel : accountLabel // ignore: cast_nullable_to_non_nullable
@@ -241,16 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitCalendarDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.accountLabel, accountLabel) || other.accountLabel == accountLabel)&&(identical(other.allowsContentModifications, allowsContentModifications) || other.allowsContentModifications == allowsContentModifications)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitCalendarDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.accountLabel, accountLabel) || other.accountLabel == accountLabel)&&(identical(other.allowsContentModifications, allowsContentModifications) || other.allowsContentModifications == allowsContentModifications)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,accountLabel,allowsContentModifications,colorValue);
+int get hashCode {
+    return Object.hash(runtimeType,id,title,accountLabel,allowsContentModifications,colorValue);
+}
 
 @override
 String toString() {
-  return 'EventKitCalendarDto(id: $id, title: $title, accountLabel: $accountLabel, allowsContentModifications: $allowsContentModifications, colorValue: $colorValue)';
+    return 'EventKitCalendarDto(id: $id, title: $title, accountLabel: $accountLabel, allowsContentModifications: $allowsContentModifications, colorValue: $colorValue)';
 }
 
 
@@ -313,16 +321,21 @@ $EventKitEventDtoCopyWith<EventKitEventDto> get copyWith => _$EventKitEventDtoCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventDto&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
+  final _this = this as EventKitEventDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventDto&&(identical(other.eventIdentifier, _this.eventIdentifier) || other.eventIdentifier == _this.eventIdentifier)&&(identical(other.calendarId, _this.calendarId) || other.calendarId == _this.calendarId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.isAllDay, _this.isAllDay) || other.isAllDay == _this.isAllDay)&&(identical(other.isRecurring, _this.isRecurring) || other.isRecurring == _this.isRecurring)&&(identical(other.occurrenceStartMs, _this.occurrenceStartMs) || other.occurrenceStartMs == _this.occurrenceStartMs)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs)&&(identical(other.startY, _this.startY) || other.startY == _this.startY)&&(identical(other.startM, _this.startM) || other.startM == _this.startM)&&(identical(other.startD, _this.startD) || other.startD == _this.startD)&&(identical(other.endY, _this.endY) || other.endY == _this.endY)&&(identical(other.endM, _this.endM) || other.endM == _this.endM)&&(identical(other.endD, _this.endD) || other.endD == _this.endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,eventIdentifier,calendarId,title,location,isAllDay,isRecurring,occurrenceStartMs,startMs,endMs,startY,startM,startD,endY,endM,endD);
+int get hashCode {
+  final _this = this as EventKitEventDto;
+  return Object.hash(runtimeType,_this.eventIdentifier,_this.calendarId,_this.title,_this.location,_this.isAllDay,_this.isRecurring,_this.occurrenceStartMs,_this.startMs,_this.endMs,_this.startY,_this.startM,_this.startD,_this.endY,_this.endM,_this.endD);
+}
 
 @override
 String toString() {
-  return 'EventKitEventDto(eventIdentifier: $eventIdentifier, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, isRecurring: $isRecurring, occurrenceStartMs: $occurrenceStartMs, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
+  final _this = this as EventKitEventDto;
+  return 'EventKitEventDto(eventIdentifier: ${_this.eventIdentifier}, calendarId: ${_this.calendarId}, title: ${_this.title}, location: ${_this.location}, isAllDay: ${_this.isAllDay}, isRecurring: ${_this.isRecurring}, occurrenceStartMs: ${_this.occurrenceStartMs}, startMs: ${_this.startMs}, endMs: ${_this.endMs}, startY: ${_this.startY}, startM: ${_this.startM}, startD: ${_this.startD}, endY: ${_this.endY}, endM: ${_this.endM}, endD: ${_this.endD})';
 }
 
 
@@ -351,7 +364,7 @@ class _$EventKitEventDtoCopyWithImpl<$Res>
 /// Create a copy of EventKitEventDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? eventIdentifier = null,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? isAllDay = null,Object? isRecurring = null,Object? occurrenceStartMs = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(EventKitEventDto(
 eventIdentifier: null == eventIdentifier ? _self.eventIdentifier : eventIdentifier // ignore: cast_nullable_to_non_nullable
 as String,calendarId: null == calendarId ? _self.calendarId : calendarId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -544,16 +557,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventDto&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventDto&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,eventIdentifier,calendarId,title,location,isAllDay,isRecurring,occurrenceStartMs,startMs,endMs,startY,startM,startD,endY,endM,endD);
+int get hashCode {
+    return Object.hash(runtimeType,eventIdentifier,calendarId,title,location,isAllDay,isRecurring,occurrenceStartMs,startMs,endMs,startY,startM,startD,endY,endM,endD);
+}
 
 @override
 String toString() {
-  return 'EventKitEventDto(eventIdentifier: $eventIdentifier, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, isRecurring: $isRecurring, occurrenceStartMs: $occurrenceStartMs, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
+    return 'EventKitEventDto(eventIdentifier: $eventIdentifier, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, isRecurring: $isRecurring, occurrenceStartMs: $occurrenceStartMs, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
 }
 
 
@@ -623,16 +638,21 @@ $EventKitEventInputCopyWith<EventKitEventInput> get copyWith => _$EventKitEventI
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventInput&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
+  final _this = this as EventKitEventInput;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventInput&&(identical(other.eventIdentifier, _this.eventIdentifier) || other.eventIdentifier == _this.eventIdentifier)&&(identical(other.occurrenceStartMs, _this.occurrenceStartMs) || other.occurrenceStartMs == _this.occurrenceStartMs)&&(identical(other.calendarId, _this.calendarId) || other.calendarId == _this.calendarId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.isAllDay, _this.isAllDay) || other.isAllDay == _this.isAllDay)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs)&&(identical(other.startY, _this.startY) || other.startY == _this.startY)&&(identical(other.startM, _this.startM) || other.startM == _this.startM)&&(identical(other.startD, _this.startD) || other.startD == _this.startD)&&(identical(other.endY, _this.endY) || other.endY == _this.endY)&&(identical(other.endM, _this.endM) || other.endM == _this.endM)&&(identical(other.endD, _this.endD) || other.endD == _this.endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,eventIdentifier,occurrenceStartMs,calendarId,title,location,isAllDay,startMs,endMs,startY,startM,startD,endY,endM,endD);
+int get hashCode {
+  final _this = this as EventKitEventInput;
+  return Object.hash(runtimeType,_this.eventIdentifier,_this.occurrenceStartMs,_this.calendarId,_this.title,_this.location,_this.isAllDay,_this.startMs,_this.endMs,_this.startY,_this.startM,_this.startD,_this.endY,_this.endM,_this.endD);
+}
 
 @override
 String toString() {
-  return 'EventKitEventInput(eventIdentifier: $eventIdentifier, occurrenceStartMs: $occurrenceStartMs, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
+  final _this = this as EventKitEventInput;
+  return 'EventKitEventInput(eventIdentifier: ${_this.eventIdentifier}, occurrenceStartMs: ${_this.occurrenceStartMs}, calendarId: ${_this.calendarId}, title: ${_this.title}, location: ${_this.location}, isAllDay: ${_this.isAllDay}, startMs: ${_this.startMs}, endMs: ${_this.endMs}, startY: ${_this.startY}, startM: ${_this.startM}, startD: ${_this.startD}, endY: ${_this.endY}, endM: ${_this.endM}, endD: ${_this.endD})';
 }
 
 
@@ -661,7 +681,7 @@ class _$EventKitEventInputCopyWithImpl<$Res>
 /// Create a copy of EventKitEventInput
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? eventIdentifier = freezed,Object? occurrenceStartMs = freezed,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? isAllDay = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(EventKitEventInput(
 eventIdentifier: freezed == eventIdentifier ? _self.eventIdentifier : eventIdentifier // ignore: cast_nullable_to_non_nullable
 as String?,occurrenceStartMs: freezed == occurrenceStartMs ? _self.occurrenceStartMs : occurrenceStartMs // ignore: cast_nullable_to_non_nullable
 as int?,calendarId: null == calendarId ? _self.calendarId : calendarId // ignore: cast_nullable_to_non_nullable
@@ -849,16 +869,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventInput&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventInput&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,eventIdentifier,occurrenceStartMs,calendarId,title,location,isAllDay,startMs,endMs,startY,startM,startD,endY,endM,endD);
+int get hashCode {
+    return Object.hash(runtimeType,eventIdentifier,occurrenceStartMs,calendarId,title,location,isAllDay,startMs,endMs,startY,startM,startD,endY,endM,endD);
+}
 
 @override
 String toString() {
-  return 'EventKitEventInput(eventIdentifier: $eventIdentifier, occurrenceStartMs: $occurrenceStartMs, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
+    return 'EventKitEventInput(eventIdentifier: $eventIdentifier, occurrenceStartMs: $occurrenceStartMs, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
 }
 
 

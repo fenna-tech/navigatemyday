@@ -2,9 +2,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/features/events/widgets/now_refresher.dart';
+
+import '../../support/override_utils.dart';
 
 /// Clock driven by the test's fake time: `now` = [start] + elapsed fake time.
 class _ElapsedClock implements Clock {
@@ -21,9 +24,10 @@ void main() {
     final start = DateTime(2026, 11, 15, 23, 59, 0);
     var elapsed = Duration.zero;
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];
@@ -57,9 +61,10 @@ void main() {
     final start = DateTime(2026, 11, 15, 9);
     var elapsed = Duration.zero;
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     container.listen(currentNowProvider, (_, _) {});
@@ -85,9 +90,10 @@ void main() {
     final start = DateTime(2026, 11, 15, 9);
     var elapsed = Duration.zero;
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];
@@ -119,9 +125,10 @@ void main() {
     final start = DateTime(2026, 11, 15, 9);
     var elapsed = Duration.zero;
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         clockProvider.overrideWithValue(_ElapsedClock(start, () => elapsed)),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     final seen = <DateTime>[];

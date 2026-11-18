@@ -1114,7 +1114,7 @@ void main() {
         final h = ShellHarness(assistedCare: true, showPageBar: false);
         await h.pump(tester);
         expect(find.byType(EventsPage, skipOffstage: false), findsNothing);
-        expect(h.container.exists(eventsProvider), isTrue);
+        expect(h.container.read(eventsProvider.exists), isTrue);
 
         final before = h.container.read(currentNowProvider);
         h.clock.current = h.clock.current.add(const Duration(hours: 2));
@@ -1127,7 +1127,7 @@ void main() {
         await tester.pump();
         final after = h.container.read(currentNowProvider);
         expect(after.difference(before), const Duration(hours: 2));
-        expect(h.container.exists(eventsProvider), isTrue);
+        expect(h.container.read(eventsProvider.exists), isTrue);
       },
     );
   });

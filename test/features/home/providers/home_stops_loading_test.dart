@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/eta/eta_estimator.dart';
@@ -22,6 +23,7 @@ import '../../../fixtures/events_fixtures.dart';
 import '../../../fixtures/home_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
 import '../../../support/calendar_test_overrides.dart';
+import '../../../support/override_utils.dart';
 
 /// Watch streams that emit only when the test says so.
 class _ManualWatchRepository extends FakeCalendarSyncRepository {
@@ -78,7 +80,7 @@ ProviderContainer _container({
 }) {
   final calendar = fxCalendar(repository: repository);
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxSettingsOverrides(
         settings: fxDemoSettings(
           activeSource: activeSource ?? CalendarSource.google,
@@ -93,7 +95,8 @@ ProviderContainer _container({
       ...calendar.overrides,
       if (overrideAccess)
         activeCalendarAccessProvider.overrideWithValue(access),
-    ],
+    ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   container.listen(eventsProvider, (_, _) {});
@@ -128,7 +131,7 @@ void main() {
             .state = AsyncError<PermissionStatuses>(
           StateError('later failure'),
           StackTrace.empty,
-        ).copyWithPrevious(container.read(permissionStatusNotifierProvider));
+        );
         await _settle();
         final state = container.read(homeStopsProvider);
         expect(state.isLoading, isFalse);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/apple/eventkit_channel.dart';
 import 'package:navigatemyday/data/calendars/apple/models/eventkit_models.dart';
 import 'package:navigatemyday/data/calendars/calendar_live_overrides.dart';
@@ -12,6 +13,8 @@ import 'package:navigatemyday/data/permissions/permission_service.dart';
 import 'package:navigatemyday/data/permissions/permission_service_provider.dart';
 import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
+
+import '../../support/override_utils.dart';
 
 void main() {
   late FakeEventKitApi api;
@@ -171,7 +174,7 @@ void main() {
           isA<UnknownPermissionService>(),
         );
       }
-      final container = ProviderContainer();
+      final container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
       expect(
         container.read(permissionServiceProvider),
@@ -195,6 +198,7 @@ void main() {
           platform: TargetPlatform.iOS,
           eventKit: fake,
         ),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 
@@ -210,6 +214,7 @@ void main() {
     test('other platforms keep the unknown service', () {
       final container = ProviderContainer(
         overrides: calendarLiveOverrides(platform: TargetPlatform.android),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(
@@ -220,13 +225,14 @@ void main() {
 
     test('the demo flavor keeps the fake whatever is wired', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...calendarLiveOverrides(
             platform: TargetPlatform.iOS,
             eventKit: FakeEventKitApi(),
           ),
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(

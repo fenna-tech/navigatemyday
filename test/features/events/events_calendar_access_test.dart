@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
@@ -25,6 +26,7 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
@@ -60,12 +62,13 @@ Future<FxCalendar> _pump(
     },
   );
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxPlacesOverrides(),
       ...fxSettingsOverrides(settings: fxDemoSettings(activeSource: source)),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...calendar.overrides,
-    ],
+    ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   tester.view.physicalSize = const Size(1170, 2532);
@@ -251,7 +254,7 @@ void main() {
         ],
       );
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxPlacesOverrides(),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
@@ -260,7 +263,8 @@ void main() {
           }),
           calendarCacheProvider.overrideWithValue(FakeCalendarCache()),
           calendarSyncRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       tester.view.physicalSize = const Size(1170, 2532);

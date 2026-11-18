@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
@@ -35,6 +36,7 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 import '../../ui/support/semantics_probe.dart';
+import '../../support/override_utils.dart';
 
 const _saveFailed = "Couldn't save this event. Try again.";
 const _readOnly = 'This calendar is read-only.';
@@ -112,12 +114,13 @@ Future<void> _pumpPage(WidgetTester tester) async {
     ],
   );
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxPlacesOverrides(),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...fxCalendar(repository: _repository).overrides,
-    ],
+    ]),
+    retry: noProviderRetry,
   );
   addTearDown(container.dispose);
   _toastController = container.read(toastControllerProvider);

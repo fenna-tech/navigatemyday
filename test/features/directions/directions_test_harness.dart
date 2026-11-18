@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -35,6 +36,7 @@ import 'package:navigatemyday/ui/app_toast.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 /// "Now" of [eventDestination] (local time, so the leave-by text is stable).
 final DateTime directionsNow = DateTime(2026, 11, 17, 9);
@@ -167,12 +169,13 @@ Future<DirectionsHost> pumpDirectionsHost(
   final speaker = announcer ?? FakeDestinationAnnouncer();
   final lookup = geocoder ?? FakeAddressGeocoder();
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       ...fxAnnounceOverrides(announcer: speaker, geocoder: lookup),
       mapsLauncherProvider.overrideWithValue(launcher),
       addressGeocoderProvider.overrideWithValue(lookup),
-    ],
+    ]),
+    retry: noProviderRetry,
   );
   _live.add(container);
   final settings = container.read(settingsNotifierProvider.notifier)

@@ -7,6 +7,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/links/external_url_launcher.dart';
 
 const MethodChannel _channel = MethodChannel('plugins.flutter.io/url_launcher');
@@ -88,7 +89,7 @@ void main() {
     test(
       'externalUrlLauncherProvider defaults to the url_launcher launcher',
       () {
-        final container = ProviderContainer();
+        final container = ProviderContainer(retry: noProviderRetry);
         addTearDown(container.dispose);
 
         expect(

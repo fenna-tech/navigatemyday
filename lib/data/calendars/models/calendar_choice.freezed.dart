@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'calendar_choice.dart';
@@ -9,6 +9,7 @@ part of 'calendar_choice.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $CalendarChoiceCopyWith<CalendarChoice> get copyWith => _$CalendarChoiceCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarChoice&&(identical(other.primaryId, primaryId) || other.primaryId == primaryId)&&const DeepCollectionEquality().equals(other.extraIds, extraIds));
+  final _this = this as CalendarChoice;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarChoice&&(identical(other.primaryId, _this.primaryId) || other.primaryId == _this.primaryId)&&const DeepCollectionEquality().equals(other.extraIds, _this.extraIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryId,const DeepCollectionEquality().hash(extraIds));
+int get hashCode {
+  final _this = this as CalendarChoice;
+  return Object.hash(runtimeType,_this.primaryId,const DeepCollectionEquality().hash(_this.extraIds));
+}
 
 @override
 String toString() {
-  return 'CalendarChoice(primaryId: $primaryId, extraIds: $extraIds)';
+  final _this = this as CalendarChoice;
+  return 'CalendarChoice(primaryId: ${_this.primaryId}, extraIds: ${_this.extraIds})';
 }
 
 
@@ -66,7 +72,7 @@ class _$CalendarChoiceCopyWithImpl<$Res>
 /// Create a copy of CalendarChoice
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? primaryId = null,Object? extraIds = null,}) {
-  return _then(_self.copyWith(
+  return _then(CalendarChoice(
 primaryId: null == primaryId ? _self.primaryId : primaryId // ignore: cast_nullable_to_non_nullable
 as String,extraIds: null == extraIds ? _self.extraIds : extraIds // ignore: cast_nullable_to_non_nullable
 as Set<String>,
@@ -229,16 +235,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarChoice&&(identical(other.primaryId, primaryId) || other.primaryId == primaryId)&&const DeepCollectionEquality().equals(other.extraIds, extraIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarChoice&&(identical(other.primaryId, primaryId) || other.primaryId == primaryId)&&const DeepCollectionEquality().equals(other.extraIds, extraIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryId,const DeepCollectionEquality().hash(extraIds));
+int get hashCode {
+    return Object.hash(runtimeType,primaryId,const DeepCollectionEquality().hash(extraIds));
+}
 
 @override
 String toString() {
-  return 'CalendarChoice(primaryId: $primaryId, extraIds: $extraIds)';
+    return 'CalendarChoice(primaryId: $primaryId, extraIds: $extraIds)';
 }
 
 

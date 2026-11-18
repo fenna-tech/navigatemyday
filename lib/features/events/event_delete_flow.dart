@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart' show StateProvider;
 
 import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';

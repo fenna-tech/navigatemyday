@@ -3,7 +3,7 @@
 // The four legacy places come from `buildSamplePlaces` (lib/data/fakes) so
 // the fixtures and the demo profile agree. `fxPlacesOverrides` wires the fakes
 // into a ProviderContainer for the Events, Home and Assisted Care tests.
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:navigatemyday/data/announce/destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';

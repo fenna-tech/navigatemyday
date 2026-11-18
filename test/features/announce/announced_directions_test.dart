@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
@@ -13,6 +14,7 @@ import 'package:navigatemyday/features/announce/announced_directions.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 class _ThrowingLauncher implements MapsLauncher {
   @override
@@ -303,10 +305,11 @@ void main() {
   group('announcedDirectionsProvider', () {
     test('wires the announcer, maps launcher and geocoder providers', () async {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
           mapsLauncherProvider.overrideWithValue(maps),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 

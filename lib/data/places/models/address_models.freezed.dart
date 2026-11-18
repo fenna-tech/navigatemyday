@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'address_models.dart';
@@ -9,6 +9,7 @@ part of 'address_models.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -29,16 +30,21 @@ $AddressSuggestionCopyWith<AddressSuggestion> get copyWith => _$AddressSuggestio
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressSuggestion&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.primaryText, primaryText) || other.primaryText == primaryText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText)&&(identical(other.fullText, fullText) || other.fullText == fullText));
+  final _this = this as AddressSuggestion;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressSuggestion&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.primaryText, _this.primaryText) || other.primaryText == _this.primaryText)&&(identical(other.secondaryText, _this.secondaryText) || other.secondaryText == _this.secondaryText)&&(identical(other.fullText, _this.fullText) || other.fullText == _this.fullText));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,placeId,primaryText,secondaryText,fullText);
+int get hashCode {
+  final _this = this as AddressSuggestion;
+  return Object.hash(runtimeType,_this.placeId,_this.primaryText,_this.secondaryText,_this.fullText);
+}
 
 @override
 String toString() {
-  return 'AddressSuggestion(placeId: $placeId, primaryText: $primaryText, secondaryText: $secondaryText, fullText: $fullText)';
+  final _this = this as AddressSuggestion;
+  return 'AddressSuggestion(placeId: ${_this.placeId}, primaryText: ${_this.primaryText}, secondaryText: ${_this.secondaryText}, fullText: ${_this.fullText})';
 }
 
 
@@ -67,7 +73,7 @@ class _$AddressSuggestionCopyWithImpl<$Res>
 /// Create a copy of AddressSuggestion
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? primaryText = null,Object? secondaryText = freezed,Object? fullText = null,}) {
-  return _then(_self.copyWith(
+  return _then(AddressSuggestion(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,primaryText: null == primaryText ? _self.primaryText : primaryText // ignore: cast_nullable_to_non_nullable
 as String,secondaryText: freezed == secondaryText ? _self.secondaryText : secondaryText // ignore: cast_nullable_to_non_nullable
@@ -235,16 +241,18 @@ _$AddressSuggestionCopyWith<_AddressSuggestion> get copyWith => __$AddressSugges
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressSuggestion&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.primaryText, primaryText) || other.primaryText == primaryText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText)&&(identical(other.fullText, fullText) || other.fullText == fullText));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressSuggestion&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.primaryText, primaryText) || other.primaryText == primaryText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText)&&(identical(other.fullText, fullText) || other.fullText == fullText));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,placeId,primaryText,secondaryText,fullText);
+int get hashCode {
+    return Object.hash(runtimeType,placeId,primaryText,secondaryText,fullText);
+}
 
 @override
 String toString() {
-  return 'AddressSuggestion(placeId: $placeId, primaryText: $primaryText, secondaryText: $secondaryText, fullText: $fullText)';
+    return 'AddressSuggestion(placeId: $placeId, primaryText: $primaryText, secondaryText: $secondaryText, fullText: $fullText)';
 }
 
 
@@ -299,16 +307,21 @@ $AddressDetailsCopyWith<AddressDetails> get copyWith => _$AddressDetailsCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressDetails&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+  final _this = this as AddressDetails;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressDetails&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.formattedAddress, _this.formattedAddress) || other.formattedAddress == _this.formattedAddress)&&(identical(other.lat, _this.lat) || other.lat == _this.lat)&&(identical(other.lng, _this.lng) || other.lng == _this.lng));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,placeId,formattedAddress,lat,lng);
+int get hashCode {
+  final _this = this as AddressDetails;
+  return Object.hash(runtimeType,_this.placeId,_this.formattedAddress,_this.lat,_this.lng);
+}
 
 @override
 String toString() {
-  return 'AddressDetails(placeId: $placeId, formattedAddress: $formattedAddress, lat: $lat, lng: $lng)';
+  final _this = this as AddressDetails;
+  return 'AddressDetails(placeId: ${_this.placeId}, formattedAddress: ${_this.formattedAddress}, lat: ${_this.lat}, lng: ${_this.lng})';
 }
 
 
@@ -337,7 +350,7 @@ class _$AddressDetailsCopyWithImpl<$Res>
 /// Create a copy of AddressDetails
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? formattedAddress = null,Object? lat = null,Object? lng = null,}) {
-  return _then(_self.copyWith(
+  return _then(AddressDetails(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,formattedAddress: null == formattedAddress ? _self.formattedAddress : formattedAddress // ignore: cast_nullable_to_non_nullable
 as String,lat: null == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
@@ -501,16 +514,18 @@ _$AddressDetailsCopyWith<_AddressDetails> get copyWith => __$AddressDetailsCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressDetails&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressDetails&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,placeId,formattedAddress,lat,lng);
+int get hashCode {
+    return Object.hash(runtimeType,placeId,formattedAddress,lat,lng);
+}
 
 @override
 String toString() {
-  return 'AddressDetails(placeId: $placeId, formattedAddress: $formattedAddress, lat: $lat, lng: $lng)';
+    return 'AddressDetails(placeId: $placeId, formattedAddress: $formattedAddress, lat: $lat, lng: $lng)';
 }
 
 

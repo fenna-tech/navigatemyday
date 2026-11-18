@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';
@@ -40,6 +41,7 @@ import 'package:navigatemyday/ui/sheet_with_actions.dart';
 import '../../../fixtures/announce_fixtures.dart';
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 final List<PlacesHarness> _liveHarnesses = <PlacesHarness>[];
 
@@ -100,7 +102,7 @@ class PlacesHarness {
        announcer = announcer ?? FakeDestinationAnnouncer(),
        geocoder = geocoder ?? FakeAddressGeocoder() {
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxAnnounceOverrides(
           announcer: this.announcer,
           geocoder: this.geocoder,
@@ -113,7 +115,8 @@ class PlacesHarness {
         groupsRepositoryProvider.overrideWithValue(
           groupsOverride ?? this.groups,
         ),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     addTearDown(toasts.dispose);

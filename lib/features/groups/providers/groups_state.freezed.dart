@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'groups_state.dart';
@@ -9,6 +9,7 @@ part of 'groups_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -30,16 +31,21 @@ $GroupsStateCopyWith<GroupsState> get copyWith => _$GroupsStateCopyWithImpl<Grou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
+  final _this = this as GroupsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&const DeepCollectionEquality().equals(other.members, _this.members)&&const DeepCollectionEquality().equals(other.places, _this.places)&&const DeepCollectionEquality().equals(other.events, _this.events)&&(identical(other.cursor, _this.cursor) || other.cursor == _this.cursor)&&(identical(other.isSyncing, _this.isSyncing) || other.isSyncing == _this.isSyncing)&&(identical(other.hasSyncedOnce, _this.hasSyncedOnce) || other.hasSyncedOnce == _this.hasSyncedOnce)&&(identical(other.syncFailure, _this.syncFailure) || other.syncFailure == _this.syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, _this.removedGroupNotices));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
+int get hashCode {
+  final _this = this as GroupsState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.groups),const DeepCollectionEquality().hash(_this.members),const DeepCollectionEquality().hash(_this.places),const DeepCollectionEquality().hash(_this.events),_this.cursor,_this.isSyncing,_this.hasSyncedOnce,_this.syncFailure,const DeepCollectionEquality().hash(_this.removedGroupNotices));
+}
 
 @override
 String toString() {
-  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
+  final _this = this as GroupsState;
+  return 'GroupsState(groups: ${_this.groups}, members: ${_this.members}, places: ${_this.places}, events: ${_this.events}, cursor: ${_this.cursor}, isSyncing: ${_this.isSyncing}, hasSyncedOnce: ${_this.hasSyncedOnce}, syncFailure: ${_this.syncFailure}, removedGroupNotices: ${_this.removedGroupNotices})';
 }
 
 
@@ -68,7 +74,7 @@ class _$GroupsStateCopyWithImpl<$Res>
 /// Create a copy of GroupsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? groups = null,Object? members = null,Object? places = null,Object? events = null,Object? cursor = freezed,Object? isSyncing = null,Object? hasSyncedOnce = null,Object? syncFailure = freezed,Object? removedGroupNotices = null,}) {
-  return _then(_self.copyWith(
+  return _then(GroupsState(
 groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
 as List<SharedGroup>,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
 as Map<String, List<GroupMember>>,places: null == places ? _self.places : places // ignore: cast_nullable_to_non_nullable
@@ -247,16 +253,18 @@ _$GroupsStateCopyWith<_GroupsState> get copyWith => __$GroupsStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other.groups, groups)&&const DeepCollectionEquality().equals(other.members, members)&&const DeepCollectionEquality().equals(other.places, places)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.cursor, cursor) || other.cursor == cursor)&&(identical(other.isSyncing, isSyncing) || other.isSyncing == isSyncing)&&(identical(other.hasSyncedOnce, hasSyncedOnce) || other.hasSyncedOnce == hasSyncedOnce)&&(identical(other.syncFailure, syncFailure) || other.syncFailure == syncFailure)&&const DeepCollectionEquality().equals(other.removedGroupNotices, removedGroupNotices));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(groups),const DeepCollectionEquality().hash(members),const DeepCollectionEquality().hash(places),const DeepCollectionEquality().hash(events),cursor,isSyncing,hasSyncedOnce,syncFailure,const DeepCollectionEquality().hash(removedGroupNotices));
+}
 
 @override
 String toString() {
-  return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
+    return 'GroupsState(groups: $groups, members: $members, places: $places, events: $events, cursor: $cursor, isSyncing: $isSyncing, hasSyncedOnce: $hasSyncedOnce, syncFailure: $syncFailure, removedGroupNotices: $removedGroupNotices)';
 }
 
 

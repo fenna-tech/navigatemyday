@@ -24,7 +24,7 @@ class AboutSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
-    final version = ref.watch(appVersionProvider).valueOrNull;
+    final version = ref.watch(appVersionProvider).value;
     final showDebug = showDebugControlsFor(ref.watch(appFlavorProvider));
 
     return SettingsScaffold(

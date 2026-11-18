@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'home_stops_state.dart';
@@ -9,6 +9,7 @@ part of 'home_stops_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -28,16 +29,21 @@ $HomeStopsStateCopyWith<HomeStopsState> get copyWith => _$HomeStopsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.stops, stops));
+  final _this = this as HomeStopsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStopsState&&(identical(other.hasCalendarAccess, _this.hasCalendarAccess) || other.hasCalendarAccess == _this.hasCalendarAccess)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&const DeepCollectionEquality().equals(other.stops, _this.stops));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,hasCalendarAccess,isLoading,const DeepCollectionEquality().hash(stops));
+int get hashCode {
+  final _this = this as HomeStopsState;
+  return Object.hash(runtimeType,_this.hasCalendarAccess,_this.isLoading,const DeepCollectionEquality().hash(_this.stops));
+}
 
 @override
 String toString() {
-  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, isLoading: $isLoading, stops: $stops)';
+  final _this = this as HomeStopsState;
+  return 'HomeStopsState(hasCalendarAccess: ${_this.hasCalendarAccess}, isLoading: ${_this.isLoading}, stops: ${_this.stops})';
 }
 
 
@@ -66,7 +72,7 @@ class _$HomeStopsStateCopyWithImpl<$Res>
 /// Create a copy of HomeStopsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? hasCalendarAccess = null,Object? isLoading = null,Object? stops = null,}) {
-  return _then(_self.copyWith(
+  return _then(HomeStopsState(
 hasCalendarAccess: null == hasCalendarAccess ? _self.hasCalendarAccess : hasCalendarAccess // ignore: cast_nullable_to_non_nullable
 as bool,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,stops: null == stops ? _self.stops : stops // ignore: cast_nullable_to_non_nullable
@@ -231,16 +237,18 @@ _$HomeStopsStateCopyWith<_HomeStopsState> get copyWith => __$HomeStopsStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.stops, stops));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStopsState&&(identical(other.hasCalendarAccess, hasCalendarAccess) || other.hasCalendarAccess == hasCalendarAccess)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.stops, stops));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,hasCalendarAccess,isLoading,const DeepCollectionEquality().hash(stops));
+int get hashCode {
+    return Object.hash(runtimeType,hasCalendarAccess,isLoading,const DeepCollectionEquality().hash(stops));
+}
 
 @override
 String toString() {
-  return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, isLoading: $isLoading, stops: $stops)';
+    return 'HomeStopsState(hasCalendarAccess: $hasCalendarAccess, isLoading: $isLoading, stops: $stops)';
 }
 
 

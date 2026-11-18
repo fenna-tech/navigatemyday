@@ -6,25 +6,59 @@ part of 'permission_service_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$permissionServiceHash() => r'366a3707e25f99275208fbe7b220a239968c059a';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// The [PermissionService] for the current flavor. Kept alive for the
+/// session. Tests override it with `FakePermissionService`.
+
+@ProviderFor(permissionService)
+final permissionServiceProvider = PermissionServiceProvider._();
 
 /// The [PermissionService] for the current flavor. Kept alive for the
 /// session. Tests override it with `FakePermissionService`.
-///
-/// Copied from [permissionService].
-@ProviderFor(permissionService)
-final permissionServiceProvider = Provider<PermissionService>.internal(
-  permissionService,
-  name: r'permissionServiceProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$permissionServiceHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
 
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef PermissionServiceRef = ProviderRef<PermissionService>;
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+final class PermissionServiceProvider
+    extends
+        $FunctionalProvider<
+          PermissionService,
+          PermissionService,
+          PermissionService
+        >
+    with $Provider<PermissionService> {
+  /// The [PermissionService] for the current flavor. Kept alive for the
+  /// session. Tests override it with `FakePermissionService`.
+  PermissionServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'permissionServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$permissionServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<PermissionService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PermissionService create(Ref ref) {
+    return permissionService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PermissionService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PermissionService>(value),
+    );
+  }
+}
+
+String _$permissionServiceHash() => r'366a3707e25f99275208fbe7b220a239968c059a';

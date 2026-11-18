@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'google_places_dto.dart';
@@ -9,6 +9,7 @@ part of 'google_places_dto.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $PlacesTextDtoCopyWith<PlacesTextDto> get copyWith => _$PlacesTextDtoCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesTextDto&&(identical(other.text, text) || other.text == text));
+  final _this = this as PlacesTextDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesTextDto&&(identical(other.text, _this.text) || other.text == _this.text));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,text);
+int get hashCode {
+  final _this = this as PlacesTextDto;
+  return Object.hash(runtimeType,_this.text);
+}
 
 @override
 String toString() {
-  return 'PlacesTextDto(text: $text)';
+  final _this = this as PlacesTextDto;
+  return 'PlacesTextDto(text: ${_this.text})';
 }
 
 
@@ -66,7 +72,7 @@ class _$PlacesTextDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesTextDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? text = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesTextDto(
 text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -227,16 +233,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesTextDto&&(identical(other.text, text) || other.text == text));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesTextDto&&(identical(other.text, text) || other.text == text));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,text);
+int get hashCode {
+    return Object.hash(runtimeType,text);
+}
 
 @override
 String toString() {
-  return 'PlacesTextDto(text: $text)';
+    return 'PlacesTextDto(text: $text)';
 }
 
 
@@ -291,16 +299,21 @@ $PlacesStructuredFormatDtoCopyWith<PlacesStructuredFormatDto> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesStructuredFormatDto&&(identical(other.mainText, mainText) || other.mainText == mainText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText));
+  final _this = this as PlacesStructuredFormatDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesStructuredFormatDto&&(identical(other.mainText, _this.mainText) || other.mainText == _this.mainText)&&(identical(other.secondaryText, _this.secondaryText) || other.secondaryText == _this.secondaryText));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mainText,secondaryText);
+int get hashCode {
+  final _this = this as PlacesStructuredFormatDto;
+  return Object.hash(runtimeType,_this.mainText,_this.secondaryText);
+}
 
 @override
 String toString() {
-  return 'PlacesStructuredFormatDto(mainText: $mainText, secondaryText: $secondaryText)';
+  final _this = this as PlacesStructuredFormatDto;
+  return 'PlacesStructuredFormatDto(mainText: ${_this.mainText}, secondaryText: ${_this.secondaryText})';
 }
 
 
@@ -329,7 +342,7 @@ class _$PlacesStructuredFormatDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesStructuredFormatDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? mainText = freezed,Object? secondaryText = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesStructuredFormatDto(
 mainText: freezed == mainText ? _self.mainText : mainText // ignore: cast_nullable_to_non_nullable
 as PlacesTextDto?,secondaryText: freezed == secondaryText ? _self.secondaryText : secondaryText // ignore: cast_nullable_to_non_nullable
 as PlacesTextDto?,
@@ -516,16 +529,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesStructuredFormatDto&&(identical(other.mainText, mainText) || other.mainText == mainText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesStructuredFormatDto&&(identical(other.mainText, mainText) || other.mainText == mainText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mainText,secondaryText);
+int get hashCode {
+    return Object.hash(runtimeType,mainText,secondaryText);
+}
 
 @override
 String toString() {
-  return 'PlacesStructuredFormatDto(mainText: $mainText, secondaryText: $secondaryText)';
+    return 'PlacesStructuredFormatDto(mainText: $mainText, secondaryText: $secondaryText)';
 }
 
 
@@ -605,16 +620,21 @@ $PlacePredictionDtoCopyWith<PlacePredictionDto> get copyWith => _$PlacePredictio
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacePredictionDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.text, text) || other.text == text)&&(identical(other.structuredFormat, structuredFormat) || other.structuredFormat == structuredFormat));
+  final _this = this as PlacePredictionDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacePredictionDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.structuredFormat, _this.structuredFormat) || other.structuredFormat == _this.structuredFormat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,placeId,text,structuredFormat);
+int get hashCode {
+  final _this = this as PlacePredictionDto;
+  return Object.hash(runtimeType,_this.placeId,_this.text,_this.structuredFormat);
+}
 
 @override
 String toString() {
-  return 'PlacePredictionDto(placeId: $placeId, text: $text, structuredFormat: $structuredFormat)';
+  final _this = this as PlacePredictionDto;
+  return 'PlacePredictionDto(placeId: ${_this.placeId}, text: ${_this.text}, structuredFormat: ${_this.structuredFormat})';
 }
 
 
@@ -643,7 +663,7 @@ class _$PlacePredictionDtoCopyWithImpl<$Res>
 /// Create a copy of PlacePredictionDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? placeId = freezed,Object? text = freezed,Object? structuredFormat = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacePredictionDto(
 placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as PlacesTextDto?,structuredFormat: freezed == structuredFormat ? _self.structuredFormat : structuredFormat // ignore: cast_nullable_to_non_nullable
@@ -832,16 +852,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacePredictionDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.text, text) || other.text == text)&&(identical(other.structuredFormat, structuredFormat) || other.structuredFormat == structuredFormat));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacePredictionDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.text, text) || other.text == text)&&(identical(other.structuredFormat, structuredFormat) || other.structuredFormat == structuredFormat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,placeId,text,structuredFormat);
+int get hashCode {
+    return Object.hash(runtimeType,placeId,text,structuredFormat);
+}
 
 @override
 String toString() {
-  return 'PlacePredictionDto(placeId: $placeId, text: $text, structuredFormat: $structuredFormat)';
+    return 'PlacePredictionDto(placeId: $placeId, text: $text, structuredFormat: $structuredFormat)';
 }
 
 
@@ -922,16 +944,21 @@ $PlacesSuggestionDtoCopyWith<PlacesSuggestionDto> get copyWith => _$PlacesSugges
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesSuggestionDto&&(identical(other.placePrediction, placePrediction) || other.placePrediction == placePrediction));
+  final _this = this as PlacesSuggestionDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesSuggestionDto&&(identical(other.placePrediction, _this.placePrediction) || other.placePrediction == _this.placePrediction));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,placePrediction);
+int get hashCode {
+  final _this = this as PlacesSuggestionDto;
+  return Object.hash(runtimeType,_this.placePrediction);
+}
 
 @override
 String toString() {
-  return 'PlacesSuggestionDto(placePrediction: $placePrediction)';
+  final _this = this as PlacesSuggestionDto;
+  return 'PlacesSuggestionDto(placePrediction: ${_this.placePrediction})';
 }
 
 
@@ -960,7 +987,7 @@ class _$PlacesSuggestionDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesSuggestionDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? placePrediction = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesSuggestionDto(
 placePrediction: freezed == placePrediction ? _self.placePrediction : placePrediction // ignore: cast_nullable_to_non_nullable
 as PlacePredictionDto?,
   ));
@@ -1133,16 +1160,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesSuggestionDto&&(identical(other.placePrediction, placePrediction) || other.placePrediction == placePrediction));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesSuggestionDto&&(identical(other.placePrediction, placePrediction) || other.placePrediction == placePrediction));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,placePrediction);
+int get hashCode {
+    return Object.hash(runtimeType,placePrediction);
+}
 
 @override
 String toString() {
-  return 'PlacesSuggestionDto(placePrediction: $placePrediction)';
+    return 'PlacesSuggestionDto(placePrediction: $placePrediction)';
 }
 
 
@@ -1209,16 +1238,21 @@ $PlacesAutocompleteResponseDtoCopyWith<PlacesAutocompleteResponseDto> get copyWi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesAutocompleteResponseDto&&const DeepCollectionEquality().equals(other.suggestions, suggestions));
+  final _this = this as PlacesAutocompleteResponseDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesAutocompleteResponseDto&&const DeepCollectionEquality().equals(other.suggestions, _this.suggestions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(suggestions));
+int get hashCode {
+  final _this = this as PlacesAutocompleteResponseDto;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.suggestions));
+}
 
 @override
 String toString() {
-  return 'PlacesAutocompleteResponseDto(suggestions: $suggestions)';
+  final _this = this as PlacesAutocompleteResponseDto;
+  return 'PlacesAutocompleteResponseDto(suggestions: ${_this.suggestions})';
 }
 
 
@@ -1247,7 +1281,7 @@ class _$PlacesAutocompleteResponseDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesAutocompleteResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? suggestions = null,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesAutocompleteResponseDto(
 suggestions: null == suggestions ? _self.suggestions : suggestions // ignore: cast_nullable_to_non_nullable
 as List<PlacesSuggestionDto>,
   ));
@@ -1408,16 +1442,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesAutocompleteResponseDto&&const DeepCollectionEquality().equals(other.suggestions, suggestions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesAutocompleteResponseDto&&const DeepCollectionEquality().equals(other.suggestions, suggestions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(suggestions));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(suggestions));
+}
 
 @override
 String toString() {
-  return 'PlacesAutocompleteResponseDto(suggestions: $suggestions)';
+    return 'PlacesAutocompleteResponseDto(suggestions: $suggestions)';
 }
 
 
@@ -1472,16 +1508,21 @@ $PlacesLatLngDtoCopyWith<PlacesLatLngDto> get copyWith => _$PlacesLatLngDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesLatLngDto&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude));
+  final _this = this as PlacesLatLngDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesLatLngDto&&(identical(other.latitude, _this.latitude) || other.latitude == _this.latitude)&&(identical(other.longitude, _this.longitude) || other.longitude == _this.longitude));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,latitude,longitude);
+int get hashCode {
+  final _this = this as PlacesLatLngDto;
+  return Object.hash(runtimeType,_this.latitude,_this.longitude);
+}
 
 @override
 String toString() {
-  return 'PlacesLatLngDto(latitude: $latitude, longitude: $longitude)';
+  final _this = this as PlacesLatLngDto;
+  return 'PlacesLatLngDto(latitude: ${_this.latitude}, longitude: ${_this.longitude})';
 }
 
 
@@ -1510,7 +1551,7 @@ class _$PlacesLatLngDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesLatLngDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? latitude = freezed,Object? longitude = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesLatLngDto(
 latitude: freezed == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
 as double?,longitude: freezed == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
 as double?,
@@ -1673,16 +1714,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesLatLngDto&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesLatLngDto&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,latitude,longitude);
+int get hashCode {
+    return Object.hash(runtimeType,latitude,longitude);
+}
 
 @override
 String toString() {
-  return 'PlacesLatLngDto(latitude: $latitude, longitude: $longitude)';
+    return 'PlacesLatLngDto(latitude: $latitude, longitude: $longitude)';
 }
 
 
@@ -1738,16 +1781,21 @@ $PlacesDetailsResponseDtoCopyWith<PlacesDetailsResponseDto> get copyWith => _$Pl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesDetailsResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.location, location) || other.location == location));
+  final _this = this as PlacesDetailsResponseDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacesDetailsResponseDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.formattedAddress, _this.formattedAddress) || other.formattedAddress == _this.formattedAddress)&&(identical(other.location, _this.location) || other.location == _this.location));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,formattedAddress,location);
+int get hashCode {
+  final _this = this as PlacesDetailsResponseDto;
+  return Object.hash(runtimeType,_this.id,_this.formattedAddress,_this.location);
+}
 
 @override
 String toString() {
-  return 'PlacesDetailsResponseDto(id: $id, formattedAddress: $formattedAddress, location: $location)';
+  final _this = this as PlacesDetailsResponseDto;
+  return 'PlacesDetailsResponseDto(id: ${_this.id}, formattedAddress: ${_this.formattedAddress}, location: ${_this.location})';
 }
 
 
@@ -1776,7 +1824,7 @@ class _$PlacesDetailsResponseDtoCopyWithImpl<$Res>
 /// Create a copy of PlacesDetailsResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? formattedAddress = freezed,Object? location = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(PlacesDetailsResponseDto(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,formattedAddress: freezed == formattedAddress ? _self.formattedAddress : formattedAddress // ignore: cast_nullable_to_non_nullable
 as String?,location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
@@ -1953,16 +2001,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesDetailsResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.location, location) || other.location == location));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacesDetailsResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.formattedAddress, formattedAddress) || other.formattedAddress == formattedAddress)&&(identical(other.location, location) || other.location == location));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,formattedAddress,location);
+int get hashCode {
+    return Object.hash(runtimeType,id,formattedAddress,location);
+}
 
 @override
 String toString() {
-  return 'PlacesDetailsResponseDto(id: $id, formattedAddress: $formattedAddress, location: $location)';
+    return 'PlacesDetailsResponseDto(id: $id, formattedAddress: $formattedAddress, location: $location)';
 }
 
 

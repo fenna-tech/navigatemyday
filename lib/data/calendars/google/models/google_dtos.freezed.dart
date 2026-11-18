@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'google_dtos.dart';
@@ -9,6 +9,7 @@ part of 'google_dtos.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $GoogleEventTimeDtoCopyWith<GoogleEventTimeDto> get copyWith => _$GoogleEventTim
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleEventTimeDto&&(identical(other.date, date) || other.date == date)&&(identical(other.dateTime, dateTime) || other.dateTime == dateTime));
+  final _this = this as GoogleEventTimeDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleEventTimeDto&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.dateTime, _this.dateTime) || other.dateTime == _this.dateTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,date,dateTime);
+int get hashCode {
+  final _this = this as GoogleEventTimeDto;
+  return Object.hash(runtimeType,_this.date,_this.dateTime);
+}
 
 @override
 String toString() {
-  return 'GoogleEventTimeDto(date: $date, dateTime: $dateTime)';
+  final _this = this as GoogleEventTimeDto;
+  return 'GoogleEventTimeDto(date: ${_this.date}, dateTime: ${_this.dateTime})';
 }
 
 
@@ -66,7 +72,7 @@ class _$GoogleEventTimeDtoCopyWithImpl<$Res>
 /// Create a copy of GoogleEventTimeDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? date = freezed,Object? dateTime = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GoogleEventTimeDto(
 date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as String?,dateTime: freezed == dateTime ? _self.dateTime : dateTime // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -229,16 +235,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleEventTimeDto&&(identical(other.date, date) || other.date == date)&&(identical(other.dateTime, dateTime) || other.dateTime == dateTime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleEventTimeDto&&(identical(other.date, date) || other.date == date)&&(identical(other.dateTime, dateTime) || other.dateTime == dateTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,date,dateTime);
+int get hashCode {
+    return Object.hash(runtimeType,date,dateTime);
+}
 
 @override
 String toString() {
-  return 'GoogleEventTimeDto(date: $date, dateTime: $dateTime)';
+    return 'GoogleEventTimeDto(date: $date, dateTime: $dateTime)';
 }
 
 
@@ -295,16 +303,21 @@ $GoogleEventDtoCopyWith<GoogleEventDto> get copyWith => _$GoogleEventDtoCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleEventDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.location, location) || other.location == location)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
+  final _this = this as GoogleEventDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleEventDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.summary, _this.summary) || other.summary == _this.summary)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.end, _this.end) || other.end == _this.end));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,status,summary,location,start,end);
+int get hashCode {
+  final _this = this as GoogleEventDto;
+  return Object.hash(runtimeType,_this.id,_this.status,_this.summary,_this.location,_this.start,_this.end);
+}
 
 @override
 String toString() {
-  return 'GoogleEventDto(id: $id, status: $status, summary: $summary, location: $location, start: $start, end: $end)';
+  final _this = this as GoogleEventDto;
+  return 'GoogleEventDto(id: ${_this.id}, status: ${_this.status}, summary: ${_this.summary}, location: ${_this.location}, start: ${_this.start}, end: ${_this.end})';
 }
 
 
@@ -333,7 +346,7 @@ class _$GoogleEventDtoCopyWithImpl<$Res>
 /// Create a copy of GoogleEventDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? status = freezed,Object? summary = freezed,Object? location = freezed,Object? start = freezed,Object? end = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GoogleEventDto(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String?,summary: freezed == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
@@ -529,16 +542,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleEventDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.location, location) || other.location == location)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleEventDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.location, location) || other.location == location)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,status,summary,location,start,end);
+int get hashCode {
+    return Object.hash(runtimeType,id,status,summary,location,start,end);
+}
 
 @override
 String toString() {
-  return 'GoogleEventDto(id: $id, status: $status, summary: $summary, location: $location, start: $start, end: $end)';
+    return 'GoogleEventDto(id: $id, status: $status, summary: $summary, location: $location, start: $start, end: $end)';
 }
 
 
@@ -625,16 +640,21 @@ $GoogleCalendarListEntryDtoCopyWith<GoogleCalendarListEntryDto> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleCalendarListEntryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.summaryOverride, summaryOverride) || other.summaryOverride == summaryOverride)&&(identical(other.backgroundColor, backgroundColor) || other.backgroundColor == backgroundColor)&&(identical(other.accessRole, accessRole) || other.accessRole == accessRole)&&(identical(other.primary, primary) || other.primary == primary)&&(identical(other.deleted, deleted) || other.deleted == deleted)&&(identical(other.hidden, hidden) || other.hidden == hidden));
+  final _this = this as GoogleCalendarListEntryDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoogleCalendarListEntryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.summary, _this.summary) || other.summary == _this.summary)&&(identical(other.summaryOverride, _this.summaryOverride) || other.summaryOverride == _this.summaryOverride)&&(identical(other.backgroundColor, _this.backgroundColor) || other.backgroundColor == _this.backgroundColor)&&(identical(other.accessRole, _this.accessRole) || other.accessRole == _this.accessRole)&&(identical(other.primary, _this.primary) || other.primary == _this.primary)&&(identical(other.deleted, _this.deleted) || other.deleted == _this.deleted)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,summary,summaryOverride,backgroundColor,accessRole,primary,deleted,hidden);
+int get hashCode {
+  final _this = this as GoogleCalendarListEntryDto;
+  return Object.hash(runtimeType,_this.id,_this.summary,_this.summaryOverride,_this.backgroundColor,_this.accessRole,_this.primary,_this.deleted,_this.hidden);
+}
 
 @override
 String toString() {
-  return 'GoogleCalendarListEntryDto(id: $id, summary: $summary, summaryOverride: $summaryOverride, backgroundColor: $backgroundColor, accessRole: $accessRole, primary: $primary, deleted: $deleted, hidden: $hidden)';
+  final _this = this as GoogleCalendarListEntryDto;
+  return 'GoogleCalendarListEntryDto(id: ${_this.id}, summary: ${_this.summary}, summaryOverride: ${_this.summaryOverride}, backgroundColor: ${_this.backgroundColor}, accessRole: ${_this.accessRole}, primary: ${_this.primary}, deleted: ${_this.deleted}, hidden: ${_this.hidden})';
 }
 
 
@@ -663,7 +683,7 @@ class _$GoogleCalendarListEntryDtoCopyWithImpl<$Res>
 /// Create a copy of GoogleCalendarListEntryDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? summary = freezed,Object? summaryOverride = freezed,Object? backgroundColor = freezed,Object? accessRole = freezed,Object? primary = freezed,Object? deleted = freezed,Object? hidden = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(GoogleCalendarListEntryDto(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,summary: freezed == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as String?,summaryOverride: freezed == summaryOverride ? _self.summaryOverride : summaryOverride // ignore: cast_nullable_to_non_nullable
@@ -841,16 +861,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleCalendarListEntryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.summaryOverride, summaryOverride) || other.summaryOverride == summaryOverride)&&(identical(other.backgroundColor, backgroundColor) || other.backgroundColor == backgroundColor)&&(identical(other.accessRole, accessRole) || other.accessRole == accessRole)&&(identical(other.primary, primary) || other.primary == primary)&&(identical(other.deleted, deleted) || other.deleted == deleted)&&(identical(other.hidden, hidden) || other.hidden == hidden));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoogleCalendarListEntryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.summaryOverride, summaryOverride) || other.summaryOverride == summaryOverride)&&(identical(other.backgroundColor, backgroundColor) || other.backgroundColor == backgroundColor)&&(identical(other.accessRole, accessRole) || other.accessRole == accessRole)&&(identical(other.primary, primary) || other.primary == primary)&&(identical(other.deleted, deleted) || other.deleted == deleted)&&(identical(other.hidden, hidden) || other.hidden == hidden));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,summary,summaryOverride,backgroundColor,accessRole,primary,deleted,hidden);
+int get hashCode {
+    return Object.hash(runtimeType,id,summary,summaryOverride,backgroundColor,accessRole,primary,deleted,hidden);
+}
 
 @override
 String toString() {
-  return 'GoogleCalendarListEntryDto(id: $id, summary: $summary, summaryOverride: $summaryOverride, backgroundColor: $backgroundColor, accessRole: $accessRole, primary: $primary, deleted: $deleted, hidden: $hidden)';
+    return 'GoogleCalendarListEntryDto(id: $id, summary: $summary, summaryOverride: $summaryOverride, backgroundColor: $backgroundColor, accessRole: $accessRole, primary: $primary, deleted: $deleted, hidden: $hidden)';
 }
 
 

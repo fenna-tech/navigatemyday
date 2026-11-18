@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver.dart';
 import 'package:navigatemyday/data/announce/current_area_resolver_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_location_service.dart';
@@ -20,11 +21,13 @@ import 'package:navigatemyday/features/home/providers/home_stops_state.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../fixtures/siri_fixtures.dart';
+import '../../support/override_utils.dart';
 
 const _portland = GeocodedAddress(
   city: 'Portland',
@@ -62,7 +65,7 @@ void main() {
         ? CurrentAreaResolver(location, geocoder)
         : resolver();
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(
           settings: AppSettings.initial(
             platform: TargetPlatform.iOS,
@@ -82,7 +85,8 @@ void main() {
               .watch(savedPlacesProvider)
               .whenData((p) => [for (final x in p) PlaceEntry.private(x)]),
         ),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
     sync = SiriSnapshotSync(

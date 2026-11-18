@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';

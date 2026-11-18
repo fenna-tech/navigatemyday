@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/db/app_database.dart';
 import 'package:navigatemyday/data/db/app_database_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_address_search.dart';
@@ -13,6 +14,8 @@ import 'package:navigatemyday/data/places/google_app_identity.dart';
 import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../../support/override_utils.dart';
 
 void main() {
   // Several tests create an in-memory database each.
@@ -131,10 +134,11 @@ void main() {
     test('resolve under the default (dev) flavor', () async {
       final db = AppDatabase.inMemory();
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(db),
           placesApiKeysProvider.overrideWithValue((ios: '', android: '')),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
 
@@ -153,14 +157,15 @@ void main() {
 
     test('the platform and keys are injectable', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
           placesPlatformProvider.overrideWithValue(PlacesPlatform.android),
           placesApiKeysProvider.overrideWithValue((
             ios: 'ios-key',
             android: 'android-key',
           )),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(container.dispose);
       expect(
@@ -169,14 +174,15 @@ void main() {
       );
 
       final onIos = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
           placesPlatformProvider.overrideWithValue(PlacesPlatform.ios),
           placesApiKeysProvider.overrideWithValue((
             ios: '',
             android: 'android-key',
           )),
-        ],
+        ]),
+        retry: noProviderRetry,
       );
       addTearDown(onIos.dispose);
       expect(onIos.read(addressSearchProvider), isA<NoAddressSearch>());

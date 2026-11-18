@@ -86,7 +86,7 @@ const Duration _etaFreshFor = Duration(minutes: 2);
 ///
 /// Auto-disposed like before: `AppShell` keeps it alive for the session. A
 /// notifier that is disposed drops its local group events.
-class Events extends AutoDisposeNotifier<List<CalendarEvent>> {
+class Events extends Notifier<List<CalendarEvent>> {
   late CalendarSyncRepository _repository;
   late EtaEstimator _eta;
   late DateTime _now;

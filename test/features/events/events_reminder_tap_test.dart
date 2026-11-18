@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/app/pending_reminder_event.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
@@ -28,6 +29,7 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// A sync repository whose refresh can be held back.
 class _GatedRepository extends FakeCalendarSyncRepository {
@@ -66,14 +68,15 @@ void main() {
   void setUpContainer(List<CalendarEvent> events) {
     repository = _GatedRepository(events: events);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxPlacesOverrides(),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
         mapsLauncherProvider.overrideWithValue(FakeMapsLauncher()),
         clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
         etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
         ...fxCalendar(events: const [], repository: repository).overrides,
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(container.dispose);
   }

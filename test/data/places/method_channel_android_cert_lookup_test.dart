@@ -1,9 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/places/google_app_identity.dart';
 import 'package:navigatemyday/data/places/method_channel_android_cert_lookup.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../../support/override_utils.dart';
 
 const String _sha1 = '00112233445566778899AABBCCDDEEFF00112233';
 
@@ -78,15 +81,17 @@ void main() {
   test('the provider wires the channel for the platform in use', () async {
     mock((_) async => _sha1);
     final android = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         placesPlatformProvider.overrideWithValue(PlacesPlatform.android),
-      ],
+      ]),
+      retry: noProviderRetry,
     );
     addTearDown(android.dispose);
     expect(await android.read(androidCertLookupProvider)!(), _sha1);
 
     final ios = ProviderContainer(
       overrides: [placesPlatformProvider.overrideWithValue(PlacesPlatform.ios)],
+      retry: noProviderRetry,
     );
     addTearDown(ios.dispose);
     calls.clear();

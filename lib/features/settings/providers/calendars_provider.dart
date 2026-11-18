@@ -31,5 +31,5 @@ extension CalendarsBySourceValue
     on AsyncValue<Map<CalendarSource, List<CalendarInfo>>> {
   /// The calendars of [source]; empty while loading or on failure.
   List<CalendarInfo> of(CalendarSource source) =>
-      valueOrNull?[source] ?? const <CalendarInfo>[];
+      value?[source] ?? const <CalendarInfo>[];
 }
