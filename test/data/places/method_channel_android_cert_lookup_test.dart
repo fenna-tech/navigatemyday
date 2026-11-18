@@ -5,6 +5,8 @@ import 'package:navigatemyday/data/places/method_channel_android_cert_lookup.dar
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../../support/override_utils.dart';
+
 const String _sha1 = '00112233445566778899AABBCCDDEEFF00112233';
 
 void main() {
@@ -78,9 +80,9 @@ void main() {
   test('the provider wires the channel for the platform in use', () async {
     mock((_) async => _sha1);
     final android = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         placesPlatformProvider.overrideWithValue(PlacesPlatform.android),
-      ],
+      ]),
     );
     addTearDown(android.dispose);
     expect(await android.read(androidCertLookupProvider)!(), _sha1);

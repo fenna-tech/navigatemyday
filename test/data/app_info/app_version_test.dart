@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/app_info/app_version.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../support/override_utils.dart';
+
 void _mockPackage({String version = '1.2.3', String build = '45'}) {
   PackageInfo.setMockInitialValues(
     appName: 'NavigateMyDay',
@@ -62,12 +64,12 @@ void main() {
       'appVersionProvider can be overridden with a fixed AppVersion',
       () async {
         final container = ProviderContainer(
-          overrides: [
+          overrides: dedupeOverrides([
             appVersionProvider.overrideWith(
               (ref) async =>
                   const AppVersion(version: '9.9.9', buildNumber: '1'),
             ),
-          ],
+          ]),
         );
         addTearDown(container.dispose);
 

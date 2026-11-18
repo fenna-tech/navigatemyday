@@ -25,6 +25,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// The fake repository with a record of the watch and refresh calls, and a
 /// gate and failures to script refreshes.
@@ -121,11 +122,11 @@ class _Harness {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: settings ?? fxDemoSettings()),
         clockProvider.overrideWithValue(clock),
         ...calendar.overrides,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     container.listen(eventsProvider, (_, _) => notifications++);

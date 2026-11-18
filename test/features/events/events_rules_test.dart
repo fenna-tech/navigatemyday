@@ -19,7 +19,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';

@@ -14,6 +14,7 @@ import 'package:navigatemyday/theme/app_theme.dart';
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
@@ -40,10 +41,10 @@ class _Case {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: fxDemoSettings(activeSource: source)),
         ...calendar.overrides,
-      ],
+      ]),
     );
   }
 

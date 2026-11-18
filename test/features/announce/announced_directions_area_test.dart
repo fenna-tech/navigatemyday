@@ -18,6 +18,7 @@ import 'package:navigatemyday/features/announce/announced_directions.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 const _portland = GeocodedAddress(
   city: 'Portland',
@@ -172,11 +173,11 @@ void main() {
   group('announcedDirectionsProvider', () {
     test('uses the current area resolver provider', () async {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
           mapsLauncherProvider.overrideWithValue(maps),
           currentAreaResolverProvider.overrideWithValue(resolver()),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
 

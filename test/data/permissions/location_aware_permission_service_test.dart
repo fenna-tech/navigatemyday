@@ -9,6 +9,7 @@ import 'package:navigatemyday/data/permissions/permission_service_provider.dart'
 import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 
 import '../../fixtures/location_fixtures.dart';
+import '../../support/override_utils.dart';
 
 void main() {
   late FakePermissionService inner;
@@ -231,10 +232,10 @@ void main() {
       'binds the location-aware service and disposes it with the container',
       () async {
         final container = ProviderContainer(
-          overrides: [
+          overrides: dedupeOverrides([
             appFlavorProvider.overrideWithValue(AppFlavor.prod),
             liveLocationPermissionProvider.overrideWith((ref) => location),
-          ],
+          ]),
         );
         final s = container.read(permissionServiceProvider);
         expect(s, isA<LocationAwarePermissionService>());
@@ -248,10 +249,10 @@ void main() {
 
     test('demo keeps the fake whatever the source', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
           liveLocationPermissionProvider.overrideWith((ref) => location),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       expect(

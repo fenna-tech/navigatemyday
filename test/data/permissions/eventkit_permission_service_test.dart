@@ -13,6 +13,8 @@ import 'package:navigatemyday/data/permissions/permission_service_provider.dart'
 import 'package:navigatemyday/data/permissions/unknown_permission_service.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
 
+import '../../support/override_utils.dart';
+
 void main() {
   late FakeEventKitApi api;
   late EventKitPermissionService service;
@@ -220,13 +222,13 @@ void main() {
 
     test('the demo flavor keeps the fake whatever is wired', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...calendarLiveOverrides(
             platform: TargetPlatform.iOS,
             eventKit: FakeEventKitApi(),
           ),
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       expect(

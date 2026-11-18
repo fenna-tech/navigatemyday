@@ -6,7 +6,7 @@
 // includes it, so no test touches the real plugins.
 import 'dart:ui' show Locale;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:navigatemyday/data/announce/destination_announcer.dart';
 import 'package:navigatemyday/data/announce/destination_announcer_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_destination_announcer.dart';

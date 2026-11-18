@@ -30,6 +30,7 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 
 import '../../fixtures/reminder_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// A sync repository whose refresh is scripted.
 class _ScriptedSyncRepository extends FakeCalendarSyncRepository {
@@ -107,7 +108,7 @@ void main() {
 
   ProviderContainer containerFor(SettingsRepository settingsRepo) {
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         settingsRepositoryProvider.overrideWithValue(settingsRepo),
         notificationSchedulerProvider.overrideWithValue(scheduler),
         etaEstimatorProvider.overrideWithValue(eta),
@@ -115,7 +116,7 @@ void main() {
         calendarCacheProvider.overrideWithValue(cache),
         calendarSyncRepositoryProvider.overrideWithValue(repo),
         calendarAccountsProvider.overrideWith(() => accounts),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     return container;

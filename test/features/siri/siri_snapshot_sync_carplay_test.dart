@@ -22,10 +22,12 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 import 'package:navigatemyday/features/siri/siri_snapshot_builder.dart';
 import 'package:navigatemyday/features/siri/siri_snapshot_sync.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:riverpod/legacy.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../fixtures/siri_fixtures.dart';
+import '../../support/override_utils.dart';
 
 final _homeSource = StateProvider<HomeStopsState>(
   (ref) => const HomeStopsState(hasCalendarAccess: true),
@@ -90,7 +92,7 @@ void main() {
     ).copyWith(assistedCareEnabled: assisted);
     if (mapsApp != null) settings = settings.copyWith(mapsApp: mapsApp);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(settings: settings),
         siriSnapshotPublisherProvider.overrideWithValue(publisher),
         directionsUriBuilderProvider.overrideWithValue(fakeUri),
@@ -120,7 +122,7 @@ void main() {
             (ref) => ref.watch(_assistedPlaces),
           ),
         ],
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     sync = SiriSnapshotSync(

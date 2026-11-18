@@ -27,6 +27,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 
 import 'calendar_test_support.dart';
+import '../../support/override_utils.dart';
 
 void main() {
   group('providers by flavor', () {
@@ -140,13 +141,13 @@ void main() {
 
     setUp(() {
       container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appFlavorProvider.overrideWithValue(AppFlavor.demo),
           // The demo must never open the database.
           appDatabaseProvider.overrideWith(
             (ref) => throw StateError('the demo must not open the database'),
           ),
-        ],
+        ]),
       );
     });
 
@@ -202,12 +203,12 @@ void main() {
         account: accountOf(CalendarSource.google),
       );
       container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(db),
           liveCalendarProvidersProvider.overrideWithValue({
             CalendarSource.google: google,
           }),
-        ],
+        ]),
       );
     });
 

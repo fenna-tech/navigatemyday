@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/calendar_catalog.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
@@ -25,6 +26,7 @@ import 'package:navigatemyday/ui/settings_toggle_row.dart';
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
 import '../../../support/calendar_test_overrides.dart';
+import '../../../support/override_utils.dart';
 
 /// A localized, themed `MaterialApp` around [child].
 Widget settingsTestApp(Widget child, {ThemeData? theme}) {
@@ -108,7 +110,7 @@ class TestSettings {
   }) : permissions = permissions ?? FakePermissionService(),
        calendar = calendar ?? fxCalendar() {
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxPlacesOverrides(),
         // Calendar sync and accounts: in memory, every source connected.
         ...this.calendar.overrides,
@@ -123,7 +125,7 @@ class TestSettings {
           syncProviders: syncProviders,
         ),
         ...overrides,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   }
@@ -141,7 +143,7 @@ class TestSettings {
 
   /// The calendars of every source (empty until the catalog has loaded).
   Map<CalendarSource, List<CalendarInfo>> get calendarsBySource =>
-      container.read(calendarsBySourceProvider).valueOrNull ?? const {};
+      container.read(calendarsBySourceProvider).value ?? const {};
 
   List<CalendarInfo> get activeCalendars =>
       calendarsBySource[state.activeSource] ?? const [];

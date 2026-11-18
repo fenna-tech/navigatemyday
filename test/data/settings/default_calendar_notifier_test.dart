@@ -9,6 +9,8 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 
+import '../../support/override_utils.dart';
+
 void main() {
   late FakeSettingsRepository repo;
   late ProviderContainer container;
@@ -19,13 +21,13 @@ void main() {
   void start(AppSettings initial) {
     repo = FakeSettingsRepository(stored: initial);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         initialSettingsProvider.overrideWithValue(initial),
         settingsRepositoryProvider.overrideWithValue(repo),
         calendarsBySourceProvider.overrideWith(
           (ref) async => const <CalendarSource, List<CalendarInfo>>{},
         ),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   }

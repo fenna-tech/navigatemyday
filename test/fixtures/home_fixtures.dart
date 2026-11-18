@@ -5,6 +5,7 @@
 // events stored as UTC, as the app does).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -41,6 +42,7 @@ import 'events_fixtures.dart';
 import 'places_fixtures.dart';
 import 'settings_fixtures.dart';
 import '../support/calendar_test_overrides.dart';
+import '../support/override_utils.dart';
 
 /// Clock whose time a test moves by hand (timer, resume, midnight tests).
 class MutableClock implements Clock {
@@ -181,7 +183,7 @@ class HomeHarness {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         // The four legacy sample places, a fake address search and an empty
         // Groups repository (Places, Events and Assisted Care read them).
         ...fxPlacesOverrides(
@@ -204,7 +206,7 @@ class HomeHarness {
         // AppShell starts the leave-by reminders; never a real plugin.
         notificationSchedulerProvider.overrideWithValue(this.scheduler),
         ...overrides,
-      ],
+      ]),
     );
     configure?.call(settings);
     container.listen(eventsProvider, (_, _) {});

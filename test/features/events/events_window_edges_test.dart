@@ -11,15 +11,16 @@ import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 Map<String, List<String>> _days(List<CalendarEvent> events) {
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
       ...fxCalendarOverrides(events: events),
-    ],
+    ]),
   );
   addTearDown(container.dispose);
   container.listen(eventsProvider, (_, _) {});

@@ -40,6 +40,7 @@ import 'package:navigatemyday/ui/sheet_with_actions.dart';
 import '../../../fixtures/announce_fixtures.dart';
 import '../../../fixtures/places_fixtures.dart';
 import '../../../fixtures/settings_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 final List<PlacesHarness> _liveHarnesses = <PlacesHarness>[];
 
@@ -100,7 +101,7 @@ class PlacesHarness {
        announcer = announcer ?? FakeDestinationAnnouncer(),
        geocoder = geocoder ?? FakeAddressGeocoder() {
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxAnnounceOverrides(
           announcer: this.announcer,
           geocoder: this.geocoder,
@@ -113,7 +114,7 @@ class PlacesHarness {
         groupsRepositoryProvider.overrideWithValue(
           groupsOverride ?? this.groups,
         ),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     addTearDown(toasts.dispose);

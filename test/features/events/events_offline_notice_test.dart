@@ -23,6 +23,7 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _MutableClock implements Clock {
   _MutableClock(this.current);
@@ -61,14 +62,14 @@ class _Case {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxPlacesOverrides(),
         ...fxSettingsOverrides(
           settings: fxDemoSettings().copyWith(use24HourTime: use24Hour),
         ),
         clockProvider.overrideWithValue(clock),
         ...calendar.overrides,
-      ],
+      ]),
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:navigatemyday/features/settings/providers/settings_notifier.dart
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _Harness {
   _Harness({
@@ -25,14 +26,14 @@ class _Harness {
       },
     );
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxSettingsOverrides(
           settings: fxDemoSettings(activeSource: source),
           permissions: this.permissions,
           syncProviders: syncProviders,
         ),
         ...calendar.overrides,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   }

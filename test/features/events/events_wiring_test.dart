@@ -18,6 +18,7 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// Returns a different instant on every call.
 class _TickingClock implements Clock {
@@ -47,11 +48,11 @@ void main() {
 
     test('demo seed dates and notifier sessionNow are the same instant', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           clockProvider.overrideWithValue(_TickingClock()),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           ...fxCalendarOverrides(),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       container.listen(eventsProvider, (_, _) {});

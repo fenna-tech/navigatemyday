@@ -11,6 +11,7 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 CalendarEvent _event(String id) => CalendarEvent(
   id: id,
@@ -35,7 +36,7 @@ Events _controller({
   InMemoryEventsRepository? repository,
 }) {
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(DateTime(2026, 11, 15, 8))),
       etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
@@ -43,7 +44,7 @@ Events _controller({
         events: initialEvents ?? const [],
         eventsRepository: repository,
       ),
-    ],
+    ]),
   );
   container.listen(eventsProvider, (_, _) {});
   addTearDown(container.dispose);

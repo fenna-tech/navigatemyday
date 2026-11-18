@@ -28,6 +28,7 @@ import 'package:navigatemyday/data/settings/settings_repository_provider.dart';
 
 import '../../fixtures/reminder_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 class _SlowSettingsRepository extends FakeSettingsRepository {
   _SlowSettingsRepository({super.stored});
@@ -119,7 +120,7 @@ void main() {
     final theCache = cache ?? FakeCalendarCache(clock: FixedClock(now));
     final theRepo = repo ?? FakeCalendarSyncRepository();
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         settingsRepositoryProvider.overrideWithValue(settingsRepo),
         notificationSchedulerProvider.overrideWithValue(scheduler),
         etaEstimatorProvider.overrideWithValue(eta),
@@ -143,7 +144,7 @@ void main() {
             clock: FixedClock(now),
           );
         }),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     return container;

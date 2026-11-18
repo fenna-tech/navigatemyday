@@ -8,6 +8,8 @@ import 'package:navigatemyday/data/groups/nmd_groups_repository.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../../support/override_utils.dart';
+
 void main() {
   final clock = FixedClock(DateTime(2026, 11, 15, 9));
 
@@ -48,11 +50,11 @@ void main() {
 
   test('a test can override the repository with the fake', () {
     final container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         groupsRepositoryProvider.overrideWithValue(
           FakeGroupsRepository(clock: clock),
         ),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     expect(

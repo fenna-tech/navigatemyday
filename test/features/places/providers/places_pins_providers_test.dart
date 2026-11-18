@@ -26,6 +26,7 @@ import 'package:navigatemyday/features/places/providers/places_notifier.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 
 import '../../../fixtures/places_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 /// The fake Groups backend, whose `syncAll` answers from [next] first (one
 /// scripted outcome per call), then with the fake's full snapshot.
@@ -115,12 +116,12 @@ class _Setup {
        groups = _ScriptedGroups() {
     seedPins.forEach(repo.pins.seedPin);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         placesRepositoryProvider.overrideWithValue(repo),
         groupsRepositoryProvider.overrideWithValue(groups),
         addressSearchProvider.overrideWithValue(FakeAddressSearch()),
         clockProvider.overrideWithValue(clock),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     // The session-long providers: saved places (which starts the cleanup).
@@ -578,7 +579,7 @@ void main() {
       final groups = _ScriptedGroups()..next.addAll(answers);
       final clock = FixedClock(fxPlacesNow.add(after));
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           placesRepositoryProvider.overrideWithValue(
             DriftPlacesRepository(db, clock: clock),
           ),
@@ -588,7 +589,7 @@ void main() {
           groupsRepositoryProvider.overrideWithValue(groups),
           addressSearchProvider.overrideWithValue(FakeAddressSearch()),
           clockProvider.overrideWithValue(clock),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       final notifier = container.read(groupsNotifierProvider.notifier);

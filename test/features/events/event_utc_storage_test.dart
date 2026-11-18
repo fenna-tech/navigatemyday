@@ -21,17 +21,18 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// Events state at [eventsFixtureNow] over [initial], kept alive (as AppShell
 /// does) until the container is disposed.
 ProviderContainer _container(List<CalendarEvent> initial) {
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxPlacesOverrides(),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...fxCalendarOverrides(events: initial),
-    ],
+    ]),
   );
   container.listen(eventsProvider, (_, _) {});
   return container;

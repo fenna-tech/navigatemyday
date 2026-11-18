@@ -11,7 +11,11 @@
 // Tests that build their own scope use [pumpAppWithOverrides], which returns
 // the container it created.
 import 'package:flutter/material.dart';
+
+import 'override_utils.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart';
@@ -72,7 +76,7 @@ Future<ProviderContainer> pumpAppWithOverrides(
   Size size = const Size(800, 1400),
   double textScale = 1.0,
 }) async {
-  final container = ProviderContainer(overrides: overrides);
+  final container = ProviderContainer(overrides: dedupeOverrides(overrides));
   addTearDown(container.dispose);
   await pumpAppAt(
     tester,

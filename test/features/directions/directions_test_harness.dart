@@ -35,6 +35,7 @@ import 'package:navigatemyday/ui/app_toast.dart';
 
 import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 /// "Now" of [eventDestination] (local time, so the leave-by text is stable).
 final DateTime directionsNow = DateTime(2026, 11, 17, 9);
@@ -167,12 +168,12 @@ Future<DirectionsHost> pumpDirectionsHost(
   final speaker = announcer ?? FakeDestinationAnnouncer();
   final lookup = geocoder ?? FakeAddressGeocoder();
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       ...fxAnnounceOverrides(announcer: speaker, geocoder: lookup),
       mapsLauncherProvider.overrideWithValue(launcher),
       addressGeocoderProvider.overrideWithValue(lookup),
-    ],
+    ]),
   );
   _live.add(container);
   final settings = container.read(settingsNotifierProvider.notifier)

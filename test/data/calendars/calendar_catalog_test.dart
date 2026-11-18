@@ -14,6 +14,7 @@ import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 
 import '../../fixtures/settings_fixtures.dart';
+import '../../support/override_utils.dart';
 
 void main() {
   group('catalogs', () {
@@ -96,7 +97,7 @@ void main() {
 
     test('dev lists the calendars of the live providers', () async {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           liveCalendarProvidersProvider.overrideWithValue({
             CalendarSource.google: FakeCalendarProvider(
               source: CalendarSource.google,
@@ -110,7 +111,7 @@ void main() {
               ],
             ),
           }),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       final loaded =

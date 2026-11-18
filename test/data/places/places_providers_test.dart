@@ -14,6 +14,8 @@ import 'package:navigatemyday/data/places/place_coordinate_refresher.dart';
 import 'package:navigatemyday/data/places/places_providers.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../../support/override_utils.dart';
+
 void main() {
   // Several tests create an in-memory database each.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -131,10 +133,10 @@ void main() {
     test('resolve under the default (dev) flavor', () async {
       final db = AppDatabase.inMemory();
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(db),
           placesApiKeysProvider.overrideWithValue((ios: '', android: '')),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
 
@@ -153,14 +155,14 @@ void main() {
 
     test('the platform and keys are injectable', () {
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
           placesPlatformProvider.overrideWithValue(PlacesPlatform.android),
           placesApiKeysProvider.overrideWithValue((
             ios: 'ios-key',
             android: 'android-key',
           )),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       expect(
@@ -169,14 +171,14 @@ void main() {
       );
 
       final onIos = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(AppDatabase.inMemory()),
           placesPlatformProvider.overrideWithValue(PlacesPlatform.ios),
           placesApiKeysProvider.overrideWithValue((
             ios: '',
             android: 'android-key',
           )),
-        ],
+        ]),
       );
       addTearDown(onIos.dispose);
       expect(onIos.read(addressSearchProvider), isA<NoAddressSearch>());

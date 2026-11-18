@@ -13,14 +13,15 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/providers/groups_state.dart';
 
 import '../../../fixtures/settings_fixtures.dart';
+import '../../../support/override_utils.dart';
 
 /// A [ProviderContainer] on [repo], disposed with the test.
 ProviderContainer groupsContainer(GroupsRepository repo) {
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       groupsRepositoryProvider.overrideWithValue(repo),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
-    ],
+    ]),
   );
   addTearDown(container.dispose);
   return container;
@@ -41,10 +42,10 @@ Future<ProviderContainer> pumpGroupsApp(
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
+      overrides: dedupeOverrides([
         groupsRepositoryProvider.overrideWithValue(repo),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
-      ],
+      ]),
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,

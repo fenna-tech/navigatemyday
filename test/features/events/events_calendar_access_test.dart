@@ -25,6 +25,7 @@ import '../../fixtures/events_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 final _l10nEn = lookupAppLocalizations(const Locale('en'));
 
@@ -60,12 +61,12 @@ Future<FxCalendar> _pump(
     },
   );
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxPlacesOverrides(),
       ...fxSettingsOverrides(settings: fxDemoSettings(activeSource: source)),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...calendar.overrides,
-    ],
+    ]),
   );
   addTearDown(container.dispose);
   tester.view.physicalSize = const Size(1170, 2532);
@@ -251,7 +252,7 @@ void main() {
         ],
       );
       final container = ProviderContainer(
-        overrides: [
+        overrides: dedupeOverrides([
           ...fxPlacesOverrides(),
           ...fxSettingsOverrides(settings: fxDemoSettings()),
           clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
@@ -260,7 +261,7 @@ void main() {
           }),
           calendarCacheProvider.overrideWithValue(FakeCalendarCache()),
           calendarSyncRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       tester.view.physicalSize = const Size(1170, 2532);

@@ -28,6 +28,7 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
+import '../../support/override_utils.dart';
 
 /// A sync repository whose refresh can be held back.
 class _GatedRepository extends FakeCalendarSyncRepository {
@@ -66,14 +67,14 @@ void main() {
   void setUpContainer(List<CalendarEvent> events) {
     repository = _GatedRepository(events: events);
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxPlacesOverrides(),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
         mapsLauncherProvider.overrideWithValue(FakeMapsLauncher()),
         clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
         etaEstimatorProvider.overrideWithValue(const FixedEtaEstimator()),
         ...fxCalendar(events: const [], repository: repository).overrides,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   }

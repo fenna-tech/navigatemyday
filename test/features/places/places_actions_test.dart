@@ -26,6 +26,7 @@ import '../../fixtures/announce_fixtures.dart';
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import 'support/places_test_support.dart';
+import '../../support/override_utils.dart';
 
 class _ThrowingLauncher implements MapsLauncher {
   @override
@@ -81,14 +82,14 @@ class _Setup {
        announcer = FakeDestinationAnnouncer(),
        geocoder = FakeAddressGeocoder() {
     container = ProviderContainer(
-      overrides: [
+      overrides: dedupeOverrides([
         ...fxAnnounceOverrides(announcer: announcer, geocoder: geocoder),
         placesRepositoryProvider.overrideWithValue(this.places),
         groupsRepositoryProvider.overrideWithValue(this.groups),
         mapsLauncherProvider.overrideWithValue(launcher ?? maps),
         ...fxSettingsOverrides(settings: fxDemoSettings()),
         clockProvider.overrideWithValue(FixedClock(fxPlacesNow)),
-      ],
+      ]),
     );
     // The actions notifier is auto-dispose: keep it alive for the test.
     container.listen(placesActionsProvider, (_, _) {});

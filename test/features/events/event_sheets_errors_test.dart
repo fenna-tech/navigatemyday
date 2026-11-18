@@ -35,6 +35,7 @@ import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
 import '../../support/calendar_test_overrides.dart';
 import '../../ui/support/semantics_probe.dart';
+import '../../support/override_utils.dart';
 
 const _saveFailed = "Couldn't save this event. Try again.";
 const _readOnly = 'This calendar is read-only.';
@@ -112,12 +113,12 @@ Future<void> _pumpPage(WidgetTester tester) async {
     ],
   );
   final container = ProviderContainer(
-    overrides: [
+    overrides: dedupeOverrides([
       ...fxPlacesOverrides(),
       ...fxSettingsOverrides(settings: fxDemoSettings()),
       clockProvider.overrideWithValue(FixedClock(eventsFixtureNow)),
       ...fxCalendar(repository: _repository).overrides,
-    ],
+    ]),
   );
   addTearDown(container.dispose);
   _toastController = container.read(toastControllerProvider);
