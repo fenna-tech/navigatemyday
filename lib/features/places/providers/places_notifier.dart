@@ -319,6 +319,12 @@ class PlacesActions extends Notifier<void> {
 }
 
 /// The [PlacesActions] mutations.
-final placesActionsProvider = NotifierProvider.autoDispose<PlacesActions, void>(
+///
+/// Kept alive (not auto-dispose): Riverpod 3 throws when a disposed
+/// notifier's `ref` is used, and callers hold the notifier from
+/// `ref.read(placesActionsProvider.notifier)` without listening to it, so an
+/// auto-dispose one would be gone before its method runs. [PlacesActions]
+/// holds no state, so keeping it alive is safe.
+final placesActionsProvider = NotifierProvider<PlacesActions, void>(
   PlacesActions.new,
 );

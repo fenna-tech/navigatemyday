@@ -28,24 +28,26 @@ final StreamProvider<List<SavedPlace>> savedPlacesProvider =
     StreamProvider<List<SavedPlace>>((ref) {
       ref.read(sharedPinsCleanupProvider);
       unawaited(ref.read(placeCoordinateRefresherProvider).refreshExpired());
-      return ref
-          .watch(placesRepositoryProvider)
-          .watchAll()
-          .transform(
-            StreamTransformer<
-              Result<List<SavedPlace>, AppFailure>,
-              List<SavedPlace>
-            >.fromHandlers(
-              handleData: (result, sink) {
-                switch (result) {
-                  case Ok<List<SavedPlace>, AppFailure>(:final value):
-                    sink.add(value);
-                  case Err<List<SavedPlace>, AppFailure>(:final error):
-                    sink.addError(error, StackTrace.current);
-                }
-              },
+      return _UnpausableStream(
+        ref
+            .watch(placesRepositoryProvider)
+            .watchAll()
+            .transform(
+              StreamTransformer<
+                Result<List<SavedPlace>, AppFailure>,
+                List<SavedPlace>
+              >.fromHandlers(
+                handleData: (result, sink) {
+                  switch (result) {
+                    case Ok<List<SavedPlace>, AppFailure>(:final value):
+                      sink.add(value);
+                    case Err<List<SavedPlace>, AppFailure>(:final error):
+                      sink.addError(error, StackTrace.current);
+                  }
+                },
+              ),
             ),
-          );
+      );
     });
 
 /// The Home pins of private and shared places, place id to `pinOrder`, live
@@ -53,24 +55,26 @@ final StreamProvider<List<SavedPlace>> savedPlacesProvider =
 /// error carrying the [AppFailure]; the stream stays open. Kept alive for the
 /// session.
 final placePinsProvider = StreamProvider<Map<String, int>>((ref) {
-  return ref
-      .watch(placePinsRepositoryProvider)
-      .watchPins()
-      .transform(
-        StreamTransformer<
-          Result<Map<String, int>, AppFailure>,
-          Map<String, int>
-        >.fromHandlers(
-          handleData: (result, sink) {
-            switch (result) {
-              case Ok<Map<String, int>, AppFailure>(:final value):
-                sink.add(value);
-              case Err<Map<String, int>, AppFailure>(:final error):
-                sink.addError(error, StackTrace.current);
-            }
-          },
+  return _UnpausableStream(
+    ref
+        .watch(placePinsRepositoryProvider)
+        .watchPins()
+        .transform(
+          StreamTransformer<
+            Result<Map<String, int>, AppFailure>,
+            Map<String, int>
+          >.fromHandlers(
+            handleData: (result, sink) {
+              switch (result) {
+                case Ok<Map<String, int>, AppFailure>(:final value):
+                  sink.add(value);
+                case Err<Map<String, int>, AppFailure>(:final error):
+                  sink.addError(error, StackTrace.current);
+              }
+            },
+          ),
         ),
-      );
+  );
 });
 
 /// Private places plus the shared places of the user's groups, with each
@@ -305,6 +309,72 @@ final Provider<void> sharedPinsCleanupProvider = Provider<void>((ref) {
     if (!disposed) unawaited(flush());
   });
 });
+
+/// A pass-through [Stream] whose subscriptions ignore pause and resume.
+///
+/// Riverpod 3 pauses a `StreamProvider`'s subscription while the provider has
+/// no active listener, including the gap between a dependent's invalidation
+/// and its rebuild, and while the only listening widget is hidden. Riverpod 2
+/// kept delivering. [savedPlacesProvider] and [placePinsProvider] are read
+/// without widgets (background refresh, the Assisted Care sync, the pin
+/// cleanup awaiting `savedPlacesProvider.future`), so they wrap their
+/// repository stream in this to keep Riverpod 2's live delivery. Values,
+/// errors and done pass through unchanged; cancel cancels the source.
+class _UnpausableStream<T> extends Stream<T> {
+  _UnpausableStream(this._source);
+
+  final Stream<T> _source;
+
+  @override
+  bool get isBroadcast => _source.isBroadcast;
+
+  @override
+  StreamSubscription<T> listen(
+    void Function(T event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => _UnpausableSubscription<T>(
+    _source.listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    ),
+  );
+}
+
+/// Delegates to the source subscription, except that [pause] and [resume]
+/// do nothing (see [_UnpausableStream]).
+class _UnpausableSubscription<T> implements StreamSubscription<T> {
+  _UnpausableSubscription(this._inner);
+
+  final StreamSubscription<T> _inner;
+
+  @override
+  Future<void> cancel() => _inner.cancel();
+
+  @override
+  void onData(void Function(T data)? handleData) => _inner.onData(handleData);
+
+  @override
+  void onError(Function? handleError) => _inner.onError(handleError);
+
+  @override
+  void onDone(void Function()? handleDone) => _inner.onDone(handleDone);
+
+  @override
+  void pause([Future<void>? resumeSignal]) {}
+
+  @override
+  void resume() {}
+
+  @override
+  bool get isPaused => false;
+
+  @override
+  Future<E> asFuture<E>([E? futureValue]) => _inner.asFuture(futureValue);
+}
 
 /// Whether the user belongs to at least one group (P-R11): gates the Groups
 /// chip, the shared sections and "Move to shared group".
