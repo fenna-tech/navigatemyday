@@ -9,11 +9,13 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 typedef CarUrls = ({String carUrl, String? carFallbackUrl});
 
 /// Builds the CarPlay URLs for an address and the user's maps app; matches
-/// [CarMapsUrls.build]. Returns `null` for a blank address (drop the entry).
+/// [CarMapsUrls.build]. [autoStart] is the auto-start navigation setting.
+/// Returns `null` for a blank address (drop the entry).
 typedef CarUrlsBuilder = CarUrls? Function(
   String address,
-  MapsAppPreference app,
-);
+  MapsAppPreference app, {
+  bool autoStart,
+});
 
 /// CarPlay hand-off URLs (M10): always driving mode, iOS only. Documented in
 /// `docs/integrations/maps.md` ("CarPlay hand-off"). Pure: nothing is launched.
@@ -22,6 +24,11 @@ typedef CarUrlsBuilder = CarUrls? Function(
 ///   the Apple Maps driving URL as the fallback (Google Maps may not be
 ///   installed).
 /// - Otherwise: the Apple Maps driving URL, no fallback.
+///
+/// The auto-start navigation setting (B11, S-R49) applies to the Apple Maps
+/// URLs (the Apple `carUrl` and the Apple `carFallbackUrl`): on iOS 18.4+
+/// `&start=0` is added iff auto-start is off; the legacy form has no such
+/// option. The `comgooglemaps://` URL has no auto-start option and is unchanged.
 class CarMapsUrls {
   /// [osVersion] is injectable for tests (see [UrlMapsLauncher]); it decides
   /// between Apple's unified (iOS 18.4+) and legacy URL forms.
@@ -38,13 +45,18 @@ class CarMapsUrls {
       'comgooglemaps://?daddr=${Uri.encodeComponent(address)}'
       '&directionsmode=driving';
 
-  CarUrls? build(String address, MapsAppPreference app) {
+  CarUrls? build(
+    String address,
+    MapsAppPreference app, {
+    bool autoStart = false,
+  }) {
     final trimmed = address.trim();
     if (trimmed.isEmpty) return null;
     final apple = _launcher.directionsUri(
       address: trimmed,
       mode: TravelMode.driving,
       app: MapsAppPreference.appleMaps,
+      autoStart: autoStart,
     );
     if (apple == null) return null;
     if (app == MapsAppPreference.googleMaps) {
