@@ -131,7 +131,7 @@ A debug-signed bundle fails the job before anything is uploaded. The same upload
 
 ### Gradle memory on CI
 
-The `ubuntu-latest` runner has about 7 GB RAM (GitHub's standard runner for private repos), but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx4g`, metaspace 1g, Kotlin daemon 1536m, 2 workers, no daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
+The `ubuntu-latest` runner has about 7 GB RAM (GitHub's standard runner for private repos), but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx3g`, metaspace 768m, Kotlin compiled in-process so there is no separate Kotlin daemon, 2 workers, no Gradle daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
 
 ### Artifact
 

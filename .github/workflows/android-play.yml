@@ -187,12 +187,14 @@ jobs:
       # The runner has about 7 GB RAM (GitHub's standard runner for private repos) but android/gradle.properties asks for an 8 GB Gradle heap,
       # so the OOM killer took down the runner agent mid-build. The user-level file overrides
       # the project file on CI only; local builds keep the project setting.
+      # Budget: one JVM with a 3 GB heap (Kotlin compiles in-process, so there is no separate
+      # Kotlin daemon), leaving room for the Flutter tool, R8 and the OS within ~7 GB.
       - name: Limit Gradle memory for the CI runner
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/gradle.properties <<'EOF2'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError
-          kotlin.daemon.jvmargs=-Xmx1536m
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
           org.gradle.workers.max=2
           org.gradle.daemon=false
           EOF2
