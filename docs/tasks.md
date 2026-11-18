@@ -67,6 +67,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | TODO |
+| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -821,6 +822,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Flow (bug flow + small design pass):** test-designer/test-writer write failing URL tests (Google has `dir_action=navigate` when on) → api-integrator (URL builders, `lib/data/maps/`) ∥ logic-builder (settings model and migration) → feature-builder (row + strings) → tester → code-reviewer ∥ qa-reviewer → final-reviewer. Coordinate with R11 (Settings polish): if R11 is running, this row must match its new Settings styling; the files only overlap in `app_en.arb`, so don't run both at once.
 - **Acceptance:** with the setting on, Directions/Go and Siri start navigation immediately in Google Maps, and in Apple Maps on iOS 18.4+; with it off, they open the route preview; the setting persists across launches and migrates existing users to the agreed default; tests pass.
 
+### B12: Siri and CarPlay next stop goes stale
+- **Found (PM, 2026-11-18; Marcus asked to fix it for v0.3.2):** "Hey Siri, next stop in My Day" and CarPlay's stop list read the snapshot Dart writes to `UserDefaults` (`nmd.siri.snapshot`, `docs/integrations/siri.md`). `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) only runs while the app is open, not in the background refresh (`lib/data/background/`, about every 30 minutes). The snapshot's `nextStop` and `upcomingStops` carry no start/end time, so Swift can't skip a stop that has ended. Result: if the app hasn't been opened since the 12:30 class ended, Siri still navigates to it.
+- **Fix:**
+  - Publish the snapshot from the background refresh too, after the calendar refresh (iOS: the background engine must register the `nmd/siri` channel, as `AppDelegate.swift` does for the foreground engine; it currently registers no `nmd/eta`, see B5's review).
+  - Add `startsAt`/`endsAt` (UTC ISO-8601, additive, `version` stays 1) to `nextStop` and `upcomingStops[]`. Swift (`ios/Runner/AppIntents/SiriSnapshot.swift`, `NextStopIntent.swift`, `CarPlaySceneDelegate.swift`) picks the first stop whose `endsAt` is still in the future (fall back to `nextStop` when the times are missing), and drops ended ones from the CarPlay list.
+  - Keep the URLs consistent with B11's auto-start setting (B11 lands first).
+- **Flow (bug flow):** test-designer/test-writer → failing tests (the background refresh publishes; the snapshot JSON has the times; the Swift selection is tested via the Dart contract test plus a Swift unit test if the Runner has a test target) → api-integrator (channel, Swift reader and contract doc `docs/integrations/siri.md`) ∥ logic-builder (background publish) → tester (including `flutter build ios`) → code-reviewer ∥ qa-reviewer → final-reviewer.
+- **Acceptance:** after an event ends, Siri "next stop" and CarPlay go to the following event without opening the app (within one background refresh, or immediately by time filtering); the snapshot contract doc is updated; tests pass.
+
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
 - **Flow (bug flow):** find out first which call fails and why: device-ID registration, the groups list with no tokens, or a backend 5xx. Use the prod API with a fresh device ID from a test or script, and `docs/integrations/nmd-backend.md`. If the backend is at fault, stop and report to Marcus (the backend is outside this repo). If the client is at fault (for example calling the API with no group tokens, or a wrong error mapping), write a failing repro test, then api-integrator fixes `lib/data/groups/`. A user with no groups must see no error.
@@ -966,3 +976,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
 | 2026-11-18 | B11 | Queued: restore auto-start navigation (legacy `dir_action=navigate`) with a Settings → Navigation switch; after B8 and B10 | |
+| 2026-11-18 | B12 | Queued: background snapshot refresh + stop times for Siri/CarPlay; after B11; in v0.3.2 | |
