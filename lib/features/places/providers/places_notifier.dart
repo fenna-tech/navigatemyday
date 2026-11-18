@@ -31,8 +31,7 @@ enum PlaceMoveOutcome {
 /// The Places mutations (P-R14, P-R24, P-R25, P-R36..P-R38, P-R44).
 ///
 /// Every method returns a [Result] and never throws; the UI maps the
-/// [AppFailure] to copy. All dependencies are read before the first `await`,
-/// so a call completes even if the provider is disposed meanwhile.
+/// [AppFailure] to copy. All dependencies are read before the first `await`.
 class PlacesActions extends Notifier<void> {
   @override
   void build() {}
