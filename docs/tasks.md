@@ -743,6 +743,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B3-11** Test containers mirror the app: `retry: noProviderRetry` · agent: test-writer · files: `test/**` that build a `ProviderContainer`/`ProviderScope` · depends on: B3-8
         Done: `retry: noProviderRetry` on 78 root containers in 50 files; analyze 0 issues; full suite 5850 pass / 0 fail / 8 skip (d6a23ee)
   - [ ] **B3-12** Gate: tester (analyze, full tests, `flutter build appbundle` + `flutter build ios --no-codesign` with `env/prod.json`) → code-reviewer ∥ qa-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: B3-1..B3-11
+        Progress: tester @ 667d0f3 analyze 0, format clean, 5850 pass / 0 fail / 8 skip, regen no diff; appbundle BLOCKED (no Android SDK, `dl.google.com` denied by network policy); iOS BLOCKED (Linux, no Xcode); code-reviewer APPROVE (5 LOW), qa-reviewer APPROVE (2 MED gap notes, LOW)
+  - [ ] **B3-13** Review LOWs: `event_delete_flow` uses `package:riverpod/legacy.dart`; stale comments in `siri_snapshot_sync.dart:174` and `places_notifier.dart:33-35` · agent: logic-builder · files: those 3 · depends on: B3-12
+  - [ ] **B3-14** `AGENTS.md`: `Override` from `package:riverpod/misc.dart` or `flutter_riverpod/misc.dart` (matching the code) · agent: docs-writer · files: `AGENTS.md` · depends on: B3-12
+  - [ ] **B3-15** Tests for the gaps: `noProviderRetry` returns null; `savedPlacesProvider`/`placePinsProvider` keep delivering while a subscription is paused · agent: test-writer · files: `test/core/provider_retry_test.dart`, `test/features/places/providers/places_stream_pause_test.dart` · depends on: B3-12
 
 ## Log
 
