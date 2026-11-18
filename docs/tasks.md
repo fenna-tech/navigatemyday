@@ -64,6 +64,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | TODO |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
+| B10 | Android CI: release bundle build killed on the runner (out of memory) | `fix/android-ci-memory` | — | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -790,6 +791,13 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - [x] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
     Done: `flutter build ios --release --no-codesign` with prod passes on Xcode 27.0 and leaves both `Package.resolved` unchanged; analyze clean; 5855 passed, 16 skipped, 0 failed (85ce8f7)
 
+### B10: Android CI: release bundle build killed on the runner
+- **Found (2026-11-18):** Android Play runs for v0.3.0 (run 44236883487, after a re-run for a Flutter SDK download error) and v0.3.1 (run 44239507822) both died in "Build release app bundle" after 8–10 minutes with "The operation was canceled". The job then hung in "Complete job" (the runner stopped reporting) until the PM cancelled it. Nothing reached Play. This is the workflow's first real build; BT1 was verified statically only.
+- **Likely cause:** `android/gradle.properties` sets `org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G`. The repo is private, so `ubuntu-latest` is the standard private runner with 2 vCPUs and about 7 GB of RAM. Gradle's 8 GB heap plus the Kotlin daemon and R8 exceed that, the OOM killer takes down the runner agent, and you get exactly a cancelled step and a job that never completes. The same bundle builds locally (81 MB, BT2-2).
+- **Fix:** CI-only memory limits in `.github/workflows/android-play.yml` before the build step: write `~/.gradle/gradle.properties` (it overrides the project file) with `org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError`, `kotlin.daemon.jvmargs=-Xmx1536m`, `org.gradle.workers.max=2`, and `org.gradle.daemon=false`. Leave the local 8 GB in `android/gradle.properties` as it is. Optional: a `free -h` / `df -h` line in the step for diagnostics. Don't use a paid larger runner without asking Marcus.
+- **Flow:** release-manager (workflow) → integration-verifier release check (signing steps unchanged) → final-reviewer → PR → after merge, re-run Android Play from `main` with tag `v0.3.1` (Actions → Run workflow; no new tag needed, versionCode 814).
+- **Acceptance:** the workflow change is limited to memory settings; after merge, the `v0.3.1` dispatch builds, verifies the signature and uploads to internal testing.
+
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
 - **Flow (bug flow):** find out first which call fails and why: device-ID registration, the groups list with no tokens, or a backend 5xx. Use the prod API with a fresh device ID from a test or script, and `docs/integrations/nmd-backend.md`. If the backend is at fault, stop and report to Marcus (the backend is outside this repo). If the client is at fault (for example calling the API with no group tokens, or a wrong error mapping), write a failing repro test, then api-integrator fixes `lib/data/groups/`. A user with no groups must see no error.
@@ -929,3 +937,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-17 | B4 | Started: v0.3.0 iOS build crashed Xcode 26.6 on a stale CSQLite pin; Marcus: fix, then tag v0.3.1 | |
 | 2026-11-17 | B4 | Ready for review: csqlite pin removed, local iOS release build passes and leaves lock files unchanged, final-reviewer READY; proof on v0.3.1 CI | https://github.com/mfan88/nmd/pull/53 |
 | 2026-11-18 | B6–B9, R11 | Queued from Beta 1 (v0.3.1) feedback: groups sync error, calendar restore hang + Home status, nav pill underline, no leave-by on iOS, Settings polish + disconnect | |
+| 2026-11-18 | B10 | Queued: Android CI bundle build dies (runner OOM likely); blocks Beta 1 on Play | |
