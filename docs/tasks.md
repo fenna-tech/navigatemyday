@@ -66,7 +66,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
-| B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | IN PROGRESS |
+| B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | PR OPEN |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -863,10 +863,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: `build` and `CarUrlsBuilder` take `autoStart`; Apple CarPlay URLs follow it; maps.md CarPlay section; B11-R9 passes (a74ac12)
 - [x] **B11-13** Snapshot builder passes the setting to the car URL builder · agent: logic-builder · files: `lib/features/siri/siri_snapshot_builder.dart` · depends on: B11-11
       Done: both CarPlay calls pass `autoStart`; one inline test closure needs the new named param (a59b6bf)
-- [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-13
+- [x] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-13
       Progress: code-reviewer APPROVE on re-review (CarPlay fix); qa-reviewer APPROVE; CHANGELOG `### Added` entry (1166490); final run analyze clean, 5879 pass, 16 skip, 0 fail (1166490)
       final-reviewer NOT READY (docs/naming): Home/Places/AC specs synced (d6593bf); legacy inventory auto-start MIGRATED (db5aee2); tests renamed to S-R45..S-R50 (6e91093)
       Rerun analyze clean, 5879 pass, 16 skip, 0 fail (9e53a27); qa-reviewer relabel B11-R9 → S-R50 (1772997, names only, 21/21)
+      Done: code-reviewer and qa-reviewer APPROVE; final-reviewer READY (9c799d9)
 
 ### B12: Siri and CarPlay next stop goes stale
 - **Found (PM, 2026-11-18; Marcus asked to fix it for v0.3.2):** "Hey Siri, next stop in My Day" and CarPlay's stop list read the snapshot Dart writes to `UserDefaults` (`nmd.siri.snapshot`, `docs/integrations/siri.md`). `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) only runs while the app is open, not in the background refresh (`lib/data/background/`, about every 30 minutes). The snapshot's `nextStop` and `upcomingStops` carry no start/end time, so Swift can't skip a stop that has ended. Result: if the app hasn't been opened since the 12:30 class ended, Siri still navigates to it.
@@ -1056,3 +1057,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B8 | Merged (PR #57); set DONE | https://github.com/mfan88/nmd/pull/57 |
 | 2026-11-18 | B10 | Merged (PR #58); set DONE | https://github.com/mfan88/nmd/pull/58 |
 | 2026-11-18 | B11 | Started; Marcus: default off (also for existing users), Siri follows the setting | |
+| 2026-11-18 | B11 | Ready for review: Auto-start navigation switch (default off), Maps/Siri/CarPlay follow it; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/59 |
