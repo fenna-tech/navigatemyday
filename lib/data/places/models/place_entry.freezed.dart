@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'place_entry.dart';
@@ -9,6 +9,7 @@ part of 'place_entry.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,16 +21,21 @@ mixin _$PlaceEntry {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceEntry&&const DeepCollectionEquality().equals(other.place, place));
+  final _this = this as PlaceEntry;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceEntry&&const DeepCollectionEquality().equals(other.place, _this.place));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(place));
+int get hashCode {
+  final _this = this as PlaceEntry;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.place));
+}
 
 @override
 String toString() {
-  return 'PlaceEntry(place: $place)';
+  final _this = this as PlaceEntry;
+  return 'PlaceEntry(place: ${_this.place})';
 }
 
 
@@ -190,16 +196,18 @@ $PrivatePlaceEntryCopyWith<PrivatePlaceEntry> get copyWith => _$PrivatePlaceEntr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrivatePlaceEntry&&(identical(other.place, place) || other.place == place));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PrivatePlaceEntry&&(identical(other.place, place) || other.place == place));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,place);
+int get hashCode {
+    return Object.hash(runtimeType,place);
+}
 
 @override
 String toString() {
-  return 'PlaceEntry.private(place: $place)';
+    return 'PlaceEntry.private(place: $place)';
 }
 
 
@@ -270,16 +278,18 @@ $SharedPlaceEntryCopyWith<SharedPlaceEntry> get copyWith => _$SharedPlaceEntryCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceEntry&&(identical(other.place, place) || other.place == place)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.role, role) || other.role == role)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceEntry&&(identical(other.place, place) || other.place == place)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.role, role) || other.role == role)&&(identical(other.pinOrder, pinOrder) || other.pinOrder == pinOrder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,place,groupName,role,pinOrder);
+int get hashCode {
+    return Object.hash(runtimeType,place,groupName,role,pinOrder);
+}
 
 @override
 String toString() {
-  return 'PlaceEntry.shared(place: $place, groupName: $groupName, role: $role, pinOrder: $pinOrder)';
+    return 'PlaceEntry.shared(place: $place, groupName: $groupName, role: $role, pinOrder: $pinOrder)';
 }
 
 

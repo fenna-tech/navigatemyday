@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod/riverpod.dart' show Ref;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:navigatemyday/core/config/app_env.dart';

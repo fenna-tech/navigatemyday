@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'calendar_event.dart';
@@ -9,6 +9,7 @@ part of 'calendar_event.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $CalendarEventCopyWith<CalendarEvent> get copyWith => _$CalendarEventCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
+  final _this = this as CalendarEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CalendarEvent&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.endsAt, _this.endsAt) || other.endsAt == _this.endsAt)&&(identical(other.isAllDay, _this.isAllDay) || other.isAllDay == _this.isAllDay)&&(identical(other.calendarId, _this.calendarId) || other.calendarId == _this.calendarId)&&(identical(other.calendarName, _this.calendarName) || other.calendarName == _this.calendarName)&&(identical(other.colorValue, _this.colorValue) || other.colorValue == _this.colorValue)&&(identical(other.isWritable, _this.isWritable) || other.isWritable == _this.isWritable)&&(identical(other.groupName, _this.groupName) || other.groupName == _this.groupName)&&(identical(other.travelModeOverride, _this.travelModeOverride) || other.travelModeOverride == _this.travelModeOverride));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,travelModeOverride);
+int get hashCode {
+  final _this = this as CalendarEvent;
+  return Object.hash(runtimeType,_this.id,_this.title,_this.location,_this.startsAt,_this.endsAt,_this.isAllDay,_this.calendarId,_this.calendarName,_this.colorValue,_this.isWritable,_this.groupName,_this.travelModeOverride);
+}
 
 @override
 String toString() {
-  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, travelModeOverride: $travelModeOverride)';
+  final _this = this as CalendarEvent;
+  return 'CalendarEvent(id: ${_this.id}, title: ${_this.title}, location: ${_this.location}, startsAt: ${_this.startsAt}, endsAt: ${_this.endsAt}, isAllDay: ${_this.isAllDay}, calendarId: ${_this.calendarId}, calendarName: ${_this.calendarName}, colorValue: ${_this.colorValue}, isWritable: ${_this.isWritable}, groupName: ${_this.groupName}, travelModeOverride: ${_this.travelModeOverride})';
 }
 
 
@@ -63,7 +69,7 @@ class _$CalendarEventCopyWithImpl<$Res>
 /// Create a copy of CalendarEvent
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? location = freezed,Object? startsAt = null,Object? endsAt = null,Object? isAllDay = null,Object? calendarId = null,Object? calendarName = null,Object? colorValue = null,Object? isWritable = null,Object? groupName = freezed,Object? travelModeOverride = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(CalendarEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ _$CalendarEventCopyWith<_CalendarEvent> get copyWith => __$CalendarEventCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CalendarEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.isWritable, isWritable) || other.isWritable == isWritable)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.travelModeOverride, travelModeOverride) || other.travelModeOverride == travelModeOverride));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,travelModeOverride);
+int get hashCode {
+    return Object.hash(runtimeType,id,title,location,startsAt,endsAt,isAllDay,calendarId,calendarName,colorValue,isWritable,groupName,travelModeOverride);
+}
 
 @override
 String toString() {
-  return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, travelModeOverride: $travelModeOverride)';
+    return 'CalendarEvent(id: $id, title: $title, location: $location, startsAt: $startsAt, endsAt: $endsAt, isAllDay: $isAllDay, calendarId: $calendarId, calendarName: $calendarName, colorValue: $colorValue, isWritable: $isWritable, groupName: $groupName, travelModeOverride: $travelModeOverride)';
 }
 
 

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'home_stop.dart';
@@ -9,6 +9,7 @@ part of 'home_stop.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -29,16 +30,21 @@ $HomeStopCopyWith<HomeStop> get copyWith => _$HomeStopCopyWithImpl<HomeStop>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.etaPending, etaPending) || other.etaPending == etaPending)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
+  final _this = this as HomeStop;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeStop&&(identical(other.eventId, _this.eventId) || other.eventId == _this.eventId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.endsAt, _this.endsAt) || other.endsAt == _this.endsAt)&&(identical(other.travelMode, _this.travelMode) || other.travelMode == _this.travelMode)&&(identical(other.etaMinutes, _this.etaMinutes) || other.etaMinutes == _this.etaMinutes)&&(identical(other.etaPending, _this.etaPending) || other.etaPending == _this.etaPending)&&(identical(other.calendarName, _this.calendarName) || other.calendarName == _this.calendarName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,etaPending,calendarName);
+int get hashCode {
+  final _this = this as HomeStop;
+  return Object.hash(runtimeType,_this.eventId,_this.title,_this.address,_this.startsAt,_this.endsAt,_this.travelMode,_this.etaMinutes,_this.etaPending,_this.calendarName);
+}
 
 @override
 String toString() {
-  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, etaPending: $etaPending, calendarName: $calendarName)';
+  final _this = this as HomeStop;
+  return 'HomeStop(eventId: ${_this.eventId}, title: ${_this.title}, address: ${_this.address}, startsAt: ${_this.startsAt}, endsAt: ${_this.endsAt}, travelMode: ${_this.travelMode}, etaMinutes: ${_this.etaMinutes}, etaPending: ${_this.etaPending}, calendarName: ${_this.calendarName})';
 }
 
 
@@ -67,7 +73,7 @@ class _$HomeStopCopyWithImpl<$Res>
 /// Create a copy of HomeStop
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? eventId = null,Object? title = null,Object? address = null,Object? startsAt = null,Object? endsAt = null,Object? travelMode = null,Object? etaMinutes = freezed,Object? etaPending = null,Object? calendarName = null,}) {
-  return _then(_self.copyWith(
+  return _then(HomeStop(
 eventId: null == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -245,16 +251,18 @@ _$HomeStopCopyWith<_HomeStop> get copyWith => __$HomeStopCopyWithImpl<_HomeStop>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.etaPending, etaPending) || other.etaPending == etaPending)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeStop&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.title, title) || other.title == title)&&(identical(other.address, address) || other.address == address)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.travelMode, travelMode) || other.travelMode == travelMode)&&(identical(other.etaMinutes, etaMinutes) || other.etaMinutes == etaMinutes)&&(identical(other.etaPending, etaPending) || other.etaPending == etaPending)&&(identical(other.calendarName, calendarName) || other.calendarName == calendarName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,etaPending,calendarName);
+int get hashCode {
+    return Object.hash(runtimeType,eventId,title,address,startsAt,endsAt,travelMode,etaMinutes,etaPending,calendarName);
+}
 
 @override
 String toString() {
-  return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, etaPending: $etaPending, calendarName: $calendarName)';
+    return 'HomeStop(eventId: $eventId, title: $title, address: $address, startsAt: $startsAt, endsAt: $endsAt, travelMode: $travelMode, etaMinutes: $etaMinutes, etaPending: $etaPending, calendarName: $calendarName)';
 }
 
 
