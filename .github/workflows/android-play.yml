@@ -184,7 +184,7 @@ jobs:
             echo "keyPassword=$pw"
           } > android/key.properties
 
-      # The runner has ~7 GB RAM but android/gradle.properties asks for an 8 GB Gradle heap,
+      # The runner has about 7 GB RAM (GitHub's standard runner for private repos) but android/gradle.properties asks for an 8 GB Gradle heap,
       # so the OOM killer took down the runner agent mid-build. The user-level file overrides
       # the project file on CI only; local builds keep the project setting.
       - name: Limit Gradle memory for the CI runner

@@ -16,7 +16,7 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
      - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
-   There is no separate `checks` job and tags do not run `flutter test`: every PR runs the full test suite before it merges, and tags must be on `main`. Each build job runs `flutter analyze` after `pub get`.
+   There is no separate `checks` job. Tests are a project process, not a CI job: on every task PR, before the PR opens, the tester agent runs `flutter analyze` and `flutter test` on the branch, and Marcus merges only after that. Release tags run `flutter analyze` only (each build job runs it after `pub get`), and no CI job runs `flutter test`.
 3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes (`release/notes-<version>.md` from release prep) in the "What to Test" field by hand.
 4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
@@ -131,7 +131,7 @@ A debug-signed bundle fails the job before anything is uploaded. The same upload
 
 ### Gradle memory on CI
 
-The `ubuntu-latest` runner has about 7 GB of RAM, but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx4g`, metaspace 1g, Kotlin daemon 1536m, 2 workers, no daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
+The `ubuntu-latest` runner has about 7 GB RAM (GitHub's standard runner for private repos), but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx4g`, metaspace 1g, Kotlin daemon 1536m, 2 workers, no daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
 
 ### Artifact
 
