@@ -12,13 +12,14 @@ void main() {
     var builds = 0;
     final failing = FutureProvider<int>((ref) {
       builds++;
-      throw StateError('boom');
+      // Not an Error: riverpod 3's default retry skips Errors.
+      throw Exception('boom');
     });
     final container = ProviderContainer(retry: noProviderRetry);
     addTearDown(container.dispose);
 
     container.listen(failing, (_, _) {});
-    // Riverpod 3's default first retry would run after 200 ms; wait past it.
+    // Riverpod 3's default retries fire at 200 ms and 400 ms; wait past both.
     await Future<void>.delayed(const Duration(seconds: 1));
 
     expect(builds, 1);
