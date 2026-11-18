@@ -42,7 +42,7 @@ void main() {
         expect(
           appleDirectionsUri(address, mode).toString(),
           'https://maps.apple.com/directions?destination=$encoded'
-          '&mode=${mode.name}',
+          '&mode=${mode.name}&start=0',
         );
       }
     });
