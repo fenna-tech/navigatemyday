@@ -207,11 +207,11 @@ void main() {
     );
 
     testWidgetsOn(
-      'S-R18: Auto-start navigation and Speak destination rows are removed '
-      '(Navigation and Reminders pages)',
+      'S-R18: Speak destination row is removed; Auto-start navigation is '
+      'only on Navigation (S-R45, B11) (Navigation and Reminders pages)',
       (tester) async {
         await _pumpPage(tester, _controller(), const NavigationSettingsPage());
-        expect(find.text('Auto-start navigation'), findsNothing);
+        expect(find.text('Auto-start navigation'), findsOneWidget);
         expect(find.text('Speak destination'), findsNothing);
 
         await _pumpPage(tester, _controller(), const RemindersSettingsPage());
@@ -225,14 +225,12 @@ void main() {
       final dynamic settings = fxFreshSettings();
       final dynamic notifier = _controller().notifier;
       for (final getter in <Object? Function()>[
-        () => settings.autoStartNavigation,
         () => settings.speakDestination,
         () => settings.siriIntegrationEnabled,
         () => settings.contrastPreference,
         () => settings.densityPreference,
         () => settings.emphasizePlaces,
         () => settings.appIcon,
-        () => notifier.setAutoStartNavigation,
         () => notifier.setSpeakDestination,
       ]) {
         expect(getter, throwsNoSuchMethodError);
@@ -245,7 +243,6 @@ void main() {
           .get();
       final names = columns.map((c) => c.read<String>('name')).join(',');
       for (final removed in [
-        'auto_start',
         'speak',
         'siri',
         'contrast',
