@@ -134,6 +134,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NavigateMyDay uses your location while the app is open to estimate travel times to your events.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>NavigateMyDay uses your location while the app is open to estimate travel times to your events. It doesn't use your location in the background.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>NavigateMyDay reads and updates your calendar events so it can plan when you need to leave.</string>
 	<key>NSCalendarsUsageDescription</key>
