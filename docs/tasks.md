@@ -811,8 +811,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Subtasks:**
   - [x] **B10-1** Android CI memory step; drop the `checks` job and `needs: checks` and add `flutter analyze` to the build job in both workflows; `docs/release.md` to match · agent: release-manager · files: `.github/workflows/android-play.yml`, `.github/workflows/ios-testflight.yml`, `docs/release.md` · depends on: —
     Done: Gradle memory step before the bundle build (writes `~/.gradle/gradle.properties`, prints `free`/`df`); `checks` job removed and `flutter analyze` added to the build job in both workflows; release doc updated (27e3f6c)
-  - [ ] **B10-2** Static checks: actionlint (or YAML parse) on both workflows, analyze; confirm no other workflow/file changed · agent: tester · files: — · depends on: B10-1
-  - [ ] **B10-3** Release check: signing, secrets and upload steps unchanged in both workflows · agent: integration-verifier · files: — · depends on: B10-1
+  - [x] **B10-2** Static checks: actionlint (or YAML parse) on both workflows, analyze; confirm no other workflow/file changed · agent: tester · files: — · depends on: B10-1
+    Done: both workflows parse; no `checks` job, `needs: preflight`, analyze right after pub get, no `flutter test`; memory step writes the exact 4 lines; diff limited to workflows + docs; `flutter analyze` clean (21f784a)
+  - [x] **B10-3** Release check: signing, secrets and upload steps unchanged in both workflows · agent: integration-verifier · files: — · depends on: B10-1
+    Done: release check READY: signing, secrets, upload, guards and cleanup unchanged; user-level gradle.properties overrides the project file; doc wording on where tests run fixed in 21f784a; runner fit and dispatch are post-merge checks (21f784a)
 
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
