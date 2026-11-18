@@ -28,7 +28,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
   - No change to `scripts/release_tag.sh`, `pubspec.yaml`, `android/app/build.gradle.kts` (it already reads `key.properties`) or the iOS workflow.
   - Docs: `.claude/release.md` targets become `ios-asc, android-play` with the `playconsole` environment and secret names; `docs/release.md` gets an Android section (what the workflow does, secrets by name, the dry-run input, version code rule, the 735 manual upload, "Only releases with status draft may be created on draft app" → switch `status` to `draft` until the app leaves draft, re-running a tag). The title becomes "Releasing to TestFlight and Play".
 - **Subtasks:**
-  - [ ] **BT1-1** `android-play.yml` · agent: release-manager (setup mode) · files: `.github/workflows/android-play.yml` · depends on: —
+  - [x] **BT1-1** `android-play.yml` · agent: release-manager (setup mode) · files: `.github/workflows/android-play.yml` · depends on: —
+    Done: workflow with preflight/checks/android jobs, SHA-1 signing check, r0adkll v1.1.5 pinned by SHA (a24a9f5)
   - [ ] **BT1-2** Runbook and release config · agent: docs-writer · files: `docs/release.md`, `.claude/release.md` · depends on: BT1-1
   - [ ] **BT1-3** Validate (`actionlint` or YAML parse, `bash -n` on run steps) → integration-verifier (release config: secrets by name, no secret printed or committed, signing matches `docs/integrations/google.md`) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT1-1, BT1-2
   - After merge (Marcus): Actions → **Android Play** → Run workflow with tag `v0.2.0` and `upload: false` to prove the build and signing on CI.
