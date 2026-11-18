@@ -564,8 +564,8 @@ void main() {
       expect(s.places.single.url, isNot(contains('as=1')));
     });
 
-    test('B11-R5: buildSiriSnapshot leaves the CarPlay carUrl identical for '
-        'auto-start on and off', () {
+    test('B11-R10: buildSiriSnapshot passes the setting as autoStart to the '
+        'CarPlay stops and car places (on and off)', () {
       SiriSnapshot build({required bool autoStart}) => buildSiriSnapshot(
         stops: [stop('a'), stop('b')],
         places: const [],
@@ -578,15 +578,25 @@ void main() {
 
       final on = build(autoStart: true);
       final off = build(autoStart: false);
+
+      expect(on.upcomingStops, hasLength(2));
+      expect(on.carPlaces, hasLength(1));
       expect(
         on.upcomingStops.map((x) => x.carUrl),
-        off.upcomingStops.map((x) => x.carUrl),
+        everyElement(endsWith('&as=1')),
       );
       expect(
         on.carPlaces.map((x) => x.carUrl),
-        off.carPlaces.map((x) => x.carUrl),
+        everyElement(endsWith('&as=1')),
       );
-      expect(on.upcomingStops.first.carUrl, isNot(contains('as=1')));
+      expect(
+        off.upcomingStops.map((x) => x.carUrl),
+        everyElement(isNot(contains('as=1'))),
+      );
+      expect(
+        off.carPlaces.map((x) => x.carUrl),
+        everyElement(isNot(contains('as=1'))),
+      );
     });
   });
 }

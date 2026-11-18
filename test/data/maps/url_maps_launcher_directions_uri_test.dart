@@ -189,7 +189,11 @@ void main() {
                 );
               case 'unified':
                 expect(off.queryParameters['start'], '0', reason: reason);
-                expect(on.queryParameters['start'], isNot('0'), reason: reason);
+                expect(
+                  on.queryParameters.containsKey('start'),
+                  isFalse,
+                  reason: reason,
+                );
                 for (final u in [on, off]) {
                   expect(
                     u.queryParameters.containsKey('dir_action'),

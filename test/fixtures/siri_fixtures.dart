@@ -51,17 +51,19 @@ HomeStop stopAt(
   travelMode: TravelMode.driving,
 );
 
-/// Encodes its inputs so tests can see which app was used; the fallback is set
-/// only for Google Maps, like the real builder; null for a blank address.
+/// Encodes its inputs so tests can see which app and auto-start flag were used
+/// (`&as=1` on [carUrl] only when [autoStart] is true); the fallback is set only
+/// for Google Maps, like the real builder; null for a blank address.
 ({String carUrl, String? carFallbackUrl})? fakeCarUrls(
   String address,
-  MapsAppPreference app,
-) {
+  MapsAppPreference app, {
+  bool autoStart = false,
+}) {
   final trimmed = address.trim();
   if (trimmed.isEmpty) return null;
   final enc = Uri.encodeComponent(trimmed);
   return (
-    carUrl: 'car://?a=$enc&app=${app.name}',
+    carUrl: 'car://?a=$enc&app=${app.name}${autoStart ? '&as=1' : ''}',
     carFallbackUrl: app == MapsAppPreference.googleMaps
         ? 'carfb://?a=$enc'
         : null,
