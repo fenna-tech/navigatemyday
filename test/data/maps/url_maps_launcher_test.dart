@@ -202,10 +202,10 @@ void main() {
       expect(launched, isEmpty);
     });
 
-    group('B11-R2: openDirections passes autoStart to the launched URL', () {
-      test(
-        'B11-R2: Android with autoStart true launches dir_action=navigate',
-        () async {
+    group(
+      'S-R48 (B11-R2): openDirections passes autoStart to the launched URL',
+      () {
+        test('S-R48 (B11-R2): Android with autoStart true launches dir_action=navigate', () async {
           final l = make(TargetPlatform.android, (_) async => true);
           expect(
             await l.openDirections(
@@ -216,12 +216,9 @@ void main() {
             isTrue,
           );
           expect(launched.single.queryParameters['dir_action'], 'navigate');
-        },
-      );
+        });
 
-      test(
-        'B11-R2: iOS with appleMaps and autoStart false launches start=0',
-        () async {
+        test('S-R48 (B11-R2): iOS with appleMaps and autoStart false launches start=0', () async {
           final l = make(TargetPlatform.iOS, (_) async => true);
           expect(
             await l.openDirections(
@@ -237,9 +234,9 @@ void main() {
             launched.single,
             appleUnifiedNoStart(address, TravelMode.walking),
           );
-        },
-      );
-    });
+        });
+      },
+    );
 
     group('Settings S-R30 and S-R31: the Maps preference', () {
       Future<bool> open(UrlMapsLauncher l, MapsAppPreference? app) => l

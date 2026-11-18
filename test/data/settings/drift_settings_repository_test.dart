@@ -80,15 +80,15 @@ void main() {
     });
   });
 
-  group('B11-R4: autoStartNavigation persistence', () {
-    test('B11-R4: DriftSettingsRepository.load on an empty database defaults '
+  group('S-R47 (B11-R4): autoStartNavigation persistence', () {
+    test('S-R47 (B11-R4): DriftSettingsRepository.load on an empty database defaults '
         'autoStartNavigation to false', () async {
       final loaded = (await repo().load()).valueOrNull!;
       expect(loaded.autoStartNavigation, isFalse);
       expect(loaded, fxFreshSettings());
     });
 
-    test('B11-R4: DriftSettingsRepository save then load round-trips '
+    test('S-R47 (B11-R4): DriftSettingsRepository save then load round-trips '
         'autoStartNavigation true', () async {
       final r = repo();
       await r.load();
@@ -96,14 +96,17 @@ void main() {
       expect((await repo().load()).valueOrNull!.autoStartNavigation, isTrue);
     });
 
-    test('B11-R4: DriftSettingsRepository saving false after true loads '
-        'false', () async {
-      final r = repo();
-      await r.load();
-      await r.save(fxFreshSettings().copyWith(autoStartNavigation: true));
-      await r.save(fxFreshSettings().copyWith(autoStartNavigation: false));
-      expect((await repo().load()).valueOrNull!.autoStartNavigation, isFalse);
-    });
+    test(
+      'S-R47 (B11-R4): DriftSettingsRepository saving false after true loads '
+      'false',
+      () async {
+        final r = repo();
+        await r.load();
+        await r.save(fxFreshSettings().copyWith(autoStartNavigation: true));
+        await r.save(fxFreshSettings().copyWith(autoStartNavigation: false));
+        expect((await repo().load()).valueOrNull!.autoStartNavigation, isFalse);
+      },
+    );
   });
 
   group('save and load (success)', () {

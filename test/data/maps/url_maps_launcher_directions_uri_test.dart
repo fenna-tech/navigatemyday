@@ -106,7 +106,7 @@ void main() {
 
     group('autoStart', () {
       test(
-        'B11-R1: directionsUri adds the auto-start flag only to the form that '
+        'S-R48/S-R49 (B11-R1): directionsUri adds the auto-start flag only to the form that '
         'supports it (Google dir_action, Apple unified start=0; legacy and geo '
         'never)',
         () {

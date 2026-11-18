@@ -217,34 +217,40 @@ void main() {
     });
   });
 
-  group('B11-R6: AnnouncedDirections.open passes the auto-start setting', () {
-    test('B11-R6: autoStartNavigation true reaches the launcher as autoStart '
-        'true', () async {
-      await open(
-        directions,
-        settings: on().copyWith(autoStartNavigation: true),
-      );
-      expect(maps.autoStarts, [true]);
-      expect(maps.calls, hasLength(1));
-    });
+  group(
+    'S-R48 (B11-R6): AnnouncedDirections.open passes the auto-start setting',
+    () {
+      test('S-R48 (B11-R6): autoStartNavigation true reaches the launcher as autoStart '
+          'true', () async {
+        await open(
+          directions,
+          settings: on().copyWith(autoStartNavigation: true),
+        );
+        expect(maps.autoStarts, [true]);
+        expect(maps.calls, hasLength(1));
+      });
 
-    test('B11-R6: autoStartNavigation false reaches the launcher as autoStart '
-        'false, with the setting off too', () async {
-      await open(
-        directions,
-        settings: off().copyWith(autoStartNavigation: false),
-      );
-      expect(maps.autoStarts, [false]);
-      expect(maps.calls, hasLength(1));
-    });
+      test('S-R48 (B11-R6): autoStartNavigation false reaches the launcher as autoStart '
+          'false, with the setting off too', () async {
+        await open(
+          directions,
+          settings: off().copyWith(autoStartNavigation: false),
+        );
+        expect(maps.autoStarts, [false]);
+        expect(maps.calls, hasLength(1));
+      });
 
-    test('B11-R6: FakeMapsLauncher records autoStart false when none is '
-        'passed', () async {
-      final fake = FakeMapsLauncher();
-      await fake.openDirections(address: 'A', mode: TravelMode.walking);
-      expect(fake.autoStarts, [false]);
-    });
-  });
+      test(
+        'S-R48 (B11-R6): FakeMapsLauncher records autoStart false when none is '
+        'passed',
+        () async {
+          final fake = FakeMapsLauncher();
+          await fake.openDirections(address: 'A', mode: TravelMode.walking);
+          expect(fake.autoStarts, [false]);
+        },
+      );
+    },
+  );
 
   group('AnnouncedDirections.open failures', () {
     test('a launcher that returns false is failed', () async {

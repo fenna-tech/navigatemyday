@@ -534,7 +534,7 @@ void main() {
       );
     }
 
-    test('B11-R5: buildSiriSnapshot passes the setting as autoStart to the '
+    test('S-R50 (B11-R5): buildSiriSnapshot passes the setting as autoStart to the '
         'next stop and to each place (true)', () {
       final s = buildSiriSnapshot(
         stops: [stop('a')],
@@ -549,7 +549,7 @@ void main() {
       expect(s.places.single.url, contains('as=1'));
     });
 
-    test('B11-R5: buildSiriSnapshot passes the setting as autoStart to the '
+    test('S-R50 (B11-R5): buildSiriSnapshot passes the setting as autoStart to the '
         'next stop and to each place (false)', () {
       final s = buildSiriSnapshot(
         stops: [stop('a')],
@@ -564,7 +564,7 @@ void main() {
       expect(s.places.single.url, isNot(contains('as=1')));
     });
 
-    test('B11-R10: buildSiriSnapshot passes the setting as autoStart to the '
+    test('S-R50 (B11-R10): buildSiriSnapshot passes the setting as autoStart to the '
         'CarPlay stops and car places (on and off)', () {
       SiriSnapshot build({required bool autoStart}) => buildSiriSnapshot(
         stops: [stop('a'), stop('b')],

@@ -1421,7 +1421,7 @@ void main() {
       expect(notifications, 1);
     });
 
-    test('B11-R8: SettingsNotifier.setAutoStartNavigation writes only when the '
+    test('S-R47 (B11-R8): SettingsNotifier.setAutoStartNavigation writes only when the '
         'value changes', () async {
       final c = _controller();
       final repo = c.container.read(

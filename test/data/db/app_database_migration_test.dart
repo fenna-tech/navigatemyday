@@ -763,23 +763,20 @@ void main() {
       ]..sort();
     }
 
-    test(
-      'B11-R3: the column is added with the same shape as a new database',
-      () async {
-        db = _openV10();
-        final fresh = AppDatabase.inMemory();
-        addTearDown(fresh.close);
+    test('S-R46 (B11-R3): the column is added with the same shape as a new database', () async {
+      db = _openV10();
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
 
-        expect(await describe(db), await describe(fresh));
-        expect(
-          await describe(db),
-          contains('auto_start_navigation INTEGER notnull=1 dflt=0 pk=0'),
-        );
-      },
-    );
+      expect(await describe(db), await describe(fresh));
+      expect(
+        await describe(db),
+        contains('auto_start_navigation INTEGER notnull=1 dflt=0 pk=0'),
+      );
+    });
 
     test(
-      'B11-R3: the database is at user_version 11 after the upgrade',
+      'S-R46 (B11-R3): the database is at user_version 11 after the upgrade',
       () async {
         db = _openV10();
         final version = await db
@@ -789,25 +786,22 @@ void main() {
       },
     );
 
-    test(
-      'B11-R3: the upgraded row is intact, and autoStartNavigation is false',
-      () async {
-        db = _openV10();
-        final row = await db.select(db.storedSettings).getSingle();
-        expect(row.id, 1);
-        expect(row.mapsApp, 'googleMaps');
-        expect(row.activeSource, 'google');
-        expect(row.themePreference, 'dark');
-        expect(row.colorScheme, 'dusk');
-        expect(row.leaveByLeadMinutes, 20);
-        expect(row.alwaysShowNavigation, isTrue);
-        expect(row.use24HourTime, isTrue);
-        expect(row.hasOnboarded, isTrue);
-        expect(row.coachMarkSeen, isTrue);
-        expect(row.defaultCalendarIds, '{"google":"g-main"}');
-        expect(row.autoStartNavigation, isFalse);
-      },
-    );
+    test('S-R46 (B11-R3): the upgraded row is intact, and autoStartNavigation is false', () async {
+      db = _openV10();
+      final row = await db.select(db.storedSettings).getSingle();
+      expect(row.id, 1);
+      expect(row.mapsApp, 'googleMaps');
+      expect(row.activeSource, 'google');
+      expect(row.themePreference, 'dark');
+      expect(row.colorScheme, 'dusk');
+      expect(row.leaveByLeadMinutes, 20);
+      expect(row.alwaysShowNavigation, isTrue);
+      expect(row.use24HourTime, isTrue);
+      expect(row.hasOnboarded, isTrue);
+      expect(row.coachMarkSeen, isTrue);
+      expect(row.defaultCalendarIds, '{"google":"g-main"}');
+      expect(row.autoStartNavigation, isFalse);
+    });
   });
 
   group('app_settings table', () {
