@@ -809,7 +809,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Flow:** release-manager (workflow) → integration-verifier release check (signing steps unchanged) → final-reviewer → PR → after merge, re-run Android Play from `main` with tag `v0.3.1` (Actions → Run workflow; no new tag needed, versionCode 814).
 - **Acceptance:** the workflow changes cover only the Android memory settings and, in both workflows, the checks change (analyze in the build job, no tests on tags); after merge, the `v0.3.1` dispatch builds, verifies the signature and uploads to internal testing.
 - **Subtasks:**
-  - [ ] **B10-1** Android CI memory step; drop the `checks` job and `needs: checks` and add `flutter analyze` to the build job in both workflows; `docs/release.md` to match · agent: release-manager · files: `.github/workflows/android-play.yml`, `.github/workflows/ios-testflight.yml`, `docs/release.md` · depends on: —
+  - [x] **B10-1** Android CI memory step; drop the `checks` job and `needs: checks` and add `flutter analyze` to the build job in both workflows; `docs/release.md` to match · agent: release-manager · files: `.github/workflows/android-play.yml`, `.github/workflows/ios-testflight.yml`, `docs/release.md` · depends on: —
+    Done: Gradle memory step before the bundle build (writes `~/.gradle/gradle.properties`, prints `free`/`df`); `checks` job removed and `flutter analyze` added to the build job in both workflows; release doc updated (27e3f6c)
   - [ ] **B10-2** Static checks: actionlint (or YAML parse) on both workflows, analyze; confirm no other workflow/file changed · agent: tester · files: — · depends on: B10-1
   - [ ] **B10-3** Release check: signing, secrets and upload steps unchanged in both workflows · agent: integration-verifier · files: — · depends on: B10-1
 
