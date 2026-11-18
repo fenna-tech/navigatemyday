@@ -200,12 +200,14 @@ jobs:
           done
           umask 077
           printf '%s' "$ANDROID_UPLOAD_KEYSTORE_B64" | base64 --decode > android/upload-keystore.jks
+          # Gradle loads key.properties with java.util.Properties, where backslash is an escape.
+          pw="${ANDROID_KEYSTORE_PASSWORD//\\/\\\\}"
           # storeFile is resolved relative to android/ by android/app/build.gradle.kts.
           {
             echo "storeFile=upload-keystore.jks"
             echo "keyAlias=upload"
-            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
-            echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "storePassword=$pw"
+            echo "keyPassword=$pw"
           } > android/key.properties
 
       - name: Build release app bundle
