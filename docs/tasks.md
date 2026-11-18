@@ -65,8 +65,8 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
-| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | PR OPEN |
-| B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | TODO |
+| B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
+| B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | IN PROGRESS |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
@@ -830,6 +830,20 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
   - UI: a switch row on `navigation_settings_page.dart` with a one-line description; strings in `lib/l10n/app_en.arb`. A change to an existing screen, so ui-layout-engineer → a11y-designer specify the row (it reuses the existing switch row; no new component), then the builders.
 - **Flow (bug flow + small design pass):** test-designer/test-writer write failing URL tests (Google has `dir_action=navigate` when on) → api-integrator (URL builders, `lib/data/maps/`) ∥ logic-builder (settings model and migration) → feature-builder (row + strings) → tester → code-reviewer ∥ qa-reviewer → final-reviewer. Coordinate with R11 (Settings polish): if R11 is running, this row must match its new Settings styling; the files only overlap in `app_en.arb`, so don't run both at once.
 - **Acceptance:** with the setting on, Directions/Go and Siri start navigation immediately in Google Maps, and in Apple Maps on iOS 18.4+; with it off, they open the route preview; the setting persists across launches and migrates existing users to the agreed default; tests pass.
+- **Decided (Marcus, 2026-11-18, /task start):** the default is **off** for new installs and existing users (migration adds the column with default false; today's preview behavior is kept until the user opts in). Siri and CarPlay snapshot URLs **follow the setting** (same URL as the in-app buttons).
+- **Decided (PM, 2026-11-18):** URL forms follow legacy `MapsHandoff.swift`. Google `https://www.google.com/maps/dir/`: append `&dir_action=navigate` when on, nothing when off. Apple unified `/directions` (iOS 18.4+): append `&start=0` when off, nothing when on (legacy: "Apple Maps starts guidance unless told to only show the route"). Apple legacy `daddr` (below 18.4): unchanged, no auto-start parameter exists, so it always previews (documented limitation). Android `geo:` fallback unchanged. CarPlay `comgooglemaps://` unchanged. API: a named `bool autoStart = false` on `UrlMapsLauncher.directionsUri`, `MapsLauncher.openDirections` and the `DirectionsUriBuilder` typedef; callers pass `settings.autoStartNavigation`. Device check of the Apple form goes in the PR's Open items.
+
+**Subtasks**
+- [ ] **B11-1** Spec the Auto-start navigation switch row (placement, copy, behavior rules S-R45..) · agent: ui-layout-engineer · files: `docs/design/settings/spec.md` · depends on: —
+- [ ] **B11-2** a11y check of the new row · agent: a11y-designer · files: `docs/design/settings/a11y.md` (create if missing) · depends on: B11-1
+- [ ] **B11-3** Failing-test plan (URL builders on/off, settings default/persist/migration v10→v11, snapshot URL follows setting, launcher receives the setting, row toggles) · agent: test-designer · files: `.qa/b11-auto-start-navigation/test-plan.md` · depends on: B11-1
+- [ ] **B11-4** Write the failing tests · agent: test-writer · files: tests named in the plan, `test/fixtures/settings_fixtures.dart` · depends on: B11-3
+- [ ] **B11-5** URL builders + launcher interface + fake + maps doc · agent: api-integrator · files: `lib/data/maps/url_maps_launcher.dart`, `lib/data/maps/maps_launcher.dart`, `lib/data/fakes/fake_maps_launcher.dart`, `docs/integrations/maps.md` · depends on: B11-4
+- [ ] **B11-6** `AppSettings.autoStartNavigation`, drift column, v11 migration, repository · agent: logic-builder · files: `lib/data/settings/models/app_settings.dart`, `lib/data/db/app_settings_table.dart`, `lib/data/db/app_database.dart`, `lib/data/settings/drift_settings_repository.dart` (+ generated) · depends on: B11-4
+- [ ] **B11-7** Callers pass the setting; notifier setter · agent: logic-builder · files: `lib/features/announce/announced_directions.dart`, `lib/features/siri/siri_snapshot_builder.dart`, `lib/features/settings/providers/settings_notifier.dart` · depends on: B11-5, B11-6
+- [ ] **B11-8** Switch row + strings · agent: feature-builder (haiku: copy and one existing row) · files: `lib/features/settings/pages/navigation_settings_page.dart`, `lib/l10n/app_en.arb` (+ generated) · depends on: B11-2, B11-7
+- [ ] **B11-9** analyze + full tests · agent: tester · depends on: B11-8
+- [ ] **B11-10** code-reviewer ∥ qa-reviewer, CHANGELOG (docs-writer), final-reviewer · depends on: B11-9
 
 ### B12: Siri and CarPlay next stop goes stale
 - **Found (PM, 2026-11-18; Marcus asked to fix it for v0.3.2):** "Hey Siri, next stop in My Day" and CarPlay's stop list read the snapshot Dart writes to `UserDefaults` (`nmd.siri.snapshot`, `docs/integrations/siri.md`). `SiriSnapshotSync` (`lib/features/siri/siri_snapshot_sync.dart`) only runs while the app is open, not in the background refresh (`lib/data/background/`, about every 30 minutes). The snapshot's `nextStop` and `upcomingStops` carry no start/end time, so Swift can't skip a stop that has ended. Result: if the app hasn't been opened since the 12:30 class ended, Siri still navigates to it.
@@ -1017,3 +1031,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B10 | Ready for review: CI-only Gradle memory limits, analyze-only on tags (both workflows); final-reviewer READY; proof is the v0.3.1 dispatch after merge | https://github.com/mfan88/nmd/pull/58 |
 | 2026-11-18 | B10 | Marcus: tighten CI Gradle memory before merge (3 GB heap, Kotlin in-process) | https://github.com/mfan88/nmd/pull/58 |
 | 2026-11-18 | B8 | Merged (PR #57); set DONE | https://github.com/mfan88/nmd/pull/57 |
+| 2026-11-18 | B10 | Merged (PR #58); set DONE | https://github.com/mfan88/nmd/pull/58 |
+| 2026-11-18 | B11 | Started; Marcus: default off (also for existing users), Siri follows the setting | |
