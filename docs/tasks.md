@@ -66,7 +66,6 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | PR OPEN |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | TODO |
-| B11 | Coach mark text shows the fallback underline (same root cause as B8) | `fix/coach-mark-text-style` | B8 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -802,11 +801,6 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
     Done: key added after `NSLocationWhenInUseUsageDescription` (+2 lines, `plutil -lint` OK); `## [0.3.2]` changelog entry (84a2c54)
   - [x] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
     Done: built `Runner.app` (prod, Xcode 27.0) carries both location keys; no tracked files modified; analyze clean; 5855 passed, 16 skipped, 0 failed (84a2c54)
-### B11: Coach mark text shows the fallback underline (same root cause as B8)
-- **Found (code-reviewer during B8, 2026-11-18):** `CoachMarkHost` sits in `AppShell`'s `Stack` beside the `Scaffold` (`lib/app/app_shell.dart`), outside any `Material`. `CoachMark` (`lib/features/onboarding/coach_mark.dart`) renders its title and hint with bare `TextStyle`s that merge into the fallback `DefaultTextStyle`, so they likely show the yellow double underline and lose the theme font. Not yet confirmed on device.
-- **Flow (bug flow):** a failing widget test with the coach mark outside a `Material`, then the fix. Options: give `CoachMarkHost` a transparent `Material` or a `DefaultTextStyle` from the theme, or wrap the whole shell `Stack` once (covers future siblings; would make B8's local fix redundant but harmless). PM picks at start; also check `AppButton` inside the coach mark.
-- **Acceptance:** no underline on coach-mark text, theme font family, test passes.
-
 ### B10: Android CI: release bundle build killed on the runner
 - **Found (2026-11-18):** Android Play runs for v0.3.0 (run 44236883487, after a re-run for a Flutter SDK download error) and v0.3.1 (run 44239507822) both died in "Build release app bundle" after 8–10 minutes with "The operation was canceled". The job then hung in "Complete job" (the runner stopped reporting) until the PM cancelled it. Nothing reached Play. This is the workflow's first real build; BT1 was verified statically only.
 - **Likely cause:** `android/gradle.properties` sets `org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G`. The repo is private, so `ubuntu-latest` is the standard private runner with 2 vCPUs and about 7 GB of RAM. Gradle's 8 GB heap plus the Kotlin daemon and R8 exceed that, the OOM killer takes down the runner agent, and you get exactly a cancelled step and a job that never completes. The same bundle builds locally (81 MB, BT2-2).
@@ -846,6 +840,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: both APPROVE; final-reviewer NOT READY (no CHANGELOG entry), then READY at daa121c
 - [x] **B8-6** CHANGELOG entry · agent: docs-writer · files: `CHANGELOG.md` · depends on: B8-5
       Done: `### Fixed` entry under `## [Unreleased]`; retest PASS, 5864 pass, 8 skip (daa121c)
+- **Decided (Marcus, 2026-11-18, PR #57 review):** fold the coach-mark underline into B8 and fix it at the root. `CoachMarkHost` sits in the same shell `Stack` beside the `Scaffold`, outside any `Material`, so its title and hint get the same fallback style. Wrap the shell `Stack` in `lib/app/app_shell.dart` in a `DefaultTextStyle` from `Theme.of(context).textTheme.bodyMedium`. This covers the pill, the coach mark and any future sibling; inside the `Scaffold` nothing changes, because its `Material` sets its own style. The `NavPill` change stays as a guard. The separately queued coach-mark task is dropped (its ID clashed with B11 in PR #56).
+- [ ] **B8-7** Failing test: coach mark title and hint in the real shell render without the fallback underline (no `TextDecoration.underline`/double/yellow) and use the theme font family · agent: test-writer · files: `test/features/onboarding/coach_mark_rules_test.dart` · depends on: —
+- [ ] **B8-8** Wrap the shell `Stack` in `DefaultTextStyle(style: Theme.of(context).textTheme.bodyMedium ?? const TextStyle(), child: Stack(...))` · agent: feature-builder (haiku: one-widget wrap) · files: `lib/app/app_shell.dart` · depends on: B8-7
+- [ ] **B8-9** analyze + full tests, code-reviewer ∥ qa-reviewer on the B8-7..B8-8 range, final-reviewer · depends on: B8-8
 
 ### B9: iOS: no leave-by or travel time on Home (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
@@ -977,5 +975,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B5 | Merged (PR #54); set DONE | https://github.com/mfan88/nmd/pull/54 |
 | 2026-11-18 | B8 | Started; cause found (pill outside the Scaffold's Material) | |
 | 2026-11-18 | B8 | Fix and repro test done; tester PASS, code-reviewer and qa-reviewer APPROVE | |
-| 2026-11-18 | B11 | Queued from B8 code review: coach mark has the same fallback-style bug | |
 | 2026-11-18 | B8 | Ready for review (final-reviewer READY; 5864 tests, 8 skips) | https://github.com/mfan88/nmd/pull/57 |
+| 2026-11-18 | B8 | Marcus: fold the coach-mark underline into B8 (root fix in the shell); coach-mark task dropped | https://github.com/mfan88/nmd/pull/57 |
