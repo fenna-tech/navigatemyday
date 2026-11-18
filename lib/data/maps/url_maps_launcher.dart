@@ -15,9 +15,14 @@ Future<bool> _launchExternal(Uri uri) =>
 String _enc(String value) => Uri.encodeComponent(value);
 
 /// Google Maps directions URL (Maps URLs `dir` action). No `origin` (current
-/// location) and no `dir_action=navigate` (no auto-start).
+/// location). [autoStart] appends `dir_action=navigate`, so Maps starts
+/// guidance; off opens the route preview (B11).
 @visibleForTesting
-Uri googleDirectionsUri(String address, TravelMode mode) {
+Uri googleDirectionsUri(
+  String address,
+  TravelMode mode, {
+  bool autoStart = false,
+}) {
   final travelMode = switch (mode) {
     TravelMode.driving => 'driving',
     TravelMode.walking => 'walking',
@@ -28,14 +33,22 @@ Uri googleDirectionsUri(String address, TravelMode mode) {
     scheme: 'https',
     host: 'www.google.com',
     path: '/maps/dir/',
-    query: 'api=1&destination=${_enc(address)}&travelmode=$travelMode',
+    query:
+        'api=1&destination=${_enc(address)}&travelmode=$travelMode'
+        '${autoStart ? '&dir_action=navigate' : ''}',
   );
 }
 
 /// Apple Maps unified directions URL (`/directions`, `destination`, `mode`).
-/// Documented for iOS 18.4 and later.
+/// Documented for iOS 18.4 and later. Without [autoStart] it appends `start=0`
+/// (route preview); with it the `start` parameter is omitted, so Maps starts
+/// guidance (B11; to be verified on a device).
 @visibleForTesting
-Uri appleDirectionsUri(String address, TravelMode mode) {
+Uri appleDirectionsUri(
+  String address,
+  TravelMode mode, {
+  bool autoStart = false,
+}) {
   final modeValue = switch (mode) {
     TravelMode.driving => 'driving',
     TravelMode.walking => 'walking',
@@ -46,12 +59,15 @@ Uri appleDirectionsUri(String address, TravelMode mode) {
     scheme: 'https',
     host: 'maps.apple.com',
     path: '/directions',
-    query: 'destination=${_enc(address)}&mode=$modeValue',
+    query:
+        'destination=${_enc(address)}&mode=$modeValue'
+        '${autoStart ? '' : '&start=0'}',
   );
 }
 
 /// Apple Maps legacy directions URL (`daddr`, `dirflg`) for iOS below 18.4.
 /// Legacy has no cycling flag, so cycling omits `dirflg` (Maps default).
+/// Legacy has no auto-start option: it always shows the route preview (B11).
 @visibleForTesting
 Uri appleLegacyDirectionsUri(String address, TravelMode mode) {
   final flag = switch (mode) {
@@ -105,21 +121,22 @@ class UrlMapsLauncher implements MapsLauncher {
   /// [mode] and [app] on this launcher's platform (Apple Maps unified or
   /// legacy form by iOS version, else Google Maps). Pure: nothing is launched.
   /// Returns `null` for a blank address. The Android `geo:` fallback is not
-  /// included.
+  /// included. [autoStart] reaches the Google and Apple unified forms only.
   Uri? directionsUri({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) {
     final trimmed = address.trim();
     if (trimmed.isEmpty) return null;
     final effective = MapsAppPreference.resolve(_platform, app);
     if (effective == MapsAppPreference.appleMaps) {
       return supportsUnifiedMapsUrls(_readOsVersion())
-          ? appleDirectionsUri(trimmed, mode)
+          ? appleDirectionsUri(trimmed, mode, autoStart: autoStart)
           : appleLegacyDirectionsUri(trimmed, mode);
     }
-    return googleDirectionsUri(trimmed, mode);
+    return googleDirectionsUri(trimmed, mode, autoStart: autoStart);
   }
 
   @override
@@ -127,8 +144,14 @@ class UrlMapsLauncher implements MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) async {
-    final uri = directionsUri(address: address, mode: mode, app: app);
+    final uri = directionsUri(
+      address: address,
+      mode: mode,
+      app: app,
+      autoStart: autoStart,
+    );
     if (uri == null) return false;
     if (uri.host == 'maps.apple.com') return _tryLaunch(uri);
     if (await _tryLaunch(uri)) return true;

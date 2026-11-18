@@ -16,14 +16,20 @@ class FakeMapsLauncher implements MapsLauncher {
   /// caller passed none (Settings S-R30).
   final List<MapsAppPreference?> apps = [];
 
+  /// The `autoStart` argument of each call, parallel to [calls]; false when the
+  /// caller passed none (B11).
+  final List<bool> autoStarts = [];
+
   @override
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) async {
     calls.add((address: address, mode: mode));
     apps.add(app);
+    autoStarts.add(autoStart);
     return result;
   }
 }
