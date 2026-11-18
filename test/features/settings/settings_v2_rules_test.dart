@@ -39,6 +39,7 @@ import 'package:navigatemyday/ui/app_radio_row.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/app_switch.dart';
 import 'package:navigatemyday/ui/setting_row.dart';
+import 'package:navigatemyday/ui/settings_toggle_row.dart';
 import 'package:navigatemyday/ui/sheet_container.dart';
 import 'package:navigatemyday/ui/theme_card.dart';
 
@@ -365,7 +366,11 @@ void main() {
           await tapText(tester, 'Announce destination');
           expect(h.state.announceDestination, isTrue);
           expect(lastSaved(h)?.announceDestination, isTrue);
-          await tester.tap(find.byType(AppSwitch));
+          final announceSwitch = find.descendant(
+            of: find.widgetWithText(SettingsToggleRow, 'Announce destination'),
+            matching: find.byType(AppSwitch),
+          );
+          await tester.tap(announceSwitch);
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isFalse);
         });
@@ -382,6 +387,44 @@ void main() {
           expect(find.text('Apple Maps'), findsNothing);
           expect(find.text('Google Maps'), findsNothing);
           expect(find.text('Announce destination'), findsOneWidget);
+        });
+      },
+      platform: TargetPlatform.android,
+    );
+
+    settingsTest(
+      'S-R45 (B11-R7): the "Auto-start navigation" row sits above "Announce '
+      'destination", defaults off, and a tap writes autoStartNavigation',
+      (tester) async {
+        final h = SettingsV2Harness();
+        await withHarness(tester, h, location: nav, (h) async {
+          expect(find.text('Auto-start navigation'), findsOneWidget);
+          final autoY = tester
+              .getTopLeft(find.text('Auto-start navigation'))
+              .dy;
+          final announceY = tester
+              .getTopLeft(find.text('Announce destination'))
+              .dy;
+          expect(autoY, lessThan(announceY));
+
+          expect(h.state.autoStartNavigation, isFalse);
+          await tapText(tester, 'Auto-start navigation');
+          expect(h.state.autoStartNavigation, isTrue);
+          expect(lastSaved(h)?.autoStartNavigation, isTrue);
+
+          await tapText(tester, 'Auto-start navigation');
+          expect(h.state.autoStartNavigation, isFalse);
+          expect(lastSaved(h)?.autoStartNavigation, isFalse);
+        });
+      },
+    );
+
+    settingsTest(
+      'S-R45 (B11-R7): on Android the "Auto-start navigation" row is still shown',
+      (tester) async {
+        final h = SettingsV2Harness();
+        await withHarness(tester, h, location: nav, (h) async {
+          expect(find.text('Auto-start navigation'), findsOneWidget);
         });
       },
       platform: TargetPlatform.android,
@@ -1646,11 +1689,15 @@ void main() {
           await tester.tap(find.text('Announce destination'));
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isTrue);
-          await tester.tap(find.byType(AppSwitch));
+          final announceSwitch = find.descendant(
+            of: find.widgetWithText(SettingsToggleRow, 'Announce destination'),
+            matching: find.byType(AppSwitch),
+          );
+          await tester.tap(announceSwitch);
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isFalse);
           await tester.tapAt(
-            tester.getTopRight(find.byType(AppSwitch)) + const Offset(0, 2),
+            tester.getTopRight(announceSwitch) + const Offset(0, 2),
           );
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isTrue);

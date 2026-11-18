@@ -22,6 +22,7 @@ class _ThrowingLauncher implements MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) => throw StateError('no maps');
 }
 
@@ -35,6 +36,7 @@ class _OrderedLauncher implements MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) async {
     log.add('open:$address');
     return true;
@@ -215,6 +217,41 @@ void main() {
     });
   });
 
+  group(
+    'S-R48 (B11-R6): AnnouncedDirections.open passes the auto-start setting',
+    () {
+      test('S-R48 (B11-R6): autoStartNavigation true reaches the launcher as autoStart '
+          'true', () async {
+        await open(
+          directions,
+          settings: on().copyWith(autoStartNavigation: true),
+        );
+        expect(maps.autoStarts, [true]);
+        expect(maps.calls, hasLength(1));
+      });
+
+      test('S-R48 (B11-R6): autoStartNavigation false reaches the launcher as autoStart '
+          'false, with the setting off too', () async {
+        await open(
+          directions,
+          settings: off().copyWith(autoStartNavigation: false),
+        );
+        expect(maps.autoStarts, [false]);
+        expect(maps.calls, hasLength(1));
+      });
+
+      test(
+        'S-R48 (B11-R6): FakeMapsLauncher records autoStart false when none is '
+        'passed',
+        () async {
+          final fake = FakeMapsLauncher();
+          await fake.openDirections(address: 'A', mode: TravelMode.walking);
+          expect(fake.autoStarts, [false]);
+        },
+      );
+    },
+  );
+
   group('AnnouncedDirections.open failures', () {
     test('a launcher that returns false is failed', () async {
       maps.result = false;
@@ -335,5 +372,6 @@ class _GatedLauncher implements MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) => gate;
 }

@@ -10,14 +10,18 @@ void main() {
   const legacy = 'Version 17.4 (Build 21E219)';
   const address = '1 Main St';
 
-  String appleDriving(String addr, String osVersion) =>
-      UrlMapsLauncher(platform: TargetPlatform.iOS, osVersion: osVersion)
-          .directionsUri(
-            address: addr,
-            mode: TravelMode.driving,
-            app: MapsAppPreference.appleMaps,
-          )
-          .toString();
+  String appleDriving(
+    String addr,
+    String osVersion, {
+    bool autoStart = false,
+  }) => UrlMapsLauncher(platform: TargetPlatform.iOS, osVersion: osVersion)
+      .directionsUri(
+        address: addr,
+        mode: TravelMode.driving,
+        app: MapsAppPreference.appleMaps,
+        autoStart: autoStart,
+      )
+      .toString();
 
   group('CarMapsUrls.build with Google Maps', () {
     test('returns the comgooglemaps driving URL with the Apple fallback', () {
@@ -87,6 +91,75 @@ void main() {
       expect(urls.carUrl, startsWith('https://maps.apple.com/'));
       expect(urls.carFallbackUrl, isNull);
     });
+  });
+
+  group('S-R50 (B11-R9): CarMapsUrls.build auto-start', () {
+    test('S-R50 (B11-R9): Apple selected on iOS 18.4 with auto-start on has no start '
+        'query param', () {
+      final urls = CarMapsUrls(osVersion: unified)
+          .build(address, MapsAppPreference.appleMaps, autoStart: true)!;
+
+      expect(
+        Uri.parse(urls.carUrl).queryParameters.containsKey('start'),
+        isFalse,
+      );
+      expect(urls.carUrl, appleDriving(address, unified, autoStart: true));
+      expect(urls.carFallbackUrl, isNull);
+    });
+
+    test('S-R50 (B11-R9): Apple selected on iOS 18.4 with auto-start off (false or '
+        'omitted) ends with &start=0', () {
+      final off = CarMapsUrls(osVersion: unified)
+          .build(address, MapsAppPreference.appleMaps, autoStart: false)!;
+      final omitted = CarMapsUrls(osVersion: unified)
+          .build(address, MapsAppPreference.appleMaps)!;
+
+      expect(off.carUrl, endsWith('&start=0'));
+      expect(omitted.carUrl, off.carUrl);
+    });
+
+    test('S-R50 (B11-R9): Google selected on iOS 18.4 keeps the comgooglemaps carUrl '
+        'for on and off; the Apple fallback follows the Apple rule', () {
+      final on = CarMapsUrls(osVersion: unified)
+          .build(address, MapsAppPreference.googleMaps, autoStart: true)!;
+      final off = CarMapsUrls(osVersion: unified)
+          .build(address, MapsAppPreference.googleMaps, autoStart: false)!;
+
+      expect(on.carUrl, off.carUrl);
+      expect(on.carUrl, CarMapsUrls.googleCarUrl(address));
+      expect(on.carUrl, startsWith('comgooglemaps://'));
+      expect(
+        Uri.parse(on.carFallbackUrl!).queryParameters.containsKey('start'),
+        isFalse,
+      );
+      expect(off.carFallbackUrl, endsWith('&start=0'));
+    });
+
+    test(
+      'S-R49 (B11-R9): below iOS 18.4 the URLs are unchanged for on and off',
+      () {
+        for (final app in MapsAppPreference.values) {
+          final on = CarMapsUrls(osVersion: legacy)
+              .build(address, app, autoStart: true)!;
+          final off = CarMapsUrls(osVersion: legacy)
+              .build(address, app, autoStart: false)!;
+
+          expect(on.carUrl, off.carUrl, reason: app.name);
+          expect(on.carFallbackUrl, off.carFallbackUrl, reason: app.name);
+          expect(
+            Uri.parse(on.carUrl).queryParameters.containsKey('start'),
+            isFalse,
+            reason: app.name,
+          );
+        }
+        expect(
+          CarMapsUrls(osVersion: legacy)
+              .build(address, MapsAppPreference.appleMaps, autoStart: true)!
+              .carUrl,
+          appleDriving(address, legacy),
+        );
+      },
+    );
   });
 
   group('CarMapsUrls.build always drives', () {

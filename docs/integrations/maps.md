@@ -5,7 +5,8 @@ No account, API key, OAuth scope, or backend call: the app opens a directions UR
 Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, `mapsLauncherProvider`, `CarMapsUrls`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28; `docs/design/settings/spec.md` S-R30, S-R31, section 3 (M7).
 
 ## Behavior
-- Destination is the address text only (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location. No auto-start navigation.
+- Destination is the address text only (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location.
+- `openDirections(..., autoStart: bool = false)` (B11, Settings S-R48/S-R49) decides whether the maps app starts guidance or shows the route preview; callers pass `settings.autoStartNavigation` at the moment of the tap.
 - `openDirections(..., app: MapsAppPreference?)` takes the user's Maps preference (Settings, M7). `null` keeps the platform default.
 - iOS: Apple Maps by default; with `googleMaps` the Google Maps https link (opens the Maps app if installed, else Safari, which counts as success; no `comgooglemaps://` scheme, so no `LSApplicationQueriesSchemes`). Everything else: Google Maps (https link; opens the Maps app if installed, else the browser, which counts as success).
 - Android (and any non-iOS platform) always opens Google Maps: there is no Apple Maps app, so an `appleMaps` preference there (for example a restored database) is treated as the platform default (Settings Q1). `MapsAppPreference.availableOn(platform)` tells the UI which options to offer: both on iOS, Google Maps only elsewhere.
@@ -21,10 +22,18 @@ Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, 
 | cycling | `bicycling` | `cycling` |
 
 - Google: `https://www.google.com/maps/dir/?api=1&destination=<enc>&travelmode=<mode>`
-  Source: https://developers.google.com/maps/documentation/urls/get-started (Directions action: `destination`, `travelmode` = driving, walking, bicycling, two-wheeler, transit; `dir_action=navigate` deliberately not used).
-- Apple, iOS 18.4 and later: `https://maps.apple.com/directions?destination=<enc>&mode=<mode>`
-  Source: https://developer.apple.com/documentation/mapkit/unified-map-urls ("Request directions": `destination`, `mode` = driving, walking, transit, cycling). Omitting `source` uses the current location.
+  Source: https://developers.google.com/maps/documentation/urls/get-started (Directions action: `destination`, `travelmode` = driving, walking, bicycling, two-wheeler, transit; `dir_action=navigate` starts guidance; added only when auto-start is on).
+- Apple, iOS 18.4 and later: `https://maps.apple.com/directions?destination=<enc>&mode=<mode>&start=0` (auto-start off) or the same without `start=0` (auto-start on).
+  Source: https://developer.apple.com/documentation/mapkit/unified-map-urls ("Request directions": `destination`, `mode` = driving, walking, transit, cycling). Omitting `source` uses the current location. `start=0` keeps the route preview. Whether omitting `start` starts guidance is to be verified on a device.
 - Android fallback if the https launch fails: `geo:0,0?q=<enc>` (address search, no travel mode). Android `geo:` intent: https://developer.android.com/guide/components/intents-common#ViewMap
+
+## Auto-start navigation (B11)
+| Auto-start | Google Maps https URL | Apple Maps unified URL (iOS 18.4+) |
+|---|---|---|
+| on | `...&dir_action=navigate` appended | no `start` parameter (Maps starts guidance; to be verified on a device) |
+| off (default) | no `dir_action` (route preview) | `&start=0` appended (route preview) |
+
+Unchanged by the setting: the Apple legacy `?daddr=` URL (iOS below 18.4; it has no auto-start option, so it only previews), the Android `geo:` fallback, and CarPlay's `comgooglemaps://` URL (no auto-start option). The Apple CarPlay URLs (Apple `carUrl` and Apple `carFallbackUrl`) follow the setting like the other Apple URLs (S-R49, S-R50). The Siri snapshot URLs (`directionsUri`) follow the setting through the caller (S-R50). `FakeMapsLauncher.autoStarts` records the flag per call.
 
 ## Apple URL by iOS version
 The iOS deployment target is 15.0, but Apple documents the unified `/directions` form only for iOS 18.4+ / macOS 15.4+. `UrlMapsLauncher` parses `Platform.operatingSystemVersion` (injectable as `osVersion`; no extra dependency): 18.4 or later uses the unified URL, anything lower or unparseable uses the legacy URL.
@@ -32,7 +41,7 @@ The iOS deployment target is 15.0, but Apple documents the unified `/directions`
 - Apple, below iOS 18.4 (legacy): `https://maps.apple.com/?daddr=<enc>&dirflg=d|w|r` (driving `d`, walking `w`, transit `r`). The legacy form has no cycling flag, so cycling omits `dirflg` and Maps picks its default mode. The legacy parameters were not available on Apple's current docs site when checked (the old MapLinks page redirects to unified URLs), so they rest on the long-standing legacy MapLinks documentation and need a device check on iOS below 18.4.
 
 ## CarPlay hand-off (M10)
-CarPlay opens its destinations with URLs Dart builds into the Siri snapshot (`docs/integrations/siri.md`): `CarMapsUrls` in `lib/data/maps/car_maps_urls.dart`. iOS only, always driving mode, regardless of the user's default travel mode.
+CarPlay opens its destinations with URLs Dart builds into the Siri snapshot (`docs/integrations/siri.md`): `CarMapsUrls` in `lib/data/maps/car_maps_urls.dart`. iOS only, always driving mode, regardless of the user's default travel mode. `CarMapsUrls.build(address, app, {autoStart = false})` passes `autoStart` to the Apple URL: the Apple CarPlay URLs (the Apple `carUrl` when Apple Maps is selected, the Apple `carFallbackUrl` when Google Maps is selected) follow the auto-start setting (iOS 18.4+: `&start=0` iff auto-start is off; the legacy form is unchanged). Only `comgooglemaps://` is unchanged by the setting.
 - Apple Maps selected: `carUrl` = the Apple Maps driving URL (the unified or legacy form by iOS version, exactly as in "Apple URL by iOS version", from `UrlMapsLauncher(platform: iOS).directionsUri(..., mode: driving, app: appleMaps)`); `carFallbackUrl` = `null`.
 - Google Maps selected: `carUrl` = `comgooglemaps://?daddr=<enc>&directionsmode=driving`; `carFallbackUrl` = the Apple Maps driving URL. Swift opens `carFallbackUrl` when Google Maps is not installed (`canOpenURL` on `comgooglemaps`, which needs `LSApplicationQueriesSchemes` `comgooglemaps`, a platform change tracked in `docs/tasks.md` M10-1).
 - `<enc>` is `Uri.encodeComponent(address)`, like the https URLs. No `center`/`saddr`: the origin is the current location.

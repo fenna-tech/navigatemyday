@@ -499,6 +499,14 @@
   "@settingsLeaveByTitle": {
     "description": "Settings switch row: leave-by reminders."
   },
+  "settingsAutoStartNavigation": "Auto-start navigation",
+  "@settingsAutoStartNavigation": {
+    "description": "Settings switch row: open Maps straight into turn-by-turn guidance."
+  },
+  "settingsAutoStartNavigationSubtitle": "Start directions right away when Maps supports it",
+  "@settingsAutoStartNavigationSubtitle": {
+    "description": "Subtitle of the auto-start navigation switch row."
+  },
   "settingsAnnounceDestination": "Announce destination",
   "@settingsAnnounceDestination": {
     "description": "Settings switch row: speak the destination before Maps opens."

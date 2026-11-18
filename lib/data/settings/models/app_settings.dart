@@ -24,7 +24,7 @@ part 'app_settings.freezed.dart';
 /// Persisted by a `SettingsRepository`. Not here: the calendar catalog (comes
 /// from a `CalendarCatalog`) and OS permission status (comes from the
 /// `PermissionService`). The preferences Settings Q2 removed
-/// (`autoStartNavigation`, `speakDestination`, `siriIntegrationEnabled`,
+/// (`speakDestination`, `siriIntegrationEnabled`,
 /// contrast, density, `emphasizePlaces`, app icon) are deliberately absent.
 ///
 /// `makeCollectionsUnmodifiable: false` because freezed's wrapper emits a
@@ -44,6 +44,7 @@ abstract class AppSettings with _$AppSettings {
     /// [kLeaveByLeadChoices].
     @Default(kDefaultLeaveByLeadMinutes) int leaveByLeadMinutes,
     @Default(false) bool announceDestination,
+    @Default(false) bool autoStartNavigation,
 
     // Calendars
     required CalendarSource activeSource,

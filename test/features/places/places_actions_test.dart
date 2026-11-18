@@ -35,6 +35,7 @@ class _ThrowingLauncher implements MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   }) => throw StateError('no maps');
 }
 

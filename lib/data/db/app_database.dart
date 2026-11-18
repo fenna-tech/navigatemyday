@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -148,6 +148,13 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'UPDATE app_settings SET coach_mark_seen = 1 WHERE has_onboarded = 1',
         );
+      }
+      // v10 -> v11 (B11): settings gain `auto_start_navigation` (default
+      // false, so existing rows read false). From v1 the settings table is
+      // created above with the column already, so only add it to a table that
+      // predates it.
+      if (from >= 2 && from < 11) {
+        await m.addColumn(storedSettings, storedSettings.autoStartNavigation);
       }
     },
   );

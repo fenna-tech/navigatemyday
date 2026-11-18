@@ -790,6 +790,18 @@ abstract class AppLocalizations {
   /// **'Leave-by alerts'**
   String get settingsLeaveByTitle;
 
+  /// Settings switch row: open Maps straight into turn-by-turn guidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-start navigation'**
+  String get settingsAutoStartNavigation;
+
+  /// Subtitle of the auto-start navigation switch row.
+  ///
+  /// In en, this message translates to:
+  /// **'Start directions right away when Maps supports it'**
+  String get settingsAutoStartNavigationSubtitle;
+
   /// Settings switch row: speak the destination before Maps opens.
   ///
   /// In en, this message translates to:

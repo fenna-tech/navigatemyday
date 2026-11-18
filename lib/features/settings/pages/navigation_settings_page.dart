@@ -70,6 +70,12 @@ class NavigationSettingsPage extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.xxl),
         SettingsToggleRow(
+          title: l10n.settingsAutoStartNavigation,
+          subtitle: l10n.settingsAutoStartNavigationSubtitle,
+          value: settings.autoStartNavigation,
+          onChanged: notifier.setAutoStartNavigation,
+        ),
+        SettingsToggleRow(
           title: l10n.settingsAnnounceDestination,
           subtitle: l10n.settingsAnnounceDestinationSubtitle,
           value: settings.announceDestination,

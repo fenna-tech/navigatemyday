@@ -13,6 +13,7 @@ typedef DirectionsUriBuilder = Uri? Function({
   required String address,
   required TravelMode mode,
   MapsAppPreference? app,
+  bool autoStart,
 });
 
 /// CarPlay shows at most this many stops under "Upcoming" (M10).
@@ -53,7 +54,8 @@ List<PlaceEntry> selectCarPlaces(List<PlaceEntry> entries) {
 /// `upcomingStops`. [places] are all saved places for Siri; [carPlaces] are
 /// the places CarPlay lists (already chosen and ordered by the caller). Siri
 /// entries carry the same directions URL the app itself opens; CarPlay
-/// entries carry [carUrls] (always driving). Entries without a buildable URL
+/// entries carry [carUrls] (always driving; they follow the auto-start
+/// setting, S-R50). Entries without a buildable URL
 /// are dropped (Swift rejects the snapshot if an entry lacks `url`/`carUrl`).
 /// Stop times are labelled like Home: `EventTimeFormat.time` with the
 /// 24-hour setting.
@@ -90,6 +92,7 @@ SiriSnapshot buildSiriSnapshot({
       address: stop.address,
       mode: stop.travelMode,
       app: settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
     );
     if (uri != null) {
       nextStop = SiriStop(
@@ -107,6 +110,7 @@ SiriSnapshot buildSiriSnapshot({
       address: place.address,
       mode: settings.defaultTravelMode,
       app: settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
     );
     if (uri == null) continue;
     siriPlaces.add(
@@ -122,7 +126,11 @@ SiriSnapshot buildSiriSnapshot({
 
   final upcoming = <SiriCarStop>[];
   for (final stop in stops.take(carPlayMaxStops)) {
-    final urls = buildCarUrls(stop.address, settings.mapsApp);
+    final urls = buildCarUrls(
+      stop.address,
+      settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
+    );
     if (urls == null) continue;
     upcoming.add(
       SiriCarStop(
@@ -138,7 +146,11 @@ SiriSnapshot buildSiriSnapshot({
 
   final siriCarPlaces = <SiriCarPlace>[];
   for (final entry in carPlaces) {
-    final urls = buildCarUrls(entry.address, settings.mapsApp);
+    final urls = buildCarUrls(
+      entry.address,
+      settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
+    );
     if (urls == null) continue;
     siriCarPlaces.add(
       SiriCarPlace(

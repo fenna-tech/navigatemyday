@@ -80,6 +80,35 @@ void main() {
     });
   });
 
+  group('S-R47 (B11-R4): autoStartNavigation persistence', () {
+    test('S-R47 (B11-R4): DriftSettingsRepository.load on an empty database defaults '
+        'autoStartNavigation to false', () async {
+      final loaded = (await repo().load()).valueOrNull!;
+      expect(loaded.autoStartNavigation, isFalse);
+      expect(loaded, fxFreshSettings());
+    });
+
+    test('S-R47 (B11-R4): DriftSettingsRepository save then load round-trips '
+        'autoStartNavigation true', () async {
+      final r = repo();
+      await r.load();
+      await r.save(fxFreshSettings().copyWith(autoStartNavigation: true));
+      expect((await repo().load()).valueOrNull!.autoStartNavigation, isTrue);
+    });
+
+    test(
+      'S-R47 (B11-R4): DriftSettingsRepository saving false after true loads '
+      'false',
+      () async {
+        final r = repo();
+        await r.load();
+        await r.save(fxFreshSettings().copyWith(autoStartNavigation: true));
+        await r.save(fxFreshSettings().copyWith(autoStartNavigation: false));
+        expect((await repo().load()).valueOrNull!.autoStartNavigation, isFalse);
+      },
+    );
+  });
+
   group('save and load (success)', () {
     test('S-R42: every persisted field round-trips', () async {
       final r = repo();
@@ -187,7 +216,6 @@ void main() {
       final names = columns.map((c) => c.read<String>('name')).toSet();
       expect(names, isNot(contains('calendars')));
       expect(names.where((n) => n.contains('permission')), isEmpty);
-      expect(names, isNot(contains('auto_start_navigation')));
       expect(names, isNot(contains('speak_destination')));
       expect(names, isNot(contains('siri_integration_enabled')));
       expect(names, isNot(contains('contrast_preference')));

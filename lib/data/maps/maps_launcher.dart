@@ -7,7 +7,12 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 /// reported as `false` so the UI can show its failure message (H-R26).
 abstract interface class MapsLauncher {
   /// Opens directions to [address] using [mode]. The origin is omitted, so the
-  /// maps app uses the current location. Does not auto-start navigation.
+  /// maps app uses the current location.
+  ///
+  /// [autoStart] asks the maps app to start guidance instead of showing the
+  /// route preview (Settings S-R48, B11). It applies to the Google Maps and
+  /// Apple Maps (iOS 18.4+) URLs only; Apple Maps below 18.4 and the Android
+  /// `geo:` fallback always preview.
   ///
   /// [app] is the user's Maps preference (Settings S-R30). `null` keeps the
   /// platform default (Apple Maps on iOS, Google Maps elsewhere); a value the
@@ -19,5 +24,6 @@ abstract interface class MapsLauncher {
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
+    bool autoStart = false,
   });
 }
