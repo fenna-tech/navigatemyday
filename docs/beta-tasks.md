@@ -11,7 +11,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
 | BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | DONE |
 | BT3 | iOS releases built and uploaded locally on Xcode 27; iOS tag workflow stops uploading | `misc/ios-local-release` | B10 | TODO |
-| BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, local iOS + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, R11 | TODO |
+| BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, local iOS (external TestFlight) + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, B11, B12, R11 | TODO |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
 - Version: `minor` → **v0.3.0** (last tag v0.2.0).
@@ -60,7 +60,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 - **Acceptance:** one documented local command produces and uploads the iOS build with the tag's version and build number; a pushed tag no longer uploads iOS from CI; the docs and CLAUDE.md match.
 
 ### BT4: Beta 1.1 (v0.3.2 patch)
-- **Decided (Marcus, 2026-11-18):** fix the Beta 1 findings and release them as a patch, v0.3.2: B5 (ITMS-90683), B6–B9 (groups error, calendar restore and Home status, nav pill, leave-by), B10 (Android CI) and R11 (Settings polish + disconnect).
+- **Decided (Marcus, 2026-11-18):** fix the Beta 1 findings and release them as a patch, v0.3.2: B5 (ITMS-90683), B6–B9 (groups error, calendar restore and Home status, nav pill, leave-by), B10 (Android CI), B11 (auto-start navigation + setting), B12 (Siri/CarPlay next stop refreshed in the background) and R11 (Settings polish + disconnect).
+- **Decided (Marcus, 2026-11-18):** v0.3.2 goes to **external** TestFlight testers on iOS (not only internal). External builds need Beta App Review, so release prep also covers: Beta App Information in App Store Connect (beta app description, feedback email, marketing and privacy policy URLs), Beta App Review contact details and notes (how to get past sign-in: the app works without an account; Google/Microsoft calendars are optional), the export-compliance answer, an external testers group, and "What to Test" written for people outside the team. release-manager drafts the texts in `release/notes-0.3.2.md`; Marcus enters them and submits for review. Allow about a day for the first review.
 - **Flow:** after every dependency merges: integration-verifier release check (Google and Microsoft: B7 changes session restore) → release-manager release mode on `misc/release-0.3.2` (merge the CHANGELOG `[0.3.2]` entry B5 added with the fixes, `release/notes-0.3.2.md` with what's fixed and what to retest) → final-reviewer → PR → Marcus merges → `APPROVED TO RELEASE` → `scripts/release_tag.sh patch` (Android from CI) and Marcus runs the BT3 local iOS command.
 - **Acceptance:** v0.3.2 on TestFlight with no ITMS-90683/90725 and on Play internal testing; the tester notes list the fixes to retest.
 
@@ -82,3 +83,5 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-18 | BT2 | v0.3.1 tagged (e1c79cb, build 814): iOS TestFlight upload succeeded (B4 confirmed); ITMS-90683 → B5, ITMS-90725 → iOS builds go local. Android v0.3.0 and v0.3.1 builds died on the runner → B10, then re-run v0.3.1 | |
 | 2026-11-18 | BT2 | Done: Beta 1 = v0.3.1 on TestFlight; Android follows in BT4 after B10 | |
 | 2026-11-18 | BT3, BT4 | Queued: local iOS releases; Beta 1.1 = v0.3.2 patch with B5–B10 and R11 | |
+| 2026-11-18 | BT4 | B11 added to the v0.3.2 patch | |
+| 2026-11-18 | BT4 | B12 added; v0.3.2 is an external TestFlight release (Beta App Review) | |
