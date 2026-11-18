@@ -791,8 +791,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (Marcus, 2026-11-18):** iOS release builds are built locally (Xcode 27) from now on, which handles ITMS-90725. Fix ITMS-90683 as B5. Updating `docs/release.md` and the iOS tag workflow to match is a separate follow-up.
 - **Fix:** add `NSLocationAlwaysAndWhenInUseUsageDescription` to `ios/Runner/Info.plist` right after `NSLocationWhenInUseUsageDescription`. The text has to be true for an app that never asks for background location: "NavigateMyDay uses your location while the app is open to estimate travel times to your events. It doesn't use your location in the background." No app code changes and no permission request changes. No repro test: it's a plist key that Apple checks when the upload is processed.
 - **Subtasks:**
-  - [ ] **B5-1** Add the purpose string to `Info.plist`, plus a 0.3.2 changelog entry · agent: feature-builder (haiku: plist copy) · files: `ios/Runner/Info.plist`, `CHANGELOG.md` · depends on: —
-  - [ ] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
+  - [x] **B5-1** Add the purpose string to `Info.plist`, plus a 0.3.2 changelog entry · agent: feature-builder (haiku: plist copy) · files: `ios/Runner/Info.plist`, `CHANGELOG.md` · depends on: —
+    Done: key added after `NSLocationWhenInUseUsageDescription` (+2 lines, `plutil -lint` OK); `## [0.3.2]` changelog entry (84a2c54)
+  - [x] **B5-2** `plutil -lint`, key present in the built `Runner.app`, `flutter build ios --release --no-codesign` with prod, analyze + tests · agent: tester · files: — · depends on: B5-1
+    Done: built `Runner.app` (prod, Xcode 27.0) carries both location keys; no tracked files modified; analyze clean; 5855 passed, 16 skipped, 0 failed (84a2c54)
 
 ## Log
 
