@@ -787,6 +787,20 @@ class $StoredSettingsTable extends StoredSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _autoStartNavigationMeta =
+      const VerificationMeta('autoStartNavigation');
+  @override
+  late final GeneratedColumn<bool> autoStartNavigation = GeneratedColumn<bool>(
+    'auto_start_navigation',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_start_navigation" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _leaveByRemindersMeta = const VerificationMeta(
     'leaveByReminders',
   );
@@ -1006,6 +1020,7 @@ class $StoredSettingsTable extends StoredSettings
     defaultTravelMode,
     mapsApp,
     announceDestination,
+    autoStartNavigation,
     leaveByReminders,
     leaveByLeadMinutes,
     activeSource,
@@ -1061,6 +1076,15 @@ class $StoredSettingsTable extends StoredSettings
         announceDestination.isAcceptableOrUnknown(
           data['announce_destination']!,
           _announceDestinationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_start_navigation')) {
+      context.handle(
+        _autoStartNavigationMeta,
+        autoStartNavigation.isAcceptableOrUnknown(
+          data['auto_start_navigation']!,
+          _autoStartNavigationMeta,
         ),
       );
     }
@@ -1237,6 +1261,10 @@ class $StoredSettingsTable extends StoredSettings
         DriftSqlType.bool,
         data['${effectivePrefix}announce_destination'],
       )!,
+      autoStartNavigation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_start_navigation'],
+      )!,
       leaveByReminders: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}leave_by_reminders'],
@@ -1324,6 +1352,10 @@ class StoredSettingsRow extends DataClass
   /// Speak the destination when navigation starts. Off by default, also for
   /// existing databases (added in schema v4).
   final bool announceDestination;
+
+  /// Open Maps straight into guidance. Off by default, also for existing
+  /// databases (added in schema v11).
+  final bool autoStartNavigation;
   final bool leaveByReminders;
 
   /// Minutes before the leave-by time that the reminder fires. Default 10, also
@@ -1366,6 +1398,7 @@ class StoredSettingsRow extends DataClass
     required this.defaultTravelMode,
     required this.mapsApp,
     required this.announceDestination,
+    required this.autoStartNavigation,
     required this.leaveByReminders,
     required this.leaveByLeadMinutes,
     required this.activeSource,
@@ -1390,6 +1423,7 @@ class StoredSettingsRow extends DataClass
     map['default_travel_mode'] = Variable<String>(defaultTravelMode);
     map['maps_app'] = Variable<String>(mapsApp);
     map['announce_destination'] = Variable<bool>(announceDestination);
+    map['auto_start_navigation'] = Variable<bool>(autoStartNavigation);
     map['leave_by_reminders'] = Variable<bool>(leaveByReminders);
     map['leave_by_lead_minutes'] = Variable<int>(leaveByLeadMinutes);
     map['active_source'] = Variable<String>(activeSource);
@@ -1417,6 +1451,7 @@ class StoredSettingsRow extends DataClass
       defaultTravelMode: Value(defaultTravelMode),
       mapsApp: Value(mapsApp),
       announceDestination: Value(announceDestination),
+      autoStartNavigation: Value(autoStartNavigation),
       leaveByReminders: Value(leaveByReminders),
       leaveByLeadMinutes: Value(leaveByLeadMinutes),
       activeSource: Value(activeSource),
@@ -1450,6 +1485,9 @@ class StoredSettingsRow extends DataClass
       announceDestination: serializer.fromJson<bool>(
         json['announceDestination'],
       ),
+      autoStartNavigation: serializer.fromJson<bool>(
+        json['autoStartNavigation'],
+      ),
       leaveByReminders: serializer.fromJson<bool>(json['leaveByReminders']),
       leaveByLeadMinutes: serializer.fromJson<int>(json['leaveByLeadMinutes']),
       activeSource: serializer.fromJson<String>(json['activeSource']),
@@ -1482,6 +1520,7 @@ class StoredSettingsRow extends DataClass
       'defaultTravelMode': serializer.toJson<String>(defaultTravelMode),
       'mapsApp': serializer.toJson<String>(mapsApp),
       'announceDestination': serializer.toJson<bool>(announceDestination),
+      'autoStartNavigation': serializer.toJson<bool>(autoStartNavigation),
       'leaveByReminders': serializer.toJson<bool>(leaveByReminders),
       'leaveByLeadMinutes': serializer.toJson<int>(leaveByLeadMinutes),
       'activeSource': serializer.toJson<String>(activeSource),
@@ -1506,6 +1545,7 @@ class StoredSettingsRow extends DataClass
     String? defaultTravelMode,
     String? mapsApp,
     bool? announceDestination,
+    bool? autoStartNavigation,
     bool? leaveByReminders,
     int? leaveByLeadMinutes,
     String? activeSource,
@@ -1527,6 +1567,7 @@ class StoredSettingsRow extends DataClass
     defaultTravelMode: defaultTravelMode ?? this.defaultTravelMode,
     mapsApp: mapsApp ?? this.mapsApp,
     announceDestination: announceDestination ?? this.announceDestination,
+    autoStartNavigation: autoStartNavigation ?? this.autoStartNavigation,
     leaveByReminders: leaveByReminders ?? this.leaveByReminders,
     leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
     activeSource: activeSource ?? this.activeSource,
@@ -1556,6 +1597,9 @@ class StoredSettingsRow extends DataClass
       announceDestination: data.announceDestination.present
           ? data.announceDestination.value
           : this.announceDestination,
+      autoStartNavigation: data.autoStartNavigation.present
+          ? data.autoStartNavigation.value
+          : this.autoStartNavigation,
       leaveByReminders: data.leaveByReminders.present
           ? data.leaveByReminders.value
           : this.leaveByReminders,
@@ -1614,6 +1658,7 @@ class StoredSettingsRow extends DataClass
           ..write('defaultTravelMode: $defaultTravelMode, ')
           ..write('mapsApp: $mapsApp, ')
           ..write('announceDestination: $announceDestination, ')
+          ..write('autoStartNavigation: $autoStartNavigation, ')
           ..write('leaveByReminders: $leaveByReminders, ')
           ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
@@ -1635,11 +1680,12 @@ class StoredSettingsRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     defaultTravelMode,
     mapsApp,
     announceDestination,
+    autoStartNavigation,
     leaveByReminders,
     leaveByLeadMinutes,
     activeSource,
@@ -1656,7 +1702,7 @@ class StoredSettingsRow extends DataClass
     alwaysShowNavigation,
     hasOnboarded,
     coachMarkSeen,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1665,6 +1711,7 @@ class StoredSettingsRow extends DataClass
           other.defaultTravelMode == this.defaultTravelMode &&
           other.mapsApp == this.mapsApp &&
           other.announceDestination == this.announceDestination &&
+          other.autoStartNavigation == this.autoStartNavigation &&
           other.leaveByReminders == this.leaveByReminders &&
           other.leaveByLeadMinutes == this.leaveByLeadMinutes &&
           other.activeSource == this.activeSource &&
@@ -1688,6 +1735,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
   final Value<String> defaultTravelMode;
   final Value<String> mapsApp;
   final Value<bool> announceDestination;
+  final Value<bool> autoStartNavigation;
   final Value<bool> leaveByReminders;
   final Value<int> leaveByLeadMinutes;
   final Value<String> activeSource;
@@ -1709,6 +1757,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.defaultTravelMode = const Value.absent(),
     this.mapsApp = const Value.absent(),
     this.announceDestination = const Value.absent(),
+    this.autoStartNavigation = const Value.absent(),
     this.leaveByReminders = const Value.absent(),
     this.leaveByLeadMinutes = const Value.absent(),
     this.activeSource = const Value.absent(),
@@ -1731,6 +1780,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     this.defaultTravelMode = const Value.absent(),
     required String mapsApp,
     this.announceDestination = const Value.absent(),
+    this.autoStartNavigation = const Value.absent(),
     this.leaveByReminders = const Value.absent(),
     this.leaveByLeadMinutes = const Value.absent(),
     required String activeSource,
@@ -1755,6 +1805,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Expression<String>? defaultTravelMode,
     Expression<String>? mapsApp,
     Expression<bool>? announceDestination,
+    Expression<bool>? autoStartNavigation,
     Expression<bool>? leaveByReminders,
     Expression<int>? leaveByLeadMinutes,
     Expression<String>? activeSource,
@@ -1778,6 +1829,8 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       if (mapsApp != null) 'maps_app': mapsApp,
       if (announceDestination != null)
         'announce_destination': announceDestination,
+      if (autoStartNavigation != null)
+        'auto_start_navigation': autoStartNavigation,
       if (leaveByReminders != null) 'leave_by_reminders': leaveByReminders,
       if (leaveByLeadMinutes != null)
         'leave_by_lead_minutes': leaveByLeadMinutes,
@@ -1806,6 +1859,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     Value<String>? defaultTravelMode,
     Value<String>? mapsApp,
     Value<bool>? announceDestination,
+    Value<bool>? autoStartNavigation,
     Value<bool>? leaveByReminders,
     Value<int>? leaveByLeadMinutes,
     Value<String>? activeSource,
@@ -1828,6 +1882,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
       defaultTravelMode: defaultTravelMode ?? this.defaultTravelMode,
       mapsApp: mapsApp ?? this.mapsApp,
       announceDestination: announceDestination ?? this.announceDestination,
+      autoStartNavigation: autoStartNavigation ?? this.autoStartNavigation,
       leaveByReminders: leaveByReminders ?? this.leaveByReminders,
       leaveByLeadMinutes: leaveByLeadMinutes ?? this.leaveByLeadMinutes,
       activeSource: activeSource ?? this.activeSource,
@@ -1861,6 +1916,9 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
     }
     if (announceDestination.present) {
       map['announce_destination'] = Variable<bool>(announceDestination.value);
+    }
+    if (autoStartNavigation.present) {
+      map['auto_start_navigation'] = Variable<bool>(autoStartNavigation.value);
     }
     if (leaveByReminders.present) {
       map['leave_by_reminders'] = Variable<bool>(leaveByReminders.value);
@@ -1922,6 +1980,7 @@ class StoredSettingsCompanion extends UpdateCompanion<StoredSettingsRow> {
           ..write('defaultTravelMode: $defaultTravelMode, ')
           ..write('mapsApp: $mapsApp, ')
           ..write('announceDestination: $announceDestination, ')
+          ..write('autoStartNavigation: $autoStartNavigation, ')
           ..write('leaveByReminders: $leaveByReminders, ')
           ..write('leaveByLeadMinutes: $leaveByLeadMinutes, ')
           ..write('activeSource: $activeSource, ')
@@ -4221,6 +4280,7 @@ typedef $$StoredSettingsTableCreateCompanionBuilder =
       Value<String> defaultTravelMode,
       required String mapsApp,
       Value<bool> announceDestination,
+      Value<bool> autoStartNavigation,
       Value<bool> leaveByReminders,
       Value<int> leaveByLeadMinutes,
       required String activeSource,
@@ -4244,6 +4304,7 @@ typedef $$StoredSettingsTableUpdateCompanionBuilder =
       Value<String> defaultTravelMode,
       Value<String> mapsApp,
       Value<bool> announceDestination,
+      Value<bool> autoStartNavigation,
       Value<bool> leaveByReminders,
       Value<int> leaveByLeadMinutes,
       Value<String> activeSource,
@@ -4288,6 +4349,11 @@ class $$StoredSettingsTableFilterComposer
 
   ColumnFilters<bool> get announceDestination => $composableBuilder(
     column: $table.announceDestination,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoStartNavigation => $composableBuilder(
+    column: $table.autoStartNavigation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4401,6 +4467,11 @@ class $$StoredSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get autoStartNavigation => $composableBuilder(
+    column: $table.autoStartNavigation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get leaveByReminders => $composableBuilder(
     column: $table.leaveByReminders,
     builder: (column) => ColumnOrderings(column),
@@ -4504,6 +4575,11 @@ class $$StoredSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get announceDestination => $composableBuilder(
     column: $table.announceDestination,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get autoStartNavigation => $composableBuilder(
+    column: $table.autoStartNavigation,
     builder: (column) => column,
   );
 
@@ -4629,6 +4705,7 @@ class $$StoredSettingsTableTableManager
                 Value<String> defaultTravelMode = const Value.absent(),
                 Value<String> mapsApp = const Value.absent(),
                 Value<bool> announceDestination = const Value.absent(),
+                Value<bool> autoStartNavigation = const Value.absent(),
                 Value<bool> leaveByReminders = const Value.absent(),
                 Value<int> leaveByLeadMinutes = const Value.absent(),
                 Value<String> activeSource = const Value.absent(),
@@ -4650,6 +4727,7 @@ class $$StoredSettingsTableTableManager
                 defaultTravelMode: defaultTravelMode,
                 mapsApp: mapsApp,
                 announceDestination: announceDestination,
+                autoStartNavigation: autoStartNavigation,
                 leaveByReminders: leaveByReminders,
                 leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,
@@ -4673,6 +4751,7 @@ class $$StoredSettingsTableTableManager
                 Value<String> defaultTravelMode = const Value.absent(),
                 required String mapsApp,
                 Value<bool> announceDestination = const Value.absent(),
+                Value<bool> autoStartNavigation = const Value.absent(),
                 Value<bool> leaveByReminders = const Value.absent(),
                 Value<int> leaveByLeadMinutes = const Value.absent(),
                 required String activeSource,
@@ -4694,6 +4773,7 @@ class $$StoredSettingsTableTableManager
                 defaultTravelMode: defaultTravelMode,
                 mapsApp: mapsApp,
                 announceDestination: announceDestination,
+                autoStartNavigation: autoStartNavigation,
                 leaveByReminders: leaveByReminders,
                 leaveByLeadMinutes: leaveByLeadMinutes,
                 activeSource: activeSource,

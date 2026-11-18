@@ -38,6 +38,11 @@ class StoredSettings extends Table {
   BoolColumn get announceDestination =>
       boolean().withDefault(const Constant(false))();
 
+  /// Open Maps straight into guidance. Off by default, also for existing
+  /// databases (added in schema v11).
+  BoolColumn get autoStartNavigation =>
+      boolean().withDefault(const Constant(false))();
+
   BoolColumn get leaveByReminders =>
       boolean().withDefault(const Constant(true))();
 
