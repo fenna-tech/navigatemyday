@@ -780,8 +780,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (Marcus, 2026-11-17):** fix as B4, then tag `v0.3.1` (patch) for both platforms; the `v0.3.0` tag stays.
 - **Fix:** delete the `csqlite` pin from both `Package.resolved` files, nothing else (no `project.pbxproj` changes: Xcode 27's re-serialization stays out, CI runs Xcode 26.6). Add a 0.3.1 changelog entry. No repro test: the failure is in Xcode's package resolution, not app code; proof is a local iOS build that leaves the files unchanged, then the v0.3.1 CI run.
 - **Subtasks:**
-  - [ ] **B4-1** Remove the `csqlite` pin from both `Package.resolved` files; add `## [0.3.1]` to `CHANGELOG.md` · agent: feature-builder (haiku: lock-file and changelog edit) · files: `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `CHANGELOG.md` · depends on: —
-  - [ ] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
+  - [x] **B4-1** Remove the `csqlite` pin from both `Package.resolved` files; add `## [0.3.1]` to `CHANGELOG.md` · agent: feature-builder (haiku: lock-file and changelog edit) · files: `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `CHANGELOG.md` · depends on: —
+    Done: csqlite pin removed from both `Package.resolved` (8 deletions each, files identical, valid JSON); `## [0.3.1]` changelog entry (85ce8f7)
+  - [x] **B4-2** `flutter build ios --release --no-codesign` with `env/prod.json`: passes and leaves both `Package.resolved` files unchanged; analyze + tests · agent: tester · files: — · depends on: B4-1
+    Done: `flutter build ios --release --no-codesign` with prod passes on Xcode 27.0 and leaves both `Package.resolved` unchanged; analyze clean; 5855 passed, 16 skipped, 0 failed (85ce8f7)
 
 ## Log
 
