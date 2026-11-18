@@ -39,6 +39,7 @@ import 'package:navigatemyday/ui/app_radio_row.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/app_switch.dart';
 import 'package:navigatemyday/ui/setting_row.dart';
+import 'package:navigatemyday/ui/settings_toggle_row.dart';
 import 'package:navigatemyday/ui/sheet_container.dart';
 import 'package:navigatemyday/ui/theme_card.dart';
 
@@ -365,7 +366,11 @@ void main() {
           await tapText(tester, 'Announce destination');
           expect(h.state.announceDestination, isTrue);
           expect(lastSaved(h)?.announceDestination, isTrue);
-          await tester.tap(find.byType(AppSwitch));
+          final announceSwitch = find.descendant(
+            of: find.widgetWithText(SettingsToggleRow, 'Announce destination'),
+            matching: find.byType(AppSwitch),
+          );
+          await tester.tap(announceSwitch);
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isFalse);
         });
@@ -1681,11 +1686,15 @@ void main() {
           await tester.tap(find.text('Announce destination'));
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isTrue);
-          await tester.tap(find.byType(AppSwitch));
+          final announceSwitch = find.descendant(
+            of: find.widgetWithText(SettingsToggleRow, 'Announce destination'),
+            matching: find.byType(AppSwitch),
+          );
+          await tester.tap(announceSwitch);
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isFalse);
           await tester.tapAt(
-            tester.getTopRight(find.byType(AppSwitch)) + const Offset(0, 2),
+            tester.getTopRight(announceSwitch) + const Offset(0, 2),
           );
           await tester.pumpAndSettle();
           expect(h.state.announceDestination, isTrue);

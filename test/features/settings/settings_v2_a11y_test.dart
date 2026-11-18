@@ -267,7 +267,9 @@ void main() {
             expect(hasTap(data), isTrue);
             expect(isEnabledNode(data), isTrue);
             expect(node.childrenCount, 0);
-            final row = tester.getRect(find.byType(SettingsToggleRow));
+            final row = tester.getRect(
+              find.widgetWithText(SettingsToggleRow, 'Announce destination'),
+            );
             expect(row.height, greaterThanOrEqualTo(56));
             // The whole row is the target, not only the 51 x 31 switch.
             expect(node.rect.width, greaterThan(200));

@@ -953,7 +953,7 @@ void main() {
       expect(
         appleDirectionsUri(address, TravelMode.transit).toString(),
         'https://maps.apple.com/directions'
-        '?destination=123%20Main%20St%2C%20Suite%20400&mode=transit',
+        '?destination=123%20Main%20St%2C%20Suite%20400&mode=transit&start=0',
       );
       expect(
         appleLegacyDirectionsUri(address, TravelMode.walking).toString(),
