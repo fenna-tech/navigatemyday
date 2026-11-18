@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- "Auto-start navigation" switch in Settings → Navigation. When on, Directions, Go, Siri and CarPlay open Google Maps, or Apple Maps on iOS 18.4 and later, straight into turn-by-turn guidance; when off (the default), they show the route preview first.
+
 ### Fixed
 
 - The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.
