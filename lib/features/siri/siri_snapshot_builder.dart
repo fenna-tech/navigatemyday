@@ -47,11 +47,88 @@ List<PlaceEntry> selectCarPlaces(List<PlaceEntry> entries) {
   ];
 }
 
+/// The stop-derived part of the snapshot, shared with the background refresh.
+///
+/// `stops` are the first [carPlayMaxStops] of [stops] (in order) that have a
+/// directions URL; `nextStop` is `stops.first` or null. `upcomingStops` are
+/// the first [carPlayMaxStops] of [stops] that have car URLs. Every entry
+/// carries the stop's start and end in UTC. Sentences come from
+/// [announcements] only when `settings.announceDestination` is on.
+({SiriStop? nextStop, List<SiriStop> stops, List<SiriCarStop> upcomingStops})
+buildSiriStops({
+  required List<HomeStop> stops,
+  required AppSettings settings,
+  required DirectionsUriBuilder directionsUri,
+  CarUrlsBuilder? carUrls,
+  Map<String, String> announcements = const {},
+}) {
+  final announce = settings.announceDestination;
+  String? sentence(String key) {
+    if (!announce) return null;
+    final text = announcements[key]?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
+  final buildCarUrls = carUrls ?? CarMapsUrls().build;
+  final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
+
+  final siriStops = <SiriStop>[];
+  for (final stop in stops) {
+    if (siriStops.length >= carPlayMaxStops) break;
+    final uri = directionsUri(
+      address: stop.address,
+      mode: stop.travelMode,
+      app: settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
+    );
+    if (uri == null) continue;
+    siriStops.add(
+      SiriStop(
+        title: stop.title,
+        address: stop.address.trim(),
+        url: uri.toString(),
+        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
+        startsAt: stop.startsAt.toUtc(),
+        endsAt: stop.endsAt.toUtc(),
+      ),
+    );
+  }
+
+  final upcoming = <SiriCarStop>[];
+  for (final stop in stops.take(carPlayMaxStops)) {
+    final urls = buildCarUrls(
+      stop.address,
+      settings.mapsApp,
+      autoStart: settings.autoStartNavigation,
+    );
+    if (urls == null) continue;
+    upcoming.add(
+      SiriCarStop(
+        title: stop.title,
+        address: stop.address.trim(),
+        timeLabel: timeFormat.time(stop.startsAt),
+        carUrl: urls.carUrl,
+        carFallbackUrl: urls.carFallbackUrl,
+        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
+        startsAt: stop.startsAt.toUtc(),
+        endsAt: stop.endsAt.toUtc(),
+      ),
+    );
+  }
+
+  return (
+    nextStop: siriStops.isEmpty ? null : siriStops.first,
+    stops: siriStops,
+    upcomingStops: upcoming,
+  );
+}
+
 /// Builds the snapshot the iOS App Intents and CarPlay read.
 ///
 /// [stops] is the stop list the caller chose (Home's, or Assisted Care's):
-/// the first is Siri's `nextStop`, the first [carPlayMaxStops] are CarPlay's
-/// `upcomingStops`. [places] are all saved places for Siri; [carPlaces] are
+/// Siri's `stops` are the first [carPlayMaxStops] with a URL (`nextStop` is
+/// the first of them); CarPlay's `upcomingStops` are the first
+/// [carPlayMaxStops] of the list (see [buildSiriStops]). [places] are all saved places for Siri; [carPlaces] are
 /// the places CarPlay lists (already chosen and ordered by the caller). Siri
 /// entries carry the same directions URL the app itself opens; CarPlay
 /// entries carry [carUrls] (always driving; they follow the auto-start
@@ -83,26 +160,13 @@ SiriSnapshot buildSiriSnapshot({
   }
 
   final buildCarUrls = carUrls ?? CarMapsUrls().build;
-  final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
-
-  SiriStop? nextStop;
-  if (stops.isNotEmpty) {
-    final stop = stops.first;
-    final uri = directionsUri(
-      address: stop.address,
-      mode: stop.travelMode,
-      app: settings.mapsApp,
-      autoStart: settings.autoStartNavigation,
-    );
-    if (uri != null) {
-      nextStop = SiriStop(
-        title: stop.title,
-        address: stop.address.trim(),
-        url: uri.toString(),
-        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
-      );
-    }
-  }
+  final siriStops = buildSiriStops(
+    stops: stops,
+    settings: settings,
+    directionsUri: directionsUri,
+    carUrls: carUrls,
+    announcements: announcements,
+  );
 
   final siriPlaces = <SiriPlace>[];
   for (final place in places) {
@@ -120,26 +184,6 @@ SiriSnapshot buildSiriSnapshot({
         address: place.address.trim(),
         url: uri.toString(),
         announcement: sentence(SiriAnnouncementKeys.place(place.id)),
-      ),
-    );
-  }
-
-  final upcoming = <SiriCarStop>[];
-  for (final stop in stops.take(carPlayMaxStops)) {
-    final urls = buildCarUrls(
-      stop.address,
-      settings.mapsApp,
-      autoStart: settings.autoStartNavigation,
-    );
-    if (urls == null) continue;
-    upcoming.add(
-      SiriCarStop(
-        title: stop.title,
-        address: stop.address.trim(),
-        timeLabel: timeFormat.time(stop.startsAt),
-        carUrl: urls.carUrl,
-        carFallbackUrl: urls.carFallbackUrl,
-        announcement: sentence(SiriAnnouncementKeys.stop(stop.eventId)),
       ),
     );
   }
@@ -168,9 +212,10 @@ SiriSnapshot buildSiriSnapshot({
     updatedAt: now.toUtc(),
     mapsApp: settings.mapsApp.name,
     announce: announce,
-    nextStop: nextStop,
+    nextStop: siriStops.nextStop,
+    stops: siriStops.stops,
     places: siriPlaces,
-    upcomingStops: upcoming,
+    upcomingStops: siriStops.upcomingStops,
     carPlaces: siriCarPlaces,
   );
 }
