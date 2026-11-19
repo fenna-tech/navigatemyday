@@ -10,7 +10,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 |---|---|---|---|---|
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
 | BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | DONE |
-| BT3 | iOS CI on Xcode 27 (`xcode-27` runner): TestFlight upload from CI on the release tag | `misc/ios-ci-xcode27` | — | PR OPEN |
+| BT3 | iOS CI on Xcode 27 (`xcode-27` runner): TestFlight upload from CI on the release tag | `misc/ios-ci-xcode27` | — | DONE |
 | BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, CI iOS (external TestFlight) + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, B11, B12, R11 | TODO |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
@@ -67,6 +67,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
   - [x] **BT3-2** Static validation (YAML parse / actionlint, `bash -n` on run steps) → integration-verifier (release check: signing, secrets by name, nothing printed or committed) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT3-1
     Done: YAML + bash -n pass; integration-verifier READY and code-reviewer APPROVE at 9e2e922; final-reviewer READY at b7f1976; PR #64
   - After merge (PM, approved): dry run `v0.3.1`, `upload: false`.
+    Done: run 44601912474 on `xcode-27`: Xcode 27.2, iphoneos SDK 27.2, version 0.3.1 build 814, ARCHIVE + EXPORT SUCCEEDED with cloud signing, nothing uploaded (first attempt refused: `testflight` lacked the `main` branch rule; Marcus added it)
 - **Acceptance:** a pushed `vX.Y.Z` tag builds on `xcode-27` with Xcode 27.2 and uploads to TestFlight; a missing Xcode 27.2 fails the job before building; `upload: false` uploads nothing; docs match the workflow; Android workflow unchanged.
 
 ### BT4: Beta 1.1 (v0.3.2 patch)
@@ -97,3 +98,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-18 | BT4 | B12 added; v0.3.2 is an external TestFlight release (Beta App Review) | |
 | 2026-11-19 | BT3 | Rewritten (Marcus): iOS back on CI on the `xcode-27` runner, Xcode 27.2 pinned, upload on the tag; BT4 ships iOS from CI. Started on `misc/ios-ci-xcode27` | |
 | 2026-11-19 | BT3 | Ready for review (integration-verifier READY, code-reviewer APPROVE, final-reviewer READY; static only, dry run v0.3.1 upload=false after merge) | https://github.com/mfan88/nmd/pull/64 |
+| 2026-11-19 | BT3 | Merged (PR #64); `testflight` environment gained the `main` branch rule (Marcus); dry run v0.3.1 upload=false passed on `xcode-27` / Xcode 27.2 (run 44601912474) | https://github.com/mfan88/nmd/pull/64 |
