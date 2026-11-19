@@ -171,6 +171,7 @@ class SettingsV2Harness {
     String location = AppRoutes.settings,
     Size size = kWide,
     double textScale = 1.0,
+    TextDirection textDirection = TextDirection.ltr,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -182,7 +183,11 @@ class SettingsV2Harness {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: _HarnessApp(router: _router!, textScale: textScale),
+        child: _HarnessApp(
+          router: _router!,
+          textScale: textScale,
+          textDirection: textDirection,
+        ),
       ),
     );
     await container.read(groupsNotifierProvider.notifier).syncAll();
@@ -244,10 +249,15 @@ class SettingsV2Harness {
 }
 
 class _HarnessApp extends ConsumerWidget {
-  const _HarnessApp({required this.router, required this.textScale});
+  const _HarnessApp({
+    required this.router,
+    required this.textScale,
+    required this.textDirection,
+  });
 
   final GoRouter router;
   final double textScale;
+  final TextDirection textDirection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -268,10 +278,13 @@ class _HarnessApp extends ConsumerWidget {
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: ToastHost(
-          controller: toasts,
-          persistentTasks: settings.alwaysShowNavigation,
-          child: child ?? const SizedBox.shrink(),
+        child: Directionality(
+          textDirection: textDirection,
+          child: ToastHost(
+            controller: toasts,
+            persistentTasks: settings.alwaysShowNavigation,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );
@@ -318,6 +331,7 @@ Future<void> withHarness(
   String location = AppRoutes.settings,
   Size size = kWide,
   double textScale = 1.0,
+  TextDirection textDirection = TextDirection.ltr,
 }) async {
   try {
     await harness.pump(
@@ -325,6 +339,7 @@ Future<void> withHarness(
       location: location,
       size: size,
       textScale: textScale,
+      textDirection: textDirection,
     );
     await body(harness);
   } finally {
