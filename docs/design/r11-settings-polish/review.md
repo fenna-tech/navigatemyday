@@ -1,4 +1,4 @@
-APPROVE
+CHANGES REQUESTED
 
 # R11 Settings polish: design review (design-reviewer, 2026-11-19)
 
@@ -58,3 +58,59 @@ PRODUCT DECISION (Marcus): sheet verb and body (finding 1); fallback target and 
 ## Coverage
 
 Domains reviewed: accessibility, layout, writing, typography, colors, UI polish (all six skills loaded; none `Not reviewed`). Frames checked: 14 of 14 in scope (6 targets and strip, 7 Calendars frames, 1 sheet); 6 rejected A/B frames skipped on purpose; v2 `132:1109` read for consistency. Findings: 11 (0 HIGH, 5 MEDIUM, 6 LOW); the cap of 15 was not reached.
+
+---
+
+# Re-review (R11-9d, design-reviewer, 2026-11-19)
+
+Verdict after re-review: **CHANGES REQUESTED** (the first line was `APPROVE` for the original review). One new HIGH (N1), introduced by the R11-9c focus variants. Everything else in the original 5 MEDIUM and 6 LOW is resolved or open as a doc-only LOW.
+
+Scope: spec.md (db25560), a11y.md (a1c5198), flow.md (daacae6) read against the original findings; Figma file `gCyRS7ViJOKR9IUwyQJWIt`, view only. Frames seen by screenshot: `188:9823`, `199:9869`, `188:9270`, `188:9349`, `188:9428`, `188:9507`, `188:9586`, `199:10148`, `199:10175`, `192:9731`; metadata: `188:8848`, `188:9270`, `188:9823`, `199:9869`, `119:16`; variables: `188:8933`, `199:9829`, `199:9833`, `119:15`. Not re-screenshotted: `188:8933`, `188:9186`, `192:9831` (checked by variables/metadata only), the 1.3x Calendars frames, the locked a11y annotation frames. Marcus's decisions (Disconnect verb; connected account first, then Apple) are taken as given.
+
+## Original findings
+
+| # | Sev | Status | Evidence |
+|---|---|---|---|
+| 1 | MEDIUM | **Resolved** | `188:9823` reads "Disconnect Google?" / body / "Disconnect"; `199:9869` adds "Apple will become your calendar source."; spec R11-R14, R11-R31 and section 3.4, `a11y.md:48` and 9a agree; the old `settingsRemoveAccount*` keys are marked unused. One verb across button, sheet, busy and result. |
+| 2 | MEDIUM | **Resolved** | R11-R21 now falls back to a connected account first (Google, then Microsoft), platform default last. `188:9507` shows Microsoft selected and connected with "Disconnect Microsoft", no warning. The fallback sentence in the sheet (R11-R31) and the announcement (R11-R29) name the applied source. The Google-only iOS case still ends on Apple with "Not connected" + glyph; that is a decided consequence, now announced and actionable (see 5). |
+| 3 | MEDIUM | **Resolved** | Spec 1.1 / R11-R11 are now a fit test (title + 12 + value <= text area, scale < 1.3). `192:9731` is inline and correct (253 of 261 dp by the spec's measure; value frame 136). "Default for new events" is stacked, one line each, on `188:9270`, `188:9349`, `188:9428`, `188:9507`, `188:9586`, `199:10148`, `199:10175` (screenshots). Side effect: `a11y.md:15` still quotes the old rule (N3). |
+| 4 | MEDIUM | **Resolved** | `get_variable_defs 188:8933` shows `color/badge/green #498958` (dark) and no `blue-light`; `192:9731` renders the Groups tile green. Spec/tokens/code agree. |
+| 5 | MEDIUM | **Resolved for iOS** | `199:10148` (Apple not asked: "Calendar access hasn't been allowed yet." + Allow, no Accounts section, Default disabled with note) and `188:9586` (restricted banner, no Accounts) now exist; R11-R32/R11-R33 specify them; `199:10175` covers allowed. No Android Google-only frame; accepted, because Android is not a release target (AGENTS.md) and R11-R21 states the row ("Not connected" + glyph). |
+| 6 | LOW | **Open, doc only** | The overlap ruling stands (accept). `tokens.md` section 2.3 is unchanged since `ba403a7`; the three conditions (tiles never encode state; `warning`/`error` never used as a tile fill; revisit if a tile is recolored to carry status) are not recorded. No frame impact. Owner color-designer. |
+| 7 | LOW | **Resolved** | R11-R33: Manage hidden while the restricted banner or the not-asked banner shows. `188:9586` and `199:10148` have no Accounts section; `199:10175` (full access) shows Manage only. |
+| 8 | LOW | **Resolved** | Row text is now "Name · Connected" or "Name · Not connected" in every Calendars frame seen, matching `calendars_settings_page.dart:334-342`. Nit: instance layer names still read "Apple · Full access" (`188:9276`); not visible, no action. |
+| 9 | LOW | **Resolved** | `get_metadata 188:8848`: tile icon `188:9864` 20x20, caret `188:9867` 20x20; same on `199:9906` / `199:9909`. |
+| 10 | LOW | **Resolved** | The 2 dp `border/strong` stroke on the Google row is gone in `188:9507`, `188:9270`, `188:9349`, `188:9428`; resting rows carry no focus stroke. The replacement focus variants raise N1. |
+| 11 | LOW | **Open** | `type.md` unchanged since `8e18fff`; `a11y.md:105` still lists 3.0 as a test point. No decision on line height at 3.0. Not drawn, not verified. Owner type-designer; non-blocking. |
+
+## New findings (regressions from the fixes)
+
+| # | Severity | Domain | Node | Finding | Evidence | Fix | Owner |
+|---|---|---|---|---|---|---|---|
+| N1 | HIGH | Accessibility | `row/radio` `119:16`, variants `199:9829`, `199:9833` | Focus on a selected row has no ring that differs from its resting state, once built as documented. The documented ring is "2 dp `color/accent/text`" (component description, `a11y.md:125`, `tokens.md` section 6). A selected row already rests on a 2 dp `accent/text` stroke (`119:15`), so a keyboard or switch user cannot see focus move onto the selected source row (trigger: keyboard-reachable control with no visible focus indicator). The file itself disagrees with the documentation: `199:9833` renders a near-black stroke, with design-context fallback `var(--color/accent/text, black)`, so the stroke is not reliably bound; `199:9829` (unselected + focus) is accent 2 dp, which equals the selected stroke minus its fill and dot. | `get_screenshot 119:16` (4 variants); `get_variable_defs 119:15` and `199:9833`: both `color/accent/text #9e502b`, no focus-specific color; `get_design_context 199:9833` | Make the ring differ from the selected stroke on every variant. Cheapest: draw focus as a second 2 dp `color/accent/text` ring inset by 2 dp inside the resting border (matches the app's `ringInside` convention, spec.md:58, no clipping), so selected + focus shows two concentric strokes and unselected + focus shows one more than resting. Bind `199:9833` to the variable (no black). Update `a11y.md` and `tokens.md` section 6 with the rule. | a11y-designer (decide, doc), canvas-designer (apply) |
+| N2 | LOW | UI | `199:9869`, `188:9823` | The fallback sheet overflows its frame: `sheet/with-actions` `199:9871` is 322 dp tall at y 565, ending at 887 against an 852 frame; the Cancel button is cut by the frame edge and sits under the home indicator (screenshot). Hit areas `199:9873` / `199:9874` (y 702, 766) no longer line up with the buttons (about 737 and 801). The plain sheet `188:9825` (303 dp, ends 868) fits its content but also runs past the edge. Frame-only: the real sheet grows upward. | `get_metadata 199:9869`, `188:9823`; screenshot `199:9869` | Anchor both sheets to the frame bottom (y = 852 - height: 530 and 549), then re-place the tap frames. | canvas-designer |
+| N3 | LOW | Accessibility (doc) | `a11y.md:15` (A11Y-R11-5) | Still states the old rule ("stack at scale < 1.3 when the value exceeds half the text area") and "130 dp limit", which R11-R11 replaced with the fit test. A test author could write the wrong assertion. | `a11y.md:15` vs spec.md R11-R11 | Reword to the fit test (title + 12 + value <= text area); keep the 320 dp / 3.0 acceptance. | a11y-designer |
+
+## Rulings (canvas-designer's three points)
+
+- **(a) focus variants look identical to selected: not accepted as drawn.** Premise is half right: with the documented ring, a selected row shows no change on focus (N1). In the file `199:9833` actually renders black, which is an unbound stroke, not the documented ring. Fix per N1. Owner a11y-designer (rule) then canvas-designer. Until it is fixed the build must not start; the fix is one doc paragraph and two variant edits.
+- **(b) default row 68 dp vs 64 to 66: accept, no frame change.** `199:9904` is 68 (text 42 + 13 dp padding each side); code with `AppSpacing.md` (12) gives about 66. A 2 dp drift is not a design defect and 68 is on the 4 dp grid. Condition: R11-R11 and any test must not pin the row height; the builder takes padding from the code. Add one clause to spec section 1.1: "frame 68 dp, code about 66; height is not asserted". Owner ui-layout-engineer (note only).
+- **(c) "Google · Connected" row text: acceptable.** It equals what the code shows when the account has no label; with an email label the code shows the label instead, and the frame needs no variant for that. "Apple · Connected" and "Apple · Not connected" are likewise the code's strings (R11-R32). Owner: none.
+
+## FIGMA CHANGE
+
+FIGMA CHANGE: 199:9833 bind the stroke to `color/accent/text` (it renders black) and redraw both focus variants (`199:9829`, `199:9833`) as a second 2 dp `color/accent/text` ring inset 2 dp inside the resting border, once a11y-designer confirms N1.
+FIGMA CHANGE: 199:9871 and 188:9825 anchor the sheet to the frame bottom (y 530 and 549) and move `tap:action` / `tap:cancel` on `199:9869` and `188:9823` to the buttons.
+FIGMA CHANGE: notes in the locked `r11-settings-polish/notes/review` group on `119:16` ("Review N1") and `199:9869` ("Review N2"), numbered as above.
+
+## REQUESTs
+
+REQUEST a11y-designer: N1, define the focus ring for selected rows in `a11y.md` and `tokens.md` section 6; N3, reword `a11y.md:15` to the fit test.
+REQUEST canvas-designer: N1 and N2 per the FIGMA CHANGE items.
+REQUEST ui-layout-engineer: ruling (b), one clause in spec section 1.1.
+REQUEST color-designer: finding 6, record the overlap conditions in `tokens.md` section 2.3.
+REQUEST type-designer: finding 11, decide or accept 1.2 line height at the 3.0 test point.
+
+## Re-review result
+
+0 original findings still blocking; 2 original LOW open (6, 11), both doc-only and not build-blocking. New: 1 HIGH (N1), 2 LOW (N2, N3). Counts now: 1 HIGH, 0 MEDIUM, 4 LOW (6, 11, N2, N3). Once N1 is fixed in the doc and the file, the verdict becomes APPROVE without another full pass; a quick look at `119:16` is enough. Frames checked: 10 by screenshot, 5 more by metadata or variables.
