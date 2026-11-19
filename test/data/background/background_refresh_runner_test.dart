@@ -525,11 +525,15 @@ void main() {
     }
 
     Future<void> throwing(
-            List<CalendarEvent> events, AppSettings loaded, bool Function() isCancelled) =>
-        throw StateError('hook');
+      List<CalendarEvent> events,
+      AppSettings loaded,
+      bool Function() isCancelled,
+    ) => throw StateError('hook');
     Future<void> failing(
-            List<CalendarEvent> events, AppSettings loaded, bool Function() isCancelled) =>
-        Future<void>.error(StateError('hook'));
+      List<CalendarEvent> events,
+      AppSettings loaded,
+      bool Function() isCancelled,
+    ) => Future<void>.error(StateError('hook'));
 
     for (final (label, hook) in [
       ('a hook that throws', throwing),
