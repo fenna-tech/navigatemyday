@@ -240,7 +240,8 @@ jobs:
 
       # ios/ExportOptions.plist has destination=upload, which uploads to App Store Connect.
       # For a dry run (UPLOAD=false) a temporary copy with destination=export is used, so the
-      # archive is still exported and re-signed for distribution but nothing is uploaded.
+      # archive is still exported and re-signed for distribution but nothing is uploaded. The
+      # copy also sets uploadSymbols=false so the dry run has no symbol-upload path.
       - name: Export and upload to App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -252,6 +253,7 @@ jobs:
             plist="$RUNNER_TEMP/ExportOptions.dryrun.plist"
             cp ios/ExportOptions.plist "$plist"
             /usr/libexec/PlistBuddy -c "Set :destination export" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :uploadSymbols false" "$plist"
             echo "Dry run: exporting locally, nothing is uploaded."
           fi
           xcodebuild -exportArchive \

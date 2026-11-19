@@ -62,7 +62,7 @@ If a workflow failed (for example a missing secret) and you have fixed the cause
 
 To build, archive and sign without uploading anything: Actions, **iOS TestFlight**, **Run workflow**, branch `main`, enter an existing `tag`, set `upload` to false. The default is true, and tag pushes always upload.
 
-The dry run still runs `xcodebuild archive` and `xcodebuild -exportArchive` with cloud-managed signing, so signing is validated. The export uses a temporary copy of `ios/ExportOptions.plist` with `destination` set to `export` (the committed file is not changed), so the build stays on the runner. The job summary says "Dry run: built and signed, not uploaded" instead of "Uploaded to App Store Connect".
+The dry run still runs `xcodebuild archive` and `xcodebuild -exportArchive` with cloud-managed signing, so signing is validated. The export uses a temporary copy of `ios/ExportOptions.plist` with `destination` set to `export` and `uploadSymbols` set to `false` (the committed file is not changed), so the build stays on the runner and no symbols are uploaded. The job summary says "Dry run: built and signed, not uploaded" instead of "Uploaded to App Store Connect".
 
 Do not delete and re-push a tag that has already uploaded a build; create a new release instead.
 
@@ -112,7 +112,7 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 
 The `ios` job runs on the GitHub-hosted `xcode-27` image (macOS 27, arm64; image list: `images/macos/xcode-27-arm64-Readme.md` in actions/runner-images) and selects Xcode 27.2 explicitly (`XCODE_VERSION` in the workflow).
 
-- **Why Xcode 27:** App Store Connect rejects uploads not built with the iOS 27 SDK (ITMS-90725, required for uploads from April 2027). Xcode 27.2 ships the iOS 27 SDK.
+- **Why Xcode 27:** App Store Connect's ITMS-90725 notice on the v0.3.1 upload (2026-11-18) said uploads must be built with the iOS 27 SDK from April 2027; that date comes from that notice. Xcode 27.2 ships the iOS 27 SDK.
 - **What the "Select Xcode" step checks:** `/Applications/Xcode_27.2.app` exists, `xcodebuild -version` reports exactly `Xcode 27.2`, and the iphoneos SDK has major version 27. It also exports `DEVELOPER_DIR` so later steps use that Xcode. Any mismatch fails the job before the build.
 - **Preview image:** GitHub labels the `xcode-27` image "preview". Jobs can queue longer than usual and the image contents can change. If the runner is unavailable on release day, wait and re-run the tag later with **Run workflow** (see "Re-running a tag"). Nothing needs to be re-tagged.
 - **Changing the version:** when GitHub updates the image (for example to Xcode 27.3), check its readme for the installed versions, then change `XCODE_VERSION` in the workflow (and the expected version in this section). If GitHub removes 27.2, the step fails and lists the installed Xcode versions. When the image leaves preview or is renamed, update `runs-on` too.
