@@ -61,7 +61,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
 | B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
-| B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | BLOCKED: fenna.tech 308-redirects to www (hosting fix, Marcus) |
+| B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | IN PROGRESS |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | TODO |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
@@ -915,7 +915,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Acceptance:** with no groups, Groups shows the empty state with no banner. A real server error still shows the banner. Repro test passes.
 - **Diagnosis (PM, 2026-11-19):** the backend is fine; the host is not. `https://fenna.tech/*` answers `308 → https://www.fenna.tech/*`. On cold start with no stored token the app calls `POST /groups/restore`; the client does not follow the 308 and maps it to `server` ("on our end"). On `www.fenna.tech` the same call with a fresh device ID returns `200 {"memberships":[]}`. Also `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` 308 to www and 404 there, so `fenna.tech/join/<code>` universal links and Android app links are likely broken too (iOS does not follow redirects for AASA).
 - **Decisions (Marcus, 2026-11-19):** fix the hosting, not the app: apex `fenna.tech` serves directly again (or `/api` and `/.well-known` are exempt from the www redirect); the app keeps `https://fenna.tech/api/nmd`. A 3xx stays mapped to `server` (a redirect is a server config fault). Once hosting is fixed: verify restore/sync/AASA/assetlinks on the apex host, then one repro test that a `200 {"memberships":[]}` restore with no tokens shows the empty state with no banner.
-- [ ] **B6-1** Repro test: no tokens + empty restore → empty state, no banner; a 5xx still shows the banner · agent: test-writer (plan by test-designer) · files: `test/data/groups/`, `test/features/groups/` · depends on: hosting fix
+- [ ] **B6-1** Repro test: no tokens + empty restore → empty state, no banner; a 5xx still shows the banner · agent: test-writer (plan by test-designer) · files: `test/data/groups/`, `test/features/groups/` · depends on: hosting fix (done 2026-11-19)
 
 ### B7: Calendar session restore hangs, and Home has no status message (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, updated over an earlier build):** Settings → Calendars showed Google as "Checking…" indefinitely until he re-ran onboarding. Home showed only the loading skeleton, with nothing saying what was wrong or what would help.
@@ -1096,3 +1096,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B12 | Started; contract: stop times + `stops[]`, `publishStops` merge from the background refresh, Swift time filter | |
 | 2026-11-18 | B12 | Ready for review: Siri/CarPlay skip ended stops, background refresh republishes the stops; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/60 |
 | 2026-11-19 | B6 | Diagnosed: fenna.tech 308-redirects to www (API POSTs and AASA/assetlinks); Marcus fixes hosting; BLOCKED until then | |
+| 2026-11-19 | B6 | Unblocked: Marcus fixed hosting; apex restore 200 `{memberships:[]}`, sync 200; AASA/assetlinks 404 on apex (outside B6) | |
