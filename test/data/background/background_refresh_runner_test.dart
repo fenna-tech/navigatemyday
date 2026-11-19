@@ -581,6 +581,9 @@ void main() {
 
       final result = await run(
         settings(),
+        // Outer run timeout is well above the test timeout, so only
+        // eventsHookTimeout can end the hook in time.
+        timeout: const Duration(seconds: 20),
         eventsHookTimeout: const Duration(milliseconds: 30),
         onEvents: (events, loaded, isCancelled) async {
           isHookCancelled = isCancelled;
@@ -591,6 +594,6 @@ void main() {
       expect(result, isTrue);
       expect(scheduler.scheduled.keys.toSet(), idsOf(['a', 'x']));
       expect(isHookCancelled(), isTrue);
-    });
+    }, timeout: const Timeout(Duration(seconds: 5)));
   });
 }
