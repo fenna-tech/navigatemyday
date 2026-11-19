@@ -1048,7 +1048,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: Accounts section (Manage, Disconnect Google, Microsoft), sheet with fallback, busy from controller, focus + announcements, Apple not-asked banner, no error toast; tapping `disconnect-<source>` misses because the button's root `Align` is full width → fix round (5f45a6a)
 - [x] **R11-21a** Fix round: `DisconnectAccountButton` key on the tappable button; `SettingRow` fit measurement (96 vs 76) · agent: component-builder · files: `lib/features/settings/widgets/disconnect_account_button.dart`, `lib/ui/setting_row.dart` · depends on: R11-21
       Done: button's keyed root shrink-wraps the button; fit check correct, R11-R11 alignment test measured the text instead of glyph+text (TEST DISPUTE, PM sided with widget, routed to R11-21b) (6576165)
-- [ ] **R11-21b** Fix round: test helpers (semantics handle, glyph finder, R11-R7 old keys), old preview/toast tests per plan §5 · agent: test-writer · files: `test/features/settings/` · depends on: R11-21
+- [x] **R11-21b** Fix round: test helpers (semantics handle, glyph finder, R11-R7 old keys), old preview/toast tests per plan §5 · agent: test-writer · files: `test/features/settings/` · depends on: R11-21
+      Done: helpers, scoping, old expectations, alignment, references to removed strings, unused import (d124ca5, 0f2c417, 29c9510)
       Progress: helpers, scoping, old expectations, R11-R11 alignment fixed (d124ca5, 0f2c417); ~8 disconnect-flow rule tests still fail → R11-21d
 - [x] **R11-21d** Fix round: remaining Calendars disconnect-flow rule failures (R11-R11, R15/28, R22, R23/30, R24, R27, R29, R32); app fixes or TEST DISPUTE · agent: feature-builder (sonnet, high) · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-21b
       Done: no page change needed; all 8 remaining failures are TEST DISPUTEs (short settle pump, wrong route, uppercase label text, unscrolled lazy list, wrong fallback expectation, banner text vs button size); PM sided with the page → R11-21e (no commit)
@@ -1062,7 +1063,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: Disconnect label uses `rowLineHeight` in idle and busy; button tests pass (82e1d08)
 - [x] **R11-21i** Rule tests R22 (Allow calls `connect(apple)`), R32 ("iCloud") · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart`, `test/support/` · depends on: R11-21g
       Done: R22 asserts `connect(apple)` with no prompt before the tap, R32 asserts "iCloud"; settings folder 356 pass, 0 fail (5f3cfec)
-- [ ] **R11-21c** Remove dead arb keys · agent: feature-builder (haiku) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: R11-21b
+- [x] **R11-21c** Remove dead arb keys · agent: feature-builder (haiku) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: R11-21b
+      Done: 8 unused strings removed, localizations regenerated, analyze clean (131c08a)
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
 ## Log
