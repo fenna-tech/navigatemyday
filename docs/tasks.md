@@ -55,7 +55,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
-| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | IN PROGRESS |
+| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | PR OPEN |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
@@ -1111,7 +1111,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: `SettingRow.hint` on the row's own node; A11Y-SET-7 and V-SET-10 pass (c554c51)
 - [x] **R11-22e** Docs drift: disconnect semantics, user-disconnect marker, late-result drop, best-effort sign-out, Microsoft disconnect location, GIDServerClientID · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `google.md`, `microsoft.md` · depends on: R11-22a
       Done: calendar-sync.md, google.md, microsoft.md match the disconnect semantics, marker, guard and best-effort sign-out (8d22b18)
-- [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
+- [x] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
       Progress: after the B9 merge, full suite 6013 pass / 0 fail / 16 skip, analyze clean, gen-l10n no diff, debug iOS build ok at ee63871 (earlier 6007/0/16 at 86e0fce); debug iOS build ok at ff8d121; code-reviewer APPROVE ×2 (re-review), qa-reviewer APPROVE (re-review), integration-verifier READY (device smoke UNVERIFIED); open notes: late sign-out window during connect reconcile (NIT), `PluginGoogleAuth.signOut` has no direct test, row/surface goldens need Linux regeneration. Marcus: leave the stale goldens as a PR open item (no Linux regeneration in R11)
 
 ## Log
@@ -1261,3 +1261,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B9 | Started; bug flow, cause unclear: diagnose the leave-by chain first | |
 | 2026-11-19 | B9 | Ready for review: geocode miss 2 min (was 1 h), one geocode at a time, no-ETA hint on Home; B14 queued; final-reviewer READY; device check in Open items | https://github.com/mfan88/nmd/pull/66 |
 | 2026-11-19 | B9 | Merged (PR #66); set DONE | https://github.com/mfan88/nmd/pull/66 |
+| 2026-11-19 | R11 | Ready for review: Settings root titles only with attention values (option C), dark badge contrast AA, Google/Microsoft Disconnect (guarded, 15 s, local clear, fallback); reviews APPROVE, verifier READY, final-reviewer READY; 6013 tests pass; goldens and device check in Open items | https://github.com/mfan88/nmd/pull/67 |
