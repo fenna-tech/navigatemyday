@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.
+- Siri "Next stop in My Day" and CarPlay's Upcoming list no longer send you to an event that has already ended; they move to the following event on their own, and the background refresh keeps the stop list current without opening the app.
 
 ## [0.3.2] - 2026-11-18
 

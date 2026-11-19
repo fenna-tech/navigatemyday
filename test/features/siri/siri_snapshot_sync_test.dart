@@ -46,6 +46,10 @@ class GatedPublisher implements SiriSnapshotPublisher {
     return const Ok(null);
   }
 
+  @override
+  Future<Result<void, AppFailure>> publishStops(SiriStopsUpdate update) async =>
+      const Ok(null);
+
   void releaseAll() {
     for (final g in _gates) {
       if (!g.isCompleted) g.complete();

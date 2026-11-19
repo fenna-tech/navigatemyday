@@ -59,7 +59,8 @@ void main() {
       expect(s.nextStop, isNull);
     });
 
-    test('a first stop with no URL gives a null nextStop, not the second', () {
+    test('B12-R1b: a first stop with no URL is skipped, nextStop is the next '
+        'stop with one', () {
       final s = buildSiriSnapshot(
         stops: [
           stop('a', address: '  '),
@@ -71,7 +72,8 @@ void main() {
         now: now,
       );
 
-      expect(s.nextStop, isNull);
+      expect(s.nextStop?.title, 'Stop b');
+      expect(s.nextStop, s.stops.first);
     });
 
     test('places use the default travel mode and keep id, name and order', () {
@@ -597,6 +599,82 @@ void main() {
         off.carPlaces.map((x) => x.carUrl),
         everyElement(isNot(contains('as=1'))),
       );
+    });
+  });
+
+  group('buildSiriStops (B12)', () {
+    // Five timed stops (local times); the first has no address, so no URL.
+    final timed = [
+      stopAt('1', DateTime(2026, 11, 18, 9), address: ''),
+      stopAt('2', DateTime(2026, 11, 18, 10)),
+      stopAt('3', DateTime(2026, 11, 18, 11)),
+      stopAt('4', DateTime(2026, 11, 18, 12)),
+      stopAt('5', DateTime(2026, 11, 18, 13)),
+    ];
+
+    test('B12-R1b: stops are the first 3 with a url, nextStop is stops.first, '
+        'times are UTC, and an announcement passes through the key', () {
+      final built = buildSiriStops(
+        stops: timed,
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        announcements: const {},
+      );
+
+      // The url-less first stop is skipped, not counted: ids 2, 3, 4.
+      expect(built.stops.map((x) => x.title), ['Stop 2', 'Stop 3', 'Stop 4']);
+      expect(built.nextStop, built.stops.first);
+      expect(built.nextStop?.title, 'Stop 2');
+      // CarPlay keeps its own rule: the first 3 considered, then url-less
+      // dropped, so stop 1 is considered and dropped.
+      expect(built.upcomingStops.map((x) => x.title), ['Stop 2', 'Stop 3']);
+
+      final start = built.stops.first.startsAt;
+      expect(start, isNotNull);
+      expect(start!.isUtc, isTrue);
+      expect(start, timed[1].startsAt.toUtc());
+      expect(built.stops.first.endsAt, timed[1].endsAt.toUtc());
+      final upcomingStart = built.upcomingStops.first.startsAt;
+      expect(upcomingStart, isNotNull);
+      expect(upcomingStart, timed[1].startsAt.toUtc());
+      expect(upcomingStart!.isUtc, isTrue);
+      expect(built.upcomingStops.first.endsAt, timed[1].endsAt.toUtc());
+
+      // The announcement sentence passes through the stop key, when on.
+      final spoken = buildSiriStops(
+        stops: [timed[1]],
+        settings: settings().copyWith(announceDestination: true),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        announcements: {SiriAnnouncementKeys.stop('2'): 'Heading to Stop 2.'},
+      );
+      expect(spoken.stops.single.announcement, 'Heading to Stop 2.');
+      expect(spoken.upcomingStops.single.announcement, 'Heading to Stop 2.');
+
+      // Empty input: no nextStop, both lists empty.
+      final none = buildSiriStops(
+        stops: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        announcements: const {},
+      );
+      expect(none.nextStop, isNull);
+      expect(none.stops, isEmpty);
+      expect(none.upcomingStops, isEmpty);
+
+      // buildSiriSnapshot publishes exactly what buildSiriStops returns.
+      final s = buildSiriSnapshot(
+        stops: timed,
+        places: const [],
+        settings: settings(),
+        directionsUri: fakeUri,
+        carUrls: fakeCarUrls,
+        now: now,
+      );
+      expect(s.stops, built.stops);
+      expect(s.nextStop, built.nextStop);
     });
   });
 }

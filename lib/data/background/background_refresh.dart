@@ -10,6 +10,8 @@ import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/background/background_refresh_runner.dart';
 import 'package:navigatemyday/data/background/live_overrides.dart';
+import 'package:navigatemyday/data/clock_providers.dart';
+import 'package:navigatemyday/features/siri/siri_background_stops.dart';
 
 // This is the only file that imports `workmanager`. It must not be imported
 // by a file a Riverpod generator input reaches (see `build.yaml`): only
@@ -38,7 +40,17 @@ void backgroundCallbackDispatcher() {
       overrides: liveOverrides(),
     );
     try {
-      return await runBackgroundRefresh(container);
+      return await runBackgroundRefresh(
+        container,
+        onEvents: (events, settings, isCancelled) =>
+            publishSiriStopsInBackground(
+              container,
+              events: events,
+              settings: settings,
+              now: container.read(clockProvider).now(),
+              isCancelled: isCancelled,
+            ),
+      );
     } on Object catch (e) {
       debugPrint('Background task failed: ${e.runtimeType}');
       return false;

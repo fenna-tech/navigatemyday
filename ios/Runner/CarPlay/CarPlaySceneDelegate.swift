@@ -7,6 +7,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   private var interfaceController: CPInterfaceController?
   private weak var scene: CPTemplateApplicationScene?
   private var observer: NSObjectProtocol?
+  /// Fires at the earliest future `endsAt` of the listed stops so an ended row drops off with no
+  /// new snapshot (B12). One timer, replaced on every refresh.
+  private var endTimer: Timer?
   private let list = CPListTemplate(title: "NavigateMyDay", sections: [])
   /// Speaks the destination before the hand-off when Announce destination is on (M12).
   private let announcer = CarPlayAnnouncer()
@@ -33,6 +36,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   ) {
     if let observer { NotificationCenter.default.removeObserver(observer) }
     observer = nil
+    endTimer?.invalidate()
+    endTimer = nil
     announcer.cancel()
     self.interfaceController = nil
     scene = nil
@@ -40,7 +45,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   private func updateSections() {
     let snapshot = SiriSnapshotReader.load()
-    let stops = snapshot?.upcomingStops ?? []
+    let now = Date()
+    let stops = snapshot?.currentCarStops(now: now) ?? []
+    scheduleRefresh(after: stops.compactMap { $0.endsAt }.filter { $0 > now }.min(), now: now)
     let places = snapshot?.carPlaces ?? []
     var itemRoom = CPListTemplate.maximumItemCount
     var sections: [CPListSection] = []
@@ -69,6 +76,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     list.updateSections(Array(sections.prefix(CPListTemplate.maximumSectionCount)))
+  }
+
+  private func scheduleRefresh(after fireDate: Date?, now: Date) {
+    endTimer?.invalidate()
+    endTimer = nil
+    guard let fireDate else { return }
+    endTimer = Timer.scheduledTimer(withTimeInterval: fireDate.timeIntervalSince(now), repeats: false) {
+      [weak self] _ in self?.updateSections()
+    }
   }
 
   /// `speech` is the sentence to speak before opening Maps; nil (Announce destination off, or no

@@ -23,6 +23,19 @@ const Duration kBackgroundRefreshTimeout = Duration(seconds: 25);
 /// engine), leaving time for the ETA lookups and the scheduling.
 const Duration kBackgroundLiveSyncTimeout = Duration(seconds: 12);
 
+/// Longest the [BackgroundEventsHook] may take (the Siri hook may geocode).
+/// Past it the hook is abandoned and told to stop, so a slow hook never fails
+/// a run whose reminders are already synced.
+const Duration kBackgroundEventsHookTimeout = Duration(seconds: 8);
+
+/// Called with the loaded events after the reminder sync (the Siri stops
+/// publish). [isCancelled] turns true when the hook times out or the run ends.
+typedef BackgroundEventsHook = Future<void> Function(
+  List<CalendarEvent> events,
+  AppSettings settings,
+  bool Function() isCancelled,
+);
+
 /// Tells the work of one run to stop. Set when the run ends (a timeout
 /// included): continuations still in flight then touch neither the providers
 /// nor the scheduler, because the caller disposes the container right after.
@@ -43,7 +56,8 @@ class _Cancel {
 /// disposes it).
 ///
 /// - RM-1: with `leaveByReminders` off, `ReminderSync` cancels every pending
-///   reminder.
+///   reminder first, right after the settings load; the events are then still
+///   loaded for [onEvents].
 /// - Otherwise the active source's events are refreshed when that can run
 ///   headlessly (not Apple Calendar: EventKit is a method channel of the main
 ///   engine only), then read from the on-device cache. A failed or timed-out
@@ -53,6 +67,10 @@ class _Cancel {
 ///   does not belong to an event it was given (group events, which it cannot
 ///   see), and an event without an ETA (no location in the background) keeps
 ///   its pending reminder (RM-10).
+/// - After the reminder sync, [onEvents] gets the loaded events (when there
+///   are any to base it on and the run is live), bounded by
+///   [eventsHookTimeout]. A throwing or timed-out hook never fails the run; an
+///   abandoned hook is told to stop through its own token.
 /// - Touches nothing on a failed run: no settings, no calendar chosen, or a
 ///   cache that never synced.
 ///
@@ -65,10 +83,18 @@ Future<bool> runBackgroundRefresh(
   ProviderContainer container, {
   Duration timeout = kBackgroundRefreshTimeout,
   Duration liveSyncTimeout = kBackgroundLiveSyncTimeout,
+  Duration eventsHookTimeout = kBackgroundEventsHookTimeout,
+  BackgroundEventsHook? onEvents,
 }) async {
   final cancel = _Cancel();
   try {
-    await _run(container, liveSyncTimeout, cancel).timeout(timeout);
+    await _run(
+      container,
+      liveSyncTimeout,
+      eventsHookTimeout,
+      cancel,
+      onEvents,
+    ).timeout(timeout);
     return true;
   } on TimeoutException {
     debugPrint('Background refresh timed out');
@@ -84,7 +110,9 @@ Future<bool> runBackgroundRefresh(
 Future<void> _run(
   ProviderContainer c,
   Duration liveSyncTimeout,
+  Duration eventsHookTimeout,
   _Cancel cancel,
+  BackgroundEventsHook? onEvents,
 ) async {
   final loaded = await c.read(settingsRepositoryProvider).load();
   if (cancel.isCancelled) return;
@@ -102,22 +130,39 @@ Future<void> _run(
       settings: settings,
       copy: copy,
       isCancelled: () => cancel.isCancelled,
-    ); // RM-1
-    return;
+    ); // RM-1, before anything slow
   }
 
   final events = await _loadEvents(c, settings, liveSyncTimeout, cancel);
-  if (events == null || cancel.isCancelled) return; // keep the schedule
 
-  // Non-authoritative: this run cannot see group events or the location, so it
-  // never cancels a reminder of an event it does not have (RM-7, RM-10).
-  await sync.syncCancellable(
-    events: events,
-    settings: settings,
-    copy: copy,
-    authoritative: false,
-    isCancelled: () => cancel.isCancelled,
-  );
+  if (settings.leaveByReminders) {
+    if (events == null || cancel.isCancelled) return; // keep the schedule
+    // Non-authoritative: this run cannot see group events or the location, so
+    // it never cancels a reminder of an event it does not have (RM-7, RM-10).
+    await sync.syncCancellable(
+      events: events,
+      settings: settings,
+      copy: copy,
+      authoritative: false,
+      isCancelled: () => cancel.isCancelled,
+    );
+  }
+
+  if (onEvents == null || events == null || cancel.isCancelled) return;
+  // Its own token: a hook that times out is abandoned and must not publish
+  // later.
+  final hook = _Cancel(cancel);
+  try {
+    await onEvents(
+      events,
+      settings,
+      () => hook.isCancelled,
+    ).timeout(eventsHookTimeout);
+  } on Object catch (e) {
+    debugPrint('Background events hook failed: ${e.runtimeType}');
+  } finally {
+    hook.cancel();
+  }
 }
 
 /// The calendar ids of the active source's choice: primary, then extras.

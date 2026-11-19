@@ -11,8 +11,14 @@ struct SiriSnapshot: Decodable {
     let address: String?
     let url: String
     let announcement: String?
+    /// B12: UTC ISO-8601 start and end of the stop. Lenient: absent, null, a wrong type or an
+    /// unparseable value is nil, so a bad time never breaks Siri or CarPlay.
+    let startsAt: Date?
+    let endsAt: Date?
 
-    private enum CodingKeys: String, CodingKey { case title, address, url, announcement }
+    private enum CodingKeys: String, CodingKey {
+      case title, address, url, announcement, startsAt, endsAt
+    }
 
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -20,6 +26,8 @@ struct SiriSnapshot: Decodable {
       address = try c.decodeIfPresent(String.self, forKey: .address)
       url = try c.decode(String.self, forKey: .url)
       announcement = c.lenientString(forKey: .announcement)
+      startsAt = c.lenientDate(forKey: .startsAt)
+      endsAt = c.lenientDate(forKey: .endsAt)
     }
   }
 
@@ -50,9 +58,12 @@ struct SiriSnapshot: Decodable {
     let carUrl: String
     let carFallbackUrl: String?
     let announcement: String?
+    /// B12: as on `NextStop`, lenient `Date?`.
+    let startsAt: Date?
+    let endsAt: Date?
 
     private enum CodingKeys: String, CodingKey {
-      case title, address, timeLabel, carUrl, carFallbackUrl, announcement
+      case title, address, timeLabel, carUrl, carFallbackUrl, announcement, startsAt, endsAt
     }
 
     init(from decoder: Decoder) throws {
@@ -63,6 +74,8 @@ struct SiriSnapshot: Decodable {
       carUrl = try c.decode(String.self, forKey: .carUrl)
       carFallbackUrl = try c.decodeIfPresent(String.self, forKey: .carFallbackUrl)
       announcement = c.lenientString(forKey: .announcement)
+      startsAt = c.lenientDate(forKey: .startsAt)
+      endsAt = c.lenientDate(forKey: .endsAt)
     }
   }
 
@@ -97,13 +110,15 @@ struct SiriSnapshot: Decodable {
   /// Settings > Announce destination (M12). False when absent or malformed.
   let announce: Bool
   let nextStop: NextStop?
+  /// B12: the first Siri stops, in order. Absent or malformed (older snapshots) is `[]`.
+  let stops: [NextStop]
   let places: [Place]
   /// Optional, absent in older snapshots. A malformed array decodes to nil so Siri keeps working.
   let upcomingStops: [CarStop]?
   let carPlaces: [CarPlace]?
 
   private enum CodingKeys: String, CodingKey {
-    case version, updatedAt, mapsApp, announce, nextStop, places, upcomingStops, carPlaces
+    case version, updatedAt, mapsApp, announce, nextStop, stops, places, upcomingStops, carPlaces
   }
 
   init(from decoder: Decoder) throws {
@@ -113,6 +128,7 @@ struct SiriSnapshot: Decodable {
     mapsApp = try c.decodeIfPresent(String.self, forKey: .mapsApp)
     announce = (try? c.decodeIfPresent(Bool.self, forKey: .announce)) ?? false
     nextStop = try c.decodeIfPresent(NextStop.self, forKey: .nextStop)
+    stops = (try? c.decodeIfPresent([NextStop].self, forKey: .stops)) ?? []
     places = try c.decode([Place].self, forKey: .places)
     upcomingStops = try? c.decodeIfPresent([CarStop].self, forKey: .upcomingStops)
     carPlaces = try? c.decodeIfPresent([CarPlace].self, forKey: .carPlaces)
@@ -124,9 +140,39 @@ extension KeyedDecodingContainer {
   fileprivate func lenientString(forKey key: Key) -> String? {
     (try? decodeIfPresent(String.self, forKey: key)) ?? nil
   }
+
+  /// An optional ISO-8601 time (with or without fractional seconds) that never fails the decode:
+  /// absent, null, a wrong type or an unparseable string is nil.
+  fileprivate func lenientDate(forKey key: Key) -> Date? {
+    guard let text = lenientString(forKey: key) else { return nil }
+    return SiriSnapshotDates.parse(text)
+  }
+}
+
+enum SiriSnapshotDates {
+  static func parse(_ text: String) -> Date? {
+    let plain = ISO8601DateFormatter()
+    plain.formatOptions = [.withInternetDateTime]
+    if let date = plain.date(from: text) { return date }
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return fractional.date(from: text)
+  }
 }
 
 extension SiriSnapshot {
+  /// B12: the stop to navigate to at `now`. Candidates are `stops` (else `[nextStop]`); the first
+  /// whose `endsAt` is missing or still in the future.
+  func currentStop(now: Date) -> NextStop? {
+    let candidates = stops.isEmpty ? (nextStop.map { [$0] } ?? []) : stops
+    return candidates.first { $0.endsAt == nil || $0.endsAt! > now }
+  }
+
+  /// B12: the CarPlay rows without the ones that ended at or before `now` (missing time kept).
+  func currentCarStops(now: Date) -> [CarStop] {
+    (upcomingStops ?? []).filter { $0.endsAt == nil || $0.endsAt! > now }
+  }
+
   /// The sentence to speak for an entry's `announcement`: only when the setting is on and the
   /// sentence is not blank. Dart builds the text; Swift never composes it.
   func spokenAnnouncement(_ announcement: String?) -> String? {

@@ -13,11 +13,14 @@ import workmanager_apple
     UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
     // workmanager: the BGAppRefresh launch handler must be registered before
     // launch finishes (the identifier is also in Info.plist). The background
-    // engine gets the plugins through the registrant callback; the custom
-    // EventKit/Siri/ETA channels are not registered there on purpose (the
-    // background refresh reads the calendar cache instead).
+    // engine gets the plugins through the registrant callback, plus the Siri
+    // snapshot channel (the refresh publishes the stops, B12). EventKit and ETA
+    // stay foreground-only (the refresh reads the calendar cache instead).
     WorkmanagerPlugin.setPluginRegistrantCallback { registry in
       GeneratedPluginRegistrant.register(with: registry)
+      if let registrar = registry.registrar(forPlugin: "SiriSnapshotChannel") {
+        SiriSnapshotChannel.register(with: registrar.messenger())
+      }
     }
     WorkmanagerPlugin.registerPeriodicTask(
       withIdentifier: "tech.fenna.navigatemyday.refresh",
