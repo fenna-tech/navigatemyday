@@ -64,11 +64,11 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | DONE |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | PR OPEN |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
-| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
+| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | IN PROGRESS |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
-| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | PR OPEN |
-| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | PR OPEN |
+| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | DONE |
+| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | DONE |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -991,6 +991,19 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
 - **Flow (bug flow, logic-builder on opus: cause unclear):** check the chain on a release build: location permission → current position → geocoding the event location (a room code like "SEB 2200" may not geocode: then this is expected and the card copy may need a hint, PRODUCT DECISION for Marcus) → `nmd/eta` MapKit channel → `CachingEtaEstimator`. Check whether B3's retry-off / pausing changes or the prod profile affect it. Repro test first for a code cause.
 - **Acceptance:** an event with a geocodable address shows "Leave by" and the ETA on iPhone; the cause and any non-geocodable case are documented.
+- **Diagnosis (PM, 2026-11-19, code read):** the wiring is intact (MapKit `nmd/eta` registered, `etaLiveOverrides()` in `liveOverrides()`, Home reads `etaReadingFor`); "Starts at" means the estimate was null. Causes:
+  1. **Transient geocode failures are cached as a 1-hour miss (code bug).** `PlatformAddressGeocoder.coordinates` maps every error and its 3 s timeout to `null` (its contract: "never throws"), and `CachingEtaEstimator` caches a `null` point for `geocodeMissTtl` (1 h). A slow first CLGeocoder lookup on launch, no network, or Apple's geocode rate limit (the estimator starts every destination's geocode at once: Home, Events, reminder sync) hides the leave-by for an hour.
+  2. **Non-geocodable locations (expected).** A room code such as "SEB 2200" has no CLGeocoder result, so there is no ETA. Copy hint: PRODUCT DECISION for Marcus.
+  3. **Apple structured locations send only the place title.** `EventKitChannel.displayLocation` prefers `structuredLocation.title` over the full `location` text, so a Maps-picked place reaches the geocoder by name only. Carrying the coordinates needs a model and cache-schema change: follow-up, Marcus decides.
+- **Rules:** B9-R1 a geocode miss (null point) is remembered for 2 minutes, not 1 hour, so a transient failure recovers on the next read. B9-R2 at most one geocode runs at a time in `CachingEtaEstimator`; the rest wait in FIFO order and identical ones still share one lookup.
+
+#### Subtasks
+- [ ] **B9-1** Failing-test plan for B9-R1, B9-R2 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
+- [ ] **B9-2** Write the failing tests · agent: test-writer · files: `test/data/eta/caching_eta_estimator_test.dart` · depends on: B9-1
+- [ ] **B9-3** Fix: 2-minute miss TTL, serial geocodes; doc comment states the causes · agent: logic-builder · files: `lib/data/eta/caching_eta_estimator.dart` · depends on: B9-2
+- [ ] **B9-4** analyze + full tests · agent: tester · depends on: B9-3
+- [ ] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
+- [ ] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
 
 ### R11: Settings polish (Beta 1 feedback)
 - **Found (Marcus, 2026-11-18):** the Settings root looks off in contrast (colored icon tiles, grey value previews on dark), and he isn't sure about the value previews ("Driving", "On, 10 min", "Apple", "No groups", "Off", "Earth"). He also wants a Disconnect for the SSO calendar connections (Google, Microsoft) on iOS in general, not only as a workaround.
@@ -1139,3 +1152,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B13 | Ready for review: both link-association files live on the apex (200 JSON, no redirect, IDs verified); device check in Open items | https://github.com/mfan88/nmd/pull/62 |
 | 2026-11-19 | B7 | Started; diagnosed: silent restore has no timeout (stays `connecting`); subtasks B7-1…B7-7 | |
 | 2026-11-19 | B7 | Ready for review: 15 s restore deadline → Needs sign-in (Home/Events permission empty state), Home Retry banner for failed loads, "Connected" label; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/63 |
+| 2026-11-19 | B12, B13 | Merged (PR #60, PR #62); set DONE | |
+| 2026-11-19 | B9 | Started; bug flow, cause unclear: diagnose the leave-by chain first | |
