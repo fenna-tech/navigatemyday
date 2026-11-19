@@ -120,6 +120,20 @@ class _FailingPermissionStatusNotifier extends PermissionStatusNotifier {
       Future<PermissionStatuses>.error(StateError('status unavailable'));
 }
 
+/// Calendar accounts whose connect throws (a platform crash), not a failed
+/// result. The page must catch the throw and show the connect toast.
+class _ThrowingConnectAccounts extends FakeCalendarAccounts {
+  _ThrowingConnectAccounts(super.initial);
+
+  @override
+  Future<Result<ProviderAccount, AppFailure>> connect(
+    CalendarSource source,
+  ) async {
+    connectCalls.add(source);
+    throw StateError('platform sign-in crashed');
+  }
+}
+
 /// A permission service whose notification request throws (PR #37 review).
 class _ThrowingNotificationsPermissionService extends FakePermissionService {
   _ThrowingNotificationsPermissionService()
@@ -712,16 +726,16 @@ void main() {
       'V-SET-8: a connect that throws shows the error toast, keeps the '
       'previous source and leaves the rows tappable',
       (tester) async {
-        final h = SettingsV2Harness(accounts: _accounts());
+        final accounts = _ThrowingConnectAccounts(_accounts());
+        final h = SettingsV2Harness(
+          accounts: _accounts(),
+          overrides: [calendarAccountsProvider.overrideWith(() => accounts)],
+        );
         await withHarness(tester, h, location: _calendars, (h) async {
-          final gate = Completer<void>();
-          h.accounts.connectGate = gate;
           await tester.tap(find.text('Microsoft'), warnIfMissed: false);
-          await tester.pump();
-          gate.completeError(StateError('platform sign-in crashed'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(h.accounts.connectCalls, [CalendarSource.microsoft]);
+          expect(accounts.connectCalls, [CalendarSource.microsoft]);
           expect(h.state.activeSource, CalendarSource.google);
           expect(h.toasts.current?.kind, AppStatusKind.error);
           expect(

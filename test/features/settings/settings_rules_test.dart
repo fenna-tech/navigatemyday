@@ -254,8 +254,9 @@ void main() {
     });
 
     testWidgetsOn(
-      'V-SET-2 / V-SET-8 (S-R19): the Calendars row shows the active source '
-      'label and opens the Calendars page, where the sources are radio rows',
+      'V-SET-2 / V-SET-8 (S-R19): the Calendars row opens the Calendars page, '
+      'where the sources are radio rows; the root row never names the source '
+      '(R11-R1, R11-R7)',
       (tester) async {
         final controller = _controller();
         await pumpAppAt(
@@ -265,7 +266,7 @@ void main() {
           size: const Size(800, 1600),
         );
 
-        expect(find.text('Google'), findsOneWidget);
+        expect(find.text('Google'), findsNothing);
         await tester.tap(find.text('Calendars'));
         await tester.pumpAndSettle();
         expect(find.byType(CalendarsSettingsPage), findsOneWidget);
@@ -275,7 +276,7 @@ void main() {
         await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(find.byType(CalendarsSettingsPage), findsNothing);
-        expect(find.text('Microsoft'), findsOneWidget);
+        expect(find.text('Microsoft'), findsNothing);
       },
     );
 
@@ -374,9 +375,9 @@ void main() {
     );
 
     testWidgetsOn(
-      'V-SET-2 (S-R22): the Appearance row shows the scheme name and opens '
-      'the Appearance page (the icon label is gone with the app-icon option, '
-      'Q2)',
+      'V-SET-2 (S-R22): the Appearance row opens the Appearance page and shows '
+      'no scheme name (R11-R7; the icon label is gone with the app-icon '
+      'option, Q2)',
       (tester) async {
         final controller = _controller();
         await pumpAppAt(
@@ -388,7 +389,7 @@ void main() {
 
         expect(find.text('Appearance'), findsOneWidget);
         expect(find.text('Appearance & icon'), findsNothing);
-        expect(find.text('Earth'), findsOneWidget);
+        expect(find.text('Earth'), findsNothing);
 
         await tester.tap(find.text('Appearance'));
         await tester.pumpAndSettle();

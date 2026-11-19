@@ -90,10 +90,10 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-void _semantics(WidgetTester tester) {
-  final handle = tester.ensureSemantics();
-  addTearDown(handle.dispose);
-}
+/// Turns semantics on. The test disposes the handle before its body ends:
+/// Flutter fails a test that finishes with a live SemanticsHandle, and a
+/// tearDown runs too late for that check.
+SemanticsHandle _semantics(WidgetTester tester) => tester.ensureSemantics();
 
 /// Accounts with the given connections; every other source is signed out.
 Map<CalendarSource, AccountStatus> _conn([
@@ -212,7 +212,7 @@ void main() {
   // R11-R1 -----------------------------------------------------------------
   settingsTest('R11-R1: the Calendars root value follows the active source '
       'state (PARAM:attention)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -362,12 +362,13 @@ void main() {
         reason: 'connected after connecting',
       );
     }, size: kPhone);
+    semantics.dispose();
   });
 
   // R11-R7 -----------------------------------------------------------------
   settingsTest('R11-R7: root rows without a value show no preview text '
       '(PARAM:novalue)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final base = fxDemoSettings().copyWith(leaveByReminders: true);
     final scenarios = <({String name, AppSettings settings, int groups})>[
       (name: 'default', settings: base, groups: 0),
@@ -409,24 +410,25 @@ void main() {
             '',
             reason: '${s.name}: "$title" has no value',
           );
-        }
-        for (final preview in [
-          _l10n.settingsTravelModeDriving,
-          _l10n.settingsRemindersValueOn(s.settings.leaveByLeadMinutes),
-          _l10n.settingsGroupsCount(0),
-          _l10n.settingsValueOff,
-          _l10n.appearanceColorSchemeEarth,
-        ]) {
-          expect(find.text(preview), findsNothing, reason: s.name);
+          // The title is the row's only text: no value widget at all.
+          expect(
+            find.descendant(
+              of: _settingRow(title),
+              matching: find.byType(Text),
+            ),
+            findsOne,
+            reason: '${s.name}: "$title" row has no value text',
+          );
         }
       }, size: kPhone);
     }
+    semantics.dispose();
   });
 
   // R11-R8/R9/R10 ----------------------------------------------------------
   settingsTest('R11-R8/R9/R10: setting rows are cards with a tile, a '
       'trailing chevron and one tap target, mirrored in RTL', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     for (final direction in TextDirection.values) {
       final rtl = direction == TextDirection.rtl;
       final h = SettingsV2Harness(
@@ -568,12 +570,13 @@ void main() {
         textDirection: direction,
       );
     }
+    semantics.dispose();
   });
 
   // R11-R11 ----------------------------------------------------------------
   settingsTest('R11-R11: the value stays inline only when it fits '
       '(PARAM:fit)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases = <({double width, double scale})>[
       (width: 393, scale: 1.0),
       (width: 320, scale: 1.0),
@@ -651,10 +654,17 @@ void main() {
               reason: '$reason: "${row.title}" inline',
             );
             if (!inline) {
+              // The value line starts with the glyph when there is one (spec
+              // 1.1: glyph and text move together), so the line's leading
+              // edge is the glyph's, not the value Text's.
+              final glyph = find.descendant(of: card, matching: _glyph());
+              final lineLeft = glyph.evaluate().isEmpty
+                  ? valueRect.left
+                  : tester.getRect(glyph).left;
               expect(
-                valueRect.left,
+                lineLeft,
                 closeTo(titleRect.left, 0.5),
-                reason: '$reason: stacked value is leading-aligned',
+                reason: '$reason: stacked value line is leading-aligned',
               );
             }
             expect(
@@ -669,12 +679,13 @@ void main() {
         textScale: c.scale,
       );
     }
+    semantics.dispose();
   });
 
   // R11-R12/R26 ------------------------------------------------------------
   settingsTest('R11-R12/R26: a row reads as one button labelled by its title '
       'and valued by its value; the glyph is not read', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -747,9 +758,24 @@ void main() {
             isFalse,
             reason: '$reason: tile, glyph and chevron are not in the tree',
           );
+          // Scoped to the row: Calendars and Reminders can both show a glyph.
+          final rowGlyph = find.descendant(
+            of: _settingRow(c.title),
+            matching: _glyph(),
+          );
+          expect(
+            rowGlyph,
+            c.glyph ? findsOne : findsNothing,
+            reason: '$reason: glyph of the row',
+          );
           if (c.glyph) {
-            final glyph = tester.getRect(_glyph());
-            final text = tester.getRect(find.text(c.value!));
+            final glyph = tester.getRect(rowGlyph);
+            final text = tester.getRect(
+              find.descendant(
+                of: _settingRow(c.title),
+                matching: find.text(c.value!),
+              ),
+            );
             expect(glyph.size, const Size.square(AppSizes.iconSm));
             if (rtl) {
               expect(glyph.left - text.right, AppSpacing.xs, reason: reason);
@@ -760,6 +786,7 @@ void main() {
         }, textDirection: direction);
       }
     }
+    semantics.dispose();
   });
 
   // R11-R13 ----------------------------------------------------------------
@@ -833,7 +860,7 @@ void main() {
   // R11-R15/R28 -------------------------------------------------------------
   settingsTest('R11-R15/R28: a busy disconnect keeps its button, ignores taps '
       'and announces once', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final log = AnnouncementLog(tester);
     A11yAnnouncer.reset();
     addTearDown(A11yAnnouncer.reset);
@@ -900,12 +927,13 @@ void main() {
       expect(busyEntries, hasLength(1), reason: 'announced once');
       expect(busyEntries.single.assertive, isFalse, reason: 'polite');
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R16 ----------------------------------------------------------------
   settingsTest('R11-R16: a sign-in answer that arrives after a disconnect does '
       'not revive the source', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final h = SettingsV2Harness();
     h.accounts.connectGate = Completer<void>();
     await withHarness(tester, h, (h) async {
@@ -946,6 +974,7 @@ void main() {
       await _settle(tester);
       expect(h.accounts.connectCalls, hasLength(2));
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R17 ----------------------------------------------------------------
@@ -1048,7 +1077,7 @@ void main() {
   // R11-R19 ----------------------------------------------------------------
   settingsTest('R11-R19: a remote sign-out failure after disconnect shows no '
       'error (PARAM:remote-outcome)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final outcomes = <AppFailure?>[
       null,
       const AppFailure.offline(),
@@ -1079,12 +1108,13 @@ void main() {
         );
       }, location: _calendarsRoute);
     }
+    semantics.dispose();
   });
 
   // R11-R20 ----------------------------------------------------------------
   settingsTest('R11-R20: after a disconnect the source has no button and the '
       'others keep theirs', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final h = SettingsV2Harness(
       accounts: _conn({
         _google: CalendarConnection.connected,
@@ -1103,12 +1133,13 @@ void main() {
       );
       expect(_disconnect(_ms), findsOne);
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R21 ----------------------------------------------------------------
   settingsTest('R11-R21: the fallback follows Google or Microsoft, then the '
       'platform default (PARAM:fallback); the confirm sets it', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -1230,12 +1261,13 @@ void main() {
       expect(h.state.activeSource, _ms);
       expect(h.container.read(rootAttentionProvider).calendars, isNull);
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R22 ----------------------------------------------------------------
   settingsTest('R11-R22: falling back to an Apple calendar that is not asked '
       'does not prompt by itself', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final permissions = FakePermissionService(
       calendar: CalendarPermissionState.notDetermined,
     );
@@ -1269,12 +1301,13 @@ void main() {
       expect(permissions.requests, [FakePermissionRequest.calendar]);
       expect(h.accounts.connectCalls.where((s) => s == _apple), hasLength(1));
     });
+    semantics.dispose();
   });
 
   // R11-R23/R30 ------------------------------------------------------------
   settingsTest('R11-R23/R30: the Accounts section lists Manage, then the '
       'disconnect buttons, in order (PARAM:order)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -1386,12 +1419,13 @@ void main() {
       expect(_manage(), findsNothing);
       expect(find.text(_l10n.settingsAccountsTitle), findsNothing);
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R24 ----------------------------------------------------------------
   settingsTest('R11-R24: large text wraps the account buttons and keeps 48 dp '
       '(PARAM:scale)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final heights = <double, double>{};
     for (final scale in [1.0, 1.3, 2.0, 3.0]) {
       final h = SettingsV2Harness(
@@ -1448,12 +1482,13 @@ void main() {
       greaterThan(heights[1.0]!),
       reason: 'the busy label wraps at 3.0',
     );
+    semantics.dispose();
   });
 
   // R11-R25 ----------------------------------------------------------------
   settingsTest('R11-R25: the Reminders value shows only when leave-by is on '
       'and notifications are denied (PARAM:reminders)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     for (final leave in [true, false]) {
       for (final status in [
         AppPermissionStatus.denied,
@@ -1504,13 +1539,14 @@ void main() {
         });
       }
     }
+    semantics.dispose();
   });
 
   // R11-R27 ----------------------------------------------------------------
   settingsTest('R11-R27: focus stays on the source row after a disconnect', (
     tester,
   ) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final h = SettingsV2Harness(
       accounts: _conn({
         _google: CalendarConnection.connected,
@@ -1531,11 +1567,12 @@ void main() {
       });
       expect(inRow, isTrue, reason: 'focus is in source-row-google');
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   settingsTest('R11-R27: a page left during a disconnect raises no error and '
       'takes no focus', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final h = SettingsV2Harness(
       accounts: _conn({_google: CalendarConnection.connected}),
     );
@@ -1559,12 +1596,13 @@ void main() {
         reason: 'no focus request brought the page back',
       );
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R29 ----------------------------------------------------------------
   settingsTest('R11-R29: one polite finish announcement names the applied '
       'source (PARAM:announce)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final rows =
         <
           ({
@@ -1680,6 +1718,7 @@ void main() {
         log.clear();
       }
     }
+    semantics.dispose();
   });
 
   // R11-R31 ----------------------------------------------------------------
@@ -1687,7 +1726,7 @@ void main() {
       'the confirm announces the applied one (PARAM:sheetbody)', (
     tester,
   ) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -1807,12 +1846,13 @@ void main() {
         ),
       );
     }, location: _calendarsRoute);
+    semantics.dispose();
   });
 
   // R11-R32 ----------------------------------------------------------------
   settingsTest('R11-R32: the Apple banner matches the permission state '
       '(PARAM:apple)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -1929,12 +1969,13 @@ void main() {
         }
       }, location: _calendarsRoute);
     }
+    semantics.dispose();
   });
 
   // R11-R33 ----------------------------------------------------------------
   settingsTest('R11-R33: Manage in iOS Settings shows only when it helps '
       '(PARAM:manage)', (tester) async {
-    _semantics(tester);
+    final semantics = _semantics(tester);
     final cases =
         <
           ({
@@ -2007,5 +2048,6 @@ void main() {
         );
       }, location: _calendarsRoute);
     }
+    semantics.dispose();
   });
 }
