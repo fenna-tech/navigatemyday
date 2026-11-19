@@ -12,7 +12,7 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
 1. You run `scripts/release_tag.sh minor` (see below). It creates an annotated tag `vX.Y.Z` on `origin/main` and pushes only that tag.
 2. The tag push starts two workflows. They run side by side and do not wait for each other.
    - **iOS TestFlight** (`ios-testflight.yml`):
-     - `ios` (macOS 26 runner, Xcode 26.6): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze` (Flutter 3.47.9), writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
+     - `ios` (`xcode-27` runner image, Xcode 27.2): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze` (Flutter 3.47.9), writes `env/prod.json` and the API key from secrets, runs `flutter build ios --release --no-codesign`, then `xcodebuild archive` and `xcodebuild -exportArchive`. Signing is cloud-managed by Xcode through the App Store Connect API key (`-allowProvisioningUpdates`); the export uses `destination = upload`, which uploads straight to App Store Connect.
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
      - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
@@ -53,10 +53,16 @@ Watch both runs in the repository's Actions tab (**iOS TestFlight** and **Androi
 
 If a workflow failed (for example a missing secret) and you have fixed the cause, re-run it without moving the tag. The rule is the same for both platforms: run it from `main` only (the job refuses other branches), and enter the existing tag (`v0.2.0`). The workflow checks out that tag, so the code is the same as before.
 
-- iOS: Actions, **iOS TestFlight**, **Run workflow**, enter the tag.
+- iOS: Actions, **iOS TestFlight**, **Run workflow**, enter the tag. Set `upload` to false for a dry run (see below).
 - Android: Actions, **Android Play**, **Run workflow**, enter the tag. See the Android section below.
 
 "Run workflow" only appears once the workflow file is on the default branch, and the workflow file used is the one on `main`, so a fix to a workflow itself must be merged first.
+
+### iOS dry run
+
+To build, archive and sign without uploading anything: Actions, **iOS TestFlight**, **Run workflow**, branch `main`, enter an existing `tag`, set `upload` to false. The default is true, and tag pushes always upload.
+
+The dry run still runs `xcodebuild archive` and `xcodebuild -exportArchive` with cloud-managed signing, so signing is validated. The export uses a temporary copy of `ios/ExportOptions.plist` with `destination` set to `export` (the committed file is not changed), so the build stays on the runner. The job summary says "Dry run: built and signed, not uploaded" instead of "Uploaded to App Store Connect".
 
 Do not delete and re-push a tag that has already uploaded a build; create a new release instead.
 
@@ -104,7 +110,13 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 
 ### 4. Runner image
 
-The workflow uses `macos-26` and selects Xcode 26.6 explicitly (`XCODE_VERSION` in the workflow). Apple requires App Store uploads to be built with the iOS 26 SDK or later, and Xcode 27 is still a preview on GitHub's images, so it cannot be used for uploads. If GitHub removes Xcode 26.6 from the image, the "Select Xcode" step fails and lists the installed versions; change `XCODE_VERSION`. When Xcode 27 reaches release, move to it deliberately.
+The `ios` job runs on the GitHub-hosted `xcode-27` image (macOS 27, arm64; image list: `images/macos/xcode-27-arm64-Readme.md` in actions/runner-images) and selects Xcode 27.2 explicitly (`XCODE_VERSION` in the workflow).
+
+- **Why Xcode 27:** App Store Connect rejects uploads not built with the iOS 27 SDK (ITMS-90725, required for uploads from April 2027). Xcode 27.2 ships the iOS 27 SDK.
+- **What the "Select Xcode" step checks:** `/Applications/Xcode_27.2.app` exists, `xcodebuild -version` reports exactly `Xcode 27.2`, and the iphoneos SDK has major version 27. It also exports `DEVELOPER_DIR` so later steps use that Xcode. Any mismatch fails the job before the build.
+- **Preview image:** GitHub labels the `xcode-27` image "preview". Jobs can queue longer than usual and the image contents can change. If the runner is unavailable on release day, wait and re-run the tag later with **Run workflow** (see "Re-running a tag"). Nothing needs to be re-tagged.
+- **Changing the version:** when GitHub updates the image (for example to Xcode 27.3), check its readme for the installed versions, then change `XCODE_VERSION` in the workflow (and the expected version in this section). If GitHub removes 27.2, the step fails and lists the installed Xcode versions. When the image leaves preview or is renamed, update `runs-on` too.
+- Nothing is uploaded from a laptop, whatever Xcode is installed there.
 
 ## Android (Play internal testing)
 
@@ -174,7 +186,9 @@ Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-1
 | Archive or export fails with "Provisioning profile ... doesn't include the ... entitlement" or "No profiles for tech.fenna.navigatemyday" | The CarPlay Driving Task entitlement is not approved or not enabled on the App ID, or the API key is not Admin. Fix in the developer account, then re-run the tag. |
 | "Cloud signing permission error" or "No Accounts" | The API key lacks the Admin role, or the Key ID or Issuer ID secret is wrong. |
 | Upload rejected: build number already used, or "The bundle version must be higher than the previously uploaded version" | A build with this version and build number already exists in App Store Connect. A new commit on `main` gives a higher number: merge something and cut a new tag (`patch`). Also check that no higher version train than this tag was uploaded earlier (for example a manual `1.0.0`); App Store Connect does not accept a lower version than a released one. |
-| "Select Xcode" lists other versions | Change `XCODE_VERSION` in the workflow to an installed version. |
+| "Select Xcode": `Xcode_27.2.app not found` (lists other versions), or `xcodebuild reports ..., expected Xcode 27.2`, or the SDK major is not 27 | The image no longer matches the pinned version. Check the `xcode-27` image readme and change `XCODE_VERSION` in the workflow to an installed version, then re-run the tag. |
+| iOS job waits a long time to start, or the `xcode-27` label is not found | The image is a GitHub preview and can queue or be unavailable. Wait, then re-run the tag with **Run workflow**. |
+| Upload rejected with ITMS-90725 | The build used an older SDK. Check the "Select Xcode" step output and `XCODE_VERSION`. |
 | iOS: any failure after the build starts | Download the `ios-build-diagnostics-<tag>` artifact from the run (logs and dSYMs, kept 7 days). |
 | Android: Play rejects the versionCode | The versionCode is already used by an earlier upload. Cut a new release from a newer commit on `main`. |
 
