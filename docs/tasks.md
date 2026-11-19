@@ -1015,7 +1015,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: type.md: new `AppTextStyles.rowValue` (15/400) and `attentionValue` (15/500); titles `rowTitle` 600; 10 FIGMA CHANGEs. PM: C1 row titles 600 (code wins; component `121:272` follows, v2 frames too); R11-R11 half-width cap is a build item for R11-10 (8e18fff)
 - [x] **R11-6** Color and measured contrast (light/dark, all 4 schemes) for the Settings root · agent: color-designer (`color-expert`, `better-colors`) · files: `docs/design/r11-settings-polish/tokens.md` · depends on: R11-4
       Done: tokens.md: 7 badge fills lifted in dark mode only; attention uses `warning`; worst after: text 4.52:1, glyph 4.15:1, tile-on-card 3.70:1, all pass in 4 schemes × light/dark; 12 FIGMA CHANGEs (ba403a7)
-- [ ] **R11-7** Figma: apply R11-5 then R11-6 FIGMA CHANGEs · agent: canvas-designer · depends on: R11-5, R11-6
+- [x] **R11-7** Figma: apply R11-5 then R11-6 FIGMA CHANGEs · agent: canvas-designer · depends on: R11-5, R11-6
+      Done: 22/22 type + color changes applied (all 8 Theme modes; row titles 600 also update v2 root frames), then two slips fixed: Calendars content frame hugs, 1.3x busy label 22 (db63719, 7c1adbd)
 - [ ] **R11-8** a11y audit · agent: a11y-designer · files: `docs/design/r11-settings-polish/a11y.md` · depends on: R11-7
 - [ ] **R11-9** Design review · agent: design-reviewer · files: `docs/design/r11-settings-polish/review.md` · depends on: R11-8
 - [ ] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
