@@ -1060,7 +1060,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: R22 tap and R24 taps fixed (482d3e8); remaining: R22 asserts the wrong call (→ R11-21i), R24 Disconnect label height at 2.0 is an app bug (→ R11-21h), R32 Apple label (→ R11-21i). PM: the Apple row shows the account label "iCloud" with full access, like Google/Microsoft show their account, instead of the spec's generic "Connected"
 - [x] **R11-21h** Disconnect label line height 1.4 at scale ≥ 2.0 · agent: component-builder · files: `lib/features/settings/widgets/disconnect_account_button.dart` · depends on: R11-21g
       Done: Disconnect label uses `rowLineHeight` in idle and busy; button tests pass (82e1d08)
-- [ ] **R11-21i** Rule tests R22 (Allow calls `connect(apple)`), R32 ("iCloud") · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart`, `test/support/` · depends on: R11-21g
+- [x] **R11-21i** Rule tests R22 (Allow calls `connect(apple)`), R32 ("iCloud") · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart`, `test/support/` · depends on: R11-21g
+      Done: R22 asserts `connect(apple)` with no prompt before the tap, R32 asserts "iCloud"; settings folder 356 pass, 0 fail (5f3cfec)
 - [ ] **R11-21c** Remove dead arb keys · agent: feature-builder (haiku) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: R11-21b
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
