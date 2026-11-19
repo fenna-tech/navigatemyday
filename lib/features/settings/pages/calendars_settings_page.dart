@@ -326,7 +326,7 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
         const SizedBox(height: AppSpacing.xxl),
         _DefaultCalendarRow(
           value: defaultName,
-          enabled: candidates.isNotEmpty,
+          enabled: candidates.isNotEmpty && !appleNotAsked && !isRestricted,
           onTap: () => _chooseDefault(candidates, defaultId, activeSource),
         ),
         const SizedBox(height: AppSpacing.sm),
