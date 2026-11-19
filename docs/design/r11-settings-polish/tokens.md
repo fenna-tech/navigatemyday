@@ -75,6 +75,11 @@ Attention is `warning` in every scheme and mode, and it always comes with a glyp
 
 - Light: the Reminders tile (`badgeAmber`, hue 60) is 11 to 13 degrees from the light `warning` (hue 71 to 73), and the Calendars tile (`badgeRed`, hue 28) is 3 to 9 degrees from light `error` (hue 19 to 31). Both are inside the 15 degree rule.
 - Decision: accepted, not changed. Tiles are fixed identity colors with a title beside them. Attention always carries a glyph and words. Destructive is a text label on the page, never on a tile. Recorded here so design-reviewer can challenge it (LOW).
+- Measured light hue gaps (Earth light, OKLCH hue from the hex values): Reminders tile `badgeAmber` `#B3650F` at 59.8 degrees against `warning` `#87570A` at 71.1 degrees, gap 11.3 degrees; Calendars tile `badgeRed` `#C0453A` at 28.4 degrees against `error` `#A12E3A` at 19.2 degrees, gap 9.2 degrees.
+- Conditions for accepting the overlap (design-reviewer, review.md finding 6; the acceptance holds only while all three hold):
+  1. Tiles never encode state.
+  2. `warning` and `error` are never used as tile fills.
+  3. The overlap is revisited if a tile is ever recolored to carry status.
 
 ## 3. Contrast
 
