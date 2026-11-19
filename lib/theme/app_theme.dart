@@ -53,6 +53,22 @@ abstract final class AppTextStyles {
     color: palette.foreground,
   );
 
+  /// v2 `text/row-value`: 15 regular, 1.2 line height, muted.
+  static TextStyle rowValue(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.callout,
+    fontWeight: FontWeight.w400,
+    height: 1.2,
+    color: palette.mutedForeground,
+  );
+
+  /// v2 `text/attention-value`: 15 medium, 1.2 line height, warning color.
+  static TextStyle attentionValue(AppPalette palette) => TextStyle(
+    fontSize: AppFontSize.callout,
+    fontWeight: FontWeight.w500,
+    height: 1.2,
+    color: palette.warning,
+  );
+
   /// v2 `text/button-label`: 17 semibold. Color is set by the button.
   static const TextStyle buttonLabel = TextStyle(
     fontSize: AppFontSize.headline,

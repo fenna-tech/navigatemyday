@@ -11,20 +11,35 @@ const _shared = <String, int>{
   'onAccent': 0xFFFFFFFF,
   'scrim': 0xFF000000,
   'shadow': 0xFF000000,
-  'badgeBlue': 0xFF2E6F9E,
   'badgeBlueLight': 0xFF4A86B8,
-  'badgeGreen': 0xFF3F7F4F,
-  'badgeAmber': 0xFFB3650F,
   'badgeCyan': 0xFF1F7F8C,
   'badgePurple': 0xFF7E5AA8,
-  'badgeRed': 0xFFC0453A,
-  'badgePink': 0xFFB8507A,
-  'badgeIndigo': 0xFF5560A8,
-  'badgeSlate': 0xFF5F6B7A,
   'brandMicrosoft': 0xFF0078D4,
   'appIconStandard': 0xFF2563EB,
   'appIconMonochrome': 0xFF1E232D,
   'appIconFounders': 0xFFB0663F,
+};
+
+// Badge fills differ by mode (tokens.md section 2.1): light unchanged, dark
+// lifted to a shared relative luminance of about 0.20.
+const _badgesLight = <String, int>{
+  'badgeBlue': 0xFF2E6F9E,
+  'badgeGreen': 0xFF3F7F4F,
+  'badgeAmber': 0xFFB3650F,
+  'badgeRed': 0xFFC0453A,
+  'badgePink': 0xFFB8507A,
+  'badgeIndigo': 0xFF5560A8,
+  'badgeSlate': 0xFF5F6B7A,
+};
+
+const _badgesDark = <String, int>{
+  'badgeBlue': 0xFF4182B2,
+  'badgeGreen': 0xFF498958,
+  'badgeAmber': 0xFFB76815,
+  'badgeRed': 0xFFD05347,
+  'badgePink': 0xFFC15982,
+  'badgeIndigo': 0xFF6A77C1,
+  'badgeSlate': 0xFF707D8C,
 };
 
 const _earthLight = <String, int>{
@@ -340,13 +355,16 @@ void main() {
   group('v2 palette values (tokens.md section 2)', () {
     test('role table covers all 37 roles', () {
       expect(_roles, hasLength(37));
-      expect(_shared.length + _earthLight.length, 37);
+      expect(_shared.length + _badgesLight.length + _earthLight.length, 37);
     });
 
     for (final v in _variants) {
       test('${v.label}: every role equals the spec hex', () {
         final p = v.palette;
-        final all = {..._shared, ...v.expected};
+        final badges = v.brightness == Brightness.dark
+            ? _badgesDark
+            : _badgesLight;
+        final all = {..._shared, ...badges, ...v.expected};
         expect(all.keys.toSet(), _roles.keys.toSet());
         all.forEach((role, hex) {
           expect(
