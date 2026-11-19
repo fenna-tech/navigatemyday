@@ -1,7 +1,9 @@
 # Build the iOS app and upload it to TestFlight when a version tag is pushed.
 #
 # Trigger: push of a tag vMAJOR.MINOR.PATCH (create it with scripts/release_tag.sh),
-# or "Run workflow" with an existing tag. Setup and troubleshooting: docs/release.md.
+# or "Run workflow" with an existing tag. Set "upload" to false for a dry run that builds,
+# archives and signs but uploads nothing to App Store Connect. Tag pushes always upload.
+# Setup and troubleshooting: docs/release.md.
 #
 # Version rules:
 #   CFBundleShortVersionString = tag without the leading "v"   (pubspec.yaml is not used)
@@ -21,6 +23,11 @@ on:
         description: 'Existing release tag to build and upload (vMAJOR.MINOR.PATCH)'
         required: true
         type: string
+      upload:
+        description: 'Upload to TestFlight (false = build, archive and sign only, uploads nothing)'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -46,23 +53,30 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      upload: ${{ steps.tag.outputs.upload }}
     steps:
       - id: tag
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
+          INPUT_UPLOAD: ${{ inputs.upload }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             tag="$INPUT_TAG"
+            if [ "$INPUT_UPLOAD" = "false" ]; then upload=false; else upload=true; fi
           else
             tag="$REF_NAME"
+            upload=true
           fi
           if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag is not vMAJOR.MINOR.PATCH."
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$tag"
+            echo "upload=$upload"
+          } >> "$GITHUB_OUTPUT"
 
   ios:
     name: Build and upload to TestFlight
@@ -70,16 +84,19 @@ jobs:
     # Secrets live in the protected "testflight" environment (see docs/release.md).
     environment: testflight
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    # macos-26 has Xcode 26.x. Apple requires uploads built with the iOS 26 SDK or later,
-    # which macos-15 (Xcode 16.x) cannot produce. Xcode 27 is a public preview on the
-    # runner images and cannot be used for App Store uploads.
-    runs-on: macos-26
+    # xcode-27 is a GitHub-hosted macOS 27 arm64 image (actions/runner-images,
+    # images/macos/xcode-27-arm64-Readme.md) with Xcode 27.2 and the iOS 27 SDK. Apple
+    # requires the iOS 27 SDK for uploads (ITMS-90725). GitHub labels this image "preview",
+    # so jobs may queue longer or the image may change; if it is unavailable, re-run the
+    # tag later with "Run workflow".
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-      # Must be a version listed for macos-26 in actions/runner-images
-      # (images/macos/macos-26-arm64-Readme.md). The step below lists what is installed on failure.
-      XCODE_VERSION: '26.6'
+      UPLOAD: ${{ needs.preflight.outputs.upload }}
+      # Must be a version listed for xcode-27 in actions/runner-images
+      # (images/macos/xcode-27-arm64-Readme.md). The step below lists what is installed on failure.
+      XCODE_VERSION: '27.2'
     steps:
       - name: Check out the tagged commit with full history
         uses: actions/checkout@v4
@@ -126,7 +143,20 @@ jobs:
             exit 1
           fi
           sudo xcode-select -s "$app"
-          xcodebuild -version
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          first="$(xcodebuild -version | head -n 1)"
+          echo "$first"
+          if [ "$first" != "Xcode ${XCODE_VERSION}" ]; then
+            echo "::error::xcodebuild reports '$first', expected 'Xcode ${XCODE_VERSION}'."
+            exit 1
+          fi
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iphoneos SDK $sdk"
+          if [ "${sdk%%.*}" != "27" ]; then
+            echo "::error::iphoneos SDK is $sdk, expected major version 27."
+            exit 1
+          fi
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -208,16 +238,25 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/logs/archive.log"
 
-      # destination=upload in ExportOptions.plist makes this upload to App Store Connect.
+      # ios/ExportOptions.plist has destination=upload, which uploads to App Store Connect.
+      # For a dry run (UPLOAD=false) a temporary copy with destination=export is used, so the
+      # archive is still exported and re-signed for distribution but nothing is uploaded.
       - name: Export and upload to App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
+          plist="ios/ExportOptions.plist"
+          if [ "$UPLOAD" != "true" ]; then
+            plist="$RUNNER_TEMP/ExportOptions.dryrun.plist"
+            cp ios/ExportOptions.plist "$plist"
+            /usr/libexec/PlistBuddy -c "Set :destination export" "$plist"
+            echo "Dry run: exporting locally, nothing is uploaded."
+          fi
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
-            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportOptionsPlist "$plist" \
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
@@ -229,7 +268,11 @@ jobs:
         if: success()
         run: |
           {
-            echo "## iOS TestFlight upload"
+            if [ "$UPLOAD" = "true" ]; then
+              echo "## iOS TestFlight upload"
+            else
+              echo "## iOS TestFlight dry run"
+            fi
             echo
             echo "| | |"
             echo "|---|---|"
@@ -238,7 +281,11 @@ jobs:
             echo "| Build number (CFBundleVersion) | $BUILD_NUMBER |"
             echo "| Commit | \`$(git rev-parse HEAD)\` |"
             echo
-            echo "Uploaded to App Store Connect. Processing in TestFlight takes a few minutes."
+            if [ "$UPLOAD" = "true" ]; then
+              echo "Uploaded to App Store Connect. Processing in TestFlight takes a few minutes."
+            else
+              echo "Dry run: built and signed, not uploaded."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Redact App Store Connect IDs from logs
