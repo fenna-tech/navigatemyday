@@ -23,8 +23,13 @@ const Duration kBackgroundRefreshTimeout = Duration(seconds: 25);
 /// engine), leaving time for the ETA lookups and the scheduling.
 const Duration kBackgroundLiveSyncTimeout = Duration(seconds: 12);
 
+/// Longest the [BackgroundEventsHook] may take (the Siri hook may geocode).
+/// Past it the hook is abandoned and told to stop, so a slow hook never fails
+/// a run whose reminders are already synced.
+const Duration kBackgroundEventsHookTimeout = Duration(seconds: 8);
+
 /// Called with the loaded events after the reminder sync (the Siri stops
-/// publish). [isCancelled] turns true when the run ends.
+/// publish). [isCancelled] turns true when the hook times out or the run ends.
 typedef BackgroundEventsHook = Future<void> Function(
   List<CalendarEvent> events,
   AppSettings settings,
@@ -63,8 +68,9 @@ class _Cancel {
 ///   see), and an event without an ETA (no location in the background) keeps
 ///   its pending reminder (RM-10).
 /// - After the reminder sync, [onEvents] gets the loaded events (when there
-///   are any to base it on and the run is live). A throwing hook never fails
-///   the run.
+///   are any to base it on and the run is live), bounded by
+///   [eventsHookTimeout]. A throwing or timed-out hook never fails the run; an
+///   abandoned hook is told to stop through its own token.
 /// - Touches nothing on a failed run: no settings, no calendar chosen, or a
 ///   cache that never synced.
 ///
@@ -77,11 +83,18 @@ Future<bool> runBackgroundRefresh(
   ProviderContainer container, {
   Duration timeout = kBackgroundRefreshTimeout,
   Duration liveSyncTimeout = kBackgroundLiveSyncTimeout,
+  Duration eventsHookTimeout = kBackgroundEventsHookTimeout,
   BackgroundEventsHook? onEvents,
 }) async {
   final cancel = _Cancel();
   try {
-    await _run(container, liveSyncTimeout, cancel, onEvents).timeout(timeout);
+    await _run(
+      container,
+      liveSyncTimeout,
+      eventsHookTimeout,
+      cancel,
+      onEvents,
+    ).timeout(timeout);
     return true;
   } on TimeoutException {
     debugPrint('Background refresh timed out');
@@ -97,6 +110,7 @@ Future<bool> runBackgroundRefresh(
 Future<void> _run(
   ProviderContainer c,
   Duration liveSyncTimeout,
+  Duration eventsHookTimeout,
   _Cancel cancel,
   BackgroundEventsHook? onEvents,
 ) async {
@@ -135,10 +149,19 @@ Future<void> _run(
   }
 
   if (onEvents == null || events == null || cancel.isCancelled) return;
+  // Its own token: a hook that times out is abandoned and must not publish
+  // later.
+  final hook = _Cancel(cancel);
   try {
-    await onEvents(events, settings, () => cancel.isCancelled);
+    await onEvents(
+      events,
+      settings,
+      () => hook.isCancelled,
+    ).timeout(eventsHookTimeout);
   } on Object catch (e) {
     debugPrint('Background events hook failed: ${e.runtimeType}');
+  } finally {
+    hook.cancel();
   }
 }
 
