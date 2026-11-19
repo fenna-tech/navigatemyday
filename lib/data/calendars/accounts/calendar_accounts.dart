@@ -29,6 +29,14 @@ final calendarRestoreTimeoutProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 15),
 );
 
+/// How long the remote sign-out of [CalendarAccounts.disconnect] may take.
+/// When the provider has not answered by then it is given up on: the source is
+/// forgotten locally all the same and a late answer is ignored. Tests override
+/// it with a short duration.
+final calendarDisconnectTimeoutProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 15),
+);
+
 /// The connection state of every calendar provider: `ref.watch` the state for
 /// screens, call the methods through `.notifier`.
 ///
@@ -48,7 +56,10 @@ final calendarAccountsProvider =
 
 class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   late Map<CalendarSource, CalendarProvider> _providers;
-  final Map<CalendarSource, Future<Result<ProviderAccount, AppFailure>>>
+  // The interactive sign-ins in progress. A completer, not the sign-in future
+  // itself: the SDK cannot cancel a sign-in, so [disconnect] completes it
+  // (cancelled) while the SDK call is still pending.
+  final Map<CalendarSource, Completer<Result<ProviderAccount, AppFailure>>>
   _connecting = {};
   Future<void>? _restoring;
   // Sources whose first restore has not completed; they read `connecting`.
@@ -246,16 +257,27 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   /// from Apple means `denied`; other failures keep the previous state and
   /// are recorded in [AccountStatus.lastFailure]. Overlapping calls for one
   /// source share one sign-in.
+  ///
+  /// A [disconnect] while the sign-in is pending completes the returned future
+  /// with `Err(cancelled)` at once; the SDK call cannot be aborted, so its late
+  /// answer is dropped (see [_connect]).
   Future<Result<ProviderAccount, AppFailure>> connect(CalendarSource source) {
     final running = _connecting[source];
-    if (running != null) return running;
-    // A block body: returning the removed future would make it wait for
-    // itself.
-    final future = _connect(source).whenComplete(() {
-      _connecting.remove(source);
-    });
-    _connecting[source] = future;
-    return future;
+    if (running != null) return running.future;
+    final completer = Completer<Result<ProviderAccount, AppFailure>>();
+    _connecting[source] = completer;
+    unawaited(() async {
+      Result<ProviderAccount, AppFailure> result;
+      try {
+        result = await _connect(source);
+      } on Object catch (e) {
+        result = Err(mapProviderError(e));
+      }
+      // A disconnect (and perhaps a newer connect) may have replaced it.
+      if (identical(_connecting[source], completer)) _connecting.remove(source);
+      if (!completer.isCompleted) completer.complete(result);
+    }());
+    return completer.future;
   }
 
   Future<Result<ProviderAccount, AppFailure>> _connect(
@@ -282,7 +304,22 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         account: before.account,
       ),
     );
+    final epoch = _epochOf(source);
     final result = await _call(provider.signIn);
+    if (_epochOf(source) != epoch) {
+      // A disconnect came in while the sign-in sheet was open. Its answer is
+      // older than what the user did: set nothing. A session it created must
+      // not survive (the next `restoreAll` would find it), unless a newer
+      // sign-in or connection owns the plugin now.
+      if (result.isOk &&
+          !_connecting.containsKey(source) &&
+          state[source]?.connection != CalendarConnection.connected) {
+        await _call(provider.signOut);
+      }
+      return const Err(
+        AppFailure.cancelled(debugMessage: 'disconnected during sign-in'),
+      );
+    }
     switch (result) {
       case Ok(:final value):
         // A restore that is still running answers an older question.
@@ -332,12 +369,19 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     };
   }
 
-  /// Signs out of [source], revokes what the provider can revoke, and removes
-  /// its cached events and sync state. The source becomes `signedOut`.
+  /// Forgets [source] on this device: its cached events, sync state and
+  /// account. The source becomes `signedOut` and [restoreAll] does not ask the
+  /// provider again until the user connects.
   ///
-  /// If the provider cannot sign out, nothing changes and its failure is
-  /// returned. If only the cache cannot be cleared, the source is signed out
-  /// and `Err(storage)` is returned.
+  /// The remote sign-out (revoking what the provider can revoke) runs under
+  /// [calendarDisconnectTimeoutProvider]. A failure or timeout of it is
+  /// ignored: the local state is cleared and the result is `Ok`. It is
+  /// `Err(storage)` only when the cache could not be cleared (the source is
+  /// signed out all the same).
+  ///
+  /// An interactive sign-in that is pending is cancelled: its [connect] future
+  /// completes with `Err(cancelled)` and the SDK's late answer is dropped. The
+  /// OS sign-in sheet itself stays open until the user closes it.
   ///
   /// Apple Calendar cannot be revoked from the app: the user turns access off
   /// in iOS Settings, and the next [restoreAll] connects it again while access
@@ -349,10 +393,23 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         AppFailure.notConfigured(debugMessage: 'provider unavailable'),
       );
     }
-    // A restore that is still running must not bring the account back.
+    // A restore or sign-in that is still running must not bring the account
+    // back.
     _epochs[source] = _epochOf(source) + 1;
-    final result = await _call(provider.signOut);
-    if (result.isErr) return result;
+    final pending = _connecting.remove(source);
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(
+        const Err(AppFailure.cancelled(debugMessage: 'disconnected')),
+      );
+    }
+    final deadline = ref.read(calendarDisconnectTimeoutProvider);
+    try {
+      // The result is ignored on purpose: the user's choice to disconnect
+      // wins over a provider that cannot be reached.
+      await _call(provider.signOut).timeout(deadline);
+    } on TimeoutException {
+      // Same: forget it locally.
+    }
     final cleared = await _forget(source);
     _set(
       source,

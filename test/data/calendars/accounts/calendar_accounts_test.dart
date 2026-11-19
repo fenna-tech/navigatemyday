@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,16 +7,21 @@ import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
+import 'package:navigatemyday/data/calendars/microsoft/microsoft_calendar_provider.dart';
+import 'package:navigatemyday/data/calendars/microsoft/msal_client.dart';
 import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/calendars/models/provider_events_page.dart';
+import 'package:navigatemyday/data/calendars/providers/calendar_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_cache.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
+import 'package:navigatemyday/data/fakes/fake_msal_client.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 
+import '../../http/scripted_adapter.dart';
 import '../calendar_test_support.dart';
 import '../../../support/override_utils.dart';
 
@@ -28,12 +34,39 @@ final _window = (
   endUtc: DateTime.utc(2026, 12, 16, 8),
 );
 
+/// A fake whose sign-out can hang, throw, or fail after the plugin dropped
+/// its session (the case where the remote call fails but the local session
+/// is gone anyway).
+class _SignOutProvider extends FakeCalendarProvider {
+  _SignOutProvider({required super.source});
+
+  Future<void>? signOutGate;
+  Object? signOutThrows;
+  bool dropsSessionOnFailure = false;
+
+  @override
+  Future<Result<void, AppFailure>> signOut() async {
+    await signOutGate;
+    final thrown = signOutThrows;
+    if (thrown != null) {
+      signOutCalls++;
+      if (dropsSessionOnFailure) account = null;
+      throw thrown;
+    }
+    final result = await super.signOut();
+    if (result.isErr && dropsSessionOnFailure) account = null;
+    return result;
+  }
+}
+
 class _Setup {
   _Setup({
     FakeCalendarProvider? google,
     FakeCalendarProvider? microsoft,
     FakeCalendarProvider? apple,
     Duration? restoreTimeout,
+    Duration? disconnectTimeout,
+    CalendarProvider? microsoftProvider,
   }) : google = google ?? FakeCalendarProvider(source: _google),
        microsoft = microsoft ?? FakeCalendarProvider(source: _ms),
        apple = apple,
@@ -42,12 +75,16 @@ class _Setup {
       overrides: dedupeOverrides([
         calendarProvidersProvider.overrideWithValue({
           _google: this.google,
-          _ms: this.microsoft,
+          _ms: microsoftProvider ?? this.microsoft,
           _apple: ?apple,
         }),
         calendarCacheProvider.overrideWithValue(cache),
         if (restoreTimeout != null)
           calendarRestoreTimeoutProvider.overrideWithValue(restoreTimeout),
+        if (disconnectTimeout != null)
+          calendarDisconnectTimeoutProvider.overrideWithValue(
+            disconnectTimeout,
+          ),
       ]),
       retry: noProviderRetry,
     );
@@ -432,18 +469,180 @@ void main() {
       expect(await setup.cache.eventsFor(_ms, {'cal-1'}), hasLength(1));
     });
 
-    test('a failing sign-out changes nothing', () async {
-      setup = _Setup();
+    test(
+      'a failing sign-out still forgets the source and returns Ok',
+      () async {
+        setup = _Setup();
+        await setup.accounts.connect(_google);
+        await setup.seedCache(_google);
+        setup.google.signOutResult = const Err(AppFailure.unknown());
+
+        final result = await setup.accounts.disconnect(_google);
+
+        expect(result.isOk, isTrue);
+        expect(setup.google.signOutCalls, 1);
+        expect(setup.status(_google).connection, CalendarConnection.signedOut);
+        expect(setup.status(_google).account, isNull);
+        expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+        expect(await setup.cache.syncState(_google, 'cal-1'), isNull);
+      },
+    );
+
+    test('a sign-out that throws still forgets the source', () async {
+      final google = _SignOutProvider(source: _google)
+        ..signOutThrows = StateError('plugin crashed');
+      setup = _Setup(google: google);
       await setup.accounts.connect(_google);
       await setup.seedCache(_google);
-      setup.google.signOutResult = const Err(AppFailure.unknown());
 
       final result = await setup.accounts.disconnect(_google);
 
-      expect(result.errorOrNull, isA<UnknownFailure>());
-      expect(setup.status(_google).connection, CalendarConnection.connected);
-      expect(await setup.cache.eventsFor(_google, {'cal-1'}), hasLength(1));
+      expect(result.isOk, isTrue);
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
     });
+
+    test('a sign-out that never answers is given up on at the deadline from '
+        'calendarDisconnectTimeoutProvider', () async {
+      final google = _SignOutProvider(source: _google)
+        ..signOutGate = Completer<void>().future;
+      setup = _Setup(
+        google: google,
+        disconnectTimeout: const Duration(milliseconds: 20),
+      );
+      await setup.accounts.connect(_google);
+      await setup.seedCache(_google);
+
+      final result = await setup.accounts.disconnect(_google);
+
+      expect(result.isOk, isTrue);
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).account, isNull);
+      expect(await setup.cache.eventsFor(_google, {'cal-1'}), isEmpty);
+    });
+
+    test('the disconnect deadline defaults to 15 seconds', () {
+      setup = _Setup();
+      expect(
+        setup.container.read(calendarDisconnectTimeoutProvider),
+        const Duration(seconds: 15),
+      );
+    });
+
+    test('restoreAll after a disconnect does not revive the source', () async {
+      setup = _Setup();
+      await setup.accounts.connect(_google);
+      await setup.accounts.disconnect(_google);
+
+      await setup.accounts.restoreAll();
+
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).account, isNull);
+    });
+
+    test('restoreAll after a disconnect whose remote sign-out failed does not '
+        'revive the source', () async {
+      final google = _SignOutProvider(source: _google)
+        ..dropsSessionOnFailure = true
+        ..signOutResult = const Err(AppFailure.offline());
+      setup = _Setup(google: google);
+      await setup.accounts.connect(_google);
+
+      final result = await setup.accounts.disconnect(_google);
+      await setup.accounts.restoreAll();
+
+      expect(result.isOk, isTrue);
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).account, isNull);
+    });
+
+    test(
+      'Microsoft: restoreAll after a disconnect does not revive it',
+      () async {
+        final msal = FakeMsalClient();
+        final microsoft = MicrosoftCalendarProvider(
+          msal: msal,
+          clientId: 'client-id',
+          httpClientAdapter: ScriptedAdapter((r, i) => const Reply(500)),
+        );
+        setup = _Setup(microsoftProvider: microsoft);
+        await setup.accounts.connect(_ms);
+        expect(setup.status(_ms).connection, CalendarConnection.connected);
+
+        final result = await setup.accounts.disconnect(_ms);
+        await setup.accounts.restoreAll();
+
+        expect(result.isOk, isTrue);
+        expect(msal.signOutCalls, 1);
+        expect(setup.status(_ms).connection, CalendarConnection.signedOut);
+        expect(setup.status(_ms).account, isNull);
+      },
+    );
+
+    test('Microsoft: a failing MSAL sign-out still clears the session and '
+        'disconnect returns Ok', () async {
+      final msal = FakeMsalClient();
+      final microsoft = MicrosoftCalendarProvider(
+        msal: msal,
+        clientId: 'client-id',
+        httpClientAdapter: ScriptedAdapter(
+          (r, i) => Reply(200, jsonEncode({'value': <Object>[]})),
+        ),
+      );
+      setup = _Setup(microsoftProvider: microsoft);
+      await setup.accounts.connect(_ms);
+      // With the account label known, listing the calendars costs the token
+      // call of the Graph request only.
+      var mark = msal.silentScopes.length;
+      await microsoft.calendars();
+      final withLabel = msal.silentScopes.length - mark;
+
+      msal.signOutError = const MsalError(MsalErrorKind.other);
+      final result = await setup.accounts.disconnect(_ms);
+      expect(result.isOk, isTrue);
+      expect(setup.status(_ms).connection, CalendarConnection.signedOut);
+
+      // The label is gone: it has to be read from MSAL again.
+      mark = msal.silentScopes.length;
+      await microsoft.calendars();
+      expect(msal.silentScopes.length - mark, withLabel + 1);
+    });
+
+    test(
+      'Microsoft provider: signOut clears the session on every path',
+      () async {
+        final msal = FakeMsalClient();
+        final microsoft = MicrosoftCalendarProvider(
+          msal: msal,
+          clientId: 'client-id',
+          httpClientAdapter: ScriptedAdapter(
+            (r, i) => Reply(200, jsonEncode({'value': <Object>[]})),
+          ),
+        );
+        Future<int> labelCost() async {
+          final mark = msal.silentScopes.length;
+          await microsoft.calendars();
+          return msal.silentScopes.length - mark;
+        }
+
+        await microsoft.restore();
+        final withLabel = await labelCost();
+        for (final error in <MsalError?>[
+          null,
+          const MsalError(MsalErrorKind.noAccount),
+          const MsalError(MsalErrorKind.other),
+          const MsalError(MsalErrorKind.offline),
+        ]) {
+          msal.signedIn = true;
+          await microsoft.restore();
+          expect(await labelCost(), withLabel, reason: 'label known: $error');
+          msal.signOutError = error;
+          await microsoft.signOut();
+          msal.signedIn = true;
+          expect(await labelCost(), withLabel + 1, reason: 'cleared: $error');
+        }
+      },
+    );
 
     test('a cache that cannot be cleared is a storage failure', () async {
       setup = _Setup();
@@ -461,6 +660,87 @@ void main() {
       final result = await setup.accounts.disconnect(_apple);
       expect(result.errorOrNull, isA<NotConfiguredFailure>());
     });
+  });
+
+  group('disconnect while a sign-in is pending', () {
+    test('connect completes with Err(cancelled) while the SDK call is pending, '
+        'and the late result is ignored and signed out', () async {
+      setup = _Setup();
+      await setup.accounts.restoreAll();
+      final signIn = Completer<void>();
+      setup.google.signInGate = signIn.future;
+      final connecting = setup.accounts.connect(_google);
+      await pumpEventQueue();
+      expect(setup.status(_google).connection, CalendarConnection.connecting);
+
+      final result = await setup.accounts.disconnect(_google);
+
+      expect(result.isOk, isTrue);
+      expect(setup.google.signOutCalls, 1);
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      // The page's await returns although the SDK has not answered.
+      final connectResult = await connecting.timeout(
+        const Duration(seconds: 1),
+      );
+      expect(connectResult.errorOrNull, isA<CancelledFailure>());
+
+      // The sign-in sheet is closed later with an account.
+      signIn.complete();
+      await pumpEventQueue();
+
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).account, isNull);
+      // Signed out again, best effort: the plugin session does not survive.
+      expect(setup.google.signOutCalls, 2);
+      expect(setup.google.account, isNull);
+      expect(await setup.cache.ownerAccountId(_google), isNull);
+
+      await setup.accounts.restoreAll();
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+    });
+
+    test('a late sign-in failure is ignored without a sign-out', () async {
+      setup = _Setup();
+      final signIn = Completer<void>();
+      setup.google
+        ..signInGate = signIn.future
+        ..signInResult = const Err(AppFailure.offline());
+      final connecting = setup.accounts.connect(_google);
+      await pumpEventQueue();
+      await setup.accounts.disconnect(_google);
+      expect((await connecting).errorOrNull, isA<CancelledFailure>());
+
+      signIn.complete();
+      await pumpEventQueue();
+
+      expect(setup.status(_google).connection, CalendarConnection.signedOut);
+      expect(setup.status(_google).lastFailure, isNull);
+      expect(setup.google.signOutCalls, 1);
+    });
+
+    test(
+      'a connect after the disconnect is not blocked by the old one',
+      () async {
+        setup = _Setup();
+        final first = Completer<void>();
+        setup.google.signInGate = first.future;
+        final stale = setup.accounts.connect(_google);
+        await pumpEventQueue();
+        await setup.accounts.disconnect(_google);
+        await stale;
+
+        setup.google.signInGate = null;
+        final result = await setup.accounts.connect(_google);
+        expect(result.isOk, isTrue);
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+
+        // The old sheet answers now: the new session stays.
+        first.complete();
+        await pumpEventQueue();
+        expect(setup.status(_google).connection, CalendarConnection.connected);
+        expect(setup.google.signOutCalls, 1);
+      },
+    );
   });
 
   group('connect and restore overlap', () {
