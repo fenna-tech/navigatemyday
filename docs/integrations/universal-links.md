@@ -48,32 +48,31 @@ Serving rules:
       "package_name": "tech.fenna.navigatemyday",
       "sha256_cert_fingerprints": [
         "3E:89:63:E9:D7:6C:7F:B2:67:5B:1F:9E:D2:37:7B:86:5D:AE:AF:66:57:74:B8:96:46:A6:C2:4A:D3:CA:CE:6F",
-        "<UPLOAD_KEY_SHA256 — TODO Marcus>",
-        "<PLAY_APP_SIGNING_SHA256 — TODO Marcus>"
+        "1E:1C:58:E3:25:E3:6A:FA:31:5D:30:F7:69:11:03:5E:F6:6D:6D:48:21:0A:47:87:F0:2C:93:7F:2C:FD:99:92"
       ]
     }
   }
 ]
 ```
 - First fingerprint: Android debug signing key.
-- The two `<...>` entries are placeholders (JSON has no comments, so they are explained here). The upload key and the Play App Signing key do not exist yet. Replace each with the real SHA-256, or remove the entry, before deploying. An unfilled placeholder must not ship (an invalid fingerprint string breaks nothing but is noise).
-- Upload key SHA-256: `keytool -list -v -keystore <upload-keystore.jks> -alias <alias>`.
-- Play App Signing SHA-256: Play Console, Setup, App integrity, App signing.
+- Second fingerprint: upload key (alias `upload`, `android/upload-keystore.jks`).
+- The Play App Signing key is not added yet. Add its SHA-256 when the app goes on Google Play (Play Console, Setup, App integrity, App signing).
 
 Serving rules: HTTPS, `Content-Type: application/json`, no redirect.
 
-## 4. Vercel notes (suggestion for the fenna.tech repo)
-Files live in `public/.well-known/` (Next.js): `apple-app-site-association` (no extension) and `assetlinks.json`. Vercel would serve the extensionless file with a non-JSON type, so set the header in `vercel.json`:
-```json
-{
-  "headers": [
+## 4. Website notes (fenna.tech repo)
+The site is Next.js (Nextra) on Vercel. The files live in `public/.well-known/`: `apple-app-site-association` (no extension) and `assetlinks.json`. Vercel would serve the extensionless file with a non-JSON type, so the AASA content type is set in the `headers()` function of the website's `next.config`:
+```js
+async headers() {
+  return [
     {
-      "source": "/.well-known/apple-app-site-association",
-      "headers": [{ "key": "Content-Type", "value": "application/json" }]
-    }
-  ]
-}
+      source: "/.well-known/apple-app-site-association",
+      headers: [{ key: "Content-Type", value: "application/json" }],
+    },
+  ];
+},
 ```
+A `vercel.json` `headers` entry with the same source and header also works, but the site uses `next.config`.
 Make sure no rewrite or redirect (for example trailing slash or www) applies to `/.well-known/*`.
 
 ## 5. `/join/[code]` fallback page
@@ -110,6 +109,14 @@ Android:
 
 ## 8. Needs Marcus
 - [ ] Enable Associated Domains on the App ID in the Apple Developer portal, then regenerate provisioning profiles (automatic signing does this).
-- [ ] Deploy both `.well-known` files and the `/join/[code]` fallback page on fenna.tech.
-- [ ] Add the upload-key and Play App Signing SHA-256 fingerprints to `assetlinks.json` once they exist, and remove any unfilled placeholders.
+- [x] Deploy both `.well-known` files on fenna.tech.
+- [ ] Deploy the `/join/[code]` fallback page on fenna.tech.
+- [ ] Add the Play App Signing SHA-256 to `assetlinks.json` when the app goes on Google Play.
 - [ ] Fill in the App Store and Google Play URLs on the fallback page.
+
+## 9. Status (2026-11-19, B13)
+- Before: on the apex `https://fenna.tech`, both `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` returned 404 `text/html`. `www.fenna.tech` redirected with 308, which iOS does not follow for the AASA. The app keeps the apex host.
+- Now: both files are deployed on fenna.tech.
+- AASA: 200, `application/json`, no redirect. The body matches section 2. The Apple CDN copy (`https://app-site-association.cdn-apple.com/a/v1/fenna.tech`) returns the same body.
+- assetlinks.json: 200, `application/json; charset=utf-8`, no redirect. Package `tech.fenna.navigatemyday`, with the debug and upload fingerprints from section 3. The Google Digital Asset Links API lists both with no errors.
+- Not tested yet: opening `https://fenna.tech/join/<code>` on a device (iOS or Android).
