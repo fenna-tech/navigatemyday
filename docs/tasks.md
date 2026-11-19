@@ -1108,3 +1108,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B12 | Started; contract: stop times + `stops[]`, `publishStops` merge from the background refresh, Swift time filter | |
 | 2026-11-18 | B12 | Ready for review: Siri/CarPlay skip ended stops, background refresh republishes the stops; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/60 |
 | 2026-11-19 | B13 | Started; both link-association files 404 on the apex; Marcus: add the bug, Android not on Play yet (debug + upload key) | |
+| 2026-11-19 | B13 | Ready for review: both link-association files live on the apex (200 JSON, no redirect, IDs verified); device check in Open items | https://github.com/mfan88/nmd/pull/62 |
