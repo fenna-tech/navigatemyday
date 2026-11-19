@@ -870,8 +870,8 @@ void main() {
           find.text(_l10n.calendarDisconnectConfirmTitle(_name(_google))),
           findsOne,
         );
-        expect(find.text(_l10n.settingsRemoveAccountTitle), findsNothing);
-        expect(find.text(_l10n.settingsRemoveAccountConfirm), findsNothing);
+        expect(find.text('Remove calendar account?'), findsNothing);
+        expect(find.text('Remove'), findsNothing);
         await dismiss();
         await tester.pumpAndSettle();
         expect(h.accounts.disconnectCalls, isEmpty);
@@ -1130,11 +1130,7 @@ void main() {
         await _disconnectViaSheet(tester, _google);
         final reason = failure?.toString() ?? 'Ok';
         expect(h.toasts.current, isNull, reason: reason);
-        expect(
-          find.text(_l10n.calendarDisconnectFailed),
-          findsNothing,
-          reason: reason,
-        );
+        expect(find.byType(SnackBar), findsNothing, reason: reason);
         expect(find.byType(AppBanner), findsNothing, reason: reason);
         expect(
           find.descendant(
