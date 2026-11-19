@@ -270,6 +270,7 @@ void main() {
       // V-SET-1, V-SET-2: the root row is "Groups". Root previews are gone
       // (R11 option C), so the row shows no value.
       expect(find.text(l10n.settingsRowGroups), findsOneWidget);
+      expect(find.text('No groups'), findsNothing);
 
       await tester.tap(find.text(l10n.settingsRowGroups));
       await tester.pumpAndSettle();
@@ -281,6 +282,7 @@ void main() {
 
       await tapBack(tester);
       expect(find.text(l10n.settingsRowGroups), findsOneWidget);
+      expect(find.text('No groups'), findsNothing);
     });
 
     shellTest('hub creates a group and lands on its detail page', (
