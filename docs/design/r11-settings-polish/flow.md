@@ -52,3 +52,28 @@ Titles only; a value plus warning glyph appears only when a row needs attention 
 ## Decision log
 - 2026-11-19: Disconnect placement and start-alignment decided by Marcus (spec.md section 3).
 - 2026-11-19: PD-1 decided: option C (Marcus). A and B rejected, frames kept.
+
+## R11-7 applied (canvas-designer, 2026-11-19)
+Type first (`type.md`, 10 items), then color (`tokens.md`, 12 items). Section `188:8677`, page `v2`.
+
+Type:
+- Created text styles `text/row-title` (Inter Semi Bold 17), `text/row-value` (Regular 15), `text/attention-value` (Medium 15), `text/button-label` (Semi Bold 17), `text/sheet-title` (Semi Bold 20), `text/annotation` (Regular 20); all line height 120 %. `text/section-label` already existed and was reused unchanged (its line height reads as Auto in the file, not 100 %; left as is).
+- Applied to component `121:272` (title `121:268`, value `121:269`), the six target frames, the row-states strip `188:9874`, the seven Calendars frames, the sheet title and the six rejected tags `192:10049` to `192:10054`.
+- PM decision C1: the row title is now 600, so the existing v2 root frames that use `121:272` (e.g. `132:879`) also moved from Medium to Semi Bold.
+- C2: the 1.3x copies keep their scaled sizes (22, 19.5, 17 for section labels) as the only override.
+- Sheet title `I188:9825;141:6523` went from Bold 22 to Semi Bold 20 (style `text/sheet-title`).
+
+Color:
+- V1: `color/badge/*` (blue, amber, red, green, pink, indigo, slate) Dark values set to the tokens.md hexes in all four Dark modes (Earth, Forest, Coast, Dusk); Light modes unchanged. The badges had one value in all eight modes, so the four dark modes got the same value.
+- V2: `color/status/warning` already existed (Light and Dark per scheme); not created.
+- A1 to A5: attention value text and `ph/warning` glyph rebound to `color/status/warning` on `188:8848`, `192:9731`, `188:8933`, `188:9186`, `192:9831` and the strip (24 nodes with the tags). "Checking…" and neutral values stay muted.
+- A6, C1, C2, C3: checked, already as specified (chevrons muted, Disconnect labels and busy label and spinners `color/status/error`, "Manage in iOS Settings" accent text, "Accounts" muted, sheet confirm label bound to `color/status/on-error`, left alone). Tile glyph, row fill and stroke were not re-read.
+- R1: the six rejected tags `192:10049` to `192:10054` text fill `color/text/muted`. `188:11015` (inside the start frame) not touched.
+- Q1: the color collection `Theme` has eight modes: Earth, Forest, Coast and Dusk, each Light and Dark. No mode created.
+
+Skipped: none.
+
+Found, not fixed (layout, ui-layout-engineer):
+- `188:9586` (after-apple-no-access): the "Choose calendars" row card is cut off at the bottom; "Default for new events" now wraps beside "Personal" at weight 600, pushing the list down.
+- `188:9744` (busy@1.3x): "Disconnecting Google…" `188:10135` is still 17, not scaled to 22 like its neighbours.
+- No text clipping at 1.3x on the root frames (Reminders label included), the dark frame or the strip.
