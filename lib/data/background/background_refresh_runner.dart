@@ -51,7 +51,8 @@ class _Cancel {
 /// disposes it).
 ///
 /// - RM-1: with `leaveByReminders` off, `ReminderSync` cancels every pending
-///   reminder (the events are still loaded for [onEvents]).
+///   reminder first, right after the settings load; the events are then still
+///   loaded for [onEvents].
 /// - Otherwise the active source's events are refreshed when that can run
 ///   headlessly (not Apple Calendar: EventKit is a method channel of the main
 ///   engine only), then read from the on-device cache. A failed or timed-out
@@ -109,17 +110,18 @@ Future<void> _run(
   );
   final sync = c.read(reminderSyncProvider);
 
-  final events = await _loadEvents(c, settings, liveSyncTimeout, cancel);
-
   if (!settings.leaveByReminders) {
-    if (cancel.isCancelled) return;
     await sync.syncCancellable(
       events: const [],
       settings: settings,
       copy: copy,
       isCancelled: () => cancel.isCancelled,
-    ); // RM-1
-  } else {
+    ); // RM-1, before anything slow
+  }
+
+  final events = await _loadEvents(c, settings, liveSyncTimeout, cancel);
+
+  if (settings.leaveByReminders) {
     if (events == null || cancel.isCancelled) return; // keep the schedule
     // Non-authoritative: this run cannot see group events or the location, so
     // it never cancels a reminder of an event it does not have (RM-7, RM-10).
