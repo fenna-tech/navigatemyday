@@ -34,3 +34,30 @@ Also update the doc comment in lib (`[geocodeMissTtl] (1 h)` -> 2 min) when the 
 
 ## Over budget
 None.
+
+## B9-R3
+
+Slice: B9-7   Budget: 4   Planned: 4
+File: `test/features/home/home_hero_no_eta_hint_test.dart`
+Note: no existing test pumps `HomeHero` directly (`grep -rl HomeHero test` is empty); the test writer pumps `HomeHero` in a MaterialApp-style shell with `AppLocalizations` delegates (see how `home_page_test.dart` sets up localizations). Fixed `now`; `HomeStop` fixtures differ only in `etaMinutes`, `etaPending`, `startsAt`.
+Rule: hint shown iff etaMinutes == null && !etaPending && startsAt > now && !locationOff. Hint text = `homeNoEtaHint`.
+
+| ID | Level | Target | Covers | Risk | Given | When | Then | Data/doubles |
+|---|---|---|---|---|---|---|---|---|
+| R3-1 | widget | `HomeHero` | R3 shown + semantic label | hint missing, or absent from spoken label | stop with etaMinutes null, etaPending false, startsAt = now+1h; locationOff false | pump | `find.text('Add a street address for a leave-by time')` finds one widget; no clock icon in the ETA row; the hero's semantics label ends with that sentence | none |
+| R3-2 | widget | `HomeHero` | R3 not shown, ETA known | hint shown beside a real ETA | same, but etaMinutes 12 | pump | hint text absent; label does not contain it | none |
+| R3-3 | widget | `HomeHero` | R3 not shown, pending | hint flashes while the estimate loads (spinner slot must win) | etaMinutes null, etaPending true, future start | pump | hint text absent; label does not contain it | none |
+| R3-4 | widget | `HomeHero` | R3 not shown, location denied / started | hint shown when it cannot help or the event is under way | PARAM:suppress. (a) locationOff true, future start; (b) locationOff false, startsAt = now-10min (endsAt after now); both etaMinutes null, not pending | pump each | hint text absent; label does not contain it | table of 2 rows |
+
+Test names: `B9-R3: shows the hint when no ETA, not pending, future start, location on`; `B9-R3: no hint when an ETA is known`; `B9-R3: no hint while pending`; `B9-R3: no hint when location is off or the stop has started`.
+
+### Already covered
+- None for the hint (new behavior). Existing hero semantics tests, if any, live in `home_page_test.dart`; the builder should check they still pass.
+
+### Not tested, why
+- `HeroNextStop.stop` `hint` param alone (`lib/ui/hero_next_stop.dart`): covered through `HomeHero`; the `updating` precedence is R3-3.
+- Locale variants of the string: l10n key is generated; the type checker covers its presence.
+- HomePage wiring of `locationOff` from permissions: not in the 4-case budget. Candidate follow-up: one HomePage test with location denied.
+
+### Over budget
+- HomePage-level `locationOff` wiring (above).
