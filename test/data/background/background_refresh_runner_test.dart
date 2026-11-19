@@ -475,7 +475,7 @@ void main() {
               repo.hang = gate;
               final result = await runBackgroundRefresh(
                 containerFor(FakeSettingsRepository(stored: settings())),
-                timeout: const Duration(milliseconds: 100),
+                timeout: const Duration(milliseconds: 30),
                 onEvents: hook,
               );
               // The late sync finishes after the run ended: no hook call.
@@ -541,5 +541,26 @@ void main() {
         expect(scheduler.scheduled.keys, [reminderIdFor('a')]);
       });
     }
+
+    test('B12-R4c: reminders off cancels every reminder even when the event '
+        'load is cut off by the timeout', () async {
+      await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+      await seedPending('p');
+      repo.hang = Completer<void>();
+      addTearDown(() => repo.hang!.complete());
+      final calls = <int>[];
+
+      final result = await run(
+        settings(enabled: false),
+        timeout: const Duration(milliseconds: 30),
+        onEvents: (events, loaded, isCancelled) async {
+          calls.add(events.length);
+        },
+      );
+
+      expect(result, isTrue);
+      expect(scheduler.scheduled, isEmpty);
+      expect(calls, isEmpty);
+    });
   });
 }
