@@ -2410,18 +2410,6 @@ abstract class AppLocalizations {
   /// **'Showing saved events and places.'**
   String get homeOfflineBanner;
 
-  /// Home banner title when a connected calendar's session could not be restored.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar needs sign-in'**
-  String get homeCalendarNeedsSignInTitle;
-
-  /// Home banner text under homeCalendarNeedsSignInTitle; the action is calendarSignInAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in again to see your events.'**
-  String get homeCalendarNeedsSignIn;
-
   /// Home banner title when events could not be loaded for another reason.
   ///
   /// In en, this message translates to:

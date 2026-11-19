@@ -1851,14 +1851,6 @@
   "@homeOfflineBanner": {
     "description": "Offline banner body text on Home."
   },
-  "homeCalendarNeedsSignInTitle": "Calendar needs sign-in",
-  "@homeCalendarNeedsSignInTitle": {
-    "description": "Home banner title when a connected calendar's session could not be restored."
-  },
-  "homeCalendarNeedsSignIn": "Sign in again to see your events.",
-  "@homeCalendarNeedsSignIn": {
-    "description": "Home banner text under homeCalendarNeedsSignInTitle; the action is calendarSignInAgain."
-  },
   "homeCalendarFailedTitle": "Couldn't load your calendar",
   "@homeCalendarFailedTitle": {
     "description": "Home banner title when events could not be loaded for another reason."

@@ -1392,12 +1392,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeOfflineBanner => 'Showing saved events and places.';
 
   @override
-  String get homeCalendarNeedsSignInTitle => 'Calendar needs sign-in';
-
-  @override
-  String get homeCalendarNeedsSignIn => 'Sign in again to see your events.';
-
-  @override
   String get homeCalendarFailedTitle => 'Couldn\'t load your calendar';
 
   @override

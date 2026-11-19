@@ -5,7 +5,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
-import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/directions/directions_destination.dart';
@@ -219,9 +218,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// At most one banner: offline, then calendar (sign-in needed, else a failed
-  /// refresh with Retry), then location off (V-SYS-4, V-HOME-13).
-  Widget? _buildBanner(AppLocalizations l10n) {
+  /// At most one banner: offline, then calendar Retry (failed loads only,
+  /// never over the permission empty state), then location off (V-SYS-4,
+  /// V-HOME-13).
+  Widget? _buildBanner(
+    AppLocalizations l10n, {
+    required bool permissionEmptyShowing,
+  }) {
     // Read after `ref.watch(eventsProvider)`: a refresh republishes it.
     final outcome = ref.read(eventsProvider.notifier).lastOutcome;
     final offline =
@@ -236,26 +239,11 @@ class _HomePageState extends ConsumerState<HomePage> {
         text: l10n.homeOfflineBanner,
       );
     }
-    final needsSignIn =
-        ref
-            .watch(calendarAccountsProvider)
-            .values
-            .any((a) => a.connection == CalendarConnection.needsReauth) ||
+    // Sign-in and denied states show in the permission empty state, so the
+    // banner covers only a failed load while the events body is showing.
+    if (!permissionEmptyShowing &&
         ref.read(eventsProvider.notifier).syncStatus ==
-            EventsSyncStatus.needsReauth;
-    if (needsSignIn) {
-      return AppBanner(
-        kind: AppStatusKind.error,
-        title: l10n.homeCalendarNeedsSignInTitle,
-        text: l10n.homeCalendarNeedsSignIn,
-        actionLabel: l10n.calendarSignInAgain,
-        onAction: () => context.go(AppRoutes.settingsCalendars),
-      );
-    }
-    final syncStatus = ref.read(eventsProvider.notifier).syncStatus;
-    // Admin consent has its own banner on Events; Retry would not help.
-    if (syncStatus == EventsSyncStatus.denied ||
-        syncStatus == EventsSyncStatus.failed) {
+            EventsSyncStatus.failed) {
       return AppBanner(
         kind: AppStatusKind.error,
         title: l10n.homeCalendarFailedTitle,
@@ -390,7 +378,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final clearance = NavPillClearance.of(context);
     final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
-    final banner = _buildBanner(l10n);
+    final banner = _buildBanner(
+      l10n,
+      permissionEmptyShowing:
+          !homeState.isLoading && !homeState.hasCalendarAccess,
+    );
 
     return SafeArea(
       bottom: false,
