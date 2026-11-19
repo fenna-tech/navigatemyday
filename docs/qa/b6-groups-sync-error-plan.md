@@ -24,7 +24,7 @@ restore, so a separate test is clearer.
   - `test/features/groups/groups_v2_rules_test.dart`, `V-GR-3: a failed sync shows the banner with Retry...`, and `V-GR-3: the banner never shows raw server text` (server 500 -> `groupsFailureGeneric`).
   - `test/features/groups/groups_notifier_test.dart`, `a failed restore is returned, stored in syncFailure and skips the sync`.
   - `test/data/groups/nmd_groups_repository_test.dart`, `restoreIfEmpty retries after a failure` (503) and `500 -> ServerFailure` in `error mapping to AppFailure (G-R40)`.
-- Hub UI for an empty list with no failure showing `groupsEmptyTitle`: `groups_v2_rules_test.dart` (around lines 367-384) and `groups_rules_test.dart:123`. No widget case added.
+- Hub UI for an empty list with no failure showing `groupsEmptyTitle`: `groups_v2_rules_test.dart` (test "V-GR-3: no groups shows the empty copy with Create and Join", lines 380-388) and `groups_rules_test.dart:123`. No widget case added.
 - No-token sync makes no request and is not a failure: `groups_sync_rules_test.dart`, `G-R41`. T1 builds on it.
 
 ## Not tested, why
