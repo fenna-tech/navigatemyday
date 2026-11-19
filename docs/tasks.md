@@ -1003,7 +1003,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 
 - [x] **R11-1** Context: Settings root rows, value previews and their sources; Calendars Disconnect reachability per connection state on iOS after B7 · agent: app-bridge (context + answer) · files: `docs/design/r11-settings-polish/context.md` · depends on: —
       Done: context.md: Disconnect shows for connected/needsReauth on iOS; gaps G1 (hidden while connecting, no sign-in deadline), G2 (no disconnect progress/guard), G3 (root still names the disconnected source), G4 (silent cache-clear failure); badge fills fail on dark (3.1–4.1:1) (11ead18)
-- [ ] **R11-2** Layout: 2–3 value-preview options (DECISION NEEDED), Disconnect placement, behavior rules · agent: ui-layout-engineer · files: `docs/design/r11-settings-polish/spec.md` · depends on: R11-1
+- [x] **R11-2** Layout: 2–3 value-preview options (DECISION NEEDED), Disconnect placement, behavior rules · agent: ui-layout-engineer · files: `docs/design/r11-settings-polish/spec.md` · depends on: R11-1
+      Done: spec.md: preview options A (all, fixed) / B (Reminders, Calendars, Assisted Care; recommended) / C (titles only, Calendars when unhealthy); per-row cards as in Figma `132:879` (code drift); Disconnect states; rules R11-R1…R11-R24 (613db19)
 - [ ] **R11-3** Figma: R11 section, apply R11-2's FIGMA CHANGEs, preview decision storyboard · agent: canvas-designer · files: Figma `114:2`, `docs/design/r11-settings-polish/flow.md` · depends on: R11-2
 - [ ] **R11-4** Marcus picks the preview treatment; canvas-designer finalizes · agent: PM → canvas-designer · depends on: R11-3
 - [ ] **R11-5** Type for the chosen rows · agent: type-designer · files: `docs/design/r11-settings-polish/type.md` · depends on: R11-4
