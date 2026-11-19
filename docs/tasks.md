@@ -1009,7 +1009,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: spec.md: preview options A (all, fixed) / B (Reminders, Calendars, Assisted Care; recommended) / C (titles only, Calendars when unhealthy); per-row cards as in Figma `132:879` (code drift); Disconnect states; rules R11-R1…R11-R24 (613db19)
 - [x] **R11-3** Figma: R11 section, apply R11-2's FIGMA CHANGEs, preview decision storyboard · agent: canvas-designer · files: Figma `114:2`, `docs/design/r11-settings-polish/flow.md` · depends on: R11-2
       Done: section `188:8677` (18 copies), PD-1 storyboard `188:10780`; Figma has no radius/space variables, row radius literal 14 (a561774)
-- [ ] **R11-4** Marcus picks the preview treatment; canvas-designer finalizes · agent: PM → canvas-designer · depends on: R11-3
+- [x] **R11-4** Marcus picks the preview treatment; canvas-designer finalizes · agent: PM → canvas-designer · depends on: R11-3
+      Done: Marcus chose C; spec finalized (26 rules, d2090ac); Figma targets `188:8848`, `192:9731`, `188:8933`, `188:9186`, `192:9831`, strip `188:9874`; A/B marked rejected (3af65ef)
 - [ ] **R11-5** Type for the chosen rows · agent: type-designer · files: `docs/design/r11-settings-polish/type.md` · depends on: R11-4
 - [ ] **R11-6** Color and measured contrast (light/dark, all 4 schemes) for the Settings root · agent: color-designer (`color-expert`, `better-colors`) · files: `docs/design/r11-settings-polish/tokens.md` · depends on: R11-4
 - [ ] **R11-7** Figma: apply R11-5 then R11-6 FIGMA CHANGEs · agent: canvas-designer · depends on: R11-5, R11-6
