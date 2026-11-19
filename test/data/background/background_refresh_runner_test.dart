@@ -156,11 +156,13 @@ void main() {
     AppSettings s, {
     Duration timeout = kBackgroundRefreshTimeout,
     Duration liveSyncTimeout = kBackgroundLiveSyncTimeout,
+    Duration eventsHookTimeout = kBackgroundEventsHookTimeout,
     BackgroundEventsHook? onEvents,
   }) => runBackgroundRefresh(
     containerFor(FakeSettingsRepository(stored: s)),
     timeout: timeout,
     liveSyncTimeout: liveSyncTimeout,
+    eventsHookTimeout: eventsHookTimeout,
     onEvents: onEvents,
   );
 
@@ -561,6 +563,30 @@ void main() {
       expect(result, isTrue);
       expect(scheduler.scheduled, isEmpty);
       expect(calls, isEmpty);
+    });
+
+    test('B12-R4d: a hook that outlives eventsHookTimeout is abandoned and the '
+        'run still succeeds', () async {
+      await seedCache([reminderEvent('a', startsAtUtc: inHours(5))]);
+      await seedCache([
+        reminderEvent('x', startsAtUtc: inHours(6)),
+      ], calendarId: 'google_extra');
+      final gate = Completer<void>();
+      addTearDown(() => gate.complete());
+      late bool Function() isHookCancelled;
+
+      final result = await run(
+        settings(),
+        eventsHookTimeout: const Duration(milliseconds: 30),
+        onEvents: (events, loaded, isCancelled) async {
+          isHookCancelled = isCancelled;
+          await gate.future;
+        },
+      );
+
+      expect(result, isTrue);
+      expect(scheduler.scheduled.keys.toSet(), idsOf(['a', 'x']));
+      expect(isHookCancelled(), isTrue);
     });
   });
 }
