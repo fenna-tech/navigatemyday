@@ -64,7 +64,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | DONE |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | PR OPEN |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
-| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | IN PROGRESS |
+| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | PR OPEN |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | DONE |
@@ -1018,7 +1018,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: analyze clean; 5916 pass, 16 skip, 0 fail; B9-R1..R3 pass (044ad82)
 - [x] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
       Done: code-reviewer APPROVE (MED: serial geocodes up to 3 s each when slow; hint also shows for a transient null ETA → Open items; LOW home_page double watch: not applicable, other method); qa-reviewer APPROVE (optional: spinner assert in R3-3, startsAt == now boundary → Open items)
-- [ ] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
+- [x] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
+      Done: NOT READY (CHANGELOG, tracked .qa plan) → fixed 8ad17af, 0e0d937; READY
 
 ### B14: Apple Maps-picked places get no ETA
 - **Found (PM, 2026-11-19, during B9):** `EventKitChannel.displayLocation` sends `structuredLocation.title` (the place name) when present, so a place picked from Maps reaches the geocoder by name only, and some real addresses get no ETA. Queued by Marcus after Beta 1.1.
@@ -1174,3 +1175,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B7 | Ready for review: 15 s restore deadline → Needs sign-in (Home/Events permission empty state), Home Retry banner for failed loads, "Connected" label; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/63 |
 | 2026-11-19 | B12, B13 | Merged (PR #60, PR #62); set DONE | |
 | 2026-11-19 | B9 | Started; bug flow, cause unclear: diagnose the leave-by chain first | |
+| 2026-11-19 | B9 | Ready for review: geocode miss 2 min (was 1 h), one geocode at a time, no-ETA hint on Home; B14 queued; final-reviewer READY; device check in Open items | https://github.com/mfan88/nmd/pull/66 |
