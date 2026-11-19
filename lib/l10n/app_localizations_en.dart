@@ -1874,11 +1874,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRemindersValueNotificationsOff => 'Notifications off';
 
   @override
-  String settingsRowSemanticLabel(String title, String value) {
-    return '$title, $value';
-  }
-
-  @override
   String get settingsDefaultTravelModeSection => 'Default travel mode';
 
   @override

@@ -2532,11 +2532,6 @@
   "@settingsRemindersValueNotificationsOff": {
     "description": "Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied."
   },
-  "settingsRowSemanticLabel": "{title}, {value}",
-  "@settingsRowSemanticLabel": {
-    "description": "Screen reader label of a settings root row.",
-    "placeholders": {"title": {"type": "String"}, "value": {"type": "String"}}
-  },
   "settingsDefaultTravelModeSection": "Default travel mode",
   "@settingsDefaultTravelModeSection": {
     "description": "Section label above the travel mode segmented control."

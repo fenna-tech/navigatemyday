@@ -39,7 +39,6 @@ class SettingsPage extends ConsumerWidget {
         icon: AppIcons.navigation,
         badgeColor: palette.badgeBlue,
         title: l10n.settingsRowNavigation,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsNavigation),
       ),
       SettingRow(
@@ -50,7 +49,6 @@ class SettingsPage extends ConsumerWidget {
             ? l10n.settingsRemindersValueNotificationsOff
             : null,
         attention: remindersNeedsAttention,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsReminders),
       ),
       SettingRow(
@@ -59,35 +57,30 @@ class SettingsPage extends ConsumerWidget {
         title: l10n.settingsRowCalendars,
         value: calendarsValue,
         attention: calendarsAttention,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsCalendars),
       ),
       SettingRow(
         icon: AppIcons.groups,
         badgeColor: palette.badgeGreen,
         title: l10n.settingsRowGroups,
-        card: true,
         onTap: () => context.go(AppRoutes.groups),
       ),
       SettingRow(
         icon: AppIcons.assistedCare,
         badgeColor: palette.badgePink,
         title: l10n.settingsRowAssistedCare,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsAssistedCare),
       ),
       SettingRow(
         icon: AppIcons.appearance,
         badgeColor: palette.badgeIndigo,
         title: l10n.settingsRowAppearance,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsAppearance),
       ),
       SettingRow(
         icon: AppIcons.info,
         badgeColor: palette.badgeSlate,
         title: l10n.settingsRowAbout,
-        card: true,
         onTap: () => context.push(AppRoutes.settingsAbout),
       ),
     ];

@@ -330,19 +330,12 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
           onTap: () => _chooseDefault(candidates, defaultId, activeSource),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _RootStyleRow(
-          label: l10n.settingsRowSemanticLabel(
-            l10n.settingsChooseCalendarsTitle,
-            chooseValue,
-          ),
+        SettingRow(
+          icon: AppIcons.calendar,
+          badgeColor: palette.badgeRed,
+          title: l10n.settingsChooseCalendarsTitle,
+          value: chooseValue,
           onTap: () => context.push(AppRoutes.settingsCalendarPicker),
-          child: SettingRow(
-            icon: AppIcons.calendar,
-            badgeColor: palette.badgeRed,
-            title: l10n.settingsChooseCalendarsTitle,
-            value: chooseValue,
-            onTap: () => context.push(AppRoutes.settingsCalendarPicker),
-          ),
         ),
         if (removable.isNotEmpty || showManage) ...[
           const SizedBox(height: AppSpacing.xxl),
@@ -485,10 +478,8 @@ class _DefaultCalendarRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RootStyleRow(
-          label: l10n.settingsRowSemanticLabel(title, value),
+        Semantics(
           hint: enabled ? null : note,
-          onTap: enabled ? onTap : null,
           child: enabled
               ? row
               : Opacity(opacity: AppOpacity.disabled, child: row),
@@ -513,36 +504,6 @@ class _DefaultCalendarRow extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// One merged "title, value" button node around a `SettingRow` (A11Y-SET-7).
-/// A disabled row reads its note through [hint]; the visible note is excluded
-/// from semantics.
-class _RootStyleRow extends StatelessWidget {
-  const _RootStyleRow({
-    required this.label,
-    required this.onTap,
-    required this.child,
-    this.hint,
-  });
-
-  final String label;
-  final String? hint;
-  final VoidCallback? onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: label,
-      hint: hint,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: child,
     );
   }
 }

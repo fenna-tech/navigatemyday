@@ -3236,12 +3236,6 @@ abstract class AppLocalizations {
   /// **'Notifications off'**
   String get settingsRemindersValueNotificationsOff;
 
-  /// Screen reader label of a settings root row.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, {value}'**
-  String settingsRowSemanticLabel(String title, String value);
-
   /// Section label above the travel mode segmented control.
   ///
   /// In en, this message translates to:
