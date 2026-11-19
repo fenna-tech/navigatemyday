@@ -68,7 +68,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | PR OPEN |
-| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | IN PROGRESS |
+| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
