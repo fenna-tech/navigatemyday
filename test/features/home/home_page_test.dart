@@ -7,6 +7,7 @@ import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provi
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -191,52 +192,59 @@ void main() {
     );
   });
 
-  group('Home calendar sign-in banner', () {
-    testWidgets(
-      'B7-T2: an expired Google sign-in shows one error banner with Sign in '
-      'again, not an endless loading placeholder',
-      (tester) async {
-        // AppBanner announces itself and starts a dedupe timer: reset it inside
-        // the body, before the framework checks for pending timers.
-        try {
-          // Given Google needs sign-in while today's events are on the device.
-          final h = HomeHarness(
-            events: threeStopsToday(),
-            connection: CalendarConnection.needsReauth,
-          );
+  group('Home calendar load banner', () {
+    testWidgets('B7-T2: a failed calendar load shows a Retry banner on Home', (
+      tester,
+    ) async {
+      // AppBanner announces itself and starts a dedupe timer: reset it inside
+      // the body, before the framework checks for pending timers.
+      try {
+        // Given Google is connected and the calendar loads.
+        final h = HomeHarness(events: threeStopsToday());
+        await _pumpShell(tester, h);
+        final repo = h.calendar.repository;
+        expect(find.byType(AppBanner), findsNothing);
 
-          // When Home is shown and settled.
-          await _pumpShell(tester, h);
+        // When the next refresh fails for a reason that is neither offline
+        // nor a sign-in problem.
+        repo.refreshFailure = const AppFailure.unknown();
+        await h.events.refresh();
+        await tester.pumpAndSettle();
 
-          // Then one error banner offers "Sign in again", and Home is not loading.
-          final banner = find.byType(AppBanner);
-          expect(banner, findsOneWidget);
-          expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
-          expect(
-            find.descendant(
-              of: banner,
-              matching: find.text(_l10nEn.calendarSignInAgain),
-            ),
-            findsOneWidget,
-          );
-          expect(h.state.isLoading, isFalse);
+        // Then one error banner says the calendar did not load, offers Retry,
+        // and Home is not loading.
+        final banner = find.byType(AppBanner);
+        expect(banner, findsOneWidget);
+        expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
+        expect(
+          tester.widget<AppBanner>(banner).title,
+          _l10nEn.homeCalendarFailedTitle,
+        );
+        expect(
+          find.descendant(
+            of: banner,
+            matching: find.text(_l10nEn.eventsSyncRetry),
+          ),
+          findsOneWidget,
+        );
+        expect(h.state.isLoading, isFalse);
 
-          // When the user taps "Sign in again".
-          await tester.tap(
-            find.descendant(
-              of: banner,
-              matching: find.text(_l10nEn.calendarSignInAgain),
-            ),
-          );
-          await tester.pumpAndSettle();
+        // When the user taps Retry.
+        final refreshesBefore = repo.refreshes.length;
+        await tester.tap(
+          find.descendant(
+            of: banner,
+            matching: find.text(_l10nEn.eventsSyncRetry),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          // Then Settings opens the Calendars page.
-          expect(currentLocation(h.container), AppRoutes.settingsCalendars);
-        } finally {
-          A11yAnnouncer.reset();
-        }
-      },
-    );
+        // Then the calendar is refreshed again.
+        expect(repo.refreshes.length, refreshesBefore + 1);
+      } finally {
+        A11yAnnouncer.reset();
+      }
+    });
   });
 
   group('HomePage accessibility', () {
