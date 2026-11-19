@@ -15,7 +15,7 @@ import 'package:navigatemyday/features/settings/providers/permission_status_prov
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/default_calendar_sheet.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
-import 'package:navigatemyday/features/settings/widgets/remove_calendar_account_sheet.dart';
+import 'package:navigatemyday/features/settings/widgets/disconnect_calendar_account_sheet.dart';
 import 'package:navigatemyday/features/settings/widgets/settings_scaffold.dart';
 import 'package:navigatemyday/features/settings/widgets/settings_section_label.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
@@ -110,7 +110,7 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
 
   Future<void> _removeAccount(CalendarSource source) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showRemoveCalendarAccountSheet(
+    final confirmed = await showDisconnectCalendarAccountSheet(
       context,
       sourceName: l10n.calendarSourceShortLabel(source),
     );
