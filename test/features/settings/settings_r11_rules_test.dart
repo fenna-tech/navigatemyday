@@ -52,6 +52,7 @@ import 'package:navigatemyday/ui/setting_badge.dart';
 import 'package:navigatemyday/ui/setting_row.dart';
 
 import '../../data/calendars/calendar_test_support.dart';
+import '../../ui/support/ui_harness.dart';
 import 'support/settings_v2_harness.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
@@ -720,6 +721,45 @@ void main() {
     semantics.dispose();
   });
 
+  // R11-R11 (long title) ----------------------------------------------------
+  // No English row title with a value is long enough to test the wrap, so the
+  // row is pumped on its own with a long title (the page rows are unchanged).
+  settingsTest('R11-R11: a long row title at 320 dp x 2.0 wraps and the value '
+      'stacks below it without overflow', (tester) async {
+    const title = 'Calendar accounts and how they sync with your day';
+    final value = _l10n.settingsAccountNotConnected;
+    await pumpUi(
+      tester,
+      Builder(
+        builder: (context) => SettingRow(
+          icon: AppIcons.calendar,
+          badgeColor: context.palette.badgeRed,
+          title: title,
+          value: value,
+        ),
+      ),
+      size: const Size(320, 852),
+      textScale: 2.0,
+      center: false,
+    );
+    expect(tester.takeException(), isNull, reason: 'no overflow');
+    final rowRect = tester.getRect(find.byType(SettingRow));
+    final titleRect = tester.getRect(find.text(title));
+    final valueRect = tester.getRect(find.text(value));
+    expect(
+      valueRect.top,
+      greaterThanOrEqualTo(titleRect.bottom - 0.5),
+      reason: 'the value stacks below the title',
+    );
+    expect(_insideRect(titleRect, rowRect), isTrue, reason: 'title in row');
+    expect(_insideRect(valueRect, rowRect), isTrue, reason: 'value in row');
+    expect(
+      tester.widget<Text>(find.text(value)).overflow,
+      isNot(TextOverflow.ellipsis),
+      reason: 'no ellipsis',
+    );
+  });
+
   // R11-R12/R26 ------------------------------------------------------------
   settingsTest('R11-R12/R26: a row reads as one button labelled by its title '
       'and valued by its value; the glyph is not read', (tester) async {
@@ -1116,11 +1156,9 @@ void main() {
   settingsTest('R11-R19: a remote sign-out failure after disconnect shows no '
       'error (PARAM:remote-outcome)', (tester) async {
     final semantics = _semantics(tester);
-    final outcomes = <AppFailure?>[
-      null,
-      const AppFailure.offline(),
-      const AppFailure.storage(),
-    ];
+    // The real disconnect answers only Ok or Err(storage) (notConfigured for
+    // an unavailable source, which is not a remote failure), so only those.
+    final outcomes = <AppFailure?>[null, const AppFailure.storage()];
     for (final failure in outcomes) {
       final h = SettingsV2Harness();
       h.accounts.disconnectResult = failure == null

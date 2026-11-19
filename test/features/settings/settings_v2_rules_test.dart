@@ -920,10 +920,7 @@ void main() {
         );
         await withHarness(tester, h, location: _calendars, (h) async {
           // The default resolves to the first candidate: Primary.
-          expect(
-            nodesLabelled(tester, 'Default for new events, Primary'),
-            hasLength(1),
-          );
+          expect(nodeData(tester, 'Default for new events').value, 'Primary');
           await tapText(tester, 'Default for new events');
           expect(find.byType(SheetContainer), findsOneWidget);
           final inSheet = find.descendant(
@@ -976,10 +973,7 @@ void main() {
             lastSaved(h)?.defaultCalendarIds[CalendarSource.google],
             'google_family',
           );
-          expect(
-            nodesLabelled(tester, 'Default for new events, Family'),
-            hasLength(1),
-          );
+          expect(nodeData(tester, 'Default for new events').value, 'Family');
         });
       },
     );
@@ -1004,8 +998,8 @@ void main() {
           expect(find.text('None'), findsOneWidget);
           expect(find.text(note), findsOneWidget);
           // The disabled row says why (the visible note is also its hint).
-          final node = nodeContaining(tester, 'Default for new events, None');
-          final data = node.getSemanticsData();
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
           expect(isEnabledNode(data), isFalse);
           expect(data.hint, note);
 
@@ -1024,15 +1018,9 @@ void main() {
           ),
         );
         await withHarness(tester, empty, location: _calendars, (h) async {
-          expect(
-            isEnabledNode(
-              nodeContaining(
-                tester,
-                'Default for new events, None',
-              ).getSemanticsData(),
-            ),
-            isFalse,
-          );
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
+          expect(isEnabledNode(data), isFalse);
         });
       },
     );

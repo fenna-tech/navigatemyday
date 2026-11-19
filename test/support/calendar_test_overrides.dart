@@ -71,7 +71,12 @@ class FakeCalendarAccounts extends CalendarAccounts {
   /// What [connect] returns; null means success with [fxAccount].
   Result<ProviderAccount, AppFailure>? connectResult;
 
-  /// What [disconnect] returns.
+  /// What [disconnect] returns. Limits: the real disconnect only returns
+  /// `Ok` or `Err(storage)` (cache clear failed). `notConfigured` is what it
+  /// returns for an unavailable source, and this fake does not model that.
+  /// Any other failure here is outside the real contract, so do not script
+  /// one. Remote sign-out failures are swallowed by the real disconnect and
+  /// are not visible as a result of their own.
   Result<void, AppFailure> disconnectResult = const Ok<void, AppFailure>(null);
 
   @override
@@ -135,7 +140,9 @@ class FakeCalendarAccounts extends CalendarAccounts {
   }
 
   /// Always ends `signedOut`, whatever [disconnectResult] says: the local
-  /// forget does not depend on the remote sign-out (R11-R19).
+  /// forget does not depend on the remote sign-out (R11-R19). The result is
+  /// returned unchanged, so script only the real contract outcomes (see
+  /// [disconnectResult]).
   @override
   Future<Result<void, AppFailure>> disconnect(CalendarSource source) async {
     disconnectCalls.add(source);

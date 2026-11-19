@@ -274,6 +274,29 @@ void main() {
         isA<UnknownFailure>(),
       );
     });
+
+    test('D8 signOut: a real MSAL failure still clears the in-memory session; '
+        'a later call is not connected', () async {
+      final p = buildWithCalendar((r, i) => _json({'value': <Object>[]}));
+      valueOf(await p.calendars());
+      expect(
+        adapter.requests.where((r) => r.uri.path == _calendarsPath),
+        hasLength(1),
+      );
+
+      msal.signOutError = const MsalError(MsalErrorKind.other);
+      expect(failureOf(await p.signOut()), isA<UnknownFailure>());
+      // MSAL no longer holds an account for the next call.
+      msal.signedIn = false;
+
+      // The cached label and calendar list are gone, so the call fails as
+      // signed out and sends no request to the calendar list.
+      expect(failureOf(await p.calendars()), isA<SignedOutFailure>());
+      expect(
+        adapter.requests.where((r) => r.uri.path == _calendarsPath),
+        hasLength(1),
+      );
+    });
   });
 
   group('calendars', () {

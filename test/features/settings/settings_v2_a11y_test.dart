@@ -693,11 +693,13 @@ void main() {
         await withHarness(tester, h, location: '/home/settings/calendars', (
           h,
         ) async {
-          final choose = nodeData(tester, 'Choose calendars, 2 selected');
+          final choose = nodeData(tester, 'Choose calendars');
+          expect(choose.value, '2 selected');
           expect(isButtonNode(choose), isTrue);
           expect(hasTap(choose), isTrue);
 
-          final def = nodeData(tester, 'Default for new events, Primary');
+          final def = nodeData(tester, 'Default for new events');
+          expect(def.value, 'Primary');
           expect(isButtonNode(def), isTrue);
           expect(isEnabledNode(def), isTrue);
 
@@ -720,8 +722,8 @@ void main() {
         await withHarness(tester, none, location: '/home/settings/calendars', (
           h,
         ) async {
-          final node = nodeContaining(tester, 'Default for new events');
-          final data = node.getSemanticsData();
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
           expect(isEnabledNode(data), isFalse);
           expect(
             data.hint,
@@ -739,7 +741,7 @@ void main() {
     // repeated as the hint, so it was read twice.
     settingsTest(
       'A11Y-SET-7: the disabled "Default for new events" row is one node '
-      '"Default for new events, None" with the note as its hint only',
+      '"Default for new events" with value "None" and the note as its hint only',
       (tester) async {
         const note = 'Check a calendar you can edit to choose a default';
         final h = SettingsV2Harness(
@@ -755,7 +757,8 @@ void main() {
         await withHarness(tester, h, location: '/home/settings/calendars', (
           h,
         ) async {
-          final data = nodeData(tester, 'Default for new events, None');
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
           expect(isEnabledNode(data), isFalse);
           expect(data.hint, note);
           expect(
