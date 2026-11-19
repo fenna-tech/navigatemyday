@@ -42,6 +42,9 @@ class DisconnectAccountButton extends StatelessWidget {
         : busyLabel;
     final label = busy ? busyLabel : idleLabel;
     final semanticsLabel = busy ? busyAnnounced : idleLabel;
+    final lineHeight = AppTextStyles.rowLineHeight(
+      MediaQuery.textScalerOf(context),
+    );
 
     final content = Row(
       mainAxisSize: MainAxisSize.min,
@@ -60,7 +63,10 @@ class DisconnectAccountButton extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: AppTextStyles.buttonLabel.copyWith(color: palette.error),
+            style: AppTextStyles.buttonLabel.copyWith(
+              height: lineHeight,
+              color: palette.error,
+            ),
           ),
         ),
       ],
