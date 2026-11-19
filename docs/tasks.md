@@ -902,8 +902,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: `buildSiriStops` shared by `buildSiriSnapshot` (5d2732e); test doubles/nullable asserts fixed by test-writer (a0b6c30)
 - [x] **B12-6** Background publish + runner hook + dispatcher · agent: logic-builder · files: `lib/features/siri/siri_background_stops.dart`, `lib/data/background/background_refresh_runner.dart`, `lib/data/background/background_refresh.dart` · depends on: B12-5
       Done: `publishSiriStopsInBackground`, runner `onEvents` hook, dispatcher (4408b75); PM: reminders off cancels all before the event load (5445d11)
-- [ ] **B12-7** analyze, full tests, Swift unit tests, `flutter build ios --no-codesign` · agent: tester · depends on: B12-4, B12-6
-- [ ] **B12-8** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B12-7
+- [x] **B12-7** analyze, full tests, Swift unit tests, `flutter build ios --no-codesign` · agent: tester · depends on: B12-4, B12-6
+      Done: analyze clean, format clean, `flutter test` 5904 passed / 16 skipped / 0 failed, RunnerTests pass, `flutter build ios --no-codesign` ok at 56df01f (test lint infos fixed f91121d; format 56df01f)
+- [x] **B12-8** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B12-7
+      Done: code-reviewer APPROVE (MED-1 hook unbounded → 8 s `eventsHookTimeout`, 943dafa); qa-reviewer APPROVE (added B12-R4c f99f367, B12-R4d 846fc94, tightened 7a81ef6); LOWs → PR Open items
 - [ ] **B12-9** Merge gate · agent: final-reviewer · depends on: B12-8
 
 ### B6: Groups "Couldn't sync groups" (Beta 1)
