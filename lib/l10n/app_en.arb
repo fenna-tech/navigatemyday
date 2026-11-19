@@ -1051,10 +1051,6 @@
       }
     }
   },
-  "calendarDisconnectFailed": "Couldn't disconnect. Try again.",
-  "@calendarDisconnectFailed": {
-    "description": "SnackBar shown when signing out of a calendar provider failed."
-  },
   "calendarNeedsReauth": "Your {provider} sign-in expired.",
   "@calendarNeedsReauth": {
     "description": "Explains why a calendar provider needs the user to sign in again.",
@@ -2532,27 +2528,9 @@
   "@settingsRowAbout": {
     "description": "Settings root row and subpage large title: about and support."
   },
-  "settingsValueOn": "On",
-  "@settingsValueOn": {
-    "description": "Settings root row value for an enabled feature."
-  },
-  "settingsValueOff": "Off",
-  "@settingsValueOff": {
-    "description": "Settings root row value for a disabled feature."
-  },
-  "settingsRemindersValueOn": "On, {minutes} min",
-  "@settingsRemindersValueOn": {
-    "description": "Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.",
-    "placeholders": {"minutes": {"type": "int"}}
-  },
   "settingsRemindersValueNotificationsOff": "Notifications off",
   "@settingsRemindersValueNotificationsOff": {
     "description": "Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied."
-  },
-  "settingsGroupsCount": "{count, plural, =0{No groups} =1{1 group} other{{count} groups}}",
-  "@settingsGroupsCount": {
-    "description": "Settings root Groups row value; count is the number of groups.",
-    "placeholders": {"count": {"type": "int"}}
   },
   "settingsRowSemanticLabel": "{title}, {value}",
   "@settingsRowSemanticLabel": {
@@ -2722,19 +2700,6 @@
   "settingsCalendarAccessRestricted": "Calendar access is restricted",
   "@settingsCalendarAccessRestricted": {
     "description": "Banner on the Calendars page when Apple calendar access is restricted."
-  },
-  "settingsRemoveAccountTitle": "Remove calendar account?",
-  "@settingsRemoveAccountTitle": {
-    "description": "Title of the remove calendar account confirmation sheet."
-  },
-  "settingsRemoveAccountBody": "Events from {source} will disappear from NavigateMyDay. Nothing is deleted from your calendar.",
-  "@settingsRemoveAccountBody": {
-    "description": "Body of the remove calendar account sheet; source is the provider name.",
-    "placeholders": {"source": {"type": "String"}}
-  },
-  "settingsRemoveAccountConfirm": "Remove",
-  "@settingsRemoveAccountConfirm": {
-    "description": "Confirm button of the remove calendar account sheet."
   },
   "settingsAssistedCareRowsAvailableAnnouncement": "Show later today, Show navigation pill and Assisted group are now available",
   "@settingsAssistedCareRowsAvailableAnnouncement": {

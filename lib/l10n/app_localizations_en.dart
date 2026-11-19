@@ -823,9 +823,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calendarDisconnectFailed => 'Couldn\'t disconnect. Try again.';
-
-  @override
   String calendarNeedsReauth(String provider) {
     return 'Your $provider sign-in expired.';
   }
@@ -1874,30 +1871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRowAbout => 'About & support';
 
   @override
-  String get settingsValueOn => 'On';
-
-  @override
-  String get settingsValueOff => 'Off';
-
-  @override
-  String settingsRemindersValueOn(int minutes) {
-    return 'On, $minutes min';
-  }
-
-  @override
   String get settingsRemindersValueNotificationsOff => 'Notifications off';
-
-  @override
-  String settingsGroupsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count groups',
-      one: '1 group',
-      zero: 'No groups',
-    );
-    return '$_temp0';
-  }
 
   @override
   String settingsRowSemanticLabel(String title, String value) {
@@ -2039,17 +2013,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsCalendarAccessRestricted =>
       'Calendar access is restricted';
-
-  @override
-  String get settingsRemoveAccountTitle => 'Remove calendar account?';
-
-  @override
-  String settingsRemoveAccountBody(String source) {
-    return 'Events from $source will disappear from NavigateMyDay. Nothing is deleted from your calendar.';
-  }
-
-  @override
-  String get settingsRemoveAccountConfirm => 'Remove';
 
   @override
   String get settingsAssistedCareRowsAvailableAnnouncement =>

@@ -1522,12 +1522,6 @@ abstract class AppLocalizations {
   /// **'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. {fallback} will become your calendar source.'**
   String calendarDisconnectConfirmBodyFallback(String fallback);
 
-  /// SnackBar shown when signing out of a calendar provider failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t disconnect. Try again.'**
-  String get calendarDisconnectFailed;
-
   /// Explains why a calendar provider needs the user to sign in again.
   ///
   /// In en, this message translates to:
@@ -3236,35 +3230,11 @@ abstract class AppLocalizations {
   /// **'About & support'**
   String get settingsRowAbout;
 
-  /// Settings root row value for an enabled feature.
-  ///
-  /// In en, this message translates to:
-  /// **'On'**
-  String get settingsValueOn;
-
-  /// Settings root row value for a disabled feature.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get settingsValueOff;
-
-  /// Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.
-  ///
-  /// In en, this message translates to:
-  /// **'On, {minutes} min'**
-  String settingsRemindersValueOn(int minutes);
-
   /// Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied.
   ///
   /// In en, this message translates to:
   /// **'Notifications off'**
   String get settingsRemindersValueNotificationsOff;
-
-  /// Settings root Groups row value; count is the number of groups.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No groups} =1{1 group} other{{count} groups}}'**
-  String settingsGroupsCount(int count);
 
   /// Screen reader label of a settings root row.
   ///
@@ -3481,24 +3451,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calendar access is restricted'**
   String get settingsCalendarAccessRestricted;
-
-  /// Title of the remove calendar account confirmation sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove calendar account?'**
-  String get settingsRemoveAccountTitle;
-
-  /// Body of the remove calendar account sheet; source is the provider name.
-  ///
-  /// In en, this message translates to:
-  /// **'Events from {source} will disappear from NavigateMyDay. Nothing is deleted from your calendar.'**
-  String settingsRemoveAccountBody(String source);
-
-  /// Confirm button of the remove calendar account sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get settingsRemoveAccountConfirm;
 
   /// Polite screen reader announcement after the Assisted Care toggle is switched on.
   ///
