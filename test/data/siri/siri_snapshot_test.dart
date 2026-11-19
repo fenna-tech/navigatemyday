@@ -56,7 +56,10 @@ void main() {
           'address': '1 Main St',
           'url': 'https://maps.apple.com/a',
           'announcement': null,
+          'startsAt': null,
+          'endsAt': null,
         },
+        'stops': <Object?>[],
         'places': [
           {
             'id': 'p1',
@@ -75,6 +78,7 @@ void main() {
         'mapsApp',
         'announce',
         'nextStop',
+        'stops',
         'places',
         'upcomingStops',
         'carPlaces',
@@ -183,6 +187,8 @@ void main() {
               'comgooglemaps://?daddr=1%20Main%20St&directionsmode=driving',
           'carFallbackUrl': 'https://maps.apple.com/directions?destination=x',
           'announcement': null,
+          'startsAt': null,
+          'endsAt': null,
         },
       ]);
       expect(json['carPlaces'], [
@@ -230,6 +236,8 @@ void main() {
         'carUrl',
         'carFallbackUrl',
         'announcement',
+        'startsAt',
+        'endsAt',
       });
       expect(place.keys.toSet(), {
         'id',
@@ -252,6 +260,7 @@ void main() {
         'mapsApp',
         'announce',
         'nextStop',
+        'stops',
         'places',
         'upcomingStops',
         'carPlaces',

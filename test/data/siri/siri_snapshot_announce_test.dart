@@ -106,6 +106,8 @@ void main() {
         'address',
         'url',
         'announcement',
+        'startsAt',
+        'endsAt',
       });
       expect(first(json['places']).keys.toSet(), {
         'id',
@@ -121,6 +123,8 @@ void main() {
         'carUrl',
         'carFallbackUrl',
         'announcement',
+        'startsAt',
+        'endsAt',
       });
       expect(first(json['carPlaces']).keys.toSet(), {
         'id',
