@@ -1,25 +1,22 @@
 # R11 Settings polish: Figma flow (canvas-designer, 2026-11-19)
 
-Figma file `gCyRS7ViJOKR9IUwyQJWIt`, page `v2`. Section `R11 Settings polish`: [188:8677](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8677). All frames are copies; D1 mocks and existing v2 frames are untouched. Frame names are prefixed `r11-settings-polish/`.
+Figma file `gCyRS7ViJOKR9IUwyQJWIt`, page `v2`. Section `R11 Settings polish`: [188:8677](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8677). All frames are copies; D1 mocks and existing v2 frames are untouched. Finalized on option C (R11-4, 2026-11-19). Frame names are prefixed `r11-settings-polish/`.
 
 ## Storyboard order
-1. PD-1 root options (A, B, C, then dark-recommended and the Calendars row states).
-2. Root at 1.3x for each option.
-3. Calendars page: default, connecting, busy, after-apple-allowed, after-apple-no-access, then 1.3x default and busy.
-4. Remove-account sheet.
-5. PD-1 storyboard and start frame.
+1. Targets (option C): root, Reminders warning, dark, 1.3x, Calendars row states.
+2. Calendars page: default, connecting, busy, after-apple-allowed, after-apple-no-access, then 1.3x default and busy.
+3. Remove-account sheet.
+4. Rejected: options A and B (and 1.3x), PD-1 storyboard and start frame. Kept for reference, not deleted.
 
-## Frames
+## Frames: targets
 | Frame | Node | Purpose |
 |---|---|---|
-| `root/option-a` | [188:8678](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8678) | Root, option A (all previews, fixed) |
-| `root/option-b` | [188:8763](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8763) | Root, option B (state-only previews, recommended) |
-| `root/option-c` | [188:8848](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8848) | Root, option C (attention only; Calendars row detached to add warning glyph) |
-| `root/dark-recommended` | [188:8933](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8933) | Option B in Earth / Dark, for color-designer's contrast pass |
-| `root/calendars-row-states` | [188:9874](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9874) | Calendars row: Google, Needs sign-in, Checking…, Not connected, Apple |
-| `root/option-a@1.3x` | [188:9018](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9018) | Option A at 1.3x, value stacked under title (rows detached) |
-| `root/option-b@1.3x` | [188:9102](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9102) | Option B at 1.3x |
-| `root/option-c@1.3x` | [188:9186](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9186) | Option C at 1.3x |
+| `root/target` | [188:8848](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8848) | Root, option C: titles only; Calendars "Not connected" + warning glyph; row radius 12 |
+| `root/target-reminders-warning` | [192:9731](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=192-9731) | Reminders "Notifications off" + glyph, Calendars healthy |
+| `root/target-dark` | [188:8933](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8933) | Dark mode, both attention rows (Calendars, Reminders), for color-designer's contrast pass |
+| `root/target@1.3x` | [188:9186](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9186) | Target at 1.3x, value stacked under title |
+| `root/target-reminders-warning@1.3x` | [192:9831](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=192-9831) | Reminders warning at 1.3x, stacked |
+| `root/calendars-row-states` | [188:9874](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9874) | Calendars: Google and Apple (no value), Needs sign-in and Not connected (glyph), Checking… (no glyph); Reminders: off, on and allowed (no value), on and denied (glyph) |
 | `calendars/default` | [188:9270](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9270) | Calendars page, Google active; buttons start-aligned, 48 dp |
 | `calendars/connecting` | [188:9349](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9349) | Google row 'Checking…', Disconnect Google visible |
 | `calendars/busy` | [188:9428](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9428) | Disconnect Google busy: spinner + 'Disconnecting Google…' |
@@ -28,25 +25,30 @@ Figma file `gCyRS7ViJOKR9IUwyQJWIt`, page `v2`. Section `R11 Settings polish`: [
 | `calendars/default@1.3x` | [188:9665](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9665) | Calendars default at 1.3x, labels wrap, buttons grow |
 | `calendars/busy@1.3x` | [188:9744](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9744) | Calendars busy at 1.3x |
 | `sheet/remove-account` | [188:9823](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9823) | Remove calendar account sheet, copy of 141:6618, unchanged |
-| `decisions/pd-1-start` | [188:11013](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-11013) | Prototype start: links to option A, B, C frames |
-| `decisions/pd-1-value-previews` | [188:10780](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-10780) | PD-1 storyboard: A, B, C side by side, light and 1.3x |
+
+## Frames: rejected (Rejected: Marcus chose C, 2026-11-19; kept, names suffixed `-REJECTED`)
+| Frame | Node | Purpose |
+|---|---|---|
+| `root/option-a-REJECTED` | [188:8678](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8678) | Option A, all previews |
+| `root/option-b-REJECTED` | [188:8763](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8763) | Option B, state-only previews |
+| `root/option-a@1.3x-REJECTED` | [188:9018](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9018) | Option A at 1.3x |
+| `root/option-b@1.3x-REJECTED` | [188:9102](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9102) | Option B at 1.3x |
+| `decisions/pd-1-value-previews-REJECTED` | [188:10780](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-10780) | PD-1 storyboard A, B, C |
+| `decisions/pd-1-start-REJECTED` | [188:11013](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-11013) | Old start frame; links to A and B removed, only C remains |
 
 ## Prototype
-Start frame: [188:11013](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-11013) (`decisions/pd-1-start`). Tap a row to open option A, B or C. The options have no return link; use the prototype back action. The page's flow starting points were not changed (Figma rejected the update); open the start frame directly.
+Start frame for the click-through: [188:11013](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-11013) (`decisions/pd-1-start-REJECTED`, only the link to the target [188:8848](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8848) remains). The options have no return link; use the prototype back action. No separate prototype start was set for the target frames.
 
-## DECISION NEEDED: PD-1 value previews
-Storyboard (A, B, C side by side, light and 1.3x): [188:10780](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-10780)
-
-- Option A, keep all previews with fixes: [188:8678](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8678) (1.3x [188:9018](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9018)). Every row shows its value; Navigation reads "Drive"; Groups hidden while loading.
-- Option B, only previews that carry state (recommended): [188:8763](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8763) (1.3x [188:9102](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9102)). Reminders, Calendars, Assisted Care only.
-- Option C, titles only, values on attention: [188:8848](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8848) (1.3x [188:9186](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9186)). Only Calendars, when unhealthy, with a warning glyph.
+## Decided: option C (Marcus, 2026-11-19)
+Titles only; a value plus warning glyph appears only when a row needs attention (Calendars "Needs sign-in" / "Not connected"; Reminders "Notifications off"; "Checking…" has no glyph). Targets: [188:8848](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8848), [192:9731](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=192-9731), [188:8933](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-8933) (dark), [188:9186](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9186) (1.3x), [192:9831](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=192-9831) (Reminders 1.3x).
 
 ## Notes from the build
-- Bindings found on the root rows (`132:909` and siblings): fill `color/surface`, stroke `color/border/default`. Radius is a literal 14 (not 12, not bound), horizontal padding 16 and vertical 0 (56 dp height is fixed), gap 12, row gap 8: none bound. The file has no `radius/*` or `space/*` variables (local and library search both empty). REQUEST ui-layout-engineer: NEW TOKEN? `radius/md` (12 per spec; Figma shows 14, decide) and `space/lg`, `space/md`, `space/sm`; bind after they exist.
-- The Calendars page already has an "Accounts" label (mixed case like "Source", "New events"); kept as is.
-- Rows and buttons in the 1.3x copies and the option C Calendars row are detached from their components so values can stack and the warning glyph can be added.
+- Row card radius is 12 on all target frames (was a literal 14); no variables created. Fill `color/surface` and stroke `color/border/default` as before.
+- Detached for the attention value and glyph: Calendars row in target frames, Reminders rows in the warning frames, the 1.3x rows, and the "Needs sign-in" and "Not connected" rows in the row-states strip. Glyph is the `ph/warning` component at 16 dp, 4 dp gap.
+- Rejected tags are plain text nodes (`tag:rejected`) above each rejected frame, default text color, no new style or variable.
 - Spinner on the busy button is a plain arc ellipse bound to the error color; no spinner component exists.
-- "Needs sign-in" appears only in `calendars-row-states`; Apple 'restricted' row text ("Apple · Access restricted") and the banner message are placeholders for app-bridge to confirm.
+- Apple "restricted" row text and the banner message on the Calendars frames are placeholders for app-bridge to confirm.
 
 ## Decision log
-- 2026-11-19: PD-1 open. Disconnect placement and start-alignment decided by Marcus (spec.md section 3).
+- 2026-11-19: Disconnect placement and start-alignment decided by Marcus (spec.md section 3).
+- 2026-11-19: PD-1 decided: option C (Marcus). A and B rejected, frames kept.
