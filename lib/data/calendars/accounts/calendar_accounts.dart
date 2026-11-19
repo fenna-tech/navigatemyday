@@ -74,6 +74,13 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
 
   static const _restoreTimeoutMessage = 'session restore timed out';
 
+  /// Written as the cache owner of a source the user disconnected (Apple
+  /// excepted). [restoreAll] skips such a source, also when the plugin still
+  /// holds a session because its sign-out failed, until the next successful
+  /// [connect] records a real account id instead. Stored in the cache's owner
+  /// table, so there is no new storage; never equal to a provider account id.
+  static const _disconnectedMarker = 'nmd:disconnected-by-user';
+
   @override
   Map<CalendarSource, AccountStatus> build() {
     _disposed = false;
@@ -141,6 +148,22 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     // older than what the user did.
     bool superseded() =>
         _epochOf(source) != epoch || _connecting.containsKey(source);
+
+    // The user disconnected this source: do not ask the provider, whatever
+    // session its plugin may still hold.
+    if (await _wasDisconnected(source)) {
+      if (!superseded() && before.connection != CalendarConnection.signedOut) {
+        _set(
+          source,
+          AccountStatus(
+            source: source,
+            connection: CalendarConnection.signedOut,
+          ),
+        );
+      }
+      return;
+    }
+    if (superseded()) return;
 
     final Result<ProviderAccount?, AppFailure> result;
     try {
@@ -411,6 +434,7 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
       // Same: forget it locally.
     }
     final cleared = await _forget(source);
+    await _markDisconnected(source);
     _set(
       source,
       AccountStatus(source: source, connection: CalendarConnection.signedOut),
@@ -453,6 +477,30 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     }
   }
 
+  Future<bool> _wasDisconnected(CalendarSource source) async {
+    if (source == CalendarSource.apple) return false;
+    try {
+      return await ref.read(calendarCacheProvider).ownerAccountId(source) ==
+          _disconnectedMarker;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Best effort: when the marker cannot be written the source may come back
+  /// at the next launch, as before.
+  Future<void> _markDisconnected(CalendarSource source) async {
+    // Apple's access is the OS permission, which the app cannot revoke.
+    if (source == CalendarSource.apple) return;
+    try {
+      await ref
+          .read(calendarCacheProvider)
+          .setOwnerAccountId(source, _disconnectedMarker);
+    } on Object {
+      // See above.
+    }
+  }
+
   /// Makes sure the cached events of [source] belong to [account].
   ///
   /// The cache records the account id it belongs to. A restore or sign-in with
@@ -472,7 +520,9 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   ) async {
     try {
       final cache = ref.read(calendarCacheProvider);
-      final owner = await cache.ownerAccountId(source);
+      var owner = await cache.ownerAccountId(source);
+      // Signing in again ends a disconnect: the marker is not an account.
+      if (owner == _disconnectedMarker) owner = null;
       if (owner == account.accountId) return;
       if (owner != null || await cache.lastSuccess(source) != null) {
         if (!await _forget(source)) return;

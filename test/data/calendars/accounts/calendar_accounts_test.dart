@@ -693,7 +693,8 @@ void main() {
       // Signed out again, best effort: the plugin session does not survive.
       expect(setup.google.signOutCalls, 2);
       expect(setup.google.account, isNull);
-      expect(await setup.cache.ownerAccountId(_google), isNull);
+      // No account was recorded for the late sign-in.
+      expect(await setup.cache.ownerAccountId(_google), isNot('fake-google'));
 
       await setup.accounts.restoreAll();
       expect(setup.status(_google).connection, CalendarConnection.signedOut);
@@ -1110,11 +1111,13 @@ void main() {
     test('disconnect forgets the owner', () async {
       setup = _Setup();
       await setup.accounts.connect(_google);
-      expect(await setup.cache.ownerAccountId(_google), isNotNull);
+      final owner = await setup.cache.ownerAccountId(_google);
+      expect(owner, isNotNull);
 
       await setup.accounts.disconnect(_google);
 
-      expect(await setup.cache.ownerAccountId(_google), isNull);
+      // Only the disconnect marker is left, no account.
+      expect(await setup.cache.ownerAccountId(_google), isNot(owner));
     });
 
     test(
