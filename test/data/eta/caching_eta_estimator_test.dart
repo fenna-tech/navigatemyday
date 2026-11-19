@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/eta/caching_eta_estimator.dart';
 import 'package:navigatemyday/data/fakes/fake_location_service.dart';
 import 'package:navigatemyday/data/fakes/fake_reverse_geocoder.dart';
+import 'package:navigatemyday/data/geocoding/address_geocoder.dart';
 import 'package:navigatemyday/data/location/location_service.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 
@@ -14,6 +17,37 @@ class _ThrowingLocation implements LocationService {
 
 class _ThrowingGeocoder extends FakeAddressGeocoder {
   _ThrowingGeocoder() : super(throwOnLookup: true);
+}
+
+/// Geocoder whose lookups wait for the test to complete each one. Records the
+/// order lookups start in and the most that were in flight at once.
+class _GatedGeocoder extends FakeAddressGeocoder {
+  /// Trimmed lowercase text of each lookup, in start order.
+  final List<String> startedOrder = [];
+
+  /// Lookups started and not yet finished.
+  int inFlight = 0;
+
+  /// Most lookups that were in flight at the same moment.
+  int maxInFlight = 0;
+
+  /// One gate per started lookup, keyed by trimmed lowercase text.
+  final Map<String, Completer<GeoPoint?>> gates = {};
+
+  @override
+  Future<GeoPoint?> coordinates(String text) async {
+    final key = text.trim().toLowerCase();
+    startedOrder.add(key);
+    inFlight++;
+    if (inFlight > maxInFlight) maxInFlight = inFlight;
+    final gate = Completer<GeoPoint?>();
+    gates[key] = gate;
+    try {
+      return await gate.future;
+    } finally {
+      inFlight--;
+    }
+  }
 }
 
 void main() {
@@ -174,16 +208,23 @@ void main() {
       expect(geocoder.coordinatesCalls, hasLength(1));
     });
 
-    test('a failed lookup is remembered for one hour', () async {
-      await ask(destination: 'Nowhere Road');
-      clock.advance(const Duration(minutes: 59));
-      await ask(destination: 'Nowhere Road');
-      expect(geocoder.coordinatesCalls, hasLength(1));
+    test(
+      'B9-R1: a failed lookup is remembered for 2 minutes, then retried',
+      () async {
+        expect(await ask(destination: 'Nowhere Road'), isNull);
+        clock.advance(const Duration(minutes: 1, seconds: 59));
+        expect(await ask(destination: 'Nowhere Road'), isNull);
+        expect(geocoder.coordinatesCalls, hasLength(1));
 
-      clock.advance(const Duration(minutes: 1));
-      await ask(destination: 'Nowhere Road');
-      expect(geocoder.coordinatesCalls, hasLength(2));
-    });
+        clock.advance(const Duration(seconds: 1));
+        geocoder.coordinateResults['nowhere road'] = (
+          latitude: 49.31,
+          longitude: -123.01,
+        );
+        expect(await ask(destination: 'Nowhere Road'), 20);
+        expect(geocoder.coordinatesCalls, hasLength(2));
+      },
+    );
 
     test('a thrown lookup is not cached', () async {
       geocoder.throwOnLookup = true;
@@ -214,6 +255,85 @@ void main() {
       expect(results, [20, 20]);
       expect(slow.coordinatesCalls, hasLength(1));
     });
+  });
+
+  group('CachingEtaEstimator geocode queue', () {
+    const point = (latitude: 49.31, longitude: -123.01);
+
+    CachingEtaEstimator gatedEstimator(_GatedGeocoder gated) =>
+        CachingEtaEstimator(
+          source: source,
+          location: location,
+          geocoder: gated,
+          now: clock.call,
+        );
+
+    Future<int?> askGated(
+      CachingEtaEstimator e,
+      String destination, {
+      TravelMode mode = TravelMode.driving,
+    }) => e.estimateMinutes(
+      origin: etaOrigin,
+      destination: destination,
+      mode: mode,
+    );
+
+    test(
+      'B9-R2: geocoder lookups run one at a time in FIFO order; identical destinations share one',
+      () async {
+        final gated = _GatedGeocoder();
+        final e = gatedEstimator(gated);
+        final results = [
+          askGated(e, 'A St'),
+          askGated(e, 'B St'),
+          askGated(e, 'C St'),
+          askGated(e, 'A St', mode: TravelMode.walking),
+        ];
+
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st']);
+
+        gated.gates['a st']!.complete(point);
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st', 'b st']);
+
+        gated.gates['b st']!.complete(point);
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st', 'b st', 'c st']);
+
+        gated.gates['c st']!.complete(point);
+        expect(await Future.wait(results), [20, 20, 20, 20]);
+        expect(gated.maxInFlight, 1);
+      },
+    );
+
+    test(
+      'B9-R2: a thrown or null lookup releases the slot',
+      () async {
+        final gated = _GatedGeocoder();
+        final e = gatedEstimator(gated);
+        final results = [
+          askGated(e, 'A St'),
+          askGated(e, 'B St'),
+          askGated(e, 'C St'),
+        ];
+
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st']);
+
+        gated.gates['a st']!.completeError(StateError('geocoder down'));
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st', 'b st']);
+
+        gated.gates['b st']!.complete(null);
+        await pumpEventQueue();
+        expect(gated.startedOrder, ['a st', 'b st', 'c st']);
+
+        gated.gates['c st']!.complete(point);
+        expect(await Future.wait(results), [null, null, 20]);
+        expect(gated.maxInFlight, 1);
+      },
+    );
   });
 
   group('CachingEtaEstimator origin cells', () {

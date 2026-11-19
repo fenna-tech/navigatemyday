@@ -1365,6 +1365,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeEtaUpdatingLabel => 'Updating travel time';
 
   @override
+  String get homeNoEtaHint => 'Add a street address for a leave-by time';
+
+  @override
   String get homeDirections => 'Directions';
 
   @override

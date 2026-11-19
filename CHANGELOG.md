@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In Settings → Calendars, a connected account whose name isn't known yet reads "Connected" instead of "Checking…".
 - Home shows a "Couldn't load your calendar" banner with Retry when loading your events fails.
 - Siri "Next stop in My Day" and CarPlay's Upcoming list no longer send you to an event that has already ended; they move to the following event on their own, and the background refresh keeps the stop list current without opening the app.
+- Home's leave-by and travel time come back within 2 minutes after a failed address lookup (they used to stay hidden for an hour), and address lookups run one at a time so Apple's rate limit no longer drops them.
+- When the next stop's location gives no travel time (for example a room code), Home says "Add a street address for a leave-by time".
 
 ## [0.3.2] - 2026-11-18
 

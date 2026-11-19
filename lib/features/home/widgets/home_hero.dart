@@ -18,6 +18,7 @@ class HomeHero extends StatelessWidget {
     required this.onDirections,
     required this.onTap,
     this.directionsFocusNode,
+    this.locationOff = false,
   });
 
   final HomeStop stop;
@@ -26,6 +27,7 @@ class HomeHero extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback onTap;
   final FocusNode? directionsFocusNode;
+  final bool locationOff;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,14 @@ class HomeHero extends StatelessWidget {
       mode: stop.travelMode,
     );
 
+    final hint =
+        eta == null &&
+            !stop.etaPending &&
+            stop.startsAt.isAfter(now) &&
+            !locationOff
+        ? l10n.homeNoEtaHint
+        : null;
+
     final overlineSpoken = l10n.homeHeroOverlineSpoken(modeLabel);
     final sentences = <String>[
       eta == null
@@ -55,6 +65,7 @@ class HomeHero extends StatelessWidget {
       metadata,
       if (eta != null)
         live ? l10n.homeEtaLiveSpoken(eta) : l10n.homeEtaPlainSpoken(eta),
+      ?hint,
       // Pending: the spinner node speaks "Updating travel time" (A11Y-HOME-6).
     ];
 
@@ -68,6 +79,7 @@ class HomeHero extends StatelessWidget {
       etaLine: eta == null
           ? null
           : (live ? l10n.homeEtaLive(eta) : l10n.homeEtaPlain(eta)),
+      hint: hint,
       updating: stop.etaPending,
       updatingText: l10n.homeEtaUpdating,
       updatingSemanticLabel: l10n.homeEtaUpdatingLabel,

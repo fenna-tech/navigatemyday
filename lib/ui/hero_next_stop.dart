@@ -27,6 +27,7 @@ class HeroNextStop extends StatelessWidget {
     required this.title,
     required String this.metadata,
     this.etaLine,
+    this.hint,
     this.updating = false,
     this.updatingText,
     this.updatingSemanticLabel,
@@ -58,6 +59,7 @@ class HeroNextStop extends StatelessWidget {
        headline = null,
        metadata = null,
        etaLine = null,
+       hint = null,
        updating = false,
        updatingText = null,
        updatingSemanticLabel = null,
@@ -76,6 +78,9 @@ class HeroNextStop extends StatelessWidget {
   final String title;
   final String? metadata;
   final String? etaLine;
+
+  /// Plain line in the ETA slot when there is no travel time (B9-R3).
+  final String? hint;
   final bool updating;
   final String? updatingText;
   final String? updatingSemanticLabel;
@@ -281,6 +286,8 @@ class HeroNextStop extends StatelessWidget {
           ],
         ),
       );
+    } else if (hint != null) {
+      etaRow = ExcludeSemantics(child: Text(hint!, style: etaStyle));
     } else {
       etaRow = const SizedBox.shrink();
     }

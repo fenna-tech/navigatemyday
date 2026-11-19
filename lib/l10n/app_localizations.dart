@@ -2368,6 +2368,12 @@ abstract class AppLocalizations {
   /// **'Updating travel time'**
   String get homeEtaUpdatingLabel;
 
+  /// Home hero: shown in place of the travel-time line when the next stop's location gives no travel time (e.g. a room code). B9.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a street address for a leave-by time'**
+  String get homeNoEtaHint;
+
   /// Directions button label.
   ///
   /// In en, this message translates to:

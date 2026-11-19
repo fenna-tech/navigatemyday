@@ -64,11 +64,12 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | DONE |
 | B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | PR OPEN |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
-| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
+| B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | PR OPEN |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
-| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | PR OPEN |
-| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | PR OPEN |
+| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | DONE |
+| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | DONE |
+| B14 | Apple events with a Maps-picked place get no ETA: only the place title reaches the geocoder; carry the structured location's coordinates | `fix/apple-structured-location-eta` | B9 | TODO |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -991,6 +992,39 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1, location on, Apple calendar, Driving):** the next-stop card shows "Starts at 12:30" with no "Leave by" and no ETA, even though the event has a location (SEB 2200).
 - **Flow (bug flow, logic-builder on opus: cause unclear):** check the chain on a release build: location permission → current position → geocoding the event location (a room code like "SEB 2200" may not geocode: then this is expected and the card copy may need a hint, PRODUCT DECISION for Marcus) → `nmd/eta` MapKit channel → `CachingEtaEstimator`. Check whether B3's retry-off / pausing changes or the prod profile affect it. Repro test first for a code cause.
 - **Acceptance:** an event with a geocodable address shows "Leave by" and the ETA on iPhone; the cause and any non-geocodable case are documented.
+- **Diagnosis (PM, 2026-11-19, code read):** the wiring is intact (MapKit `nmd/eta` registered, `etaLiveOverrides()` in `liveOverrides()`, Home reads `etaReadingFor`); "Starts at" means the estimate was null. Causes:
+  1. **Transient geocode failures are cached as a 1-hour miss (code bug).** `PlatformAddressGeocoder.coordinates` maps every error and its 3 s timeout to `null` (its contract: "never throws"), and `CachingEtaEstimator` caches a `null` point for `geocodeMissTtl` (1 h). A slow first CLGeocoder lookup on launch, no network, or Apple's geocode rate limit (the estimator starts every destination's geocode at once: Home, Events, reminder sync) hides the leave-by for an hour.
+  2. **Non-geocodable locations (expected).** A room code such as "SEB 2200" has no CLGeocoder result, so there is no ETA. Copy hint: PRODUCT DECISION for Marcus.
+  3. **Apple structured locations send only the place title.** `EventKitChannel.displayLocation` prefers `structuredLocation.title` over the full `location` text, so a Maps-picked place reaches the geocoder by name only. Carrying the coordinates needs a model and cache-schema change: follow-up, Marcus decides.
+- **Decided (Marcus, 2026-11-19):** (a) a stop with no travel time gets a hint line on the Home hero (copy below); (b) Apple Maps-picked places (coordinates per event, cache-schema change) are a follow-up task, B14, after Beta 1.1.
+- **Rules:** B9-R1 a geocode miss (null point) is remembered for 2 minutes, not 1 hour, so a transient failure recovers on the next read. B9-R2 at most one geocode runs at a time in `CachingEtaEstimator`; the rest wait in FIFO order and identical ones still share one lookup. B9-R3 the Home hero shows the hint "Add a street address for a leave-by time" (`homeNoEtaHint`, in the ETA row slot, also spoken) when the stop has no ETA, is not pending, has not started, and location is not denied (the Location-off banner covers that); otherwise no hint.
+
+#### Subtasks
+- [x] **B9-1** Failing-test plan for B9-R1, B9-R2 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
+      Done: 3 cases; replaces the 1-hour miss test (e0dd6dc)
+- [x] **B9-2** Write the failing tests · agent: test-writer · files: `test/data/eta/caching_eta_estimator_test.dart` · depends on: B9-1
+      Done: 3 failing repro tests; 1-hour miss test replaced (a59cec1)
+- [x] **B9-3** Fix: 2-minute miss TTL, serial geocodes; doc comment states the causes · agent: logic-builder · files: `lib/data/eta/caching_eta_estimator.dart` · depends on: B9-2
+      Done: 2-minute geocode miss, one geocode at a time (FIFO), doc comment (fba5628)
+- [x] **B9-7** Test plan for B9-R3 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
+      Done: 4 widget cases on HomeHero (4926fbb)
+- [x] **B9-8** Write the B9-R3 tests · agent: test-writer · files: `test/features/home/home_hero_no_eta_hint_test.dart` · depends on: B9-7
+      Done: 4 failing B9-R3 tests (268afff)
+- [x] **B9-9** Copy: `homeNoEtaHint` · agent: feature-builder (haiku: copy) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: —
+      Done: `homeNoEtaHint` + regenerated l10n (e7d5929)
+- [x] **B9-10** Hint row in the hero and its hookup · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/widgets/home_hero.dart`, `lib/features/home/home_page.dart` · depends on: B9-8, B9-9
+      Done: `HeroNextStop.stop(hint:)`, `HomeHero(locationOff:)`, HomePage wiring (ac52b32)
+- [x] **B9-4** analyze + full tests · agent: tester · depends on: B9-3, B9-10
+      Done: analyze clean; 5916 pass, 16 skip, 0 fail; B9-R1..R3 pass (044ad82)
+- [x] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
+      Done: code-reviewer APPROVE (MED: serial geocodes up to 3 s each when slow; hint also shows for a transient null ETA → Open items; LOW home_page double watch: not applicable, other method); qa-reviewer APPROVE (optional: spinner assert in R3-3, startsAt == now boundary → Open items)
+- [x] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
+      Done: NOT READY (CHANGELOG, tracked .qa plan) → fixed 8ad17af, 0e0d937; READY
+
+### B14: Apple Maps-picked places get no ETA
+- **Found (PM, 2026-11-19, during B9):** `EventKitChannel.displayLocation` sends `structuredLocation.title` (the place name) when present, so a place picked from Maps reaches the geocoder by name only, and some real addresses get no ETA. Queued by Marcus after Beta 1.1.
+- **Flow:** integration-style change: EventKit channel sends `structuredLocation.geoLocation` (and the full `location` text); `CalendarEvent` gets optional coordinates; drift cache column + migration; the ETA destination uses the coordinates when present (`CachingEtaEstimator` already takes a "lat, lng" text as is). Needs Marcus's OK on the schema change.
+- **Acceptance:** an Apple event whose place was picked from Maps shows a leave-by on iPhone; the display still shows the place name; migration tested.
 
 ### R11: Settings polish (Beta 1 feedback)
 - **Found (Marcus, 2026-11-18):** the Settings root looks off in contrast (colored icon tiles, grey value previews on dark), and he isn't sure about the value previews ("Driving", "On, 10 min", "Apple", "No groups", "Off", "Earth"). He also wants a Disconnect for the SSO calendar connections (Google, Microsoft) on iOS in general, not only as a workaround.
@@ -1139,3 +1173,6 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B13 | Ready for review: both link-association files live on the apex (200 JSON, no redirect, IDs verified); device check in Open items | https://github.com/mfan88/nmd/pull/62 |
 | 2026-11-19 | B7 | Started; diagnosed: silent restore has no timeout (stays `connecting`); subtasks B7-1…B7-7 | |
 | 2026-11-19 | B7 | Ready for review: 15 s restore deadline → Needs sign-in (Home/Events permission empty state), Home Retry banner for failed loads, "Connected" label; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/63 |
+| 2026-11-19 | B12, B13 | Merged (PR #60, PR #62); set DONE | |
+| 2026-11-19 | B9 | Started; bug flow, cause unclear: diagnose the leave-by chain first | |
+| 2026-11-19 | B9 | Ready for review: geocode miss 2 min (was 1 h), one geocode at a time, no-ETA hint on Home; B14 queued; final-reviewer READY; device check in Open items | https://github.com/mfan88/nmd/pull/66 |

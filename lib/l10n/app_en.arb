@@ -1805,6 +1805,10 @@
   "@homeEtaUpdatingLabel": {
     "description": "Spoken label while the ETA refreshes."
   },
+  "homeNoEtaHint": "Add a street address for a leave-by time",
+  "@homeNoEtaHint": {
+    "description": "Home hero: shown in place of the travel-time line when the next stop's location gives no travel time (e.g. a room code). B9."
+  },
   "homeDirections": "Directions",
   "@homeDirections": {
     "description": "Directions button label."
