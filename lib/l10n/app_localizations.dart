@@ -1516,6 +1516,12 @@ abstract class AppLocalizations {
   /// **'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.'**
   String get calendarDisconnectConfirmBody;
 
+  /// Body of the disconnect confirmation when the account is the active calendar source and another source takes over; fallback is the display name of the new source (Microsoft, Google or Apple).
+  ///
+  /// In en, this message translates to:
+  /// **'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. {fallback} will become your calendar source.'**
+  String calendarDisconnectConfirmBodyFallback(String fallback);
+
   /// SnackBar shown when signing out of a calendar provider failed.
   ///
   /// In en, this message translates to:
@@ -3248,6 +3254,12 @@ abstract class AppLocalizations {
   /// **'On, {minutes} min'**
   String settingsRemindersValueOn(int minutes);
 
+  /// Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications off'**
+  String get settingsRemindersValueNotificationsOff;
+
   /// Settings root Groups row value; count is the number of groups.
   ///
   /// In en, this message translates to:
@@ -3433,6 +3445,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disconnect {source}'**
   String settingsDisconnectSource(String source);
+
+  /// Section label above the calendar account rows on the Calendars settings page; the widget uppercases it for display.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get settingsAccountsTitle;
+
+  /// Busy label of the Disconnect button while a calendar account is being disconnected; also the polite screen reader announcement without the ellipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting {source}…'**
+  String settingsDisconnectingSource(String source);
+
+  /// Polite screen reader announcement after a calendar account is disconnected when it was not the active source.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} disconnected'**
+  String settingsSourceDisconnected(String source);
+
+  /// Polite screen reader announcement after the active calendar source was disconnected and another source took over; source is the disconnected account, fallback the new active source.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} disconnected. {fallback} is now your calendar source.'**
+  String settingsSourceDisconnectedFallback(String source, String fallback);
 
   /// Text button that opens the iOS settings for Apple calendar access.
   ///

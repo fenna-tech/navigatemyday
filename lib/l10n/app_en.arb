@@ -1042,6 +1042,15 @@
   "@calendarDisconnectConfirmBody": {
     "description": "Body of the confirmation dialog for disconnecting a calendar provider."
   },
+  "calendarDisconnectConfirmBodyFallback": "Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. {fallback} will become your calendar source.",
+  "@calendarDisconnectConfirmBodyFallback": {
+    "description": "Body of the disconnect confirmation when the account is the active calendar source and another source takes over; fallback is the display name of the new source (Microsoft, Google or Apple).",
+    "placeholders": {
+      "fallback": {
+        "type": "String"
+      }
+    }
+  },
   "calendarDisconnectFailed": "Couldn't disconnect. Try again.",
   "@calendarDisconnectFailed": {
     "description": "SnackBar shown when signing out of a calendar provider failed."
@@ -2536,6 +2545,10 @@
     "description": "Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.",
     "placeholders": {"minutes": {"type": "int"}}
   },
+  "settingsRemindersValueNotificationsOff": "Notifications off",
+  "@settingsRemindersValueNotificationsOff": {
+    "description": "Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied."
+  },
   "settingsGroupsCount": "{count, plural, =0{No groups} =1{1 group} other{{count} groups}}",
   "@settingsGroupsCount": {
     "description": "Settings root Groups row value; count is the number of groups.",
@@ -2667,6 +2680,40 @@
   "@settingsDisconnectSource": {
     "description": "Text button that removes a calendar account; source is the provider name.",
     "placeholders": {"source": {"type": "String"}}
+  },
+  "settingsAccountsTitle": "Accounts",
+  "@settingsAccountsTitle": {
+    "description": "Section label above the calendar account rows on the Calendars settings page; the widget uppercases it for display."
+  },
+  "settingsDisconnectingSource": "Disconnecting {source}…",
+  "@settingsDisconnectingSource": {
+    "description": "Busy label of the Disconnect button while a calendar account is being disconnected; also the polite screen reader announcement without the ellipsis.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSourceDisconnected": "{source} disconnected",
+  "@settingsSourceDisconnected": {
+    "description": "Polite screen reader announcement after a calendar account is disconnected when it was not the active source.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSourceDisconnectedFallback": "{source} disconnected. {fallback} is now your calendar source.",
+  "@settingsSourceDisconnectedFallback": {
+    "description": "Polite screen reader announcement after the active calendar source was disconnected and another source took over; source is the disconnected account, fallback the new active source.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
   },
   "settingsManageInIosSettings": "Manage in iOS Settings",
   "@settingsManageInIosSettings": {

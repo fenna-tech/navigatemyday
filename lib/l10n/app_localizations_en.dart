@@ -818,6 +818,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.';
 
   @override
+  String calendarDisconnectConfirmBodyFallback(String fallback) {
+    return 'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. $fallback will become your calendar source.';
+  }
+
+  @override
   String get calendarDisconnectFailed => 'Couldn\'t disconnect. Try again.';
 
   @override
@@ -1880,6 +1885,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsRemindersValueNotificationsOff => 'Notifications off';
+
+  @override
   String settingsGroupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2005,6 +2013,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String settingsDisconnectSource(String source) {
     return 'Disconnect $source';
+  }
+
+  @override
+  String get settingsAccountsTitle => 'Accounts';
+
+  @override
+  String settingsDisconnectingSource(String source) {
+    return 'Disconnecting $source…';
+  }
+
+  @override
+  String settingsSourceDisconnected(String source) {
+    return '$source disconnected';
+  }
+
+  @override
+  String settingsSourceDisconnectedFallback(String source, String fallback) {
+    return '$source disconnected. $fallback is now your calendar source.';
   }
 
   @override
