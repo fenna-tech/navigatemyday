@@ -1022,7 +1022,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: PASS with required changes (2 HIGH: focus after disconnect, silent busy swap; 4 MEDIUM; 3 LOW); 5 strings incl. `settingsSourceDisconnectedFallback`; contrast spot-check passes; 5 FIGMA CHANGEs; REQUEST ui-layout-engineer (button order, fallback/focus in spec, stack rule) (acf326c)
 - [x] **R11-9** Design review · agent: design-reviewer · files: `docs/design/r11-settings-polish/review.md` · depends on: R11-8
       Done: APPROVE, 0 HIGH / 5 MEDIUM / 6 LOW; contrast recomputed, all pass; hue overlap accepted LOW with conditions (1be17bf)
-- [ ] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
+- [x] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
+      Done: feasibility.md: 2 NEEDS API CHANGE (N1 disconnect contract, N2 Microsoft signOut skips local clear), 2 CONFLICT; pending sign-in can't be cancelled by the SDKs → ignore late result; build split S1–S9 (8aba56e). PM: C1 row semantics follow a11y.md (separate label and value), spec R11-R12 to align; C2 `settingsSourceDisconnected` is a new key; data-layer plan `docs/integrations/calendar-disconnect-plan.md` for Marcus's approval
 - [ ] **R11-11** Rule test plan + failing rule tests · agent: test-designer → test-writer · files: `.qa/R11/test-plan.md`, `test/features/settings/settings_polish_rules_test.dart` · depends on: R11-10
 - [ ] **R11-12** Build (split after R11-10: tokens in `lib/theme/`, copy in `lib/l10n/app_en.arb`, Settings root UI, Calendars Disconnect if still needed) · agent: feature-builder / component-builder · files: set by R11-10 · depends on: R11-11
 - [ ] **R11-13** QA: tester, code-reviewer ∥ qa-reviewer, final-reviewer · depends on: R11-12
