@@ -20,10 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/core/provider_retry.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/calendars/apple/apple_calendar_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_cache_provider.dart';
 import 'package:navigatemyday/data/calendars/calendar_providers_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_cache.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_provider.dart';
+import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/calendars/models/provider_events_page.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -1336,10 +1338,16 @@ void main() {
         matching: _action(_l10n.calendarPickerAllow),
       );
       expect(allow, findsOne);
+      expect(
+        permissions.requests,
+        isEmpty,
+        reason: 'no OS prompt before the user taps Allow',
+      );
       await tester.tap(allow);
       await _settle(tester);
-      expect(permissions.requests, [FakePermissionRequest.calendar]);
-      expect(h.accounts.connectCalls.where((s) => s == _apple), hasLength(1));
+      // Allow runs the same path as selecting Apple: connect(apple), which
+      // requests EventKit access. The page never calls the permission service.
+      expect(h.accounts.connectCalls, [_apple]);
     }, location: _calendarsRoute);
     semantics.dispose();
   });
@@ -1953,6 +1961,23 @@ void main() {
           activeSource: c.appleActive ? _apple : _google,
         ),
         permissions: FakePermissionService(calendar: c.apple),
+        accounts: {
+          ...fxConnectedAccounts(),
+          // Apple signed out when it is not the active source (the row then
+          // reads "Not connected"); otherwise the real Apple label
+          // (AppleCalendarProvider.accountLabel) that the row shows.
+          _apple: c.appleActive
+              ? AccountStatus(
+                  source: _apple,
+                  connection: CalendarConnection.connected,
+                  account: ProviderAccount(
+                    source: _apple,
+                    accountId: 'acct-apple',
+                    label: AppleCalendarProvider.accountLabel,
+                  ),
+                )
+              : fxStatus(_apple, CalendarConnection.signedOut),
+        },
       );
       await withHarness(tester, h, (h) async {
         final reason = c.name;
@@ -1988,7 +2013,7 @@ void main() {
           expect(
             find.descendant(
               of: _sourceRow(_apple),
-              matching: find.text(_l10n.settingsAccountConnected),
+              matching: find.text('iCloud'),
             ),
             findsOne,
             reason: reason,
