@@ -10,7 +10,7 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 |---|---|---|---|---|
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
 | BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | DONE |
-| BT3 | iOS CI on Xcode 27 (`xcode-27` runner): TestFlight upload from CI on the release tag | `misc/ios-ci-xcode27` | — | IN PROGRESS |
+| BT3 | iOS CI on Xcode 27 (`xcode-27` runner): TestFlight upload from CI on the release tag | `misc/ios-ci-xcode27` | — | PR OPEN |
 | BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, CI iOS (external TestFlight) + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, B11, B12, R11 | TODO |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
@@ -64,7 +64,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 - **Subtasks:**
   - [x] **BT3-1** Workflow on `xcode-27`, Xcode 27.2 pin with fail-fast, `upload` input; runbook and release config updated · agent: release-manager (setup mode) · files: `.github/workflows/ios-testflight.yml`, `docs/release.md`, `.claude/release.md` · depends on: —
     Done: `xcode-27` runner, Xcode 27.2 + iOS 27 SDK fail-fast, `DEVELOPER_DIR`, `upload` input (dry run exports a plist copy with destination=export, uploadSymbols=false); runbook updated; `.claude/release.md` needed no change (2dc6d41, 3814e78, 9e2e922)
-  - [ ] **BT3-2** Static validation (YAML parse / actionlint, `bash -n` on run steps) → integration-verifier (release check: signing, secrets by name, nothing printed or committed) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT3-1
+  - [x] **BT3-2** Static validation (YAML parse / actionlint, `bash -n` on run steps) → integration-verifier (release check: signing, secrets by name, nothing printed or committed) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT3-1
+    Done: YAML + bash -n pass; integration-verifier READY and code-reviewer APPROVE at 9e2e922; final-reviewer READY at b7f1976; PR #64
   - After merge (PM, approved): dry run `v0.3.1`, `upload: false`.
 - **Acceptance:** a pushed `vX.Y.Z` tag builds on `xcode-27` with Xcode 27.2 and uploads to TestFlight; a missing Xcode 27.2 fails the job before building; `upload: false` uploads nothing; docs match the workflow; Android workflow unchanged.
 
@@ -95,3 +96,4 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-18 | BT4 | B11 added to the v0.3.2 patch | |
 | 2026-11-18 | BT4 | B12 added; v0.3.2 is an external TestFlight release (Beta App Review) | |
 | 2026-11-19 | BT3 | Rewritten (Marcus): iOS back on CI on the `xcode-27` runner, Xcode 27.2 pinned, upload on the tag; BT4 ships iOS from CI. Started on `misc/ios-ci-xcode27` | |
+| 2026-11-19 | BT3 | Ready for review (integration-verifier READY, code-reviewer APPROVE, final-reviewer READY; static only, dry run v0.3.1 upload=false after merge) | https://github.com/mfan88/nmd/pull/64 |
