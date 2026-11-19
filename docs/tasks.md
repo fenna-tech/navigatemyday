@@ -1075,7 +1075,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: Microsoft D8, fake disconnect limited to Ok/Err(storage), long-title case, groups root test, label/value asserts (56dbbbc); the disabled-row hint test found an app bug → R11-22f
 - [x] **R11-22f** Disabled row hint on the row's own semantics node (`SettingRow.hint`) · agent: feature-builder (sonnet) · files: `lib/ui/setting_row.dart`, `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-22c
       Done: `SettingRow.hint` on the row's own node; A11Y-SET-7 and V-SET-10 pass (c554c51)
-- [ ] **R11-22e** Docs drift: disconnect semantics, user-disconnect marker, late-result drop, best-effort sign-out, Microsoft disconnect location, GIDServerClientID · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `google.md`, `microsoft.md` · depends on: R11-22a
+- [x] **R11-22e** Docs drift: disconnect semantics, user-disconnect marker, late-result drop, best-effort sign-out, Microsoft disconnect location, GIDServerClientID · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `google.md`, `microsoft.md` · depends on: R11-22a
+      Done: calendar-sync.md, google.md, microsoft.md match the disconnect semantics, marker, guard and best-effort sign-out (8d22b18)
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
 ## Log
