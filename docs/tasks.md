@@ -917,9 +917,12 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Acceptance:** both URLs return 200 `application/json` on the apex with no redirect and the IDs above; the outcome is recorded in `docs/integrations/universal-links.md`.
 
 #### Subtasks
-- [ ] **B13-1** Marcus deploys the two files on fenna.tech · agent: — (Marcus) · files: website repo · depends on: —
-- [ ] **B13-2** Verify with curl (status, content type, no redirect, IDs) and Apple's CDN · agent: PM · files: — · depends on: B13-1
-- [ ] **B13-3** Record the outcome in `docs/integrations/universal-links.md` · agent: docs-writer · files: `docs/integrations/universal-links.md` · depends on: B13-2
+- [x] **B13-1** Marcus deploys the two files on fenna.tech · agent: — (Marcus) · files: website repo · depends on: —
+      Done: `public/.well-known/` files plus a `headers()` entry in the site's `next.config` for the AASA content type; upload-key SHA-256 `1E:1C:…:99:92` added (website repo)
+- [x] **B13-2** Verify with curl (status, content type, no redirect, IDs) and Apple's CDN · agent: PM · files: — · depends on: B13-1
+      Done: both 200 `application/json`, no redirect, IDs match; Apple CDN serves the AASA; Google Digital Asset Links lists both keys, no errors (—)
+- [x] **B13-3** Record the outcome in `docs/integrations/universal-links.md` · agent: docs-writer · files: `docs/integrations/universal-links.md` · depends on: B13-2
+      Done: §3 deployed fingerprints, §4 Next.js `headers()`, §8 checklist, new §9 status (46a76f4)
 
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
