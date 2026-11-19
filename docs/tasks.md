@@ -62,7 +62,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | DONE |
-| B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | IN PROGRESS |
+| B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | PR OPEN |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
@@ -956,7 +956,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Redone after B7-5b for the shipped UI: PASS; F-1 gone with the sign-in banner; F-2, F-3 LOW remain (c26e7b8)
 - [x] **B7-8** Docs drift from the release check: restore deadline in `calendar-sync.md` and `google.md` · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `docs/integrations/google.md` · depends on: B7-3
       Done: needsReauth row, restoreAll() rules, verify-on-device line (7fa1f56)
-- [ ] **B7-7** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (release check: auth restore), final-reviewer · depends on: B7-6
+- [x] **B7-7** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (release check: auth restore), final-reviewer · depends on: B7-6
       Progress: full suite pass at f0fb624 (5909 pass, 0 fail, 16 skip); H-R31 duplicate "Sign in again" fixed by B7-5b; code-reviewer APPROVE (2 nits → Open items); qa-reviewer APPROVE at ad1980e (unused import, Retry guard B7-T2b); integration-verifier: code/config/secrets PASS, docs drift → B7-8, then READY at 7fa1f56; final-reviewer NOT READY at e9215c9 (no CHANGELOG → B7-9 c06979f; stale a11y doc → redone c26e7b8; Events wording in Decisions corrected)
 
 ### B8: Nav pill labels show yellow double underlines (Beta 1)
@@ -1138,3 +1138,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B13 | Started; both link-association files 404 on the apex; Marcus: add the bug, Android not on Play yet (debug + upload key) | |
 | 2026-11-19 | B13 | Ready for review: both link-association files live on the apex (200 JSON, no redirect, IDs verified); device check in Open items | https://github.com/mfan88/nmd/pull/62 |
 | 2026-11-19 | B7 | Started; diagnosed: silent restore has no timeout (stays `connecting`); subtasks B7-1…B7-7 | |
+| 2026-11-19 | B7 | Ready for review: 15 s restore deadline → Needs sign-in (Home/Events permission empty state), Home Retry banner for failed loads, "Connected" label; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/63 |
