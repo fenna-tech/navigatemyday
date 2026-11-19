@@ -1078,7 +1078,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - [x] **R11-22e** Docs drift: disconnect semantics, user-disconnect marker, late-result drop, best-effort sign-out, Microsoft disconnect location, GIDServerClientID · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `google.md`, `microsoft.md` · depends on: R11-22a
       Done: calendar-sync.md, google.md, microsoft.md match the disconnect semantics, marker, guard and best-effort sign-out (8d22b18)
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
-      Progress: full suite 6007 pass / 0 fail / 16 skip, analyze clean at 86e0fce; debug iOS build ok at ff8d121; code-reviewer APPROVE ×2 (re-review), qa-reviewer APPROVE (re-review), integration-verifier READY (device smoke UNVERIFIED); open notes: late sign-out window during connect reconcile (NIT), `PluginGoogleAuth.signOut` has no direct test, row/surface goldens need Linux regeneration
+      Progress: full suite 6007 pass / 0 fail / 16 skip, analyze clean at 86e0fce; debug iOS build ok at ff8d121; code-reviewer APPROVE ×2 (re-review), qa-reviewer APPROVE (re-review), integration-verifier READY (device smoke UNVERIFIED); open notes: late sign-out window during connect reconcile (NIT), `PluginGoogleAuth.signOut` has no direct test, row/surface goldens need Linux regeneration. Marcus: leave the stale goldens as a PR open item (no Linux regeneration in R11)
 
 ## Log
 
