@@ -19,10 +19,14 @@ import 'package:navigatemyday/data/travel/travel_mode.dart';
 ///   or after it, only [soonTtl] (2 min). An unknown result (null) is
 ///   remembered [soonTtl] too, so a failing proxy is not hammered.
 /// - Destination coordinates are cached [geocodeTtl] (24 h); a failed lookup
-///   [geocodeMissTtl] (1 h).
+///   only [geocodeMissTtl] (2 min): the geocoder returns null for "not found"
+///   and for transient failures (timeout, offline, rate limit) alike, so a
+///   long miss would hide the leave-by for an hour (B9).
 /// - Identical in-flight requests (and identical geocodes) share one future.
 /// - At most [maxConcurrent] `source.minutes` calls run at once; the rest
 ///   wait in FIFO order.
+/// - At most one geocoder call runs at a time (Apple rate-limits geocoding);
+///   the rest wait in FIFO order. Coordinate texts never take the slot.
 ///
 /// Never throws: any error is a null estimate. No address or coordinate is
 /// logged.
@@ -40,7 +44,7 @@ class CachingEtaEstimator implements EtaEstimator {
   static const Duration soonTtl = Duration(minutes: 2);
   static const Duration soonWindow = Duration(minutes: 30);
   static const Duration geocodeTtl = Duration(hours: 24);
-  static const Duration geocodeMissTtl = Duration(hours: 1);
+  static const Duration geocodeMissTtl = Duration(minutes: 2);
 
   /// Size of an origin cell in degrees of latitude (~500 m).
   static const double _cellDegrees = 0.0045;
@@ -64,6 +68,9 @@ class CachingEtaEstimator implements EtaEstimator {
 
   int _running = 0;
   final Queue<Completer<void>> _waiting = Queue();
+
+  bool _geocoding = false;
+  final Queue<Completer<void>> _geocodeWaiting = Queue();
 
   @override
   Future<int?> estimateMinutes({
@@ -181,13 +188,37 @@ class CachingEtaEstimator implements EtaEstimator {
   Future<GeoPoint?> _geocode(String key, String text) async {
     GeoPoint? point;
     try {
-      point = await _geocoder.coordinates(text);
+      await _acquireGeocode();
+      try {
+        point = await _geocoder.coordinates(text);
+      } finally {
+        _releaseGeocode();
+      }
     } on Object {
       // A thrown lookup is treated as transient: not cached.
       return null;
     }
     _put(_points, key, _Timed(point, _now()));
     return point;
+  }
+
+  Future<void> _acquireGeocode() {
+    if (!_geocoding) {
+      _geocoding = true;
+      return Future<void>.value();
+    }
+    final waiter = Completer<void>();
+    _geocodeWaiting.add(waiter);
+    return waiter.future;
+  }
+
+  void _releaseGeocode() {
+    if (_geocodeWaiting.isNotEmpty) {
+      // The slot passes straight to the next waiter (FIFO).
+      _geocodeWaiting.removeFirst().complete();
+    } else {
+      _geocoding = false;
+    }
   }
 
   Future<void> _acquire() {

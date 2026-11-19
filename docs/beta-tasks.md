@@ -10,8 +10,8 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 |---|---|---|---|---|
 | BT1 | Android CI: Play internal testing upload on the release tag | `misc/android-play-release` | — | DONE |
 | BT2 | Beta 1 (v0.3.0): release prep, tag, TestFlight + Play internal | `misc/release-0.3.0` | BT1, B1, B2, B3 | DONE |
-| BT3 | iOS releases built and uploaded locally on Xcode 27; iOS tag workflow stops uploading | `misc/ios-local-release` | B10 | TODO |
-| BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, local iOS (external TestFlight) + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, B11, B12, R11 | TODO |
+| BT3 | iOS CI on Xcode 27 (`xcode-27` runner): TestFlight upload from CI on the release tag | `misc/ios-ci-xcode27` | — | DONE |
+| BT4 | Beta 1.1 (v0.3.2 patch): Beta 1 fixes, release prep, tag, CI iOS (external TestFlight) + CI Android | `misc/release-0.3.2` | BT3, B5, B6, B7, B8, B9, B10, B11, B12, R11 | TODO |
 
 ## Decisions for Beta 1 (Marcus, 2026-11-17)
 - Version: `minor` → **v0.3.0** (last tag v0.2.0).
@@ -53,16 +53,27 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 - **Release check rerun (BT2-1, 2026-11-17): READY.** Unverifiable from the repo, for Marcus to confirm before the tag: (1) Entra Android redirects `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D`, `…/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D`, `…/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D` and iOS `msauth.tech.fenna.navigatemyday://auth`; (2) Entra supported account types = any org directory + personal accounts; (3) Play App Signing SHA-1 `04:FA:E4:…:A8:A1` and Google Android OAuth clients for Play, upload and debug SHA-1s; (4) Keychain Sharing on the App ID. Device checks (Microsoft personal/work on a Play build, Google sign-in/refresh) go in the tester notes. **Confirmed (Marcus, 2026-11-17):** items 1–4 all in place.
 - **Marcus, before the tag:** (done, Marcus 2026-11-17) internal testers added in App Store Connect (TestFlight → Internal Testing) and a Play internal testers email list on the internal track.
 
-### BT3: Local iOS releases (Xcode 27)
-- **Decided (Marcus, 2026-11-18):** iOS release builds are built and uploaded locally with Xcode 27 from now on. The macos-26 runner only has Xcode 26.6 and the iOS 26.5 SDK, so App Store Connect sent ITMS-90725 (the iOS 27 SDK is required from April 2027). Android stays on CI from the tag.
-- **Ask Marcus first (one AskUserQuestion):** (1) what `.github/workflows/ios-testflight.yml` does on tags: drop the tag trigger and keep manual dispatch (recommended), or delete it; if it keeps running on tags, CI and local uploads collide on the same version and build number. (2) The build number for local builds: `git rev-list --count <tagged commit>`, the same as Android (recommended).
-- **Flow:** release-manager adds `scripts/release_ios_local.sh` (checks that HEAD is the tagged commit on `main`, then `flutter build ipa --release --dart-define-from-file=env/prod.json --build-name <tag without v> --build-number <count>`, then uploads with the App Store Connect API key via `xcrun altool` / Transporter, or prints the Organizer steps), the workflow change, and `docs/release.md`. The PM updates CLAUDE.md ("TestFlight uploads come only from CI on the tag") and `AGENTS.md` → Commands. integration-verifier runs a release check (signing). Then final-reviewer → PR.
-- **Acceptance:** one documented local command produces and uploads the iOS build with the tag's version and build number; a pushed tag no longer uploads iOS from CI; the docs and CLAUDE.md match.
+### BT3: iOS CI on Xcode 27
+- **Superseded (Marcus, 2026-11-18, reversed 2026-11-19):** iOS builds were to go local on Xcode 27 because `macos-26` only has Xcode 26.6 / iOS 26.5 SDK (ITMS-90725: iOS 27 SDK required from April 2027). That plan never ran.
+- **Decided (Marcus, 2026-11-19):** iOS release builds stay on GitHub Actions; TestFlight uploads come from CI on the tag. BT3 is rewritten in place (no new BT ID).
+  - Runner: GitHub-hosted `xcode-27` image (still labelled preview: possible queueing or instability; arm64, macOS 27, Xcode 27.0 / 27.1 default / 27.2, all release builds, iOS 27.x SDKs; `actions/runner-images` `images/macos/xcode-27-arm64-Readme.md`, image 20261104). `macos-26` stops being used for iOS.
+  - Xcode pinned to **27.2** exactly (`/Applications/Xcode_27.2.app`, build 27B52, iOS 27.2 SDK); the job fails fast, listing installed versions, when that path is missing or `xcodebuild -version` is not 27.2.
+  - `workflow_dispatch` gains `upload` (boolean, default `true`); `false` builds, archives and signs but uploads nothing (mirrors `android-play.yml`).
+  - Validation: after merge the PM runs **iOS TestFlight** on `main` with tag `v0.3.1` and `upload: false`, and reports the result (Marcus approved the run, 2026-11-19).
+  - Android workflow (B10 memory limits, analyze-only on tags) is untouched.
+- **Subtasks:**
+  - [x] **BT3-1** Workflow on `xcode-27`, Xcode 27.2 pin with fail-fast, `upload` input; runbook and release config updated · agent: release-manager (setup mode) · files: `.github/workflows/ios-testflight.yml`, `docs/release.md`, `.claude/release.md` · depends on: —
+    Done: `xcode-27` runner, Xcode 27.2 + iOS 27 SDK fail-fast, `DEVELOPER_DIR`, `upload` input (dry run exports a plist copy with destination=export, uploadSymbols=false); runbook updated; `.claude/release.md` needed no change (2dc6d41, 3814e78, 9e2e922)
+  - [x] **BT3-2** Static validation (YAML parse / actionlint, `bash -n` on run steps) → integration-verifier (release check: signing, secrets by name, nothing printed or committed) → code-reviewer → final-reviewer → PR · agent: PM · files: — · depends on: BT3-1
+    Done: YAML + bash -n pass; integration-verifier READY and code-reviewer APPROVE at 9e2e922; final-reviewer READY at b7f1976; PR #64
+  - After merge (PM, approved): dry run `v0.3.1`, `upload: false`.
+    Done: run 44601912474 on `xcode-27`: Xcode 27.2, iphoneos SDK 27.2, version 0.3.1 build 814, ARCHIVE + EXPORT SUCCEEDED with cloud signing, nothing uploaded (first attempt refused: `testflight` lacked the `main` branch rule; Marcus added it)
+- **Acceptance:** a pushed `vX.Y.Z` tag builds on `xcode-27` with Xcode 27.2 and uploads to TestFlight; a missing Xcode 27.2 fails the job before building; `upload: false` uploads nothing; docs match the workflow; Android workflow unchanged.
 
 ### BT4: Beta 1.1 (v0.3.2 patch)
 - **Decided (Marcus, 2026-11-18):** fix the Beta 1 findings and release them as a patch, v0.3.2: B5 (ITMS-90683), B6–B9 (groups error, calendar restore and Home status, nav pill, leave-by), B10 (Android CI), B11 (auto-start navigation + setting), B12 (Siri/CarPlay next stop refreshed in the background) and R11 (Settings polish + disconnect).
 - **Decided (Marcus, 2026-11-18):** v0.3.2 goes to **external** TestFlight testers on iOS (not only internal). External builds need Beta App Review, so release prep also covers: Beta App Information in App Store Connect (beta app description, feedback email, marketing and privacy policy URLs), Beta App Review contact details and notes (how to get past sign-in: the app works without an account; Google/Microsoft calendars are optional), the export-compliance answer, an external testers group, and "What to Test" written for people outside the team. release-manager drafts the texts in `release/notes-0.3.2.md`; Marcus enters them and submits for review. Allow about a day for the first review.
-- **Flow:** after every dependency merges: integration-verifier release check (Google and Microsoft: B7 changes session restore) → release-manager release mode on `misc/release-0.3.2` (merge the CHANGELOG `[0.3.2]` entry B5 added with the fixes, `release/notes-0.3.2.md` with what's fixed and what to retest) → final-reviewer → PR → Marcus merges → `APPROVED TO RELEASE` → `scripts/release_tag.sh patch` (Android from CI) and Marcus runs the BT3 local iOS command.
+- **Flow:** after every dependency merges: integration-verifier release check (Google and Microsoft: B7 changes session restore) → release-manager release mode on `misc/release-0.3.2` (merge the CHANGELOG `[0.3.2]` entry B5 added with the fixes, `release/notes-0.3.2.md` with what's fixed and what to retest) → final-reviewer → PR → Marcus merges → `APPROVED TO RELEASE` → `scripts/release_tag.sh patch` (iOS TestFlight and Android Play both from CI on the tag; decided by Marcus 2026-11-19, replacing the local iOS command).
 - **Acceptance:** v0.3.2 on TestFlight with no ITMS-90683/90725 and on Play internal testing; the tester notes list the fixes to retest.
 
 ## Log
@@ -85,3 +96,6 @@ Each beta ships one `vX.Y.Z` tag: `scripts/release_tag.sh` tags `origin/main`, a
 | 2026-11-18 | BT3, BT4 | Queued: local iOS releases; Beta 1.1 = v0.3.2 patch with B5–B10 and R11 | |
 | 2026-11-18 | BT4 | B11 added to the v0.3.2 patch | |
 | 2026-11-18 | BT4 | B12 added; v0.3.2 is an external TestFlight release (Beta App Review) | |
+| 2026-11-19 | BT3 | Rewritten (Marcus): iOS back on CI on the `xcode-27` runner, Xcode 27.2 pinned, upload on the tag; BT4 ships iOS from CI. Started on `misc/ios-ci-xcode27` | |
+| 2026-11-19 | BT3 | Ready for review (integration-verifier READY, code-reviewer APPROVE, final-reviewer READY; static only, dry run v0.3.1 upload=false after merge) | https://github.com/mfan88/nmd/pull/64 |
+| 2026-11-19 | BT3 | Merged (PR #64); `testflight` environment gained the `main` branch rule (Marcus); dry run v0.3.1 upload=false passed on `xcode-27` / Xcode 27.2 (run 44601912474) | https://github.com/mfan88/nmd/pull/64 |
