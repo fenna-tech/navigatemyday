@@ -2410,6 +2410,30 @@ abstract class AppLocalizations {
   /// **'Showing saved events and places.'**
   String get homeOfflineBanner;
 
+  /// Home banner title when a connected calendar's session could not be restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar needs sign-in'**
+  String get homeCalendarNeedsSignInTitle;
+
+  /// Home banner text under homeCalendarNeedsSignInTitle; the action is calendarSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to see your events.'**
+  String get homeCalendarNeedsSignIn;
+
+  /// Home banner title when events could not be loaded for another reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your calendar'**
+  String get homeCalendarFailedTitle;
+
+  /// Home banner text under homeCalendarFailedTitle; the action is eventsSyncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get homeCalendarFailed;
+
   /// Title of Home's location-off banner.
   ///
   /// In en, this message translates to:
@@ -3367,6 +3391,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking…'**
   String get settingsAccountChecking;
+
+  /// Calendars row state for a connected calendar whose account name is not known yet (e.g. restored offline).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get settingsAccountConnected;
 
   /// Screen reader label of a calendar source row; state is the account label or connection state.
   ///
