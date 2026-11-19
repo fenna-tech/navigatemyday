@@ -1042,7 +1042,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: `disconnectFallback`, `calendarDisconnectControllerProvider` (`run` → `DisconnectOutcome?`), `rootAttentionProvider` (`CalendarAttention`, reminders flag); 37 tests pass; old-contract settings tests fail as expected until R11-19 (caa9447)
 - [x] **R11-19** Write the planned rule tests (fail until R11-20/21) · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` + updates named in the plan · depends on: R11-11, R11-16, R11-17, R11-18
       Done: existing tests updated per plan §5 (a9feba0); 25 rule-test blocks, 23 fail until the pages are rebuilt; fake accounts follow the new disconnect; gaps for qa-reviewer: R11-R11 long-title/Default cases, R11-R24 line heights, R18 via cache not eventsProvider, R21 via provider not root row (6640647)
-- [ ] **R11-20** S7a Settings root: previews out, attention in · agent: wiring-builder · files: `lib/features/settings/settings_page.dart` · depends on: R11-19
+- [x] **R11-20** S7a Settings root: previews out, attention in · agent: wiring-builder · files: `lib/features/settings/settings_page.dart` · depends on: R11-19
+      Done: root rows are `SettingRow(card: true)`, Calendars/Reminders values from `rootAttentionProvider`, previews removed; dead arb keys kept until R11-R7 test stops referencing them; root rule tests fail on test helpers (semantics handle, glyph findsOne) and the fit measurement (96 vs 76), routed after R11-21 (1471242)
 - [ ] **R11-21** S7b Calendars page: Accounts section, order, banner, focus, announcements · agent: feature-builder · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-19
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
