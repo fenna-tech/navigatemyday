@@ -337,7 +337,7 @@ class _SourceRow extends StatelessWidget {
       CalendarConnection.connecting => l10n.settingsAccountChecking,
       // Connected after an offline restore: the account is not known yet.
       CalendarConnection.connected =>
-        status?.account?.label ?? l10n.settingsAccountChecking,
+        status?.account?.label ?? l10n.settingsAccountConnected,
       CalendarConnection.needsReauth => l10n.settingsAccountNeedsSignIn,
       _ => l10n.settingsAccountNotConnected,
     };

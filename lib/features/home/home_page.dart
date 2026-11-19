@@ -5,11 +5,13 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/clock_providers.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/directions/directions_destination.dart';
 import 'package:navigatemyday/features/directions/start_directions_flow.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
+import 'package:navigatemyday/features/events/models/events_sync_status.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/home/home_time_format.dart';
@@ -217,7 +219,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// At most one banner, offline first (V-SYS-4, V-HOME-13).
+  /// At most one banner: offline, then calendar (sign-in needed, else a failed
+  /// refresh with Retry), then location off (V-SYS-4, V-HOME-13).
   Widget? _buildBanner(AppLocalizations l10n) {
     // Read after `ref.watch(eventsProvider)`: a refresh republishes it.
     final outcome = ref.read(eventsProvider.notifier).lastOutcome;
@@ -231,6 +234,34 @@ class _HomePageState extends ConsumerState<HomePage> {
         kind: AppStatusKind.warning,
         title: l10n.homeOfflineBannerTitle,
         text: l10n.homeOfflineBanner,
+      );
+    }
+    final needsSignIn =
+        ref
+            .watch(calendarAccountsProvider)
+            .values
+            .any((a) => a.connection == CalendarConnection.needsReauth) ||
+        ref.read(eventsProvider.notifier).syncStatus ==
+            EventsSyncStatus.needsReauth;
+    if (needsSignIn) {
+      return AppBanner(
+        kind: AppStatusKind.error,
+        title: l10n.homeCalendarNeedsSignInTitle,
+        text: l10n.homeCalendarNeedsSignIn,
+        actionLabel: l10n.calendarSignInAgain,
+        onAction: () => context.go(AppRoutes.settingsCalendars),
+      );
+    }
+    final syncStatus = ref.read(eventsProvider.notifier).syncStatus;
+    // Admin consent has its own banner on Events; Retry would not help.
+    if (syncStatus == EventsSyncStatus.denied ||
+        syncStatus == EventsSyncStatus.failed) {
+      return AppBanner(
+        kind: AppStatusKind.error,
+        title: l10n.homeCalendarFailedTitle,
+        text: l10n.homeCalendarFailed,
+        actionLabel: l10n.eventsSyncRetry,
+        onAction: () => unawaited(ref.read(eventsProvider.notifier).refresh()),
       );
     }
     final permissions = ref.watch(permissionStatusNotifierProvider).value;
