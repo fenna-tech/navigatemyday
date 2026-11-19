@@ -29,6 +29,7 @@ abstract final class AppTextStyles {
     fontSize: AppFontSize.footnote,
     fontWeight: FontWeight.w600,
     letterSpacing: AppFontSize.footnote * 0.06,
+    height: 1.0,
     color: palette.mutedForeground,
   );
 
@@ -50,6 +51,7 @@ abstract final class AppTextStyles {
   static TextStyle rowTitle(AppPalette palette) => TextStyle(
     fontSize: AppFontSize.headline,
     fontWeight: FontWeight.w600,
+    height: 1.2,
     color: palette.foreground,
   );
 
@@ -73,6 +75,7 @@ abstract final class AppTextStyles {
   static const TextStyle buttonLabel = TextStyle(
     fontSize: AppFontSize.headline,
     fontWeight: FontWeight.w600,
+    height: 1.2,
   );
 }
 
