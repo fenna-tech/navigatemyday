@@ -12,6 +12,7 @@ import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
 import 'package:navigatemyday/ui/app_banner.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
@@ -191,42 +192,51 @@ void main() {
   });
 
   group('Home calendar sign-in banner', () {
-    testWidgets('B7-T2: an expired Google sign-in shows one error banner with Sign in '
-        'again, not an endless loading placeholder', (tester) async {
-      // Given Google needs sign-in while today's events are on the device.
-      final h = HomeHarness(
-        events: threeStopsToday(),
-        connection: CalendarConnection.needsReauth,
-      );
+    testWidgets(
+      'B7-T2: an expired Google sign-in shows one error banner with Sign in '
+      'again, not an endless loading placeholder',
+      (tester) async {
+        // AppBanner announces itself and starts a dedupe timer: reset it inside
+        // the body, before the framework checks for pending timers.
+        try {
+          // Given Google needs sign-in while today's events are on the device.
+          final h = HomeHarness(
+            events: threeStopsToday(),
+            connection: CalendarConnection.needsReauth,
+          );
 
-      // When Home is shown and settled.
-      await _pumpShell(tester, h);
+          // When Home is shown and settled.
+          await _pumpShell(tester, h);
 
-      // Then one error banner offers "Sign in again", and Home is not loading.
-      final banner = find.byType(AppBanner);
-      expect(banner, findsOneWidget);
-      expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
-      expect(
-        find.descendant(
-          of: banner,
-          matching: find.text(_l10nEn.calendarSignInAgain),
-        ),
-        findsOneWidget,
-      );
-      expect(h.state.isLoading, isFalse);
+          // Then one error banner offers "Sign in again", and Home is not loading.
+          final banner = find.byType(AppBanner);
+          expect(banner, findsOneWidget);
+          expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
+          expect(
+            find.descendant(
+              of: banner,
+              matching: find.text(_l10nEn.calendarSignInAgain),
+            ),
+            findsOneWidget,
+          );
+          expect(h.state.isLoading, isFalse);
 
-      // When the user taps "Sign in again".
-      await tester.tap(
-        find.descendant(
-          of: banner,
-          matching: find.text(_l10nEn.calendarSignInAgain),
-        ),
-      );
-      await tester.pumpAndSettle();
+          // When the user taps "Sign in again".
+          await tester.tap(
+            find.descendant(
+              of: banner,
+              matching: find.text(_l10nEn.calendarSignInAgain),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-      // Then Settings opens the Calendars page.
-      expect(currentLocation(h.container), AppRoutes.settingsCalendars);
-    });
+          // Then Settings opens the Calendars page.
+          expect(currentLocation(h.container), AppRoutes.settingsCalendars);
+        } finally {
+          A11yAnnouncer.reset();
+        }
+      },
+    );
   });
 
   group('HomePage accessibility', () {
@@ -298,6 +308,8 @@ void main() {
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
+        // The sign-in banner's announcer timer must not outlive the test.
+        A11yAnnouncer.reset();
         handle.dispose();
       });
     }
@@ -353,6 +365,8 @@ void main() {
         final h = scenario.value();
         await pumpHome(tester, h, textScale: 2.0, size: const Size(390, 844));
         expect(tester.takeException(), isNull);
+        // The sign-in banner's announcer timer must not outlive the test.
+        A11yAnnouncer.reset();
       });
     }
 
