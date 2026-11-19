@@ -158,7 +158,7 @@ void main() {
   group('A11Y-SET-1 root', () {
     settingsTest(
       'A11Y-SET-1: the root has a title heading, a 48 dp Back button and '
-      'seven rows that are each one "<title>, <value>" button of >= 56 dp '
+      'seven rows that are each one "<title>" button of >= 56 dp '
       '(badge and chevron excluded)',
       (tester) async {
         final h = SettingsV2Harness();
@@ -175,25 +175,24 @@ void main() {
           expect(back.single.rect.width, greaterThanOrEqualTo(48));
           expect(back.single.rect.height, greaterThanOrEqualTo(48));
 
-          const rows = {
-            'Navigation': 'Driving',
-            'Reminders': 'On, 10 min',
-            'Calendars': 'Google',
-            'Groups': 'No groups',
-            'Assisted Care': 'Off',
-            'Appearance': 'Earth',
-          };
-          for (final entry in rows.entries) {
-            final label = '${entry.key}, ${entry.value}';
-            final nodes = nodesLabelled(tester, label);
-            expect(nodes, hasLength(1), reason: label);
+          const rows = [
+            'Navigation',
+            'Reminders',
+            'Calendars',
+            'Groups',
+            'Assisted Care',
+            'Appearance',
+          ];
+          for (final title in rows) {
+            final nodes = nodesLabelled(tester, title);
+            expect(nodes, hasLength(1), reason: title);
             final node = nodes.single;
             final data = node.getSemanticsData();
-            expect(isButtonNode(data), isTrue, reason: label);
-            expect(hasTap(data), isTrue, reason: label);
-            expect(isDisabledNode(data), isFalse, reason: label);
-            expect(node.rect.height, greaterThanOrEqualTo(56), reason: label);
-            expect(node.childrenCount, 0, reason: 'badge/chevron: $label');
+            expect(isButtonNode(data), isTrue, reason: title);
+            expect(hasTap(data), isTrue, reason: title);
+            expect(isDisabledNode(data), isFalse, reason: title);
+            expect(node.rect.height, greaterThanOrEqualTo(56), reason: title);
+            expect(node.childrenCount, 0, reason: 'badge/chevron: $title');
           }
           // About has no value: the label is the title.
           final about = nodesLabelled(tester, 'About & support');
@@ -208,25 +207,25 @@ void main() {
           expect(spoken.indexOf('Back'), lessThan(spoken.indexOf('Settings')));
           expect(
             spoken.indexOf('Settings'),
-            lessThan(spoken.indexOf('Navigation, Driving')),
+            lessThan(spoken.indexOf('Navigation')),
           );
           expect(
             _traversal(tester, [
-              'Navigation, ',
-              'Reminders, ',
-              'Calendars, ',
-              'Groups, ',
-              'Assisted Care, ',
-              'Appearance, ',
+              'Navigation',
+              'Reminders',
+              'Calendars',
+              'Groups',
+              'Assisted Care',
+              'Appearance',
               'About & support',
             ]),
             [
-              'Navigation, ',
-              'Reminders, ',
-              'Calendars, ',
-              'Groups, ',
-              'Assisted Care, ',
-              'Appearance, ',
+              'Navigation',
+              'Reminders',
+              'Calendars',
+              'Groups',
+              'Assisted Care',
+              'Appearance',
               'About & support',
             ],
           );
@@ -1016,16 +1015,25 @@ void main() {
       '(same node), theme cards take one column and chips wrap',
       (tester) async {
         // Root: value under title, one node with the same label.
-        final root = SettingsV2Harness();
+        // Calendars shows its attention value (needs sign-in) under the title.
+        final root = SettingsV2Harness(
+          accounts: {
+            ..._accounts(),
+            CalendarSource.google: fxStatus(
+              CalendarSource.google,
+              CalendarConnection.needsReauth,
+            ),
+          },
+        );
         await withHarness(tester, root, size: kSmallPhone, textScale: 2.0, (
           h,
         ) async {
           expect(tester.takeException(), isNull);
-          final title = tester.getRect(find.text('Reminders'));
-          final value = tester.getRect(find.text('On, 10 min'));
+          final title = tester.getRect(find.text('Calendars'));
+          final value = tester.getRect(find.text('Needs sign-in'));
           expect(value.top, greaterThanOrEqualTo(title.bottom - 0.5));
           expect(value.left, closeTo(title.left, 0.5));
-          expect(nodesLabelled(tester, 'Reminders, On, 10 min'), hasLength(1));
+          expect(nodeData(tester, 'Calendars').value, 'Needs sign-in');
           for (final row in find.byType(SettingRow).evaluate()) {
             expect(
               (row.renderObject! as RenderBox).size.height,

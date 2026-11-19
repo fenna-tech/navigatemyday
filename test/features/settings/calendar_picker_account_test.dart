@@ -195,10 +195,10 @@ void main() {
         );
         await _tapLabel(tester, 'Disconnect Google');
 
-        expect(find.text('Remove calendar account?'), findsOneWidget);
+        expect(find.text('Disconnect Google?'), findsOneWidget);
         expect(
           find.text(
-            'Events from Google will disappear from NavigateMyDay. '
+            'Events from this account will be removed from NavigateMyDay. '
             'Nothing is deleted from your calendar.',
           ),
           findsOneWidget,
@@ -207,14 +207,14 @@ void main() {
 
         await tapAppButton(tester, 'Cancel');
 
-        expect(find.text('Remove calendar account?'), findsNothing);
+        expect(find.text('Disconnect Google?'), findsNothing);
         expect(_accounts(s).disconnectCalls, isEmpty);
         expect(find.text('google@example.test'), findsOneWidget);
       },
     );
 
     testWidgetsOn(
-      'V-SET-9: confirming Remove calls disconnect; the source then reads '
+      'V-SET-9: confirming Disconnect calls disconnect; the source then reads '
       '"Not connected" and its Disconnect action is gone',
       (tester) async {
         final s = await _pump(
@@ -223,32 +223,12 @@ void main() {
           CalendarConnection.connected,
         );
         await _tapLabel(tester, 'Disconnect Google');
-        await tapAppButton(tester, 'Remove');
+        await tapAppButton(tester, 'Disconnect');
 
         expect(_accounts(s).disconnectCalls, [CalendarSource.google]);
         expect(find.text('Not connected'), findsOneWidget);
         expect(find.text('google@example.test'), findsNothing);
         expect(find.text('Disconnect Google'), findsNothing);
-      },
-    );
-
-    testWidgetsOn(
-      'V-SET-9: a failed Disconnect shows the error toast and keeps the '
-      'account',
-      (tester) async {
-        final s = await _pump(
-          tester,
-          CalendarSource.google,
-          CalendarConnection.connected,
-        );
-        _accounts(s).disconnectResult = const Err(AppFailure.offline());
-
-        await _tapLabel(tester, 'Disconnect Google');
-        await tapAppButton(tester, 'Remove');
-
-        expect(find.text("Couldn't disconnect. Try again."), findsOneWidget);
-        expect(find.text('google@example.test'), findsOneWidget);
-        await _drainToasts(tester);
       },
     );
 

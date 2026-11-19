@@ -43,7 +43,6 @@ import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
-import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -280,8 +279,9 @@ void main() {
       },
     );
 
-    testWidgetsOn('V-SET-2 / V-SET-12 (S-R20): the Groups row shows the group '
-        'count plural and opens the Groups hub', (tester) async {
+    testWidgetsOn('V-SET-12 (S-R20): the Groups row opens the Groups hub', (
+      tester,
+    ) async {
       final repo = FakeGroupsRepository();
       final controller = _controller(
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
@@ -294,22 +294,11 @@ void main() {
         location: AppRoutes.settings,
         size: const Size(800, 1600),
       );
-      final container = controller.container;
-
-      expect(find.text('No groups'), findsOneWidget);
-      await container.read(groupsNotifierProvider.notifier).syncAll();
-      await tester.pump();
-      expect(find.text('1 group'), findsOneWidget);
-      await container
-          .read(groupsNotifierProvider.notifier)
-          .createGroup('Second');
-      await tester.pump();
-      expect(find.text('2 groups'), findsOneWidget);
 
       await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(currentLocation(container), AppRoutes.groups);
+      expect(currentLocation(controller.container), AppRoutes.groups);
     });
 
     testWidgetsOn('V-SET-13 (S-R21): Assisted Care defaults off; turning it on '
