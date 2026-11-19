@@ -4,8 +4,8 @@ Figma file `gCyRS7ViJOKR9IUwyQJWIt`, page `v2`. Section `R11 Settings polish`: [
 
 ## Storyboard order
 1. Targets (option C): root, Reminders warning, dark, 1.3x, Calendars row states.
-2. Calendars page: default, connecting, busy, after-apple-allowed, after-apple-no-access, then 1.3x default and busy.
-3. Remove-account sheet.
+2. Calendars page: default, connecting, busy, after-microsoft-fallback, after-apple-restricted, after-apple-not-asked, after-apple-allowed, then 1.3x default and busy.
+3. Disconnect sheet and fallback sheet.
 4. Rejected: options A and B (and 1.3x), PD-1 storyboard and start frame. Kept for reference, not deleted.
 
 ## Frames: targets
@@ -20,11 +20,14 @@ Figma file `gCyRS7ViJOKR9IUwyQJWIt`, page `v2`. Section `R11 Settings polish`: [
 | `calendars/default` | [188:9270](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9270) | Calendars page, Google active; buttons start-aligned, 48 dp |
 | `calendars/connecting` | [188:9349](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9349) | Google row 'Checking…', Disconnect Google visible |
 | `calendars/busy` | [188:9428](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9428) | Disconnect Google busy: spinner + 'Disconnecting Google…' |
-| `calendars/after-apple-allowed` | [188:9507](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9507) | Apple active with full access; Google 'Not connected', its button gone |
-| `calendars/after-apple-no-access` | [188:9586](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9586) | Apple active, access restricted, 'Calendar access is restricted' banner |
+| `calendars/after-microsoft-fallback` | [188:9507](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9507) | Google disconnected while active, Microsoft connected and selected; Manage, then Disconnect Microsoft |
+| `calendars/after-apple-restricted` | [188:9586](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9586) | Apple selected, 'Not connected', restricted banner, no Accounts section, Default row disabled with note |
+| `calendars/after-apple-not-asked` | [199:10148](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=199-10148) | Apple selected, info banner 'Calendar access hasn't been allowed yet.' + Allow, no Accounts section, Default row disabled |
+| `calendars/after-apple-allowed` | [199:10175](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=199-10175) | Apple selected and 'Connected', no banner, Accounts: Manage in iOS Settings only |
 | `calendars/default@1.3x` | [188:9665](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9665) | Calendars default at 1.3x, labels wrap, buttons grow |
 | `calendars/busy@1.3x` | [188:9744](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9744) | Calendars busy at 1.3x |
-| `sheet/remove-account` | [188:9823](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9823) | Remove calendar account sheet, copy of 141:6618, unchanged |
+| `sheet/disconnect` | [188:9823](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=188-9823) | Disconnect sheet: title 'Disconnect Google?', plain body, confirm 'Disconnect' |
+| `sheet/disconnect-fallback` | [199:9869](https://www.figma.com/design/gCyRS7ViJOKR9IUwyQJWIt/NavigateMyDay?node-id=199-9869) | Same with the fallback sentence 'Apple will become your calendar source.' |
 
 ## Frames: rejected (Rejected: Marcus chose C, 2026-11-19; kept, names suffixed `-REJECTED`)
 | Frame | Node | Purpose |
@@ -81,3 +84,7 @@ Found, not fixed (layout, ui-layout-engineer):
 R11-7b (canvas-designer): `188:9586` clipped because its `content` frame `188:9587` was fixed at 759 while the body hugs 805; set `188:9587` to hug vertically (the row cards already hug, so the cut-off was the parent). The "Choose calendars" row is fully visible; `188:9744` label `188:10135` set to 22.
 
 R11-8b (canvas-designer, 2026-11-19): applied the 5 a11y FIGMA CHANGE items as locked `annotation: a11y ...` frames (`196:9829`, `196:9831`, `196:9833`, `196:9835`, `196:9837`, `196:9839`, `196:9841`, `196:9843`) placed 20 px below `188:9270`, `188:9428`, `188:9507`, `188:9586`, `188:8848`, `192:9731`, `188:9874`, `188:8933`; Calendars order Manage, Disconnect Google, Disconnect Microsoft; no layout changed.
+
+R11-9c applied (canvas-designer, 2026-11-19): sheet copy and fallback sheet; 188:9507 and 188:9586 rebuilt, two frames added; Default row stacked (4 dp, 68 dp tall) on 188:9270, 188:9349, 188:9428 and the rebuilt frames, 188:9665 and 188:9744 already stacked; row-state text now 'Name · Connected' or 'Name · Not connected' (Apple placeholders replaced also on the 1.3x frames; 'Google · Connected' kept, it equals the code); glyph and chevron 20 dp on 121:272 and detached rows of non-rejected frames; stray 2 dp strong stroke gone (rows rebuilt as instances); `row/radio` set 119:16 got variants `focus=false/true` (focus=true: 2 dp `color/accent/text`; for selected rows it looks the same as selected); Groups tile bound to `color/badge/green` on 188:8848, 188:8933, 188:9186, 192:9731, 192:9831; a11y annotations on the sheets, fallback frames, focus ring (appended to 196:9829).
+Side effects: lower rows moved down 360 dp (and the rejected PD-1 frames 560) to clear taller annotations; section resized to 3300x5700.
+Skipped: rejected frames (A, B, PD-1) keep 18 dp glyphs and their detached Groups tiles; no screenshot of the sheets or busy@1.3x.
