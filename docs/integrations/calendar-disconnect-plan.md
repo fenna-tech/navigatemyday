@@ -1,6 +1,6 @@
 # Integration plan: calendar disconnect (Google, Microsoft), R11
 
-Status: DRAFT
+Status: APPROVED (by Marcus, 2026-11-19)
 Stack: flutter   Platforms: ios (release target), android (secondary)
 
 ## Purpose

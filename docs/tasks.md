@@ -1024,9 +1024,18 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: APPROVE, 0 HIGH / 5 MEDIUM / 6 LOW; contrast recomputed, all pass; hue overlap accepted LOW with conditions (1be17bf)
 - [x] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
       Done: feasibility.md: 2 NEEDS API CHANGE (N1 disconnect contract, N2 Microsoft signOut skips local clear), 2 CONFLICT; pending sign-in can't be cancelled by the SDKs → ignore late result; build split S1–S9 (8aba56e). PM: C1 row semantics follow a11y.md (separate label and value), spec R11-R12 to align; C2 `settingsSourceDisconnected` is a new key; data-layer plan `docs/integrations/calendar-disconnect-plan.md` for Marcus's approval
-- [ ] **R11-11** Rule test plan + failing rule tests · agent: test-designer → test-writer · files: `.qa/R11/test-plan.md`, `test/features/settings/settings_polish_rules_test.dart` · depends on: R11-10
-- [ ] **R11-12** Build (split after R11-10: tokens in `lib/theme/`, copy in `lib/l10n/app_en.arb`, Settings root UI, Calendars Disconnect if still needed) · agent: feature-builder / component-builder · files: set by R11-10 · depends on: R11-11
-- [ ] **R11-13** QA: tester, code-reviewer ∥ qa-reviewer, final-reviewer · depends on: R11-12
+- [ ] **R11-11** Rule test plan from spec R11-R1…R33 + a11y.md + feasibility contract · agent: test-designer · files: `.qa/R11/test-plan.md` · depends on: R11-10
+- [ ] **R11-12** S1 data layer per APPROVED `docs/integrations/calendar-disconnect-plan.md` (N1, N2) · agent: api-integrator · files: `lib/data/calendars/accounts/calendar_accounts.dart`, `lib/data/calendars/microsoft/microsoft_calendar_provider.dart`, `lib/data/calendars/google/google_auth.dart`, `test/data/calendars/accounts/calendar_accounts_test.dart` · depends on: R11-10
+- [ ] **R11-13** S2 tokens: dark badges, `rowValue`, `attentionValue`, large-scale line height · agent: feature-builder (haiku) · files: `lib/theme/app_palette.dart`, `lib/theme/app_theme.dart`, `test/theme/app_palette_v2_test.dart` · depends on: R11-10
+- [ ] **R11-14** S3 strings: new keys, dead keys removed · agent: feature-builder (haiku) · files: `lib/l10n/app_en.arb` (+ generated), `CHANGELOG.md` · depends on: R11-10
+- [ ] **R11-15** Figma: re-review N1 focus ring, N2 fallback sheet overflow, feasibility §9 bridge notes · agent: canvas-designer · files: Figma `188:8677`, `docs/design/r11-settings-polish/flow.md` · depends on: R11-10
+- [ ] **R11-16** S4 `SettingRow` card + fit test + attention, `AppRadioRow` focus ring/node · agent: component-builder · files: `lib/ui/setting_row.dart`, `lib/ui/app_radio_row.dart`, `lib/features/places/widgets/place_editor_sheet.dart` (+ row tests/goldens) · depends on: R11-13
+- [ ] **R11-17** S5 Disconnect busy button + Disconnect sheet · agent: component-builder · files: `lib/features/settings/widgets/disconnect_account_button.dart` (new), `lib/features/settings/widgets/disconnect_calendar_account_sheet.dart` (renamed) · depends on: R11-14
+- [ ] **R11-18** S6 root attention provider, disconnect controller, fallback function · agent: logic-builder · files: `lib/features/settings/providers/root_attention_provider.dart`, `lib/features/settings/providers/calendar_disconnect_controller.dart`, `lib/features/settings/models/calendar_fallback.dart` (+ tests) · depends on: R11-12
+- [ ] **R11-19** Write the planned rule tests (fail until R11-20/21) · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` + updates named in the plan · depends on: R11-11, R11-16, R11-17, R11-18
+- [ ] **R11-20** S7a Settings root: previews out, attention in · agent: wiring-builder · files: `lib/features/settings/settings_page.dart` · depends on: R11-19
+- [ ] **R11-21** S7b Calendars page: Accounts section, order, banner, focus, announcements · agent: feature-builder · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-19
+- [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
 ## Log
 
