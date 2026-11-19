@@ -1014,8 +1014,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: `homeNoEtaHint` + regenerated l10n (e7d5929)
 - [x] **B9-10** Hint row in the hero and its hookup · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/widgets/home_hero.dart`, `lib/features/home/home_page.dart` · depends on: B9-8, B9-9
       Done: `HeroNextStop.stop(hint:)`, `HomeHero(locationOff:)`, HomePage wiring (ac52b32)
-- [ ] **B9-4** analyze + full tests · agent: tester · depends on: B9-3, B9-10
-- [ ] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
+- [x] **B9-4** analyze + full tests · agent: tester · depends on: B9-3, B9-10
+      Done: analyze clean; 5916 pass, 16 skip, 0 fail; B9-R1..R3 pass (044ad82)
+- [x] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
+      Done: code-reviewer APPROVE (MED: serial geocodes up to 3 s each when slow; hint also shows for a transient null ETA → Open items; LOW home_page double watch: not applicable, other method); qa-reviewer APPROVE (optional: spinner assert in R3-3, startsAt == now boundary → Open items)
 - [ ] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
 
 ### B14: Apple Maps-picked places get no ETA
