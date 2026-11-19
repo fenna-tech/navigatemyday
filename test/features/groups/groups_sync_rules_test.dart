@@ -604,6 +604,18 @@ void main() {
       expect(c.groupsState.groups.single.name, 'Back');
     });
 
+    test('B6-T1: restoreIfEmptyThenSync with an empty restore on a cold start reports no failure and does not sync', () async {
+      server.handler = (r, i) => switch (r.path) {
+        '/groups/restore' => const FakeResponse(200, {'memberships': []}),
+        _ => const FakeResponse(500),
+      };
+      expect(await c.groups.restoreIfEmptyThenSync(), isNull);
+      expect(c.groupsState.syncFailure, isNull);
+      expect(c.groupsState.groups, isEmpty);
+      expect(c.groupsState.hasSyncedOnce, isTrue);
+      expect(server.requests.map((r) => r.path), ['/groups/restore']);
+    });
+
     test('G-R54: a cold start with a stored token does not restore', () async {
       start({'nmd.token.g1': 'tk'});
       server.handler = (r, i) => FakeResponse(200, page(cursor: 'c'));
