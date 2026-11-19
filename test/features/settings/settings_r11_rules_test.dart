@@ -35,6 +35,7 @@ import 'package:navigatemyday/features/settings/providers/permission_status_prov
         PermissionStatusNotifier,
         permissionStatusNotifierProvider;
 import 'package:navigatemyday/features/settings/providers/root_attention_provider.dart';
+import 'package:navigatemyday/features/settings/widgets/settings_section_label.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_radius.dart';
@@ -86,9 +87,34 @@ Finder _action(String label) => find.byWidgetPredicate(
 );
 
 /// Lets spinners and sheet animations run (pumpAndSettle would never end).
+/// A new ticker's first frame has zero elapsed time, so a sheet that is still
+/// exiting needs a second frame before the page under it has semantics again.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
 }
+
+/// Scrolls the Settings list until [target] is built, then into view. The
+/// account rows sit in a lazy SliverList, so off-screen rows are not built.
+Future<void> _scrollIntoView(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(
+    target,
+    100,
+    scrollable: find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.ensureVisible(target);
+}
+
+/// The Accounts-style section label [text] (uppercased on screen, exposed as
+/// sentence case).
+Finder _sectionLabel(String text) => find.byWidgetPredicate(
+  (widget) => widget is SettingsSectionLabel && widget.text == text,
+);
 
 /// Turns semantics on. The test disposes the handle before its body ends:
 /// Flutter fails a test that finishes with a live SemanticsHandle, and a
@@ -608,6 +634,8 @@ void main() {
             ),
           ];
           for (final row in rows) {
+            // At 3.0 the lower rows are not built until scrolled to.
+            await _scrollIntoView(tester, _settingRow(row.title));
             final card = find.descendant(
               of: _settingRow(row.title),
               matching: _card(),
@@ -1300,7 +1328,7 @@ void main() {
       await _settle(tester);
       expect(permissions.requests, [FakePermissionRequest.calendar]);
       expect(h.accounts.connectCalls.where((s) => s == _apple), hasLength(1));
-    });
+    }, location: _calendarsRoute);
     semantics.dispose();
   });
 
@@ -1365,7 +1393,7 @@ void main() {
       await withHarness(tester, h, (h) async {
         final reason = c.name;
         expect(
-          find.text(_l10n.settingsAccountsTitle),
+          _sectionLabel(_l10n.settingsAccountsTitle),
           findsOne,
           reason: reason,
         );
@@ -1384,7 +1412,7 @@ void main() {
         ).map((n) => n.getSemanticsData().label).toList();
         expect(traversal, c.order, reason: '$reason: traversal order');
         final header = tester.getTopLeft(
-          find.text(_l10n.settingsAccountsTitle),
+          _sectionLabel(_l10n.settingsAccountsTitle),
         );
         for (final button in [
           if (c.order.contains(_l10n.settingsManageInIosSettings)) _manage(),
@@ -1405,7 +1433,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final empty = SettingsV2Harness(accounts: _conn());
     await withHarness(tester, empty, (h) async {
-      expect(find.text(_l10n.settingsAccountsTitle), findsNothing);
+      expect(_sectionLabel(_l10n.settingsAccountsTitle), findsNothing);
     }, location: _calendarsRoute);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final hiddenManage = SettingsV2Harness(
@@ -1417,7 +1445,7 @@ void main() {
     );
     await withHarness(tester, hiddenManage, (h) async {
       expect(_manage(), findsNothing);
-      expect(find.text(_l10n.settingsAccountsTitle), findsNothing);
+      expect(_sectionLabel(_l10n.settingsAccountsTitle), findsNothing);
     }, location: _calendarsRoute);
     semantics.dispose();
   });
@@ -1439,6 +1467,7 @@ void main() {
         tester,
         h,
         (h) async {
+          await _scrollIntoView(tester, _disconnect(_ms));
           await tester.tap(_disconnect(_ms));
           await tester.pumpAndSettle();
           await tester.tap(_action(_l10n.calendarDisconnect));
@@ -1446,6 +1475,7 @@ void main() {
 
           final busy = _l10n.settingsDisconnectingSource(_name(_ms));
           expect(tester.takeException(), isNull, reason: 'scale $scale');
+          await _scrollIntoView(tester, _disconnect(_ms));
           final busyRect = tester.getRect(_disconnect(_ms));
           heights[scale] = busyRect.height;
           expect(
@@ -1464,6 +1494,7 @@ void main() {
             expectedHeight,
             reason: 'scale $scale: buttonLabel line height',
           );
+          await _scrollIntoView(tester, _manage());
           expect(_manage(), findsOne);
           expect(
             tester.getSize(_manage()).height,
@@ -1619,7 +1650,7 @@ void main() {
             platform: TargetPlatform.iOS,
             active: _google,
             msConnected: true,
-            fallbackName: null,
+            fallbackName: _name(_ms),
             appleNotAsked: false,
           ),
           (
@@ -1918,13 +1949,14 @@ void main() {
             reason: reason,
           );
           if (c.action != null) {
+            // The tappable AppButton is the target, not its 20 dp text.
             final action = find.descendant(
               of: find.byType(AppBanner),
-              matching: find.text(c.action!),
+              matching: _action(c.action!),
             );
             expect(action, findsOne, reason: reason);
             expect(
-              tester.getSize(action.first).height,
+              tester.getSize(action).height,
               greaterThanOrEqualTo(AppSizes.minTapTarget),
               reason: reason,
             );
@@ -2042,7 +2074,7 @@ void main() {
         await _disconnectViaSheet(tester, _google);
         expect(_manage(), findsNothing, reason: apple.name);
         expect(
-          find.text(_l10n.settingsAccountsTitle),
+          _sectionLabel(_l10n.settingsAccountsTitle),
           findsNothing,
           reason: apple.name,
         );
