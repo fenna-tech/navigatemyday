@@ -77,3 +77,5 @@ Found, not fixed (layout, ui-layout-engineer):
 - `188:9586` (after-apple-no-access): the "Choose calendars" row card is cut off at the bottom; "Default for new events" now wraps beside "Personal" at weight 600, pushing the list down.
 - `188:9744` (busy@1.3x): "Disconnecting Google…" `188:10135` is still 17, not scaled to 22 like its neighbours.
 - No text clipping at 1.3x on the root frames (Reminders label included), the dark frame or the strip.
+
+R11-7b (canvas-designer): `188:9586` clipped because its `content` frame `188:9587` was fixed at 759 while the body hugs 805; set `188:9587` to hug vertically (the row cards already hug, so the cut-off was the parent). The "Choose calendars" row is fully visible; `188:9744` label `188:10135` set to 22.
