@@ -68,6 +68,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | PR OPEN |
+| B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -909,6 +910,17 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - [x] **B12-9** Merge gate · agent: final-reviewer · depends on: B12-8
       Done: READY at b59dabe after restoring the RunnerTests.swift pbxproj entries (b59dabe) and a CHANGELOG line (c3950b3); PR #60
 
+### B13: Invite links don't open the app (link-association files 404)
+- **Found (PM, 2026-11-19, while working B6):** after the apex fix (fenna.tech no longer 308-redirects to www), `https://fenna.tech/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` return 404 `text/html`. The app declares `applinks:fenna.tech` (`ios/Runner/Runner.entitlements`) and an auto-verified https `fenna.tech` `/join/` intent filter (`android/app/src/main/AndroidManifest.xml`), so `https://fenna.tech/join/<code>` opens the browser instead of the app. `www.fenna.tech` 308-redirects, and iOS doesn't follow redirects for the AASA, so the files must be on the apex.
+- **Decided (Marcus, 2026-11-19):** log and fix it; the app keeps the apex host. Android is not on Play yet, so `assetlinks.json` lists the debug key and the upload key; the Play App Signing key is added when the app goes on Play.
+- **Fix (outside this repo):** Marcus deploys both files on the fenna.tech website (bodies and serving rules in `docs/integrations/universal-links.md` §2–4). No app change. iOS: team `Q6VDNMF2TC`, bundle `tech.fenna.navigatemyday`, paths `/join/*`. Android: package `tech.fenna.navigatemyday`; debug SHA-256 `3E:89:…:CE:6F` (confirmed 2026-11-19); upload-key SHA-256 from Marcus (`keytool -list -v -keystore android/upload-keystore.jks -alias upload`).
+- **Acceptance:** both URLs return 200 `application/json` on the apex with no redirect and the IDs above; the outcome is recorded in `docs/integrations/universal-links.md`.
+
+#### Subtasks
+- [ ] **B13-1** Marcus deploys the two files on fenna.tech · agent: — (Marcus) · files: website repo · depends on: —
+- [ ] **B13-2** Verify with curl (status, content type, no redirect, IDs) and Apple's CDN · agent: PM · files: — · depends on: B13-1
+- [ ] **B13-3** Record the outcome in `docs/integrations/universal-links.md` · agent: docs-writer · files: `docs/integrations/universal-links.md` · depends on: B13-2
+
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
 - **Flow (bug flow):** find out first which call fails and why: device-ID registration, the groups list with no tokens, or a backend 5xx. Use the prod API with a fresh device ID from a test or script, and `docs/integrations/nmd-backend.md`. If the backend is at fault, stop and report to Marcus (the backend is outside this repo). If the client is at fault (for example calling the API with no group tokens, or a wrong error mapping), write a failing repro test, then api-integrator fixes `lib/data/groups/`. A user with no groups must see no error.
@@ -1092,3 +1104,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B11 | Merged (PR #59) | https://github.com/mfan88/nmd/pull/59 |
 | 2026-11-18 | B12 | Started; contract: stop times + `stops[]`, `publishStops` merge from the background refresh, Swift time filter | |
 | 2026-11-18 | B12 | Ready for review: Siri/CarPlay skip ended stops, background refresh republishes the stops; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/60 |
+| 2026-11-19 | B13 | Started; both link-association files 404 on the apex; Marcus: add the bug, Android not on Play yet (debug + upload key) | |
