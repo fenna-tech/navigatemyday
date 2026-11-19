@@ -67,7 +67,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
-| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | IN PROGRESS |
+| B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -906,7 +906,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: analyze clean, format clean, `flutter test` 5904 passed / 16 skipped / 0 failed, RunnerTests pass, `flutter build ios --no-codesign` ok at 56df01f (test lint infos fixed f91121d; format 56df01f)
 - [x] **B12-8** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B12-7
       Done: code-reviewer APPROVE (MED-1 hook unbounded → 8 s `eventsHookTimeout`, 943dafa); qa-reviewer APPROVE (added B12-R4c f99f367, B12-R4d 846fc94, tightened 7a81ef6); LOWs → PR Open items
-- [ ] **B12-9** Merge gate · agent: final-reviewer · depends on: B12-8
+- [x] **B12-9** Merge gate · agent: final-reviewer · depends on: B12-8
+      Done: READY at b59dabe after restoring the RunnerTests.swift pbxproj entries (b59dabe) and a CHANGELOG line (c3950b3); PR #60
 
 ### B6: Groups "Couldn't sync groups" (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1 on iPhone):** Settings → Groups shows the error banner "Couldn't sync groups — Something went wrong on our end. Try again in a moment." with Retry, above "No shared groups yet". This user has no groups. "On our end" is the server-error mapping, so the groups list call to the NMD backend (`NMD_API_BASE_URL` = `https://fenna.tech/api/nmd`) returned a 5xx, or the client mapped another failure to it.
@@ -1090,3 +1091,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-18 | B11 | Ready for review: Auto-start navigation switch (default off), Maps/Siri/CarPlay follow it; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/59 |
 | 2026-11-18 | B11 | Merged (PR #59) | https://github.com/mfan88/nmd/pull/59 |
 | 2026-11-18 | B12 | Started; contract: stop times + `stops[]`, `publishStops` merge from the background refresh, Swift time filter | |
+| 2026-11-18 | B12 | Ready for review: Siri/CarPlay skip ended stops, background refresh republishes the stops; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/60 |
