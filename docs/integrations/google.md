@@ -86,7 +86,7 @@ Verify on device (the plugin and network-error text cannot be unit tested):
 
 ## Known quirks
 - `CalendarAccounts` reads `notConfigured` for Google when the client ID for the platform is empty (`PluginGoogleAuth.isConfigured`); the Settings account section then shows the "not set up" message. There are no sample Google calendars or events outside the demo flavor (`lib/data/fakes/sample_calendars.dart`, `sample_events.dart`, wired in only by `APP_FLAVOR=demo`); dev and prod show what the signed-in account has.
-- Google is selectable as the active source in Settings -> calendar picker. Its account section connects (interactive sign-in with both scopes) and disconnects through `CalendarAccounts`; the UI is temporary (`calendar_picker_page.dart`, `_AccountSection`).
+- Google is selectable as the active source in Settings -> calendar picker. Connect (interactive sign-in with both scopes) is in the calendar picker (`calendar_picker_page.dart`). Disconnect lives in `lib/features/settings/pages/calendars_settings_page.dart` and `lib/features/settings/widgets/disconnect_account_button.dart`, and goes through `CalendarAccounts.disconnect` (`calendar-sync.md`).
 - All-day semantics are mapped explicitly: Google's all-day end date is exclusive and is kept as the model's exclusive end (see "Time mapping" above).
 - Read-only calendars (holidays) are modeled via `isWritable` (`accessRole`); the event sheets hide edit and delete for them and the sync repository refuses the write before any request.
 - Silent token errors are classified conservatively (see "Error classification" above): only positive evidence is `needsReauth`; everything unrecognised is `unknown`.
