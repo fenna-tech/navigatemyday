@@ -1032,7 +1032,12 @@ void main() {
           final title = tester.getRect(find.text('Calendars'));
           final value = tester.getRect(find.text('Needs sign-in'));
           expect(value.top, greaterThanOrEqualTo(title.bottom - 0.5));
-          expect(value.left, closeTo(title.left, 0.5));
+          // The value line starts with the attention glyph (spec 1.1), so its
+          // leading edge is the glyph's.
+          final glyph = tester.getRect(
+            find.byKey(const ValueKey('setting-row-attention-glyph')),
+          );
+          expect(glyph.left, closeTo(title.left, 0.5));
           expect(nodeData(tester, 'Calendars').value, 'Needs sign-in');
           for (final row in find.byType(SettingRow).evaluate()) {
             expect(

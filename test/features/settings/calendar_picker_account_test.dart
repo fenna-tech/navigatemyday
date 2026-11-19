@@ -15,9 +15,11 @@ import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/fakes/fake_permission_service.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
+import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
 import 'package:navigatemyday/features/settings/providers/calendar_access_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
+import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_radio_row.dart';
 
@@ -25,6 +27,8 @@ import '../../fixtures/settings_fixtures.dart';
 import '../../support/app_harness.dart';
 import '../../support/calendar_test_overrides.dart';
 import 'support/settings_test_support.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 const _adminConsent = AppFailure.forbidden(
   serverCode: 'admin_consent_required',
@@ -142,7 +146,8 @@ void main() {
 
         expect(find.text('Connecting…'), findsOneWidget);
         expect(find.text('Not connected'), findsNothing);
-        expect(find.text('Disconnect Google'), findsNothing);
+        // R13: a connecting source keeps its Disconnect button.
+        expect(find.text('Disconnect Google'), findsOneWidget);
         // Busy: tapping it does not start another sign-in.
         await tester.tap(find.text('Google'));
         await tester.pump();
@@ -195,11 +200,17 @@ void main() {
         );
         await _tapLabel(tester, 'Disconnect Google');
 
-        expect(find.text('Disconnect Google?'), findsOneWidget);
+        final title = _l10n.calendarDisconnectConfirmTitle(
+          _l10n.calendarSourceShortLabel(CalendarSource.google),
+        );
+        expect(find.text(title), findsOneWidget);
+        // Microsoft is connected too, so it is the fallback the body names
+        // (R31): the plain body is not used.
         expect(
           find.text(
-            'Events from this account will be removed from NavigateMyDay. '
-            'Nothing is deleted from your calendar.',
+            _l10n.calendarDisconnectConfirmBodyFallback(
+              _l10n.calendarSourceShortLabel(CalendarSource.microsoft),
+            ),
           ),
           findsOneWidget,
         );
@@ -207,7 +218,7 @@ void main() {
 
         await tapAppButton(tester, 'Cancel');
 
-        expect(find.text('Disconnect Google?'), findsNothing);
+        expect(find.text(title), findsNothing);
         expect(_accounts(s).disconnectCalls, isEmpty);
         expect(find.text('google@example.test'), findsOneWidget);
       },
@@ -374,7 +385,7 @@ void main() {
     testWidgetsOn(
       'V-SET-8: a signed-out Apple row reads "Not connected"; selecting it '
       'asks the OS (connect) and reads the status again; Manage in iOS '
-      'Settings is there',
+      'Settings is hidden until access is decided (R33)',
       (tester) async {
         final s = await _pump(
           tester,
@@ -383,7 +394,7 @@ void main() {
           permission: CalendarPermissionState.notDetermined,
         );
         expect(find.text('Not connected'), findsOneWidget);
-        expect(find.text('Manage in iOS Settings'), findsOneWidget);
+        expect(find.text('Manage in iOS Settings'), findsNothing);
         expect(find.text('Allow calendar access'), findsNothing);
         expect(find.text('Connect Apple'), findsNothing);
         expect(find.text('Disconnect Apple'), findsNothing);
@@ -427,8 +438,8 @@ void main() {
     });
 
     testWidgetsOn(
-      'V-SET-11: denied access shows the restricted banner with Fix access '
-      'and Manage in iOS Settings',
+      'V-SET-11: denied access shows the restricted banner with Fix access; '
+      'Manage in iOS Settings is hidden while Apple is active (R33)',
       (tester) async {
         await _pump(
           tester,
@@ -437,7 +448,7 @@ void main() {
           permission: CalendarPermissionState.denied,
         );
         expect(find.text('Allow calendar access'), findsNothing);
-        expect(find.text('Manage in iOS Settings'), findsOneWidget);
+        expect(find.text('Manage in iOS Settings'), findsNothing);
         expect(find.text('Calendar access is restricted'), findsOneWidget);
         expect(find.text('Fix access'), findsOneWidget);
       },
