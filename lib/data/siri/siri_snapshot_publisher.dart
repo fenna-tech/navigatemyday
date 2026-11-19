@@ -13,10 +13,15 @@ const String kSiriChannel = 'nmd/siri';
 abstract interface class SiriSnapshotPublisher {
   /// Stores [snapshot]. Never throws; a platform without Siri returns `Ok`.
   Future<Result<void, AppFailure>> publish(SiriSnapshot snapshot);
+
+  /// Hands only the stops to the native side, which merges them into the
+  /// stored snapshot (B12; used by the background refresh). Never throws; a
+  /// platform without Siri returns `Ok`.
+  Future<Result<void, AppFailure>> publishStops(SiriStopsUpdate update);
 }
 
-/// [SiriSnapshotPublisher] over the `nmd/siri` channel (`publishSnapshot`,
-/// argument = the JSON string). A no-op `Ok` off iOS.
+/// [SiriSnapshotPublisher] over the `nmd/siri` channel (`publishSnapshot` and
+/// `publishStops`, argument = the JSON string). A no-op `Ok` off iOS.
 class MethodChannelSiriSnapshotPublisher implements SiriSnapshotPublisher {
   MethodChannelSiriSnapshotPublisher({MethodChannel? channel, this._platform})
     : _channel = channel ?? const MethodChannel(kSiriChannel);
@@ -25,15 +30,30 @@ class MethodChannelSiriSnapshotPublisher implements SiriSnapshotPublisher {
   final TargetPlatform? _platform;
 
   @override
-  Future<Result<void, AppFailure>> publish(SiriSnapshot snapshot) async {
+  Future<Result<void, AppFailure>> publish(SiriSnapshot snapshot) => _invoke(
+    'publishSnapshot',
+    () => jsonEncode(snapshot.toContractJson()),
+    'siri publish failed',
+  );
+
+  @override
+  Future<Result<void, AppFailure>> publishStops(SiriStopsUpdate update) =>
+      _invoke(
+        'publishStops',
+        () => jsonEncode(update.toContractJson()),
+        'siri publishStops failed',
+      );
+
+  Future<Result<void, AppFailure>> _invoke(
+    String method,
+    String Function() encode,
+    String failureMessage,
+  ) async {
     if ((_platform ?? defaultTargetPlatform) != TargetPlatform.iOS) {
       return const Ok(null);
     }
     try {
-      await _channel.invokeMethod<void>(
-        'publishSnapshot',
-        jsonEncode(snapshot.toContractJson()),
-      );
+      await _channel.invokeMethod<void>(method, encode());
       return const Ok(null);
     } on PlatformException catch (e) {
       // Code only: the message could carry place names.
@@ -43,7 +63,7 @@ class MethodChannelSiriSnapshotPublisher implements SiriSnapshotPublisher {
         AppFailure.notConfigured(debugMessage: 'siri channel not registered'),
       );
     } catch (_) {
-      return const Err(AppFailure.unknown(debugMessage: 'siri publish failed'));
+      return Err(AppFailure.unknown(debugMessage: failureMessage));
     }
   }
 }
