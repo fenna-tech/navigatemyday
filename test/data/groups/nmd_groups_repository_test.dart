@@ -764,6 +764,22 @@ void main() {
       expect((await repo.restoreIfEmpty()).isErr, isTrue);
       expect((await repo.restoreIfEmpty()).isOk, isTrue);
     });
+
+    test('B6-T2: restoreIfEmpty with a 308 redirect maps to ServerFailure, is not followed, and a retry succeeds empty', () async {
+      store = FakeSecureStore();
+      repo = server.newRepository(store: store);
+      server.handler = (r, i) => i == 0
+          ? const FakeResponse(308)
+          : const FakeResponse(200, {'memberships': []});
+      final first = await repo.restoreIfEmpty();
+      final failure = failureOf(first);
+      expect(failure, isA<ServerFailure>());
+      expect(failure.statusCode, 308);
+      final second = await repo.restoreIfEmpty();
+      expect(second.isOk, isTrue, reason: '$second');
+      expect((second as Ok<List<SharedGroup>, AppFailure>).value, isEmpty);
+      expect(server.requests, hasLength(2));
+    });
   });
 
   group('device id (G-R52)', () {
