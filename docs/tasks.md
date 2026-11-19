@@ -1052,7 +1052,11 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Progress: helpers, scoping, old expectations, R11-R11 alignment fixed (d124ca5, 0f2c417); ~8 disconnect-flow rule tests still fail → R11-21d
 - [x] **R11-21d** Fix round: remaining Calendars disconnect-flow rule failures (R11-R11, R15/28, R22, R23/30, R24, R27, R29, R32); app fixes or TEST DISPUTE · agent: feature-builder (sonnet, high) · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-21b
       Done: no page change needed; all 8 remaining failures are TEST DISPUTEs (short settle pump, wrong route, uppercase label text, unscrolled lazy list, wrong fallback expectation, banner text vs button size); PM sided with the page → R11-21e (no commit)
-- [ ] **R11-21e** Fix round: rule-test disputes from R11-21d · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` · depends on: R11-21d
+- [x] **R11-21e** Fix round: rule-test disputes from R11-21d · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` · depends on: R11-21d
+      Done: settle pumps, route, section label, scrolling, R29 fallback expectation, R32 measures the button (dc507a9)
+- [x] **R11-21f** "Default for new events" disabled whenever Apple is active without full access · agent: feature-builder · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-21e
+      Done: row enabled only with candidates and full Apple access (363db8d)
+- [ ] **R11-21g** Last rule-test fixes (R22 Allow tap, R24 scroll, R32 Apple full-access fixture) · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` · depends on: R11-21e
 - [ ] **R11-21c** Remove dead arb keys · agent: feature-builder (haiku) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: R11-21b
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
 
