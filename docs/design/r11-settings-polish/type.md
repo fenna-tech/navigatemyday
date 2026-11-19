@@ -118,3 +118,24 @@ FIGMA CHANGE count: 10 (one of them, 121:272, covers every row instance).
 ## 8. Commit
 
 Only this file. Commit message `docs(design): R11 type roles`, trailers for type-designer and the attribution line from the system reminder.
+
+## 9. Line height at large text scale (R11-9h, decided)
+
+Decision: keep line height 1.2 below text scale 2.0. From 2.0 up, including the 3.0 test point, `rowTitle`, `rowValue`, `attentionValue` and `buttonLabel` use 1.4. Reason: at 3.0 on 320 dp, "Manage in iOS Settings" and "Disconnecting Microsoft…" wrap to three lines, and three wrapped lines at 1.2 sit under the 1.4 floor. The rows and buttons grow (R11-R24) and have no fixed height, so the extra leading costs no clipping. This section overrides the "at most two lines … at 2.0" note in section 2 for scales from 2.0 up; section 2 is otherwise unchanged.
+
+| Scale (`textScaler.scale(1)`) | `rowTitle`, `rowValue`, `attentionValue`, `buttonLabel` | `sectionLabel` |
+|---|---|---|
+| below 2.0 (1.0, 1.3) | 1.2 (section 2) | 1.0 (section 2) |
+| 2.0 and up (2.0, 3.0) | 1.4 | 1.0, unchanged |
+
+Why the switch works with `TextScaler`:
+- Flutter applies the scaler to the font size, and `height` multiplies the scaled size. A unitless value therefore scales with the text; the only number that changes here is the multiplier.
+- The read is `MediaQuery.textScalerOf(context).scale(1)`, the same read the builder already uses for the 1.3 stack (`setting_row.dart`, `app_banner.dart`, `place_row.dart`).
+
+Why the section label stays at 1.0: it is one uppercase word, at most two lines at 3.0 (fewer than the three-line case that sets the 1.4 floor). Re-check if a translation runs to three lines.
+
+Code target (builder work, for the record): `AppTextStyles` gets one function that returns 1.2 below 2.0 and 1.4 from 2.0, taking the `TextScaler`. `rowTitle`, `rowValue` and `attentionValue` take that value as a parameter, and `buttonLabel` becomes a function like the other roles (it is `const` today). Call sites read the scaler from `MediaQuery`. At scale 1.0 and 1.3 the output is identical to today, so no golden at those scales changes.
+
+Verification: a widget test at scale 2.0 and 3.0 on 320 dp asserts no overflow and no clipped label, and that the 1.4 height is applied. Not verified on device.
+
+FIGMA CHANGE: none. Scale behavior is code only; Figma has no text scaler and the file keeps 120 % as the 1.0 geometry. The 1.3x copies are below 2.0 and need no change. Not a CONFLICT: the 1.4 step is a rule for large scale, like the scaled sizes in C2.
