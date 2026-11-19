@@ -23,6 +23,7 @@ class SettingRow extends StatelessWidget {
     this.value,
     this.attention = false,
     this.card = true,
+    this.hint,
     this.onTap,
   });
 
@@ -40,6 +41,10 @@ class SettingRow extends StatelessWidget {
   /// Draws the surface and hairline outline. Pass false inside a parent
   /// card that already draws one.
   final bool card;
+
+  /// Optional semantics hint, set on the row's own node (e.g. why it is
+  /// disabled).
+  final String? hint;
 
   final VoidCallback? onTap;
 
@@ -165,6 +170,7 @@ class SettingRow extends StatelessWidget {
         enabled: onTap != null,
         label: title,
         value: text,
+        hint: hint,
         onTap: onTap,
         child: ExcludeSemantics(child: body),
       ),

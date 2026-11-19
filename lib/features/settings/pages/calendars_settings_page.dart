@@ -472,18 +472,14 @@ class _DefaultCalendarRow extends StatelessWidget {
       badgeColor: palette.badgeRed,
       title: title,
       value: value,
+      hint: enabled ? null : note,
       onTap: enabled ? onTap : null,
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          hint: enabled ? null : note,
-          child: enabled
-              ? row
-              : Opacity(opacity: AppOpacity.disabled, child: row),
-        ),
+        enabled ? row : Opacity(opacity: AppOpacity.disabled, child: row),
         // The row's hint already reads the note; keep the visible copy out of
         // the tree so it is not merged into the row label (A11Y-SET-7).
         if (!enabled)
