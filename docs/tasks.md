@@ -1017,7 +1017,8 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: tokens.md: 7 badge fills lifted in dark mode only; attention uses `warning`; worst after: text 4.52:1, glyph 4.15:1, tile-on-card 3.70:1, all pass in 4 schemes × light/dark; 12 FIGMA CHANGEs (ba403a7)
 - [x] **R11-7** Figma: apply R11-5 then R11-6 FIGMA CHANGEs · agent: canvas-designer · depends on: R11-5, R11-6
       Done: 22/22 type + color changes applied (all 8 Theme modes; row titles 600 also update v2 root frames), then two slips fixed: Calendars content frame hugs, 1.3x busy label 22 (db63719, 7c1adbd)
-- [ ] **R11-8** a11y audit · agent: a11y-designer · files: `docs/design/r11-settings-polish/a11y.md` · depends on: R11-7
+- [x] **R11-8** a11y audit · agent: a11y-designer · files: `docs/design/r11-settings-polish/a11y.md` · depends on: R11-7
+      Done: PASS with required changes (2 HIGH: focus after disconnect, silent busy swap; 4 MEDIUM; 3 LOW); 5 strings incl. `settingsSourceDisconnectedFallback`; contrast spot-check passes; 5 FIGMA CHANGEs; REQUEST ui-layout-engineer (button order, fallback/focus in spec, stack rule) (acf326c)
 - [ ] **R11-9** Design review · agent: design-reviewer · files: `docs/design/r11-settings-polish/review.md` · depends on: R11-8
 - [ ] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
 - [ ] **R11-11** Rule test plan + failing rule tests · agent: test-designer → test-writer · files: `.qa/R11/test-plan.md`, `test/features/settings/settings_polish_rules_test.dart` · depends on: R11-10
