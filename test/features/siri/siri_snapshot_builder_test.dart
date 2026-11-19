@@ -631,11 +631,14 @@ void main() {
       expect(built.upcomingStops.map((x) => x.title), ['Stop 2', 'Stop 3']);
 
       final start = built.stops.first.startsAt;
-      expect(start.isUtc, isTrue);
+      expect(start, isNotNull);
+      expect(start!.isUtc, isTrue);
       expect(start, timed[1].startsAt.toUtc());
       expect(built.stops.first.endsAt, timed[1].endsAt.toUtc());
-      expect(built.upcomingStops.first.startsAt, timed[1].startsAt.toUtc());
-      expect(built.upcomingStops.first.startsAt.isUtc, isTrue);
+      final upcomingStart = built.upcomingStops.first.startsAt;
+      expect(upcomingStart, isNotNull);
+      expect(upcomingStart, timed[1].startsAt.toUtc());
+      expect(upcomingStart!.isUtc, isTrue);
       expect(built.upcomingStops.first.endsAt, timed[1].endsAt.toUtc());
 
       // The announcement sentence passes through the stop key, when on.
