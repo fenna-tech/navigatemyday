@@ -249,6 +249,23 @@ void main() {
     );
 
     test(
+      'R11-R21: a source picked during the disconnect is not overwritten',
+      () async {
+        final h = _Setup();
+        h.accounts.gate = Completer<void>();
+        final run = h.controller.run(CalendarSource.google);
+        h.container
+            .read(settingsNotifierProvider.notifier)
+            .setActiveSource(CalendarSource.apple);
+        h.accounts.gate!.complete();
+        final outcome = await run;
+        expect(outcome?.source, CalendarSource.google);
+        expect(outcome?.appliedFallback, isNull);
+        expect(h.active, CalendarSource.apple);
+      },
+    );
+
+    test(
       'R11-R19: a failed remote result still ends with the fallback',
       () async {
         final h = _Setup();

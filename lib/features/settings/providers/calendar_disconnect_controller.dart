@@ -59,10 +59,16 @@ class CalendarDisconnectController extends Notifier<Set<CalendarSource>> {
       );
       // The result is not used: a disconnect always ends locally (R11-R19).
       await ref.read(calendarAccountsProvider.notifier).disconnect(source);
-      if (fallback != null) {
+      // The disconnect can take up to 15 s: apply the fallback only when the
+      // user did not pick another source meanwhile.
+      final stillActive =
+          ref.read(settingsNotifierProvider.select((s) => s.activeSource)) ==
+          source;
+      if (fallback != null && stillActive) {
         ref.read(settingsNotifierProvider.notifier).setActiveSource(fallback);
+        return DisconnectOutcome(source, fallback);
       }
-      return DisconnectOutcome(source, fallback);
+      return DisconnectOutcome(source, null);
     } finally {
       if (ref.mounted) state = {...state}..remove(source);
     }
