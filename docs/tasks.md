@@ -894,10 +894,14 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       Done: 10 unit cases (7 Dart, 3 Swift); PM: `nextStop` = first stop with a url; RM-1 off-test now expects the refresh plus cancel-all; `.qa/` git-ignored (—)
 - [x] **B12-2** Write the failing tests (Dart R1–R4; Swift R5–R7 in `ios/RunnerTests/`) · agent: test-writer · files: tests named in the plan · depends on: B12-1
       Done: 10 cases in 5 Dart + 1 Swift test files (Swift file added to RunnerTests in pbxproj); fail to compile on the new symbols; fake records `updates` (2c76fb5)
-- [ ] **B12-3** Models, `publishStops` publisher + fake, contract doc · agent: api-integrator · files: `lib/data/siri/models/siri_snapshot.dart` (+ generated), `lib/data/siri/siri_snapshot_publisher.dart`, `lib/data/fakes/fake_siri_snapshot_publisher.dart`, `docs/integrations/siri.md` · depends on: B12-2
-- [ ] **B12-4** Swift: channel merge, background registration, reader times and selection, intent, CarPlay · agent: api-integrator · files: `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner/AppDelegate.swift`, `ios/Runner/AppIntents/SiriSnapshot.swift`, `ios/Runner/AppIntents/NextStopIntent.swift`, `ios/Runner/CarPlay/CarPlaySceneDelegate.swift` · depends on: B12-2
-- [ ] **B12-5** Builder `buildSiriStops` with times and `stops` · agent: logic-builder · files: `lib/features/siri/siri_snapshot_builder.dart` · depends on: B12-3
-- [ ] **B12-6** Background publish + runner hook + dispatcher · agent: logic-builder · files: `lib/features/siri/siri_background_stops.dart`, `lib/data/background/background_refresh_runner.dart`, `lib/data/background/background_refresh.dart` · depends on: B12-5
+- [x] **B12-3** Models, `publishStops` publisher + fake, contract doc · agent: api-integrator · files: `lib/data/siri/models/siri_snapshot.dart` (+ generated), `lib/data/siri/siri_snapshot_publisher.dart`, `lib/data/fakes/fake_siri_snapshot_publisher.dart`, `docs/integrations/siri.md` · depends on: B12-2
+      Done: Models (times, `stops`, `SiriStopsUpdate`), `publishStops` + fake `updates`, siri.md (33c3114); old exact-key tests updated by test-writer (993db05)
+- [x] **B12-4** Swift: channel merge, background registration, reader times and selection, intent, CarPlay · agent: api-integrator · files: `ios/Runner/SiriSnapshotChannel.swift`, `ios/Runner/AppDelegate.swift`, `ios/Runner/AppIntents/SiriSnapshot.swift`, `ios/Runner/AppIntents/NextStopIntent.swift`, `ios/Runner/CarPlay/CarPlaySceneDelegate.swift` · depends on: B12-2
+      Done: Lenient times, `stops`, `currentStop`/`currentCarStops`, pure `merge` + `publishStops`, intent, CarPlay refresh timer, background-engine registration; RunnerTests pass (45d42d9)
+- [x] **B12-5** Builder `buildSiriStops` with times and `stops` · agent: logic-builder · files: `lib/features/siri/siri_snapshot_builder.dart` · depends on: B12-3
+      Done: `buildSiriStops` shared by `buildSiriSnapshot` (5d2732e); test doubles/nullable asserts fixed by test-writer (a0b6c30)
+- [x] **B12-6** Background publish + runner hook + dispatcher · agent: logic-builder · files: `lib/features/siri/siri_background_stops.dart`, `lib/data/background/background_refresh_runner.dart`, `lib/data/background/background_refresh.dart` · depends on: B12-5
+      Done: `publishSiriStopsInBackground`, runner `onEvents` hook, dispatcher (4408b75); PM: reminders off cancels all before the event load (5445d11)
 - [ ] **B12-7** analyze, full tests, Swift unit tests, `flutter build ios --no-codesign` · agent: tester · depends on: B12-4, B12-6
 - [ ] **B12-8** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B12-7
 - [ ] **B12-9** Merge gate · agent: final-reviewer · depends on: B12-8
