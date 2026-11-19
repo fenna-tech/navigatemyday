@@ -110,6 +110,14 @@ Future<void> _scrollIntoView(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
 }
 
+/// Centres [target] in its nearest scrollable (a lazy list or a sheet), so a
+/// tall button is not cut off by the viewport edge. A tap on its centre then
+/// lands on screen.
+Future<void> _centreOnScreen(WidgetTester tester, Finder target) async {
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+  await tester.pump();
+}
+
 /// The Accounts-style section label [text] (uppercased on screen, exposed as
 /// sentence case).
 Finder _sectionLabel(String text) => find.byWidgetPredicate(
@@ -1319,12 +1327,16 @@ void main() {
       );
 
       await h.pump(tester, location: _calendarsRoute, size: kPhone);
+      // Two pumps so the page finishes its route and banner animations
+      // before the tap; the tap target is the AppButton, found by widget.
+      await _settle(tester);
+      await _settle(tester);
       final allow = find.descendant(
         of: find.byType(AppBanner),
-        matching: find.text(_l10n.calendarPickerAllow),
+        matching: _action(_l10n.calendarPickerAllow),
       );
       expect(allow, findsOne);
-      await tester.tap(allow.first);
+      await tester.tap(allow);
       await _settle(tester);
       expect(permissions.requests, [FakePermissionRequest.calendar]);
       expect(h.accounts.connectCalls.where((s) => s == _apple), hasLength(1));
@@ -1467,9 +1479,14 @@ void main() {
         tester,
         h,
         (h) async {
+          await tester.pump();
           await _scrollIntoView(tester, _disconnect(_ms));
+          await _centreOnScreen(tester, _disconnect(_ms));
           await tester.tap(_disconnect(_ms));
           await tester.pumpAndSettle();
+          // The sheet's confirm button is taller at 2.0 scale and sits below
+          // the 640 dp viewport until its own scrollable brings it up.
+          await _centreOnScreen(tester, _action(_l10n.calendarDisconnect));
           await tester.tap(_action(_l10n.calendarDisconnect));
           await _settle(tester);
 
