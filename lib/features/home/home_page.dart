@@ -301,6 +301,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             stop: stops.first,
             now: now,
             timeFormat: timeFormat,
+            locationOff:
+                ref.watch(permissionStatusNotifierProvider).value?.location ==
+                AppPermissionStatus.denied,
             directionsFocusNode: _heroDirectionsFocus,
             onDirections: () => showStartDirections(
               context,
