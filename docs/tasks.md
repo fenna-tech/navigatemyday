@@ -1002,12 +1002,18 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 #### Subtasks
 - [x] **B9-1** Failing-test plan for B9-R1, B9-R2 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
       Done: 3 cases; replaces the 1-hour miss test (e0dd6dc)
-- [ ] **B9-2** Write the failing tests · agent: test-writer · files: `test/data/eta/caching_eta_estimator_test.dart` · depends on: B9-1
-- [ ] **B9-3** Fix: 2-minute miss TTL, serial geocodes; doc comment states the causes · agent: logic-builder · files: `lib/data/eta/caching_eta_estimator.dart` · depends on: B9-2
-- [ ] **B9-7** Test plan for B9-R3 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
-- [ ] **B9-8** Write the B9-R3 tests · agent: test-writer · files: `test/features/home/home_hero_no_eta_hint_test.dart` · depends on: B9-7
-- [ ] **B9-9** Copy: `homeNoEtaHint` · agent: feature-builder (haiku: copy) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: —
-- [ ] **B9-10** Hint row in the hero and its hookup · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/widgets/home_hero.dart`, `lib/features/home/home_page.dart` · depends on: B9-8, B9-9
+- [x] **B9-2** Write the failing tests · agent: test-writer · files: `test/data/eta/caching_eta_estimator_test.dart` · depends on: B9-1
+      Done: 3 failing repro tests; 1-hour miss test replaced (a59cec1)
+- [x] **B9-3** Fix: 2-minute miss TTL, serial geocodes; doc comment states the causes · agent: logic-builder · files: `lib/data/eta/caching_eta_estimator.dart` · depends on: B9-2
+      Done: 2-minute geocode miss, one geocode at a time (FIFO), doc comment (fba5628)
+- [x] **B9-7** Test plan for B9-R3 · agent: test-designer · files: `.qa/b9-leave-by/test-plan.md` · depends on: —
+      Done: 4 widget cases on HomeHero (4926fbb)
+- [x] **B9-8** Write the B9-R3 tests · agent: test-writer · files: `test/features/home/home_hero_no_eta_hint_test.dart` · depends on: B9-7
+      Done: 4 failing B9-R3 tests (268afff)
+- [x] **B9-9** Copy: `homeNoEtaHint` · agent: feature-builder (haiku: copy) · files: `lib/l10n/app_en.arb` (+ generated) · depends on: —
+      Done: `homeNoEtaHint` + regenerated l10n (e7d5929)
+- [x] **B9-10** Hint row in the hero and its hookup · agent: feature-builder · files: `lib/ui/hero_next_stop.dart`, `lib/features/home/widgets/home_hero.dart`, `lib/features/home/home_page.dart` · depends on: B9-8, B9-9
+      Done: `HeroNextStop.stop(hint:)`, `HomeHero(locationOff:)`, HomePage wiring (ac52b32)
 - [ ] **B9-4** analyze + full tests · agent: tester · depends on: B9-3, B9-10
 - [ ] **B9-5** Reviews · agent: code-reviewer ∥ qa-reviewer · depends on: B9-4
 - [ ] **B9-6** Merge gate · agent: final-reviewer · depends on: B9-5
