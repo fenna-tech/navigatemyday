@@ -79,3 +79,5 @@ Found, not fixed (layout, ui-layout-engineer):
 - No text clipping at 1.3x on the root frames (Reminders label included), the dark frame or the strip.
 
 R11-7b (canvas-designer): `188:9586` clipped because its `content` frame `188:9587` was fixed at 759 while the body hugs 805; set `188:9587` to hug vertically (the row cards already hug, so the cut-off was the parent). The "Choose calendars" row is fully visible; `188:9744` label `188:10135` set to 22.
+
+R11-8b (canvas-designer, 2026-11-19): applied the 5 a11y FIGMA CHANGE items as locked `annotation: a11y ...` frames (`196:9829`, `196:9831`, `196:9833`, `196:9835`, `196:9837`, `196:9839`, `196:9841`, `196:9843`) placed 20 px below `188:9270`, `188:9428`, `188:9507`, `188:9586`, `188:8848`, `192:9731`, `188:9874`, `188:8933`; Calendars order Manage, Disconnect Google, Disconnect Microsoft; no layout changed.
