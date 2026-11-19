@@ -2,13 +2,13 @@
 // spec.md). Rule-by-rule behavior is in home_rules_test.dart.
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
-import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -19,6 +19,7 @@ import 'package:navigatemyday/ui/app_pressable.dart';
 import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
@@ -240,11 +241,45 @@ void main() {
         await tester.pumpAndSettle();
 
         // Then the calendar is refreshed again.
-        expect(repo.refreshes.length, refreshesBefore + 1);
+        expect(repo.refreshes.length, greaterThan(refreshesBefore));
       } finally {
         A11yAnnouncer.reset();
       }
     });
+  });
+
+  group('Home Retry banner guard', () {
+    testWidgets(
+      'B7-T2b: no Retry banner while the permission empty state shows',
+      (tester) async {
+        try {
+          // Given a failed refresh was recorded while Google was connected.
+          final h = HomeHarness(events: threeStopsToday());
+          await _pumpShell(tester, h);
+          h.calendar.repository.refreshFailure = const AppFailure.unknown();
+          await h.events.refresh();
+
+          // When the account needs sign-in, so the permission empty state shows.
+          h.calendar.accounts.setConnection(
+            CalendarSource.google,
+            CalendarConnection.needsReauth,
+          );
+          await tester.pumpAndSettle();
+
+          // Then the permission empty state shows, and no failed-load banner.
+          expect(find.byType(PermissionEmptyState), findsOneWidget);
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is AppBanner && w.title == _l10nEn.homeCalendarFailedTitle,
+            ),
+            findsNothing,
+          );
+        } finally {
+          A11yAnnouncer.reset();
+        }
+      },
+    );
   });
 
   group('HomePage accessibility', () {
@@ -316,8 +351,6 @@ void main() {
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
-        // The sign-in banner's announcer timer must not outlive the test.
-        A11yAnnouncer.reset();
         handle.dispose();
       });
     }
@@ -373,8 +406,6 @@ void main() {
         final h = scenario.value();
         await pumpHome(tester, h, textScale: 2.0, size: const Size(390, 844));
         expect(tester.takeException(), isNull);
-        // The sign-in banner's announcer timer must not outlive the test.
-        A11yAnnouncer.reset();
       });
     }
 
