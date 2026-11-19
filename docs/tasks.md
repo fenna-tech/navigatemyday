@@ -55,14 +55,14 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
-| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | TODO |
+| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | IN PROGRESS |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
 | B4 | iOS release build crashes Xcode 26.6: stale CSQLite pin in `Package.resolved` | `fix/ios-spm-stale-pin` | B3 | DONE |
 | B5 | iOS: missing `NSLocationAlwaysAndWhenInUseUsageDescription` (ITMS-90683) | `fix/ios-location-purpose-string` | B4 | DONE |
 | B6 | Groups: "Couldn't sync groups" (server error) with no groups (Beta 1) | `fix/groups-sync-error` | — | DONE |
-| B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | PR OPEN |
+| B7 | Google session restore hangs on "Checking…" after an update; Home shows only a skeleton when the calendar can't load (Beta 1) | `fix/calendar-restore-status` | — | DONE |
 | B8 | Nav pill labels show yellow double underlines (Beta 1) | `fix/nav-pill-text-style` | — | DONE |
 | B9 | iOS: Home shows "Starts at" with no leave-by or travel time (Beta 1) | `fix/home-leave-by-missing` | — | TODO |
 | B10 | Android CI: release bundle build killed on the runner (out of memory); drop tests on tags (both workflows) | `fix/android-ci-memory` | — | DONE |
@@ -997,6 +997,22 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Decided (Marcus, 2026-11-18):** let the design pass decide the previews (present options, he picks). Use color-designer (with the `color-expert` and `better-colors` skills) for contrast.
 - **Flow:** change to existing screens → ui-layout-engineer → type ∥ color-designer → a11y-designer → design-reviewer → app-bridge feasibility (canvas-designer applies every FIGMA CHANGE; DECISION NEEDED on previews goes to Marcus) → builders → QA → final-reviewer. Disconnect reuses the existing `calendarDisconnect*` strings and the disconnect flow if one exists. Runs after B7, which changes the Calendars provider states.
 - **Acceptance:** measured contrast passes WCAG AA for every text and icon on the Settings root; Marcus's chosen preview treatment is built; Google and Microsoft can be disconnected from Settings → Calendars on iOS with a confirmation; tests pass.
+- **Design folder:** `docs/design/r11-settings-polish/`. Figma: v2 Settings root `132:879` and the Calendars page frames (page `114:2`); canvas-designer works on copies in a new R11 section, never the D1 exploration mocks.
+- **Note (PM, 2026-11-19):** `calendars_settings_page.dart` already lists a Disconnect button for Google/Microsoft when the account is `connected` or `needsReauth` (V-SET-9). Before B7 a stuck restore stayed `connecting`, which hid it. R11-1 confirms what is still missing on iOS after B7; the build subtask for Disconnect shrinks or drops accordingly.
+
+- [ ] **R11-1** Context: Settings root rows, value previews and their sources; Calendars Disconnect reachability per connection state on iOS after B7 · agent: app-bridge (context + answer) · files: `docs/design/r11-settings-polish/context.md` · depends on: —
+- [ ] **R11-2** Layout: 2–3 value-preview options (DECISION NEEDED), Disconnect placement, behavior rules · agent: ui-layout-engineer · files: `docs/design/r11-settings-polish/spec.md` · depends on: R11-1
+- [ ] **R11-3** Figma: R11 section, apply R11-2's FIGMA CHANGEs, preview decision storyboard · agent: canvas-designer · files: Figma `114:2`, `docs/design/r11-settings-polish/flow.md` · depends on: R11-2
+- [ ] **R11-4** Marcus picks the preview treatment; canvas-designer finalizes · agent: PM → canvas-designer · depends on: R11-3
+- [ ] **R11-5** Type for the chosen rows · agent: type-designer · files: `docs/design/r11-settings-polish/type.md` · depends on: R11-4
+- [ ] **R11-6** Color and measured contrast (light/dark, all 4 schemes) for the Settings root · agent: color-designer (`color-expert`, `better-colors`) · files: `docs/design/r11-settings-polish/tokens.md` · depends on: R11-4
+- [ ] **R11-7** Figma: apply R11-5 then R11-6 FIGMA CHANGEs · agent: canvas-designer · depends on: R11-5, R11-6
+- [ ] **R11-8** a11y audit · agent: a11y-designer · files: `docs/design/r11-settings-polish/a11y.md` · depends on: R11-7
+- [ ] **R11-9** Design review · agent: design-reviewer · files: `docs/design/r11-settings-polish/review.md` · depends on: R11-8
+- [ ] **R11-10** Feasibility (files, tokens, strings, Disconnect gap) · agent: app-bridge · files: `docs/design/r11-settings-polish/feasibility.md` · depends on: R11-9
+- [ ] **R11-11** Rule test plan + failing rule tests · agent: test-designer → test-writer · files: `.qa/R11/test-plan.md`, `test/features/settings/settings_polish_rules_test.dart` · depends on: R11-10
+- [ ] **R11-12** Build (split after R11-10: tokens in `lib/theme/`, copy in `lib/l10n/app_en.arb`, Settings root UI, Calendars Disconnect if still needed) · agent: feature-builder / component-builder · files: set by R11-10 · depends on: R11-11
+- [ ] **R11-13** QA: tester, code-reviewer ∥ qa-reviewer, final-reviewer · depends on: R11-12
 
 ## Log
 
@@ -1139,3 +1155,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B13 | Ready for review: both link-association files live on the apex (200 JSON, no redirect, IDs verified); device check in Open items | https://github.com/mfan88/nmd/pull/62 |
 | 2026-11-19 | B7 | Started; diagnosed: silent restore has no timeout (stays `connecting`); subtasks B7-1…B7-7 | |
 | 2026-11-19 | B7 | Ready for review: 15 s restore deadline → Needs sign-in (Home/Events permission empty state), Home Retry banner for failed loads, "Connected" label; final-reviewer READY; device checks in Open items | https://github.com/mfan88/nmd/pull/63 |
+| 2026-11-19 | B7 | Merged (PR #63); set DONE | https://github.com/mfan88/nmd/pull/63 |
+| 2026-11-19 | R11 | Started from main; subtasks R11-1…R11-13; existing Disconnect (V-SET-9) to be confirmed after B7 | |
