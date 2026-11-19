@@ -61,6 +61,9 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   // (cancelled) while the SDK call is still pending.
   final Map<CalendarSource, Completer<Result<ProviderAccount, AppFailure>>>
   _connecting = {};
+  // The disconnects in progress. A [connect] that arrives meanwhile waits for
+  // them, so it cannot be wiped by the clearing that follows the sign-out.
+  final Map<CalendarSource, Future<Result<void, AppFailure>>> _disconnects = {};
   Future<void>? _restoring;
   // Sources whose first restore has not completed; they read `connecting`.
   final Set<CalendarSource> _unrestored = {};
@@ -80,6 +83,11 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   /// [connect] records a real account id instead. Stored in the cache's owner
   /// table, so there is no new storage; never equal to a provider account id.
   static const _disconnectedMarker = 'nmd:disconnected-by-user';
+
+  /// Replaces the marker when a connect could not record the account id (see
+  /// [_endDisconnect]): not a disconnect any more, and not an account either,
+  /// so the next [_reconcileAccount] forgets whatever the cache holds.
+  static const _unknownOwner = 'nmd:unknown-owner';
 
   @override
   Map<CalendarSource, AccountStatus> build() {
@@ -140,14 +148,19 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     final provider = _providers[source]!;
     final before = state[source]!;
     _unrestored.remove(source);
-    // An interactive sign-in already running owns the state.
-    if (_connecting.containsKey(source)) return;
+    // An interactive sign-in or a disconnect already running owns the state.
+    if (_connecting.containsKey(source) || _disconnects.containsKey(source)) {
+      return;
+    }
     final epoch = _epochOf(source);
     // A connect or disconnect that starts while the restore runs owns the
     // state from then on, also after it has finished: the restore's answer is
-    // older than what the user did.
+    // older than what the user did. A connect that has finished is no longer
+    // in `_connecting`, but its success bumped the epoch (see [_connect]).
     bool superseded() =>
-        _epochOf(source) != epoch || _connecting.containsKey(source);
+        _epochOf(source) != epoch ||
+        _connecting.containsKey(source) ||
+        _disconnects.containsKey(source);
 
     // The user disconnected this source: do not ask the provider, whatever
     // session its plugin may still hold.
@@ -292,7 +305,14 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     unawaited(() async {
       Result<ProviderAccount, AppFailure> result;
       try {
-        result = await _connect(source);
+        // A disconnect in progress finishes first: its clearing would wipe
+        // this sign-in, and its late sign-out could end the new session.
+        final disconnecting = _disconnects[source];
+        if (disconnecting != null) await disconnecting;
+        // Another disconnect cancelled this connect while it waited.
+        result = !identical(_connecting[source], completer)
+            ? const Err(AppFailure.cancelled(debugMessage: 'disconnected'))
+            : await _connect(source);
       } on Object catch (e) {
         result = Err(mapProviderError(e));
       }
@@ -349,6 +369,7 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         _epochs[source] = _epochOf(source) + 1;
         // Another account: the old account's events must not linger.
         await _reconcileAccount(source, value);
+        await _endDisconnect(source);
         _set(
           source,
           AccountStatus(
@@ -409,11 +430,17 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   /// Apple Calendar cannot be revoked from the app: the user turns access off
   /// in iOS Settings, and the next [restoreAll] connects it again while access
   /// is granted.
-  Future<Result<void, AppFailure>> disconnect(CalendarSource source) async {
+  ///
+  /// A [connect] that comes in while the disconnect runs waits for it (the
+  /// per-source guard `_disconnects`), then signs in on a clean slate. Calls
+  /// that overlap share one disconnect.
+  Future<Result<void, AppFailure>> disconnect(CalendarSource source) {
     final provider = _providers[source];
     if (provider == null) {
-      return const Err(
-        AppFailure.notConfigured(debugMessage: 'provider unavailable'),
+      return Future.value(
+        const Err(
+          AppFailure.notConfigured(debugMessage: 'provider unavailable'),
+        ),
       );
     }
     // A restore or sign-in that is still running must not bring the account
@@ -425,16 +452,32 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
         const Err(AppFailure.cancelled(debugMessage: 'disconnected')),
       );
     }
+    return _disconnects[source] ??= _disconnect(source, provider).whenComplete(
+      () {
+        // A block body: returning the removed future would make it wait on itself.
+        _disconnects.remove(source);
+      },
+    );
+  }
+
+  Future<Result<void, AppFailure>> _disconnect(
+    CalendarSource source,
+    CalendarProvider provider,
+  ) async {
     final deadline = ref.read(calendarDisconnectTimeoutProvider);
+    final signOut = _call(provider.signOut);
     try {
       // The result is ignored on purpose: the user's choice to disconnect
       // wins over a provider that cannot be reached.
-      await _call(provider.signOut).timeout(deadline);
+      await signOut.timeout(deadline);
     } on TimeoutException {
-      // Same: forget it locally.
+      // Forget it locally all the same; see [_afterLateSignOut].
+      unawaited(_afterLateSignOut(source, provider, signOut));
     }
     final cleared = await _forget(source);
     await _markDisconnected(source);
+    // A restore that began while this ran must not set the state afterwards.
+    _epochs[source] = _epochOf(source) + 1;
     _set(
       source,
       AccountStatus(source: source, connection: CalendarConnection.signedOut),
@@ -442,6 +485,45 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     return cleared
         ? const Ok<void, AppFailure>(null)
         : const Err<void, AppFailure>(AppFailure.storage());
+  }
+
+  /// A sign-out that missed its deadline answers late. If the user has signed
+  /// in again meanwhile, that answer may have ended the new session in the
+  /// plugin: check it silently and, when it is gone, ask the user to sign in
+  /// (`needsReauth`) instead of showing `connected` over a dead session.
+  Future<void> _afterLateSignOut(
+    CalendarSource source,
+    CalendarProvider provider,
+    Future<Object?> signOut,
+  ) async {
+    await signOut;
+    if (_disposed ||
+        state[source]?.connection != CalendarConnection.connected) {
+      return;
+    }
+    final epoch = _epochOf(source);
+    final Result<ProviderAccount?, AppFailure> result;
+    try {
+      result = await _call(provider.restore)
+          .timeout(ref.read(calendarRestoreTimeoutProvider));
+    } on TimeoutException {
+      return;
+    }
+    if (_disposed ||
+        _epochOf(source) != epoch ||
+        state[source]?.connection != CalendarConnection.connected) {
+      return;
+    }
+    final AppFailure? gone = switch (result) {
+      Ok(value: null) => const AppFailure.needsReauth(
+        debugMessage: 'session ended by a late sign-out',
+      ),
+      Err(:final error)
+          when error is SignedOutFailure || error is NeedsReauthFailure =>
+        error,
+      _ => null,
+    };
+    if (gone != null) markNeedsReauth(source, gone);
   }
 
   // -- from sync --------------------------------------------------------------
@@ -498,6 +580,24 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
           .setOwnerAccountId(source, _disconnectedMarker);
     } on Object {
       // See above.
+    }
+  }
+
+  /// Ends a disconnect when the user signed in again. [_reconcileAccount]
+  /// normally overwrites the marker with the account id, but it swallows
+  /// storage errors, and a marker left behind would sign the source out at the
+  /// next launch although the user connected it. When the marker is still
+  /// there, it is replaced with [_unknownOwner] (not an account id, so the next
+  /// reconcile forgets the cache instead of trusting it). Best effort.
+  Future<void> _endDisconnect(CalendarSource source) async {
+    if (source == CalendarSource.apple) return;
+    try {
+      final cache = ref.read(calendarCacheProvider);
+      if (await cache.ownerAccountId(source) == _disconnectedMarker) {
+        await cache.setOwnerAccountId(source, _unknownOwner);
+      }
+    } on Object {
+      // Nothing more can be done when the storage fails.
     }
   }
 
