@@ -19,7 +19,15 @@ Widget _host(Widget child) {
     home: Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: SizedBox(width: 320, child: child),
+        // Mirrors the page: a start-aligned column gives the button loose
+        // width, so its keyed root shrink-wraps the button.
+        child: SizedBox(
+          width: 320,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [child],
+          ),
+        ),
       ),
     ),
   );

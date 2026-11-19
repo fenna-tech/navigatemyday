@@ -66,31 +66,31 @@ class DisconnectAccountButton extends StatelessWidget {
       ],
     );
 
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
-        child: Semantics(
-          container: true,
-          button: true,
-          enabled: !busy,
-          label: semanticsLabel,
-          onTap: busy ? null : onPressed,
-          excludeSemantics: true,
-          child: AppPressable(
-            onPressed: busy ? null : onPressed,
-            borderRadius: radius,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minTapTarget,
-                minWidth: AppSizes.minTapTarget,
+    // No full-width Align here: the keyed root shrink-wraps the button, so the
+    // centre of the keyed box is the button itself (the parent column aligns it
+    // to the start).
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: !busy,
+        label: semanticsLabel,
+        onTap: busy ? null : onPressed,
+        excludeSemantics: true,
+        child: AppPressable(
+          onPressed: busy ? null : onPressed,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTapTarget,
+              minWidth: AppSizes.minTapTarget,
+            ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.md,
               ),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
-                ),
-                child: Center(widthFactor: 1, heightFactor: 1, child: content),
-              ),
+              child: Center(widthFactor: 1, heightFactor: 1, child: content),
             ),
           ),
         ),
