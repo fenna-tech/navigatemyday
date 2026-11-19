@@ -20,6 +20,15 @@ export 'package:navigatemyday/data/calendars/accounts/models/account_status.dart
 // riverpod_generator's analyzer (see build.yaml). Same as the Places and
 // Settings providers. It is used exactly like a generated one.
 
+/// How long a silent session restore of one source may take (B7). When
+/// [CalendarProvider.restore] has not answered by then the source becomes
+/// `needsReauth` (keeping the known account), so no screen waits on
+/// "Checking…" for good; a later answer of that restore is ignored. Tests
+/// override it with a short duration.
+final calendarRestoreTimeoutProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 15),
+);
+
 /// The connection state of every calendar provider: `ref.watch` the state for
 /// screens, call the methods through `.notifier`.
 ///
@@ -52,6 +61,8 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
 
   int _epochOf(CalendarSource source) => _epochs[source] ?? 0;
 
+  static const _restoreTimeoutMessage = 'session restore timed out';
+
   @override
   Map<CalendarSource, AccountStatus> build() {
     _disposed = false;
@@ -82,7 +93,10 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
   ///
   /// Offline, a source with cached events stays connected (without
   /// [AccountStatus.account]) so its cached events remain usable; the next
-  /// call fills the account in. Overlapping calls share one run.
+  /// call fills the account in. A restore that does not answer within
+  /// [calendarRestoreTimeoutProvider] makes the source `needsReauth` (never
+  /// `connected`); the next call tries that source again. Overlapping calls
+  /// share one run.
   Future<void> restoreAll() =>
       _restoring ??= _restoreAll().whenComplete(() => _restoring = null);
 
@@ -98,6 +112,9 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
       switch (status.connection) {
         CalendarConnection.signedOut || CalendarConnection.denied => true,
         CalendarConnection.connected => status.account == null,
+        // Our restore deadline (a provider's own timeout never yields
+        // needsReauth), not an expired session: try silently again.
+        CalendarConnection.needsReauth => status.lastFailure is TimeoutFailure,
         _ => false,
       };
 
@@ -114,7 +131,27 @@ class CalendarAccounts extends Notifier<Map<CalendarSource, AccountStatus>> {
     bool superseded() =>
         _epochOf(source) != epoch || _connecting.containsKey(source);
 
-    final result = await _call(provider.restore);
+    final Result<ProviderAccount?, AppFailure> result;
+    try {
+      // `timeout` drops the late answer of a restore that hung.
+      result = await _call(provider.restore)
+          .timeout(ref.read(calendarRestoreTimeoutProvider));
+    } on TimeoutException {
+      // Never `connected`, also with cached events: the session is unknown and
+      // the user can sign in again.
+      if (!superseded()) {
+        _set(
+          source,
+          _status(
+            source,
+            CalendarConnection.needsReauth,
+            const AppFailure.timeout(debugMessage: _restoreTimeoutMessage),
+            before,
+          ),
+        );
+      }
+      return;
+    }
     if (superseded()) return;
     switch (result) {
       case Ok(:final value):

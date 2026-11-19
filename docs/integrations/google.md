@@ -79,6 +79,7 @@ Verify on device (the plugin and network-error text cannot be unit tested):
 - iOS and Android: sign-in shows one consent for both scopes; unticking one scope and continuing yields `needsReauth`, not a half-connected account.
 - `attemptLightweightAuthentication` restores the account after an app restart, and offline it returns `offline` (not signed out).
 - Airplane mode during a silent token call returns `offline`, and a slow or broken connection (timeout, SSL, reset) does too, never `needsReauth`. The plugin has no offline error code; `mapGoogleAuthError` recognises the platform text (list above), which must be confirmed on both platforms. Note the `debugMessage` code each case produced.
+- A silent restore that hangs past 15 s reads `needsReauth`; this comes from the restore deadline in `CalendarAccounts`, not from `mapGoogleAuthError`.
 - Revoke access at myaccount.google.com, then call the API: `needsReauth` (a null authorization or one of the reauth markers). If the platform reports revocation with other text, it shows up as `unknown`; add that text to the markers.
 - After `signOut`, the grant is gone at Google (permissions page) and signing in again asks for consent.
 - A holiday calendar (id with `#` / `@`) lists events, and a write to it is refused.

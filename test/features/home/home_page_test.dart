@@ -2,18 +2,24 @@
 // spec.md). Rule-by-rule behavior is in home_rules_test.dart.
 import 'package:flutter/material.dart';
 import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
+import 'package:navigatemyday/data/calendars/models/calendar_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/a11y_announcer.dart';
+import 'package:navigatemyday/ui/app_banner.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
+import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 
@@ -183,6 +189,95 @@ void main() {
 
         expect(find.text('Short Stop'), findsNothing);
         expect(find.text("You're all clear today"), findsOneWidget);
+      },
+    );
+  });
+
+  group('Home calendar load banner', () {
+    testWidgets('B7-T2: a failed calendar load shows a Retry banner on Home', (
+      tester,
+    ) async {
+      // AppBanner announces itself and starts a dedupe timer: reset it inside
+      // the body, before the framework checks for pending timers.
+      try {
+        // Given Google is connected and the calendar loads.
+        final h = HomeHarness(events: threeStopsToday());
+        await _pumpShell(tester, h);
+        final repo = h.calendar.repository;
+        expect(find.byType(AppBanner), findsNothing);
+
+        // When the next refresh fails for a reason that is neither offline
+        // nor a sign-in problem.
+        repo.refreshFailure = const AppFailure.unknown();
+        await h.events.refresh();
+        await tester.pumpAndSettle();
+
+        // Then one error banner says the calendar did not load, offers Retry,
+        // and Home is not loading.
+        final banner = find.byType(AppBanner);
+        expect(banner, findsOneWidget);
+        expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
+        expect(
+          tester.widget<AppBanner>(banner).title,
+          _l10nEn.homeCalendarFailedTitle,
+        );
+        expect(
+          find.descendant(
+            of: banner,
+            matching: find.text(_l10nEn.eventsSyncRetry),
+          ),
+          findsOneWidget,
+        );
+        expect(h.state.isLoading, isFalse);
+
+        // When the user taps Retry.
+        final refreshesBefore = repo.refreshes.length;
+        await tester.tap(
+          find.descendant(
+            of: banner,
+            matching: find.text(_l10nEn.eventsSyncRetry),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Then the calendar is refreshed again.
+        expect(repo.refreshes.length, greaterThan(refreshesBefore));
+      } finally {
+        A11yAnnouncer.reset();
+      }
+    });
+  });
+
+  group('Home Retry banner guard', () {
+    testWidgets(
+      'B7-T2b: no Retry banner while the permission empty state shows',
+      (tester) async {
+        try {
+          // Given a failed refresh was recorded while Google was connected.
+          final h = HomeHarness(events: threeStopsToday());
+          await _pumpShell(tester, h);
+          h.calendar.repository.refreshFailure = const AppFailure.unknown();
+          await h.events.refresh();
+
+          // When the account needs sign-in, so the permission empty state shows.
+          h.calendar.accounts.setConnection(
+            CalendarSource.google,
+            CalendarConnection.needsReauth,
+          );
+          await tester.pumpAndSettle();
+
+          // Then the permission empty state shows, and no failed-load banner.
+          expect(find.byType(PermissionEmptyState), findsOneWidget);
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is AppBanner && w.title == _l10nEn.homeCalendarFailedTitle,
+            ),
+            findsNothing,
+          );
+        } finally {
+          A11yAnnouncer.reset();
+        }
       },
     );
   });

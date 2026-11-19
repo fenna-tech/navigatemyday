@@ -1392,6 +1392,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeOfflineBanner => 'Showing saved events and places.';
 
   @override
+  String get homeCalendarFailedTitle => 'Couldn\'t load your calendar';
+
+  @override
+  String get homeCalendarFailed => 'Try again in a moment.';
+
+  @override
   String get homeLocationOffBannerTitle => 'Location is off';
 
   @override
@@ -1958,6 +1964,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAccountChecking => 'Checking…';
+
+  @override
+  String get settingsAccountConnected => 'Connected';
 
   @override
   String settingsSourceRowSemantic(String source, String state) {

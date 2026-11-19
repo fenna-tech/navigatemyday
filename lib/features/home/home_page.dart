@@ -10,6 +10,7 @@ import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/features/directions/directions_destination.dart';
 import 'package:navigatemyday/features/directions/start_directions_flow.dart';
 import 'package:navigatemyday/features/events/event_time_format.dart';
+import 'package:navigatemyday/features/events/models/events_sync_status.dart';
 import 'package:navigatemyday/features/events/providers/events_provider.dart';
 import 'package:navigatemyday/features/events/widgets/permission_empty_state.dart';
 import 'package:navigatemyday/features/home/home_time_format.dart';
@@ -217,8 +218,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// At most one banner, offline first (V-SYS-4, V-HOME-13).
-  Widget? _buildBanner(AppLocalizations l10n) {
+  /// At most one banner: offline, then calendar Retry (failed loads only,
+  /// never over the permission empty state), then location off (V-SYS-4,
+  /// V-HOME-13).
+  Widget? _buildBanner(
+    AppLocalizations l10n, {
+    required bool permissionEmptyShowing,
+  }) {
     // Read after `ref.watch(eventsProvider)`: a refresh republishes it.
     final outcome = ref.read(eventsProvider.notifier).lastOutcome;
     final offline =
@@ -231,6 +237,19 @@ class _HomePageState extends ConsumerState<HomePage> {
         kind: AppStatusKind.warning,
         title: l10n.homeOfflineBannerTitle,
         text: l10n.homeOfflineBanner,
+      );
+    }
+    // Sign-in and denied states show in the permission empty state, so the
+    // banner covers only a failed load while the events body is showing.
+    if (!permissionEmptyShowing &&
+        ref.read(eventsProvider.notifier).syncStatus ==
+            EventsSyncStatus.failed) {
+      return AppBanner(
+        kind: AppStatusKind.error,
+        title: l10n.homeCalendarFailedTitle,
+        text: l10n.homeCalendarFailed,
+        actionLabel: l10n.eventsSyncRetry,
+        onAction: () => unawaited(ref.read(eventsProvider.notifier).refresh()),
       );
     }
     final permissions = ref.watch(permissionStatusNotifierProvider).value;
@@ -359,7 +378,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final clearance = NavPillClearance.of(context);
     final timeFormat = EventTimeFormat(use24HourTime: settings.use24HourTime);
-    final banner = _buildBanner(l10n);
+    final banner = _buildBanner(
+      l10n,
+      permissionEmptyShowing:
+          !homeState.isLoading && !homeState.hasCalendarAccess,
+    );
 
     return SafeArea(
       bottom: false,
