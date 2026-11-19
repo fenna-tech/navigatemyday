@@ -953,7 +953,10 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
       B7-5b: dropped the duplicate Home sign-in banner and its 2 strings; Retry only for `failed`, hidden under the permission empty state (11f95e2); B7-T2 rewritten as the Retry case (aec09ee)
 - [x] **B7-6** a11y check of the Home banner · agent: a11y-designer · files: `docs/design/b7-calendar-banner/a11y.md` · depends on: B7-5
       Done: PASS (code audit); LOW only: F-1 banner doesn't name the provider (product call), F-2 Retry result not announced, F-3 re-announce on remount (device pass) → PR Open items (c44915e)
+- [x] **B7-8** Docs drift from the release check: restore deadline in `calendar-sync.md` and `google.md` · agent: docs-writer · files: `docs/integrations/calendar-sync.md`, `docs/integrations/google.md` · depends on: B7-3
+      Done: needsReauth row, restoreAll() rules, verify-on-device line (7fa1f56)
 - [ ] **B7-7** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (release check: auth restore), final-reviewer · depends on: B7-6
+      Progress: full suite pass at f0fb624 (5909 pass, 0 fail, 16 skip); H-R31 duplicate "Sign in again" fixed by B7-5b; code-reviewer APPROVE (2 nits → Open items); qa-reviewer APPROVE at ad1980e (unused import, Retry guard B7-T2b); integration-verifier: code/config/secrets PASS, docs drift → B7-8
 
 ### B8: Nav pill labels show yellow double underlines (Beta 1)
 - **Found (Marcus, 2026-11-18, TestFlight v0.3.1):** the Places/Home/Events labels in the floating pill have Flutter's yellow double underline, the debug style for `Text` with no `Material`/`DefaultTextStyle` ancestor. The pill looks off.
