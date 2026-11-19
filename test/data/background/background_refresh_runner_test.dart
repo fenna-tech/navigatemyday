@@ -522,9 +522,11 @@ void main() {
       });
     }
 
-    final BackgroundEventsHook throwing = (events, loaded, isCancelled) =>
+    Future<void> throwing(
+            List<CalendarEvent> events, AppSettings loaded, bool Function() isCancelled) =>
         throw StateError('hook');
-    final BackgroundEventsHook failing = (events, loaded, isCancelled) =>
+    Future<void> failing(
+            List<CalendarEvent> events, AppSettings loaded, bool Function() isCancelled) =>
         Future<void>.error(StateError('hook'));
 
     for (final (label, hook) in [
