@@ -1041,6 +1041,7 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - [x] **R11-18** S6 root attention provider, disconnect controller, fallback function · agent: logic-builder · files: `lib/features/settings/providers/root_attention_provider.dart`, `lib/features/settings/providers/calendar_disconnect_controller.dart`, `lib/features/settings/models/calendar_fallback.dart` (+ tests) · depends on: R11-12
       Done: `disconnectFallback`, `calendarDisconnectControllerProvider` (`run` → `DisconnectOutcome?`), `rootAttentionProvider` (`CalendarAttention`, reminders flag); 37 tests pass; old-contract settings tests fail as expected until R11-19 (caa9447)
 - [ ] **R11-19** Write the planned rule tests (fail until R11-20/21) · agent: test-writer · files: `test/features/settings/settings_r11_rules_test.dart` + updates named in the plan · depends on: R11-11, R11-16, R11-17, R11-18
+      Progress: existing settings tests updated/deleted per plan §5 (a9feba0); 2 root a11y tests wait for R11-20
 - [ ] **R11-20** S7a Settings root: previews out, attention in · agent: wiring-builder · files: `lib/features/settings/settings_page.dart` · depends on: R11-19
 - [ ] **R11-21** S7b Calendars page: Accounts section, order, banner, focus, announcements · agent: feature-builder · files: `lib/features/settings/pages/calendars_settings_page.dart` · depends on: R11-19
 - [ ] **R11-22** QA: tester, code-reviewer ∥ qa-reviewer, integration-verifier (plan checklist), final-reviewer · depends on: R11-20, R11-21
