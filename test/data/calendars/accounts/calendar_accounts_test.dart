@@ -33,6 +33,7 @@ class _Setup {
     FakeCalendarProvider? google,
     FakeCalendarProvider? microsoft,
     FakeCalendarProvider? apple,
+    Duration? restoreTimeout,
   }) : google = google ?? FakeCalendarProvider(source: _google),
        microsoft = microsoft ?? FakeCalendarProvider(source: _ms),
        apple = apple,
@@ -45,6 +46,8 @@ class _Setup {
           _apple: ?apple,
         }),
         calendarCacheProvider.overrideWithValue(cache),
+        if (restoreTimeout != null)
+          calendarRestoreTimeoutProvider.overrideWithValue(restoreTimeout),
       ]),
       retry: noProviderRetry,
     );
@@ -223,6 +226,43 @@ void main() {
       await setup.accounts.restoreAll();
       expect(setup.microsoft.restoreCalls, 0);
       expect(setup.status(_ms).connection, CalendarConnection.notConfigured);
+    });
+  });
+
+  group('restore timeout', () {
+    test('B7-T1: a hung restore times out to needsReauth with cached events, '
+        'then a sign-in connects again', () async {
+      setup = _Setup(restoreTimeout: const Duration(milliseconds: 50));
+      // Given a Google session that never answers, and synced events.
+      setup.google.restoreGate = Completer<void>().future;
+      await setup.seedCache(_google);
+
+      // When the startup restore runs.
+      final run = setup.accounts.restoreAll();
+      expect(setup.status(_google).connection, CalendarConnection.connecting);
+
+      // Then the restore ends (a hang fails here, not in the test runner).
+      await run.timeout(const Duration(seconds: 2));
+
+      // And Google needs sign-in (not connected, despite the cached events),
+      // while Microsoft is not held up by the hang.
+      expect(setup.status(_google).connection, CalendarConnection.needsReauth);
+      expect(setup.status(_google).account, isNull);
+      expect(
+        setup.status(_ms).connection,
+        isNot(CalendarConnection.connecting),
+      );
+
+      // When the user signs in again.
+      setup.google
+        ..restoreGate = null
+        ..account = accountOf(_google)
+        ..signInAccount = accountOf(_google);
+      await setup.accounts.connect(_google);
+
+      // Then Google is connected with the signed-in account.
+      expect(setup.status(_google).connection, CalendarConnection.connected);
+      expect(setup.status(_google).account, accountOf(_google));
     });
   });
 

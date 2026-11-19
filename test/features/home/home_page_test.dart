@@ -7,11 +7,14 @@ import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provi
 import 'package:navigatemyday/data/fakes/fake_calendar_catalog.dart';
 import 'package:navigatemyday/data/fakes/fake_calendar_sync_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_secure_store.dart';
+import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/storage/secure_store_provider.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/app_banner.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
+import 'package:navigatemyday/ui/app_status_kind.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
 import 'package:navigatemyday/features/places/places_page.dart';
@@ -185,6 +188,45 @@ void main() {
         expect(find.text("You're all clear today"), findsOneWidget);
       },
     );
+  });
+
+  group('Home calendar sign-in banner', () {
+    testWidgets('B7-T2: an expired Google sign-in shows one error banner with Sign in '
+        'again, not an endless loading placeholder', (tester) async {
+      // Given Google needs sign-in while today's events are on the device.
+      final h = HomeHarness(
+        events: threeStopsToday(),
+        connection: CalendarConnection.needsReauth,
+      );
+
+      // When Home is shown and settled.
+      await _pumpShell(tester, h);
+
+      // Then one error banner offers "Sign in again", and Home is not loading.
+      final banner = find.byType(AppBanner);
+      expect(banner, findsOneWidget);
+      expect(tester.widget<AppBanner>(banner).kind, AppStatusKind.error);
+      expect(
+        find.descendant(
+          of: banner,
+          matching: find.text(_l10nEn.calendarSignInAgain),
+        ),
+        findsOneWidget,
+      );
+      expect(h.state.isLoading, isFalse);
+
+      // When the user taps "Sign in again".
+      await tester.tap(
+        find.descendant(
+          of: banner,
+          matching: find.text(_l10nEn.calendarSignInAgain),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Then Settings opens the Calendars page.
+      expect(currentLocation(h.container), AppRoutes.settingsCalendars);
+    });
   });
 
   group('HomePage accessibility', () {
