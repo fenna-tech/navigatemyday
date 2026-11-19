@@ -11,7 +11,7 @@ struct NextStopIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
     let snapshot = SiriSnapshotReader.load()
-    guard let next = snapshot?.nextStop, let url = URL(string: next.url) else {
+    guard let next = snapshot?.currentStop(now: Date()), let url = URL(string: next.url) else {
       throw SiriIntentError.noNextStop
     }
     // With Announce destination on, Siri's reply is the full sentence (Siri's own voice, said
