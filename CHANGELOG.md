@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - "Auto-start navigation" switch in Settings → Navigation. When on, Directions, Go, Siri and CarPlay open Google Maps, or Apple Maps on iOS 18.4 and later, straight into turn-by-turn guidance; when off (the default), they show the route preview first.
 
+### Changed
+
+- Settings polish: rows show a value only when it needs attention (for example "Needs sign-in" for a calendar, or "Notifications off" for reminders), with better contrast in dark mode. In Settings → Calendars, Google and Microsoft accounts have a Disconnect button under "Accounts" that tells you what happens to your calendar source before you confirm.
+
 ### Fixed
 
 - The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.

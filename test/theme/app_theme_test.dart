@@ -156,4 +156,21 @@ void main() {
       });
     }
   });
+
+  group('AppTextStyles row line height (type.md section 9)', () {
+    test('1.2 below text scale 2.0, 1.4 from 2.0 up', () {
+      expect(AppTextStyles.rowLineHeight(TextScaler.linear(1.0)), 1.2);
+      expect(AppTextStyles.rowLineHeight(TextScaler.linear(1.3)), 1.2);
+      expect(AppTextStyles.rowLineHeight(TextScaler.linear(1.99)), 1.2);
+      expect(AppTextStyles.rowLineHeight(TextScaler.linear(2.0)), 1.4);
+      expect(AppTextStyles.rowLineHeight(TextScaler.linear(3.0)), 1.4);
+    });
+
+    test('row value and attention styles carry the given height', () {
+      expect(AppTextStyles.rowValue(light).height, 1.2);
+      expect(AppTextStyles.rowValue(light).fontWeight, FontWeight.w400);
+      expect(AppTextStyles.attentionValue(light).fontWeight, FontWeight.w500);
+      expect(AppTextStyles.attentionValue(light, height: 1.4).height, 1.4);
+    });
+  });
 }

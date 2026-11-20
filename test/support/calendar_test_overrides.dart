@@ -71,7 +71,12 @@ class FakeCalendarAccounts extends CalendarAccounts {
   /// What [connect] returns; null means success with [fxAccount].
   Result<ProviderAccount, AppFailure>? connectResult;
 
-  /// What [disconnect] returns.
+  /// What [disconnect] returns. Limits: the real disconnect only returns
+  /// `Ok` or `Err(storage)` (cache clear failed). `notConfigured` is what it
+  /// returns for an unavailable source, and this fake does not model that.
+  /// Any other failure here is outside the real contract, so do not script
+  /// one. Remote sign-out failures are swallowed by the real disconnect and
+  /// are not visible as a result of their own.
   Result<void, AppFailure> disconnectResult = const Ok<void, AppFailure>(null);
 
   @override
@@ -94,14 +99,35 @@ class FakeCalendarAccounts extends CalendarAccounts {
     restoreCalls++;
   }
 
+  /// When set, [disconnect] waits for it before it answers (the busy state of
+  /// the disconnect shows meanwhile).
+  Completer<void>? disconnectGate;
+
+  /// The interactive sign-ins in progress, one per source. A [disconnect]
+  /// completes the pending one with `Err(cancelled)`, as the real accounts do
+  /// (the SDK cannot be aborted, so its late answer is dropped).
+  final Map<CalendarSource, Completer<Result<ProviderAccount, AppFailure>>>
+  _pending = {};
+
   @override
-  Future<Result<ProviderAccount, AppFailure>> connect(
-    CalendarSource source,
-  ) async {
+  Future<Result<ProviderAccount, AppFailure>> connect(CalendarSource source) {
     connectCalls.add(source);
     setStatus(fxStatus(source, CalendarConnection.connecting));
+    final answer = Completer<Result<ProviderAccount, AppFailure>>();
+    _pending[source] = answer;
+    unawaited(_finishConnect(source, answer));
+    return answer.future;
+  }
+
+  Future<void> _finishConnect(
+    CalendarSource source,
+    Completer<Result<ProviderAccount, AppFailure>> answer,
+  ) async {
     final gate = connectGate;
     if (gate != null) await gate.future;
+    // A disconnect answered first: its `cancelled` stands, this one is late.
+    if (answer.isCompleted) return;
+    _pending.remove(source);
     final result =
         connectResult ?? Ok<ProviderAccount, AppFailure>(fxAccount(source));
     switch (result) {
@@ -110,15 +136,27 @@ class FakeCalendarAccounts extends CalendarAccounts {
       case Err(:final error):
         setConnection(source, CalendarConnection.signedOut, lastFailure: error);
     }
-    return result;
+    answer.complete(result);
   }
 
+  /// Always ends `signedOut`, whatever [disconnectResult] says: the local
+  /// forget does not depend on the remote sign-out (R11-R19). The result is
+  /// returned unchanged, so script only the real contract outcomes (see
+  /// [disconnectResult]).
   @override
   Future<Result<void, AppFailure>> disconnect(CalendarSource source) async {
     disconnectCalls.add(source);
-    if (disconnectResult.isOk) {
-      setConnection(source, CalendarConnection.signedOut);
+    final pending = _pending.remove(source);
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(
+        const Err<ProviderAccount, AppFailure>(
+          AppFailure.cancelled(debugMessage: 'disconnected'),
+        ),
+      );
     }
+    final gate = disconnectGate;
+    if (gate != null) await gate.future;
+    setConnection(source, CalendarConnection.signedOut);
     return disconnectResult;
   }
 }

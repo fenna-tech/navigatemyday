@@ -132,18 +132,23 @@ class MicrosoftCalendarProvider implements CalendarProvider {
     }
   }
 
+  /// Removes the MSAL account (best effort) and, on every path, this
+  /// provider's in-memory session, also when MSAL fails: a failure is still
+  /// returned, but nothing of the old account stays in memory.
   @override
   Future<Result<void, AppFailure>> signOut() async {
-    if (!isConfigured) return const Err(AppFailure.notConfigured());
     try {
+      if (!isConfigured) return const Err(AppFailure.notConfigured());
       await _msal.signOut();
+      return const Ok(null);
     } on MsalError catch (e) {
-      if (e.kind != MsalErrorKind.noAccount) return Err(_failureFor(e));
+      if (e.kind == MsalErrorKind.noAccount) return const Ok(null);
+      return Err(_failureFor(e));
     } on Object catch (e) {
       return Err(mapProviderError(e));
+    } finally {
+      _clearSession();
     }
-    _clearSession();
-    return const Ok(null);
   }
 
   ProviderAccount _account(MsalToken token) {

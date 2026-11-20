@@ -408,7 +408,8 @@ void main() {
       );
       final data = _data(tester, find.byType(SettingRow));
       expect(data.flagsCollection.isEnabled.name, 'isTrue');
-      expect(data.label, 'Notifications\nOn');
+      expect(data.label, 'Notifications');
+      expect(data.value, 'On');
       handle.dispose();
     });
 

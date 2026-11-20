@@ -29,6 +29,7 @@ abstract final class AppTextStyles {
     fontSize: AppFontSize.footnote,
     fontWeight: FontWeight.w600,
     letterSpacing: AppFontSize.footnote * 0.06,
+    height: 1.0,
     color: palette.mutedForeground,
   );
 
@@ -46,17 +47,47 @@ abstract final class AppTextStyles {
     color: palette.foreground,
   );
 
-  /// v2 `text/row-title`: 17 semibold, foreground.
-  static TextStyle rowTitle(AppPalette palette) => TextStyle(
-    fontSize: AppFontSize.headline,
-    fontWeight: FontWeight.w600,
-    color: palette.foreground,
-  );
+  /// Line height for row title, value and attention text (type.md section 9):
+  /// 1.2 below text scale 2.0, 1.4 from 2.0 up, so wrapped lines at large
+  /// scale get more leading.
+  static double rowLineHeight(TextScaler scaler) =>
+      scaler.scale(1) >= 2.0 ? 1.4 : 1.2;
+
+  /// v2 `text/row-title`: 17 semibold, foreground. [height] comes from
+  /// [rowLineHeight].
+  static TextStyle rowTitle(AppPalette palette, {double height = 1.2}) =>
+      TextStyle(
+        fontSize: AppFontSize.headline,
+        fontWeight: FontWeight.w600,
+        height: height,
+        color: palette.foreground,
+      );
+
+  /// v2 `text/row-value`: 15 regular, muted. [height] comes from
+  /// [rowLineHeight].
+  static TextStyle rowValue(AppPalette palette, {double height = 1.2}) =>
+      TextStyle(
+        fontSize: AppFontSize.callout,
+        fontWeight: FontWeight.w400,
+        height: height,
+        color: palette.mutedForeground,
+      );
+
+  /// v2 `text/attention-value`: 15 medium, warning color. [height] comes from
+  /// [rowLineHeight].
+  static TextStyle attentionValue(AppPalette palette, {double height = 1.2}) =>
+      TextStyle(
+        fontSize: AppFontSize.callout,
+        fontWeight: FontWeight.w500,
+        height: height,
+        color: palette.warning,
+      );
 
   /// v2 `text/button-label`: 17 semibold. Color is set by the button.
   static const TextStyle buttonLabel = TextStyle(
     fontSize: AppFontSize.headline,
     fontWeight: FontWeight.w600,
+    height: 1.2,
   );
 }
 

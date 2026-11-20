@@ -43,7 +43,6 @@ import 'package:navigatemyday/data/settings/settings_repository.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/assisted_care/assisted_care_home_page.dart';
 import 'package:navigatemyday/features/groups/groups_hub_page.dart';
-import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
@@ -255,8 +254,9 @@ void main() {
     });
 
     testWidgetsOn(
-      'V-SET-2 / V-SET-8 (S-R19): the Calendars row shows the active source '
-      'label and opens the Calendars page, where the sources are radio rows',
+      'V-SET-2 / V-SET-8 (S-R19): the Calendars row opens the Calendars page, '
+      'where the sources are radio rows; the root row never names the source '
+      '(R11-R1, R11-R7)',
       (tester) async {
         final controller = _controller();
         await pumpAppAt(
@@ -266,7 +266,7 @@ void main() {
           size: const Size(800, 1600),
         );
 
-        expect(find.text('Google'), findsOneWidget);
+        expect(find.text('Google'), findsNothing);
         await tester.tap(find.text('Calendars'));
         await tester.pumpAndSettle();
         expect(find.byType(CalendarsSettingsPage), findsOneWidget);
@@ -276,12 +276,13 @@ void main() {
         await tester.tap(largeTitleBackButton());
         await tester.pumpAndSettle();
         expect(find.byType(CalendarsSettingsPage), findsNothing);
-        expect(find.text('Microsoft'), findsOneWidget);
+        expect(find.text('Microsoft'), findsNothing);
       },
     );
 
-    testWidgetsOn('V-SET-2 / V-SET-12 (S-R20): the Groups row shows the group '
-        'count plural and opens the Groups hub', (tester) async {
+    testWidgetsOn('V-SET-12 (S-R20): the Groups row opens the Groups hub', (
+      tester,
+    ) async {
       final repo = FakeGroupsRepository();
       final controller = _controller(
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
@@ -294,22 +295,11 @@ void main() {
         location: AppRoutes.settings,
         size: const Size(800, 1600),
       );
-      final container = controller.container;
-
-      expect(find.text('No groups'), findsOneWidget);
-      await container.read(groupsNotifierProvider.notifier).syncAll();
-      await tester.pump();
-      expect(find.text('1 group'), findsOneWidget);
-      await container
-          .read(groupsNotifierProvider.notifier)
-          .createGroup('Second');
-      await tester.pump();
-      expect(find.text('2 groups'), findsOneWidget);
 
       await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupsHubPage), findsOneWidget);
-      expect(currentLocation(container), AppRoutes.groups);
+      expect(currentLocation(controller.container), AppRoutes.groups);
     });
 
     testWidgetsOn('V-SET-13 (S-R21): Assisted Care defaults off; turning it on '
@@ -385,9 +375,9 @@ void main() {
     );
 
     testWidgetsOn(
-      'V-SET-2 (S-R22): the Appearance row shows the scheme name and opens '
-      'the Appearance page (the icon label is gone with the app-icon option, '
-      'Q2)',
+      'V-SET-2 (S-R22): the Appearance row opens the Appearance page and shows '
+      'no scheme name (R11-R7; the icon label is gone with the app-icon '
+      'option, Q2)',
       (tester) async {
         final controller = _controller();
         await pumpAppAt(
@@ -399,7 +389,7 @@ void main() {
 
         expect(find.text('Appearance'), findsOneWidget);
         expect(find.text('Appearance & icon'), findsNothing);
-        expect(find.text('Earth'), findsOneWidget);
+        expect(find.text('Earth'), findsNothing);
 
         await tester.tap(find.text('Appearance'));
         await tester.pumpAndSettle();

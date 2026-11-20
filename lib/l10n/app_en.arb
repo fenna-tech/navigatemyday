@@ -1042,9 +1042,14 @@
   "@calendarDisconnectConfirmBody": {
     "description": "Body of the confirmation dialog for disconnecting a calendar provider."
   },
-  "calendarDisconnectFailed": "Couldn't disconnect. Try again.",
-  "@calendarDisconnectFailed": {
-    "description": "SnackBar shown when signing out of a calendar provider failed."
+  "calendarDisconnectConfirmBodyFallback": "Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. {fallback} will become your calendar source.",
+  "@calendarDisconnectConfirmBodyFallback": {
+    "description": "Body of the disconnect confirmation when the account is the active calendar source and another source takes over; fallback is the display name of the new source (Microsoft, Google or Apple).",
+    "placeholders": {
+      "fallback": {
+        "type": "String"
+      }
+    }
   },
   "calendarNeedsReauth": "Your {provider} sign-in expired.",
   "@calendarNeedsReauth": {
@@ -2527,28 +2532,9 @@
   "@settingsRowAbout": {
     "description": "Settings root row and subpage large title: about and support."
   },
-  "settingsValueOn": "On",
-  "@settingsValueOn": {
-    "description": "Settings root row value for an enabled feature."
-  },
-  "settingsValueOff": "Off",
-  "@settingsValueOff": {
-    "description": "Settings root row value for a disabled feature."
-  },
-  "settingsRemindersValueOn": "On, {minutes} min",
-  "@settingsRemindersValueOn": {
-    "description": "Settings root Reminders row value when leave-by alerts are on; minutes is the lead time.",
-    "placeholders": {"minutes": {"type": "int"}}
-  },
-  "settingsGroupsCount": "{count, plural, =0{No groups} =1{1 group} other{{count} groups}}",
-  "@settingsGroupsCount": {
-    "description": "Settings root Groups row value; count is the number of groups.",
-    "placeholders": {"count": {"type": "int"}}
-  },
-  "settingsRowSemanticLabel": "{title}, {value}",
-  "@settingsRowSemanticLabel": {
-    "description": "Screen reader label of a settings root row.",
-    "placeholders": {"title": {"type": "String"}, "value": {"type": "String"}}
+  "settingsRemindersValueNotificationsOff": "Notifications off",
+  "@settingsRemindersValueNotificationsOff": {
+    "description": "Settings root Reminders row attention value (with a warning glyph) when leave-by alerts are on but OS notification permission is denied."
   },
   "settingsDefaultTravelModeSection": "Default travel mode",
   "@settingsDefaultTravelModeSection": {
@@ -2672,6 +2658,40 @@
     "description": "Text button that removes a calendar account; source is the provider name.",
     "placeholders": {"source": {"type": "String"}}
   },
+  "settingsAccountsTitle": "Accounts",
+  "@settingsAccountsTitle": {
+    "description": "Section label above the calendar account rows on the Calendars settings page; the widget uppercases it for display."
+  },
+  "settingsDisconnectingSource": "Disconnecting {source}…",
+  "@settingsDisconnectingSource": {
+    "description": "Busy label of the Disconnect button while a calendar account is being disconnected; also the polite screen reader announcement without the ellipsis.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSourceDisconnected": "{source} disconnected",
+  "@settingsSourceDisconnected": {
+    "description": "Polite screen reader announcement after a calendar account is disconnected when it was not the active source.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSourceDisconnectedFallback": "{source} disconnected. {fallback} is now your calendar source.",
+  "@settingsSourceDisconnectedFallback": {
+    "description": "Polite screen reader announcement after the active calendar source was disconnected and another source took over; source is the disconnected account, fallback the new active source.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
+  },
   "settingsManageInIosSettings": "Manage in iOS Settings",
   "@settingsManageInIosSettings": {
     "description": "Text button that opens the iOS settings for Apple calendar access."
@@ -2679,19 +2699,6 @@
   "settingsCalendarAccessRestricted": "Calendar access is restricted",
   "@settingsCalendarAccessRestricted": {
     "description": "Banner on the Calendars page when Apple calendar access is restricted."
-  },
-  "settingsRemoveAccountTitle": "Remove calendar account?",
-  "@settingsRemoveAccountTitle": {
-    "description": "Title of the remove calendar account confirmation sheet."
-  },
-  "settingsRemoveAccountBody": "Events from {source} will disappear from NavigateMyDay. Nothing is deleted from your calendar.",
-  "@settingsRemoveAccountBody": {
-    "description": "Body of the remove calendar account sheet; source is the provider name.",
-    "placeholders": {"source": {"type": "String"}}
-  },
-  "settingsRemoveAccountConfirm": "Remove",
-  "@settingsRemoveAccountConfirm": {
-    "description": "Confirm button of the remove calendar account sheet."
   },
   "settingsAssistedCareRowsAvailableAnnouncement": "Show later today, Show navigation pill and Assisted group are now available",
   "@settingsAssistedCareRowsAvailableAnnouncement": {

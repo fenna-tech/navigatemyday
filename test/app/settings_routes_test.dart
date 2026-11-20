@@ -270,7 +270,6 @@ void main() {
         final h = ShellHarness();
         await h.pump(tester);
         await _openSettingsFromGear(tester);
-        expect(find.text('No groups'), findsOneWidget);
 
         await tester.tap(find.text('Groups'));
         await tester.pumpAndSettle();

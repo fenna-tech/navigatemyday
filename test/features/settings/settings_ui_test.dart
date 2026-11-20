@@ -1,15 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/ui/app_button.dart';
 import 'package:navigatemyday/ui/home_header.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
-import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
-import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
-import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/onboarding/onboarding_flow.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
@@ -269,7 +265,7 @@ void main() {
       settingsController = TestSettings();
     });
 
-    testWidgetsOn('renders the seven root rows with their values', (
+    testWidgetsOn('renders the seven root rows', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
@@ -289,13 +285,6 @@ void main() {
       ]) {
         expect(find.text(row), findsOneWidget, reason: row);
       }
-      // Values (V-SET-2) for the demo settings.
-      expect(find.text('Driving'), findsOneWidget);
-      expect(find.text('On, 10 min'), findsOneWidget);
-      expect(find.text('Google'), findsOneWidget);
-      expect(find.text('No groups'), findsOneWidget);
-      expect(find.text('Off'), findsOneWidget);
-      expect(find.text('Earth'), findsOneWidget);
       // The old sections and rows moved to their pages.
       for (final gone in [
         'NAVIGATION',
@@ -340,40 +329,6 @@ void main() {
       await tester.tap(find.text('Permission recovery preview'));
       await tester.pumpAndSettle();
       expect(find.text('Allow full calendar access'), findsOneWidget);
-    });
-  });
-
-  group('SettingsPage Groups row (G-R36, V-SET-2)', () {
-    late TestSettings settingsController;
-
-    setUp(() => settingsController = TestSettings());
-
-    testWidgetsOn('production starts with No groups', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(settingsController.app(const SettingsPage()));
-      expect(find.text('No groups'), findsOneWidget);
-    });
-
-    testWidgetsOn('value follows the synced group count', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final repo = FakeGroupsRepository();
-      settingsController = TestSettings(
-        overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
-      );
-      await tester.pumpWidget(settingsController.app(const SettingsPage()));
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(SettingsPage)),
-      );
-      await container.read(groupsNotifierProvider.notifier).syncAll();
-      await tester.pump();
-      expect(find.text('1 group'), findsOneWidget);
-      await container
-          .read(groupsNotifierProvider.notifier)
-          .createGroup('Second');
-      await tester.pump();
-      expect(find.text('2 groups'), findsOneWidget);
     });
   });
 

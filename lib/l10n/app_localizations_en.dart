@@ -818,7 +818,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar.';
 
   @override
-  String get calendarDisconnectFailed => 'Couldn\'t disconnect. Try again.';
+  String calendarDisconnectConfirmBodyFallback(String fallback) {
+    return 'Events from this account will be removed from NavigateMyDay. Nothing is deleted from your calendar. $fallback will become your calendar source.';
+  }
 
   @override
   String calendarNeedsReauth(String provider) {
@@ -1872,32 +1874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRowAbout => 'About & support';
 
   @override
-  String get settingsValueOn => 'On';
-
-  @override
-  String get settingsValueOff => 'Off';
-
-  @override
-  String settingsRemindersValueOn(int minutes) {
-    return 'On, $minutes min';
-  }
-
-  @override
-  String settingsGroupsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count groups',
-      one: '1 group',
-      zero: 'No groups',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String settingsRowSemanticLabel(String title, String value) {
-    return '$title, $value';
-  }
+  String get settingsRemindersValueNotificationsOff => 'Notifications off';
 
   @override
   String get settingsDefaultTravelModeSection => 'Default travel mode';
@@ -2011,22 +1988,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsAccountsTitle => 'Accounts';
+
+  @override
+  String settingsDisconnectingSource(String source) {
+    return 'Disconnecting $source…';
+  }
+
+  @override
+  String settingsSourceDisconnected(String source) {
+    return '$source disconnected';
+  }
+
+  @override
+  String settingsSourceDisconnectedFallback(String source, String fallback) {
+    return '$source disconnected. $fallback is now your calendar source.';
+  }
+
+  @override
   String get settingsManageInIosSettings => 'Manage in iOS Settings';
 
   @override
   String get settingsCalendarAccessRestricted =>
       'Calendar access is restricted';
-
-  @override
-  String get settingsRemoveAccountTitle => 'Remove calendar account?';
-
-  @override
-  String settingsRemoveAccountBody(String source) {
-    return 'Events from $source will disappear from NavigateMyDay. Nothing is deleted from your calendar.';
-  }
-
-  @override
-  String get settingsRemoveAccountConfirm => 'Remove';
 
   @override
   String get settingsAssistedCareRowsAvailableAnnouncement =>

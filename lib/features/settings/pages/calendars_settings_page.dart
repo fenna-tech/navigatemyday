@@ -10,18 +10,20 @@ import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
+import 'package:navigatemyday/features/settings/models/calendar_fallback.dart';
+import 'package:navigatemyday/features/settings/providers/calendar_disconnect_controller.dart';
 import 'package:navigatemyday/features/settings/providers/calendars_provider.dart';
 import 'package:navigatemyday/features/settings/providers/permission_status_provider.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
 import 'package:navigatemyday/features/settings/widgets/default_calendar_sheet.dart';
+import 'package:navigatemyday/features/settings/widgets/disconnect_account_button.dart';
 import 'package:navigatemyday/features/settings/widgets/permission_recovery_sheet.dart';
-import 'package:navigatemyday/features/settings/widgets/remove_calendar_account_sheet.dart';
+import 'package:navigatemyday/features/settings/widgets/disconnect_calendar_account_sheet.dart';
 import 'package:navigatemyday/features/settings/widgets/settings_scaffold.dart';
 import 'package:navigatemyday/features/settings/widgets/settings_section_label.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
-import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
@@ -45,6 +47,19 @@ class CalendarsSettingsPage extends ConsumerStatefulWidget {
 class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
   /// The source whose interactive sign-in is running, if any.
   CalendarSource? _connecting;
+
+  /// One focus node per source radio row (R11-R27).
+  final Map<CalendarSource, FocusNode> _focusNodes = {
+    for (final source in CalendarSource.values) source: FocusNode(),
+  };
+
+  @override
+  void dispose() {
+    for (final node in _focusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
 
   static bool _isAdminConsent(AppFailure? failure) =>
       failure is ForbiddenFailure &&
@@ -108,28 +123,52 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
     settingsNotifier.setActiveSource(source);
   }
 
-  Future<void> _removeAccount(CalendarSource source) async {
+  Future<void> _disconnect(CalendarSource source) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showRemoveCalendarAccountSheet(
+    final fallback = disconnectFallback(
+      source: source,
+      activeSource: ref.read(settingsNotifierProvider).activeSource,
+      accounts: ref.read(calendarAccountsProvider),
+      platform: defaultTargetPlatform,
+    );
+    final confirmed = await showDisconnectCalendarAccountSheet(
       context,
       sourceName: l10n.calendarSourceShortLabel(source),
+      fallbackName: fallback == null
+          ? null
+          : l10n.calendarSourceShortLabel(fallback),
     );
     if (!confirmed || !mounted) return;
-    // The catalog reloads by itself when the accounts change.
-    final result = await ref
-        .read(calendarAccountsProvider.notifier)
-        .disconnect(source);
-    if (!mounted || result.isOk) return;
-    // Sign-out can succeed and only the cache clean-up fail: the account is
-    // gone then, so there is nothing to retry and no error to show.
-    final connection = ref.read(calendarAccountsProvider)[source]?.connection;
-    const stillThere = {
-      CalendarConnection.connected,
-      CalendarConnection.needsReauth,
-    };
-    if (stillThere.contains(connection)) {
-      _showError(l10n.calendarDisconnectFailed);
-    }
+    final busy = l10n.settingsDisconnectingSource(
+      l10n.calendarSourceShortLabel(source),
+    );
+    A11yAnnouncer.announce(
+      context,
+      busy.endsWith('\u2026') ? busy.substring(0, busy.length - 1) : busy,
+    );
+    final outcome = await ref
+        .read(calendarDisconnectControllerProvider.notifier)
+        .run(source);
+    if (outcome == null || !mounted) return;
+    // Focus the disconnected row once the rebuild has removed the button,
+    // then announce the outcome (R11-R27, R11-R29).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focusNodes[source]?.requestFocus();
+      final done = AppLocalizations.of(context);
+      final name = done.calendarSourceShortLabel(source);
+      final applied = outcome.appliedFallback;
+      A11yAnnouncer.announce(
+        context,
+        applied == null
+            ? done.settingsSourceDisconnected(name)
+            : done.settingsSourceDisconnectedFallback(
+                name,
+                done.calendarSourceShortLabel(applied),
+              ),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _chooseDefault(
@@ -172,7 +211,10 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
     final calendars = catalog.of(activeSource);
 
     // Banners (V-SET-11, S-R26, S-R27).
-    final notSetUp = catalog.hasValue && calendars.isEmpty;
+    final appleNotAsked =
+        activeSource == CalendarSource.apple &&
+        calendarPermission == CalendarPermissionState.notDetermined;
+    final notSetUp = catalog.hasValue && calendars.isEmpty && !appleNotAsked;
     final isRestricted =
         activeSource == CalendarSource.apple &&
         (calendarPermission == CalendarPermissionState.writeOnly ||
@@ -206,17 +248,25 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
         .length;
     final chooseValue = l10n.settingsChooseCalendarsValue(checkedCount);
 
-    // Google and Microsoft accounts that can be disconnected, including a
-    // broken one that needs sign-in, so it can be removed (V-SET-9).
+    // Google and Microsoft accounts that can be disconnected, in every state
+    // except not connected, including connecting (R11-R13).
     final removable = [
       for (final source in sources)
         if (source != CalendarSource.apple &&
             const {
               CalendarConnection.connected,
               CalendarConnection.needsReauth,
+              CalendarConnection.connecting,
             }.contains(accounts[source]?.connection))
           source,
     ];
+    final busySources = ref.watch(calendarDisconnectControllerProvider);
+    // Manage is hidden while it would be redundant (R11-R33).
+    final showManage =
+        sources.contains(CalendarSource.apple) &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        !isRestricted &&
+        calendarPermission != CalendarPermissionState.notDetermined;
 
     return SettingsScaffold(
       title: l10n.settingsRowCalendars,
@@ -226,6 +276,18 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
           AppBanner(
             kind: AppStatusKind.info,
             text: l10n.calendarPickerNotSetUp,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (appleNotAsked) ...[
+          AppBanner(
+            kind: AppStatusKind.info,
+            text: l10n.calendarPickerNotAllowed,
+            actionLabel: l10n.calendarPickerAllow,
+            onAction: () => _selectSource(
+              CalendarSource.apple,
+              accounts[CalendarSource.apple]?.connection,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -249,6 +311,8 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
             children: [
               for (final source in sources)
                 _SourceRow(
+                  key: ValueKey('source-row-${source.name}'),
+                  focusNode: _focusNodes[source],
                   source: source,
                   status: accounts[source],
                   connecting: _connecting == source,
@@ -262,44 +326,38 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
         const SizedBox(height: AppSpacing.xxl),
         _DefaultCalendarRow(
           value: defaultName,
-          enabled: candidates.isNotEmpty,
+          enabled: candidates.isNotEmpty && !appleNotAsked && !isRestricted,
           onTap: () => _chooseDefault(candidates, defaultId, activeSource),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _RootStyleRow(
-          label: l10n.settingsRowSemanticLabel(
-            l10n.settingsChooseCalendarsTitle,
-            chooseValue,
-          ),
+        SettingRow(
+          icon: AppIcons.calendar,
+          badgeColor: palette.badgeRed,
+          title: l10n.settingsChooseCalendarsTitle,
+          value: chooseValue,
           onTap: () => context.push(AppRoutes.settingsCalendarPicker),
-          child: SettingRow(
-            icon: AppIcons.calendar,
-            badgeColor: palette.badgeRed,
-            title: l10n.settingsChooseCalendarsTitle,
-            value: chooseValue,
-            onTap: () => context.push(AppRoutes.settingsCalendarPicker),
-          ),
         ),
-        if (removable.isNotEmpty || sources.contains(CalendarSource.apple)) ...[
+        if (removable.isNotEmpty || showManage) ...[
           const SizedBox(height: AppSpacing.xxl),
-          for (final source in removable)
-            _DestructiveTextButton(
-              label: l10n.settingsDisconnectSource(
-                l10n.calendarSourceShortLabel(source),
-              ),
-              onPressed: () => _removeAccount(source),
-            ),
-          if (sources.contains(CalendarSource.apple) &&
-              defaultTargetPlatform == TargetPlatform.iOS)
+          SettingsSectionLabel(l10n.settingsAccountsTitle),
+          if (showManage)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: AppButton(
+                key: const ValueKey('manage-ios-settings'),
                 kind: AppButtonKind.text,
                 label: l10n.settingsManageInIosSettings,
                 onPressed: () => ref
                     .read(permissionStatusNotifierProvider.notifier)
                     .openAppSettings(),
               ),
+            ),
+          for (final source in removable)
+            DisconnectAccountButton(
+              key: ValueKey('disconnect-${source.name}'),
+              source: l10n.calendarSourceShortLabel(source),
+              busy: busySources.contains(source),
+              onPressed: () => _disconnect(source),
             ),
         ],
       ],
@@ -311,6 +369,8 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
 /// account state as text. The node reads "source, state", `checked`.
 class _SourceRow extends StatelessWidget {
   const _SourceRow({
+    super.key,
+    required this.focusNode,
     required this.source,
     required this.status,
     required this.connecting,
@@ -318,6 +378,7 @@ class _SourceRow extends StatelessWidget {
     required this.onTap,
   });
 
+  final FocusNode? focusNode;
   final CalendarSource source;
   final AccountStatus? status;
 
@@ -375,6 +436,7 @@ class _SourceRow extends StatelessWidget {
       label: l10n.settingsSourceRowSemantic(name, state),
       onTap: onTap,
       child: AppRadioRow(
+        focusNode: focusNode,
         title: name,
         subtitle: state,
         selected: selected,
@@ -410,20 +472,14 @@ class _DefaultCalendarRow extends StatelessWidget {
       badgeColor: palette.badgeRed,
       title: title,
       value: value,
+      hint: enabled ? null : note,
       onTap: enabled ? onTap : null,
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RootStyleRow(
-          label: l10n.settingsRowSemanticLabel(title, value),
-          hint: enabled ? null : note,
-          onTap: enabled ? onTap : null,
-          child: enabled
-              ? row
-              : Opacity(opacity: AppOpacity.disabled, child: row),
-        ),
+        enabled ? row : Opacity(opacity: AppOpacity.disabled, child: row),
         // The row's hint already reads the note; keep the visible copy out of
         // the tree so it is not merged into the row label (A11Y-SET-7).
         if (!enabled)
@@ -444,90 +500,6 @@ class _DefaultCalendarRow extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// One merged "title, value" button node around a `SettingRow` (A11Y-SET-7).
-/// A disabled row reads its note through [hint]; the visible note is excluded
-/// from semantics.
-class _RootStyleRow extends StatelessWidget {
-  const _RootStyleRow({
-    required this.label,
-    required this.onTap,
-    required this.child,
-    this.hint,
-  });
-
-  final String label;
-  final String? hint;
-  final VoidCallback? onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: label,
-      hint: hint,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: child,
-    );
-  }
-}
-
-/// Destructive text button ("Disconnect Google"): error-colored label, 48 dp
-/// tall, aligned with the row text above it.
-class _DestructiveTextButton extends StatelessWidget {
-  const _DestructiveTextButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final radius = BorderRadius.circular(AppRadius.lg);
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
-        child: Semantics(
-          container: true,
-          button: true,
-          enabled: true,
-          label: label,
-          onTap: onPressed,
-          excludeSemantics: true,
-          child: AppPressable(
-            onPressed: onPressed,
-            borderRadius: radius,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minTapTarget,
-                minWidth: AppSizes.minTapTarget,
-              ),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    label,
-                    style: AppTextStyles.buttonLabel.copyWith(
-                      color: palette.error,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

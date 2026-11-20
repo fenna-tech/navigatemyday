@@ -6,6 +6,7 @@ import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_opacity.dart';
 import 'package:navigatemyday/theme/app_palette.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
+import 'package:navigatemyday/ui/app_radio_row.dart';
 import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/ui/event_row.dart';
 import 'package:navigatemyday/ui/invite_qr.dart';
@@ -931,7 +932,7 @@ void main() {
       onTap: onTap,
     );
 
-    testWidgets('one merged button node reading title and value', (
+    testWidgets('one button node: label is the title, value the value', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -939,7 +940,8 @@ void main() {
       final nodes = semanticsNodesLabelled(tester, 'Theme');
       expect(nodes, hasLength(1));
       final data = nodes.single.getSemanticsData();
-      expect(data.label, 'Theme\nEarth');
+      expect(data.label, 'Theme');
+      expect(data.value, 'Earth');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(nodes.single.childrenCount, 0);
@@ -1051,6 +1053,81 @@ void main() {
       ),
     );
 
+    testWidgets('card: false draws no surface and keeps size and tap target', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await pumpUi(
+        tester,
+        SettingRow(
+          icon: AppIcons.appearance,
+          badgeColor: _badgeBlue,
+          title: 'Theme',
+          value: 'Earth',
+          card: false,
+          onTap: () => taps++,
+        ),
+        center: false,
+      );
+      expect(find.byKey(const ValueKey('setting-row-card')), findsNothing);
+      expect(
+        tester.getSize(find.byType(SettingRow)).height,
+        AppSizes.rowSetting,
+      );
+      await tester.tap(find.byType(SettingRow));
+      await tester.pump();
+      expect(taps, 1);
+      await expectTapTargetGuidelines(tester);
+      handle.dispose();
+    });
+
+    testWidgets(
+      'attention value uses the warning style and glyph; neutral has neither',
+      (tester) async {
+        await pumpUi(
+          tester,
+          SettingRow(
+            icon: AppIcons.appearance,
+            badgeColor: _badgeBlue,
+            title: 'Calendars',
+            value: 'Not connected',
+            attention: true,
+            onTap: () {},
+          ),
+          center: false,
+        );
+        final palette = Theme.of(tester.element(find.byType(SettingRow)))
+            .extension<AppPalette>()!;
+        final attention = tester.widget<Text>(find.text('Not connected'));
+        expect(attention.style?.fontWeight, FontWeight.w500);
+        expect(attention.style?.color, palette.warning);
+        expect(
+          find.byKey(const ValueKey('setting-row-attention-glyph')),
+          findsOneWidget,
+        );
+
+        await pumpUi(
+          tester,
+          SettingRow(
+            icon: AppIcons.appearance,
+            badgeColor: _badgeBlue,
+            title: 'Calendars',
+            value: 'Checking…',
+            onTap: () {},
+          ),
+          center: false,
+        );
+        final neutral = tester.widget<Text>(find.text('Checking…'));
+        expect(neutral.style?.fontWeight, FontWeight.w400);
+        expect(neutral.style?.color, palette.mutedForeground);
+        expect(
+          find.byKey(const ValueKey('setting-row-attention-glyph')),
+          findsNothing,
+        );
+      },
+    );
+
     testWidgets('chevron mirrors under RTL', (tester) async {
       await pumpUi(
         tester,
@@ -1065,6 +1142,26 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('AppRadioRow focusNode (a11y.md section 7)', () {
+    testWidgets('a given focusNode takes focus', (tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await pumpUi(
+        tester,
+        AppRadioRow(
+          title: 'Google',
+          selected: true,
+          onTap: () {},
+          focusNode: node,
+        ),
+        center: false,
+      );
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isTrue);
     });
   });
 

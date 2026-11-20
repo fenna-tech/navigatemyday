@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
 import 'package:navigatemyday/core/config/app_flavor_provider.dart';
+import 'package:navigatemyday/data/calendars/accounts/calendar_accounts.dart';
 import 'package:navigatemyday/data/calendars/models/provider_account.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/result.dart';
@@ -120,6 +121,20 @@ class _FailingPermissionStatusNotifier extends PermissionStatusNotifier {
       Future<PermissionStatuses>.error(StateError('status unavailable'));
 }
 
+/// Calendar accounts whose connect throws (a platform crash), not a failed
+/// result. The page must catch the throw and show the connect toast.
+class _ThrowingConnectAccounts extends FakeCalendarAccounts {
+  _ThrowingConnectAccounts(super.initial);
+
+  @override
+  Future<Result<ProviderAccount, AppFailure>> connect(
+    CalendarSource source,
+  ) async {
+    connectCalls.add(source);
+    throw StateError('platform sign-in crashed');
+  }
+}
+
 /// A permission service whose notification request throws (PR #37 review).
 class _ThrowingNotificationsPermissionService extends FakePermissionService {
   _ThrowingNotificationsPermissionService()
@@ -210,8 +225,7 @@ void main() {
   group('Root', () {
     settingsTest(
       'V-SET-1: seven root rows in order, each one button >= 56 dp that '
-      'pushes its page; the value is right-aligned and moves under the title '
-      'at >= 1.3',
+      'pushes its page',
       (tester) async {
         final h = SettingsV2Harness();
         await withHarness(tester, h, (h) async {
@@ -222,14 +236,6 @@ void main() {
             expect(size.height, greaterThanOrEqualTo(AppSizes.rowSetting));
             expect(size.width, greaterThanOrEqualTo(AppSizes.minTapTarget));
           }
-          // Value right-aligned on the title's line.
-          final row = tester.getRect(find.byType(SettingRow).first);
-          final title = tester.getRect(find.text('Navigation'));
-          final value = tester.getRect(find.text('Driving'));
-          expect(value.center.dx, greaterThan(row.center.dx));
-          expect(value.left, greaterThanOrEqualTo(title.right));
-          expect((value.center.dy - title.center.dy).abs(), lessThan(4));
-
           // Each row pushes its page; back returns to the root.
           for (final entry in _rootRoutes.entries) {
             await tapText(tester, entry.key);
@@ -237,85 +243,6 @@ void main() {
             await _tapBack(tester);
             expect(h.location, '/home/settings', reason: entry.key);
           }
-        });
-
-        final large = SettingsV2Harness();
-        await withHarness(tester, large, (h) async {
-          final title = tester.getRect(find.text('Navigation'));
-          final value = tester.getRect(find.text('Driving'));
-          expect(value.top, greaterThanOrEqualTo(title.bottom - 0.5));
-          expect(value.left, closeTo(title.left, 0.5));
-        }, textScale: 1.3);
-      },
-    );
-
-    settingsTest(
-      'V-SET-2: row values are the travel mode, "On, <n> min" or "Off", the '
-      'source, the group count plural, "On"/"Off" and the scheme; About has '
-      'none',
-      (tester) async {
-        final h = SettingsV2Harness(settings: _settings());
-        await withHarness(tester, h, (h) async {
-          void expectLabels(Map<String, String> labels) {
-            labels.forEach((title, value) {
-              expect(
-                nodesLabelled(tester, '$title, $value'),
-                hasLength(1),
-                reason: '$title, $value',
-              );
-            });
-          }
-
-          expectLabels({
-            'Navigation': 'Driving',
-            'Reminders': 'On, 10 min',
-            'Calendars': 'Google',
-            'Groups': 'No groups',
-            'Assisted Care': 'Off',
-            'Appearance': 'Earth',
-          });
-          // About: the label is the title alone.
-          expect(nodesLabelled(tester, 'About & support'), hasLength(1));
-
-          // Other values.
-          h.notifier
-            ..setDefaultTravelMode(TravelMode.cycling)
-            ..setLeaveByLeadMinutes(30)
-            ..setActiveSource(CalendarSource.microsoft)
-            ..setAssistedCareEnabled(true)
-            ..setColorScheme(AppColorScheme.forest);
-          await h.addGroup('Club');
-          await h.syncGroups(tester);
-          expectLabels({
-            'Navigation': 'Cycling',
-            'Reminders': 'On, 30 min',
-            'Calendars': 'Microsoft',
-            'Groups': '1 group',
-            'Assisted Care': 'On',
-            'Appearance': 'Forest',
-          });
-
-          h.notifier
-            ..setLeaveByReminders(false)
-            ..setActiveSource(CalendarSource.apple)
-            ..setDefaultTravelMode(TravelMode.transit)
-            ..setColorScheme(AppColorScheme.coast);
-          await h.addGroup('Family');
-          await h.addGroup('Friends');
-          await h.syncGroups(tester);
-          expectLabels({
-            'Navigation': 'Transit',
-            'Reminders': 'Off',
-            'Calendars': 'Apple',
-            'Groups': '3 groups',
-            'Appearance': 'Coast',
-          });
-
-          h.notifier
-            ..setDefaultTravelMode(TravelMode.walking)
-            ..setColorScheme(AppColorScheme.dusk);
-          await tester.pumpAndSettle();
-          expectLabels({'Navigation': 'Walking', 'Appearance': 'Dusk'});
         });
       },
     );
@@ -756,8 +683,8 @@ void main() {
     );
 
     settingsTest(
-      'V-SET-9: "Disconnect Google/Microsoft" open the destructive Remove '
-      'sheet; Cancel keeps the account, Remove disconnects it',
+      'V-SET-9: "Disconnect Google/Microsoft" open the destructive Disconnect '
+      'sheet; Cancel keeps the account, Disconnect disconnects it',
       (tester) async {
         final h = SettingsV2Harness(
           accounts: _accounts(microsoft: CalendarConnection.connected),
@@ -775,33 +702,21 @@ void main() {
           );
 
           await tapText(tester, 'Disconnect Google');
-          expect(find.text('Remove calendar account?'), findsOneWidget);
-          final remove = tester.widget<AppButton>(
-            find.widgetWithText(AppButton, 'Remove').first,
+          expect(find.text('Disconnect Google?'), findsOneWidget);
+          final disconnect = tester.widget<AppButton>(
+            find.widgetWithText(AppButton, 'Disconnect').first,
           );
-          expect(remove.kind, AppButtonKind.destructive);
+          expect(disconnect.kind, AppButtonKind.destructive);
           await tapButton(tester, 'Cancel');
-          expect(find.text('Remove calendar account?'), findsNothing);
+          expect(find.text('Disconnect Google?'), findsNothing);
           expect(h.accounts.disconnectCalls, isEmpty);
 
           await tapText(tester, 'Disconnect Google');
-          await tapButton(tester, 'Remove');
+          await tapButton(tester, 'Disconnect');
           expect(h.accounts.disconnectCalls, [CalendarSource.google]);
           expect(nodesLabelled(tester, 'Google, Not connected'), hasLength(1));
           expect(find.text('Disconnect Google'), findsNothing);
           expect(find.text('Disconnect Microsoft'), findsOneWidget);
-        });
-
-        // A failed disconnect shows the error toast.
-        final failing = SettingsV2Harness(accounts: _accounts());
-        await withHarness(tester, failing, location: _calendars, (h) async {
-          h.accounts.disconnectResult = const Err<void, AppFailure>(
-            AppFailure.offline(),
-          );
-          await tapText(tester, 'Disconnect Google');
-          await tapButton(tester, 'Remove');
-          expect(h.toasts.current?.kind, AppStatusKind.error);
-          expect(h.toasts.current?.text, "Couldn't disconnect. Try again.");
         });
       },
     );
@@ -812,16 +727,16 @@ void main() {
       'V-SET-8: a connect that throws shows the error toast, keeps the '
       'previous source and leaves the rows tappable',
       (tester) async {
-        final h = SettingsV2Harness(accounts: _accounts());
+        final accounts = _ThrowingConnectAccounts(_accounts());
+        final h = SettingsV2Harness(
+          accounts: _accounts(),
+          overrides: [calendarAccountsProvider.overrideWith(() => accounts)],
+        );
         await withHarness(tester, h, location: _calendars, (h) async {
-          final gate = Completer<void>();
-          h.accounts.connectGate = gate;
           await tester.tap(find.text('Microsoft'), warnIfMissed: false);
-          await tester.pump();
-          gate.completeError(StateError('platform sign-in crashed'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(h.accounts.connectCalls, [CalendarSource.microsoft]);
+          expect(accounts.connectCalls, [CalendarSource.microsoft]);
           expect(h.state.activeSource, CalendarSource.google);
           expect(h.toasts.current?.kind, AppStatusKind.error);
           expect(
@@ -865,47 +780,6 @@ void main() {
       },
     );
 
-    // Regression (PR #37 review): sign-out can succeed and only the cache
-    // clean-up fail; the row then reads "Not connected", so an error toast
-    // saying the disconnect failed was wrong.
-    settingsTest(
-      'V-SET-9: a disconnect error shows the toast only when the account is '
-      'still connected',
-      (tester) async {
-        // Signed out, then the clean-up failed: no toast.
-        final partial = SettingsV2Harness(accounts: _accounts());
-        await withHarness(tester, partial, location: _calendars, (h) async {
-          h.accounts.disconnectResult = const Err<void, AppFailure>(
-            AppFailure.storage(),
-          );
-          await tapText(tester, 'Disconnect Google');
-          // The real accounts sign out before the clean-up fails; the fake
-          // leaves the state alone on Err, so sign out here.
-          h.accounts.setConnection(
-            CalendarSource.google,
-            CalendarConnection.signedOut,
-          );
-          await tapButton(tester, 'Remove');
-          expect(h.accounts.disconnectCalls, [CalendarSource.google]);
-          expect(nodesLabelled(tester, 'Google, Not connected'), hasLength(1));
-          expect(h.toasts.current, isNull);
-        });
-
-        // Still connected after the error: the toast shows.
-        final failed = SettingsV2Harness(accounts: _accounts());
-        await withHarness(tester, failed, location: _calendars, (h) async {
-          h.accounts.disconnectResult = const Err<void, AppFailure>(
-            AppFailure.offline(),
-          );
-          await tapText(tester, 'Disconnect Google');
-          await tapButton(tester, 'Remove');
-          expect(h.accounts.disconnectCalls, [CalendarSource.google]);
-          expect(h.toasts.current?.kind, AppStatusKind.error);
-          expect(h.toasts.current?.text, "Couldn't disconnect. Try again.");
-        });
-      },
-    );
-
     // Regression (R7-5 c): only connected accounts had a Disconnect action,
     // so a broken account could not be removed.
     settingsTest(
@@ -922,7 +796,7 @@ void main() {
           expect(find.text('Disconnect Google'), findsOneWidget);
           expect(find.text('Disconnect Microsoft'), findsOneWidget);
           await tapText(tester, 'Disconnect Microsoft');
-          await tapButton(tester, 'Remove');
+          await tapButton(tester, 'Disconnect');
           expect(h.accounts.disconnectCalls, [CalendarSource.microsoft]);
           expect(find.text('Disconnect Microsoft'), findsNothing);
           expect(find.text('Disconnect Google'), findsOneWidget);
@@ -1046,10 +920,7 @@ void main() {
         );
         await withHarness(tester, h, location: _calendars, (h) async {
           // The default resolves to the first candidate: Primary.
-          expect(
-            nodesLabelled(tester, 'Default for new events, Primary'),
-            hasLength(1),
-          );
+          expect(nodeData(tester, 'Default for new events').value, 'Primary');
           await tapText(tester, 'Default for new events');
           expect(find.byType(SheetContainer), findsOneWidget);
           final inSheet = find.descendant(
@@ -1102,10 +973,7 @@ void main() {
             lastSaved(h)?.defaultCalendarIds[CalendarSource.google],
             'google_family',
           );
-          expect(
-            nodesLabelled(tester, 'Default for new events, Family'),
-            hasLength(1),
-          );
+          expect(nodeData(tester, 'Default for new events').value, 'Family');
         });
       },
     );
@@ -1130,8 +998,8 @@ void main() {
           expect(find.text('None'), findsOneWidget);
           expect(find.text(note), findsOneWidget);
           // The disabled row says why (the visible note is also its hint).
-          final node = nodeContaining(tester, 'Default for new events, None');
-          final data = node.getSemanticsData();
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
           expect(isEnabledNode(data), isFalse);
           expect(data.hint, note);
 
@@ -1150,15 +1018,9 @@ void main() {
           ),
         );
         await withHarness(tester, empty, location: _calendars, (h) async {
-          expect(
-            isEnabledNode(
-              nodeContaining(
-                tester,
-                'Default for new events, None',
-              ).getSemanticsData(),
-            ),
-            isFalse,
-          );
+          final data = nodeData(tester, 'Default for new events');
+          expect(data.value, 'None');
+          expect(isEnabledNode(data), isFalse);
         });
       },
     );

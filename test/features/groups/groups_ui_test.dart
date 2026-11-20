@@ -251,8 +251,8 @@ final List<_Screen> _screens = [
 
 void main() {
   group('Groups v2 flows', () {
-    shellTest('the app opens Settings from the Home gear, then the hub at '
-        '/home/settings/groups; the count follows the sync', (tester) async {
+    shellTest('the app opens Settings from the Home gear, then the Groups hub '
+        'at /home/settings/groups', (tester) async {
       final h = await pumpGroups(
         tester,
         repo: V2GroupsRepository(seeded: true),
@@ -267,9 +267,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.location, AppRoutes.settings);
 
-      // V-SET-1, V-SET-2: the root row is "Groups" with an ICU plural value.
+      // V-SET-1, V-SET-2: the root row is "Groups". Root previews are gone
+      // (R11 option C), so the row shows no value.
       expect(find.text(l10n.settingsRowGroups), findsOneWidget);
-      expect(find.text('No groups'), findsOneWidget);
+      expect(find.text('No groups'), findsNothing);
 
       await tester.tap(find.text(l10n.settingsRowGroups));
       await tester.pumpAndSettle();
@@ -280,7 +281,8 @@ void main() {
       expect(appButton(l10n.groupsJoinGroup), findsOneWidget);
 
       await tapBack(tester);
-      expect(find.text('1 group'), findsOneWidget);
+      expect(find.text(l10n.settingsRowGroups), findsOneWidget);
+      expect(find.text('No groups'), findsNothing);
     });
 
     shellTest('hub creates a group and lands on its detail page', (
