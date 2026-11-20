@@ -55,7 +55,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | R8 | Groups v2: hub, create, join (code/QR), detail, leave/delete | `feature/redesign-groups` | R7 | DONE |
 | R9 | Onboarding v2 + F1 app icon and launch screen | `feature/redesign-onboarding` | R7 | DONE |
 | R10 | Start-directions sheet, banners/toasts sweep, final a11y and QA pass | `feature/redesign-polish` | R4, R5, R6, R8, R9 | DONE |
-| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | PR OPEN |
+| R11 | Settings polish: root contrast, value previews, Calendars disconnect for Google/Microsoft | `feature/settings-polish` | B7 | DONE |
 | B1 | Slow Google calendar connect on iOS (build 414) | `fix/google-connect-slow` | R10 | DONE |
 | B2 | Microsoft sign-in redirect on Android release builds | `fix/msal-android-redirect` | — | DONE |
 | B3 | Migrate code to the `b7ab907` dependency upgrade (riverpod 3, freezed 4, drift 2.35) | `fix/dependency-upgrade-migration` | — | DONE |
@@ -69,7 +69,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | DONE |
 | B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | DONE |
-| B14 | Apple events with a Maps-picked place get no ETA: only the place title reaches the geocoder; carry the structured location's coordinates | `fix/apple-structured-location-eta` | B9 | TODO |
+| B14 | Apple events with a Maps-picked place get no ETA: only the place title reaches the geocoder; carry the structured location's coordinates | `fix/apple-structured-location-eta` | B9 | IN PROGRESS |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -1025,6 +1025,15 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 - **Found (PM, 2026-11-19, during B9):** `EventKitChannel.displayLocation` sends `structuredLocation.title` (the place name) when present, so a place picked from Maps reaches the geocoder by name only, and some real addresses get no ETA. Queued by Marcus after Beta 1.1.
 - **Flow:** integration-style change: EventKit channel sends `structuredLocation.geoLocation` (and the full `location` text); `CalendarEvent` gets optional coordinates; drift cache column + migration; the ETA destination uses the coordinates when present (`CachingEtaEstimator` already takes a "lat, lng" text as is). Needs Marcus's OK on the schema change.
 - **Acceptance:** an Apple event whose place was picked from Maps shows a leave-by on iPhone; the display still shows the place name; migration tested.
+- **Decided (Marcus, 2026-11-19):** start B14 now (before BT4); schema change approved; plan `docs/integrations/apple-structured-location-plan.md` APPROVED. `CalendarEvent` gains optional `latitude`/`longitude` and an `etaDestination` getter ("lat, lng" when both set, else the trimmed location); drift `cached_events` v11 → v12. ETA for Events, Home and leave-by reminders uses `etaDestination`; displays, notification body and directions keep `location`. Siri/CarPlay and directions stay on the text (PR Open item).
+
+#### Subtasks
+- [ ] **B14-1** Repro test plan: channel coordinates → `etaDestination`; cache round-trip + v11 → v12 migration; ETA call sites use coordinates; editing location drops them · agent: test-designer · files: `.qa/B14/test-plan.md` · depends on: —
+- [ ] **B14-2** Write the failing repro tests from the plan · agent: test-writer · files: `test/data/calendars/apple/`, `test/data/db/`, `test/features/` · depends on: B14-1
+- [ ] **B14-3** Channel + model: send valid `structuredLocation.geoLocation` coordinates; `EventKitEvent`/`CalendarEvent` lat/lng + `etaDestination` · agent: api-integrator · files: `ios/Runner/EventKitChannel.swift`, `lib/data/calendars/apple/models/eventkit_models.dart`, `lib/data/calendars/apple/apple_calendar_provider.dart`, `lib/data/events/models/calendar_event.dart` · depends on: B14-2
+- [ ] **B14-4** Cache: `cached_events` lat/lng columns, schema v12 migration, cache read/write · agent: api-integrator · files: `lib/data/db/calendar_cache_tables.dart`, `lib/data/db/app_database.dart`, `lib/data/calendars/calendar_cache.dart` · depends on: B14-3
+- [ ] **B14-5** ETA call sites use `etaDestination`; editing location clears coordinates · agent: logic-builder · files: `lib/features/events/providers/events_provider.dart`, `lib/features/home/providers/home_stops_provider.dart`, `lib/data/reminders/reminder_sync.dart` · depends on: B14-3
+- [ ] **B14-6** Record coordinates in the living doc · agent: docs-writer · files: `docs/integrations/apple-calendar.md` · depends on: B14-4, B14-5
 
 ### R11: Settings polish (Beta 1 feedback)
 - **Found (Marcus, 2026-11-18):** the Settings root looks off in contrast (colored icon tiles, grey value previews on dark), and he isn't sure about the value previews ("Driving", "On, 10 min", "Apple", "No groups", "Off", "Earth"). He also wants a Disconnect for the SSO calendar connections (Google, Microsoft) on iOS in general, not only as a workaround.
@@ -1262,3 +1271,5 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | B9 | Ready for review: geocode miss 2 min (was 1 h), one geocode at a time, no-ETA hint on Home; B14 queued; final-reviewer READY; device check in Open items | https://github.com/mfan88/nmd/pull/66 |
 | 2026-11-19 | B9 | Merged (PR #66); set DONE | https://github.com/mfan88/nmd/pull/66 |
 | 2026-11-19 | R11 | Ready for review: Settings root titles only with attention values (option C), dark badge contrast AA, Google/Microsoft Disconnect (guarded, 15 s, local clear, fallback); reviews APPROVE, verifier READY, final-reviewer READY; 6013 tests pass; goldens and device check in Open items | https://github.com/mfan88/nmd/pull/67 |
+| 2026-11-19 | R11 | Merged (PR #67); set DONE | |
+| 2026-11-19 | B14 | Started (Marcus: before BT4); schema change and plan approved | |
