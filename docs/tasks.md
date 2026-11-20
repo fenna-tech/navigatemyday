@@ -69,7 +69,7 @@ Every row of CLAUDE.md → "Current vs target" is `TARGET? ask Marcus`. A task m
 | B11 | Directions open the route preview instead of starting navigation; add an "Auto-start navigation" setting | `fix/auto-start-navigation` | B8, B10 | DONE |
 | B12 | Siri and CarPlay "next stop" goes stale: refresh the snapshot in the background, skip ended stops | `fix/siri-snapshot-background-refresh` | B11 | DONE |
 | B13 | Invite links don't open the app: fenna.tech serves no `apple-app-site-association` / `assetlinks.json` (404) | `fix/universal-link-files` | — | DONE |
-| B14 | Apple events with a Maps-picked place get no ETA: only the place title reaches the geocoder; carry the structured location's coordinates | `fix/apple-structured-location-eta` | B9 | IN PROGRESS |
+| B14 | Apple events with a Maps-picked place get no ETA: only the place title reaches the geocoder; carry the structured location's coordinates | `fix/apple-structured-location-eta` | B9 | PR OPEN |
 
 Order agreed with Marcus (2026-11-15): M9 → M10 → M11 → M12 → M13 → M14. M15 shares files with M11–M13 (`lib/features/groups/**`, `lib/features/events/**`, `app_env.dart`, the arb): run it before M11 or after M13, never alongside them. Dropped: iOS home-screen widgets; legacy upgrade import (the Flutter app ships as a new App Store app, `tech.fenna.navigatemyday`).
 
@@ -1279,3 +1279,4 @@ Source of truth: Figma page `v2` (`114:2`), `docs/design/v2/brief.md`, `docs/des
 | 2026-11-19 | R11 | Ready for review: Settings root titles only with attention values (option C), dark badge contrast AA, Google/Microsoft Disconnect (guarded, 15 s, local clear, fallback); reviews APPROVE, verifier READY, final-reviewer READY; 6013 tests pass; goldens and device check in Open items | https://github.com/mfan88/nmd/pull/67 |
 | 2026-11-19 | R11 | Merged (PR #67); set DONE | |
 | 2026-11-19 | B14 | Started (Marcus: before BT4); schema change and plan approved | |
+| 2026-11-19 | B14 | Ready for review: Maps-picked Apple places carry coordinates; ETA for Events/Home/reminders uses them; schema v12; analyze clean, 6020/0 tests, iOS build ok; device check in Open items | https://github.com/mfan88/nmd/pull/68 |
