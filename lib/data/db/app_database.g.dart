@@ -2162,6 +2162,28 @@ class $CachedEventsTable extends CachedEvents
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<DateTime>($CachedEventsTable.$converterfetchedAt);
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2178,6 +2200,8 @@ class $CachedEventsTable extends CachedEvents
     groupName,
     travelModeOverride,
     fetchedAt,
+    latitude,
+    longitude,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2291,6 +2315,18 @@ class $CachedEventsTable extends CachedEvents
         ),
       );
     }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     return context;
   }
 
@@ -2358,6 +2394,14 @@ class $CachedEventsTable extends CachedEvents
           data['${effectivePrefix}fetched_at'],
         )!,
       ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
     );
   }
 
@@ -2402,6 +2446,12 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
 
   /// UTC instant the row was last written from a provider.
   final DateTime fetchedAt;
+
+  /// Coordinates of the event's place when the source supplied them (Apple
+  /// Maps-picked places), else null. Declared last so an upgraded table (columns
+  /// appended by `addColumn`) matches a new one.
+  final double? latitude;
+  final double? longitude;
   const CachedEventRow({
     required this.id,
     required this.source,
@@ -2417,6 +2467,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
     this.groupName,
     this.travelModeOverride,
     required this.fetchedAt,
+    this.latitude,
+    this.longitude,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2445,6 +2497,12 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
         $CachedEventsTable.$converterfetchedAt.toSql(fetchedAt),
       );
     }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
     return map;
   }
 
@@ -2470,6 +2528,12 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
           ? const Value.absent()
           : Value(travelModeOverride),
       fetchedAt: Value(fetchedAt),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
     );
   }
 
@@ -2495,6 +2559,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
         json['travelModeOverride'],
       ),
       fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
     );
   }
   @override
@@ -2515,6 +2581,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
       'groupName': serializer.toJson<String?>(groupName),
       'travelModeOverride': serializer.toJson<String?>(travelModeOverride),
       'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
     };
   }
 
@@ -2533,6 +2601,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
     Value<String?> groupName = const Value.absent(),
     Value<String?> travelModeOverride = const Value.absent(),
     DateTime? fetchedAt,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
   }) => CachedEventRow(
     id: id ?? this.id,
     source: source ?? this.source,
@@ -2550,6 +2620,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
         ? travelModeOverride.value
         : this.travelModeOverride,
     fetchedAt: fetchedAt ?? this.fetchedAt,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
   );
   CachedEventRow copyWithCompanion(CachedEventsCompanion data) {
     return CachedEventRow(
@@ -2579,6 +2651,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
           ? data.travelModeOverride.value
           : this.travelModeOverride,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
     );
   }
 
@@ -2598,7 +2672,9 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
           ..write('isWritable: $isWritable, ')
           ..write('groupName: $groupName, ')
           ..write('travelModeOverride: $travelModeOverride, ')
-          ..write('fetchedAt: $fetchedAt')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude')
           ..write(')'))
         .toString();
   }
@@ -2619,6 +2695,8 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
     groupName,
     travelModeOverride,
     fetchedAt,
+    latitude,
+    longitude,
   );
   @override
   bool operator ==(Object other) =>
@@ -2637,7 +2715,9 @@ class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
           other.isWritable == this.isWritable &&
           other.groupName == this.groupName &&
           other.travelModeOverride == this.travelModeOverride &&
-          other.fetchedAt == this.fetchedAt);
+          other.fetchedAt == this.fetchedAt &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude);
 }
 
 class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
@@ -2655,6 +2735,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
   final Value<String?> groupName;
   final Value<String?> travelModeOverride;
   final Value<DateTime> fetchedAt;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<int> rowid;
   const CachedEventsCompanion({
     this.id = const Value.absent(),
@@ -2671,6 +2753,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
     this.groupName = const Value.absent(),
     this.travelModeOverride = const Value.absent(),
     this.fetchedAt = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CachedEventsCompanion.insert({
@@ -2688,6 +2772,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
     this.groupName = const Value.absent(),
     this.travelModeOverride = const Value.absent(),
     required DateTime fetchedAt,
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        source = Value(source),
@@ -2713,6 +2799,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
     Expression<String>? groupName,
     Expression<String>? travelModeOverride,
     Expression<int>? fetchedAt,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2731,6 +2819,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
       if (travelModeOverride != null)
         'travel_mode_override': travelModeOverride,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2750,6 +2840,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
     Value<String?>? groupName,
     Value<String?>? travelModeOverride,
     Value<DateTime>? fetchedAt,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<int>? rowid,
   }) {
     return CachedEventsCompanion(
@@ -2767,6 +2859,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
       groupName: groupName ?? this.groupName,
       travelModeOverride: travelModeOverride ?? this.travelModeOverride,
       fetchedAt: fetchedAt ?? this.fetchedAt,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2818,6 +2912,12 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
         $CachedEventsTable.$converterfetchedAt.toSql(fetchedAt.value),
       );
     }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2841,6 +2941,8 @@ class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
           ..write('groupName: $groupName, ')
           ..write('travelModeOverride: $travelModeOverride, ')
           ..write('fetchedAt: $fetchedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4841,6 +4943,8 @@ typedef $$CachedEventsTableCreateCompanionBuilder =
       Value<String?> groupName,
       Value<String?> travelModeOverride,
       required DateTime fetchedAt,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<int> rowid,
     });
 typedef $$CachedEventsTableUpdateCompanionBuilder =
@@ -4859,6 +4963,8 @@ typedef $$CachedEventsTableUpdateCompanionBuilder =
       Value<String?> groupName,
       Value<String?> travelModeOverride,
       Value<DateTime> fetchedAt,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<int> rowid,
     });
 
@@ -4941,6 +5047,16 @@ class $$CachedEventsTableFilterComposer
         column: $table.fetchedAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CachedEventsTableOrderingComposer
@@ -5021,6 +5137,16 @@ class $$CachedEventsTableOrderingComposer
     column: $table.fetchedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CachedEventsTableAnnotationComposer
@@ -5085,6 +5211,12 @@ class $$CachedEventsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<DateTime, int> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 }
 
 class $$CachedEventsTableTableManager
@@ -5132,6 +5264,8 @@ class $$CachedEventsTableTableManager
                 Value<String?> groupName = const Value.absent(),
                 Value<String?> travelModeOverride = const Value.absent(),
                 Value<DateTime> fetchedAt = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedEventsCompanion(
                 id: id,
@@ -5148,6 +5282,8 @@ class $$CachedEventsTableTableManager
                 groupName: groupName,
                 travelModeOverride: travelModeOverride,
                 fetchedAt: fetchedAt,
+                latitude: latitude,
+                longitude: longitude,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5166,6 +5302,8 @@ class $$CachedEventsTableTableManager
                 Value<String?> groupName = const Value.absent(),
                 Value<String?> travelModeOverride = const Value.absent(),
                 required DateTime fetchedAt,
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedEventsCompanion.insert(
                 id: id,
@@ -5182,6 +5320,8 @@ class $$CachedEventsTableTableManager
                 groupName: groupName,
                 travelModeOverride: travelModeOverride,
                 fetchedAt: fetchedAt,
+                latitude: latitude,
+                longitude: longitude,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

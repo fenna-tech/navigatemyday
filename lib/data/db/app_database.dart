@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this and add a step to [migration] whenever a table changes.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -156,6 +156,23 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 11) {
         await m.addColumn(storedSettings, storedSettings.autoStartNavigation);
       }
+      // v11 -> v12 (B14): cached events gain nullable latitude/longitude
+      // (Apple Maps-picked places). From below v3 the table is created at full
+      // shape above, so only add them to a table that predates them.
+      if (from >= 3 && from < 12 && await _hasTable('cached_events')) {
+        await m.addColumn(cachedEvents, cachedEvents.latitude);
+        await m.addColumn(cachedEvents, cachedEvents.longitude);
+      }
     },
   );
+
+  /// Whether [name] exists. The v12 step checks it, because some v5-v10
+  /// fixtures in the migration tests were hand-built without `cached_events`.
+  Future<bool> _hasTable(String name) async {
+    final rows = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(name)],
+    ).get();
+    return rows.isNotEmpty;
+  }
 }
