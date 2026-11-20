@@ -273,6 +273,8 @@ class AppleCalendarProvider implements CalendarProvider {
       ),
       title: title,
       location: location == null || location.isEmpty ? null : location,
+      latitude: _coords(dto)?.lat,
+      longitude: _coords(dto)?.lng,
       startsAt: span.start,
       endsAt: span.end,
       isAllDay: dto.isAllDay,
@@ -301,10 +303,18 @@ class AppleCalendarProvider implements CalendarProvider {
       ),
       title: dto.title.trim().isEmpty ? '' : dto.title,
       location: location == null || location.isEmpty ? null : location,
+      latitude: _coords(dto)?.lat,
+      longitude: _coords(dto)?.lng,
       startsAt: span.start,
       endsAt: span.end,
       isAllDay: dto.isAllDay,
     );
+  }
+
+  /// The place's coordinates, only when the channel sent both.
+  static ({double lat, double lng})? _coords(EventKitEventDto dto) {
+    final lat = dto.latitude, lng = dto.longitude;
+    return lat == null || lng == null ? null : (lat: lat, lng: lng);
   }
 
   /// Start and end as the model wants them: UTC instants for timed events,

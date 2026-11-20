@@ -1,4 +1,5 @@
 import EventKit
+import CoreLocation
 import Flutter
 import UIKit
 
@@ -202,6 +203,14 @@ final class EventKitChannel {
       "occurrenceStartMs": ms(start),
     ]
     if let location = displayLocation(event) { map["location"] = location }
+    // Coordinates of a Maps-picked place, so Dart can estimate the ETA without
+    // geocoding the title. Skipped when invalid or the (0, 0) "unset" value.
+    if let c = event.structuredLocation?.geoLocation?.coordinate,
+      CLLocationCoordinate2DIsValid(c), !(c.latitude == 0 && c.longitude == 0)
+    {
+      map["latitude"] = c.latitude
+      map["longitude"] = c.longitude
+    }
     if event.isAllDay {
       // EventKit stores the last day inclusive (end 23:59:59 of that day, or
       // midnight of it for some sources), so send the end's DAY and let Dart
