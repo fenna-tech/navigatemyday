@@ -264,7 +264,7 @@ void main() {
     db = _openV1();
     expect(await _tables(db), containsAll(['app_settings', 'saved_places']));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 11);
+    expect(version.read<int>('user_version'), 12);
   });
 
   test('S-R43: saved places survive the upgrade unchanged', () async {
@@ -316,7 +316,7 @@ void main() {
     expect(await _tables(db), contains('app_settings'));
   });
 
-  test('a new database has all six tables at version 11', () async {
+  test('a new database has all six tables at version 12', () async {
     db = AppDatabase.inMemory();
     expect(await _tables(db), allTables);
   });
@@ -326,7 +326,7 @@ void main() {
       db = _openV2();
       expect(await _tables(db), allTables);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
       expect(await db.select(db.cachedEvents).get(), isEmpty);
       expect(await db.select(db.calendarSyncStates).get(), isEmpty);
       expect(await db.select(db.calendarCacheOwners).get(), isEmpty);
@@ -415,10 +415,10 @@ void main() {
   });
 
   group('v5 -> v9 (color_scheme, always_show_navigation)', () {
-    test('a new database is at version 11', () async {
+    test('a new database is at version 12', () async {
       db = AppDatabase.inMemory();
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
 
     test('the row survives and colorScheme reads earth', () async {
@@ -432,7 +432,7 @@ void main() {
       expect(row.use24HourTime, isTrue);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
 
     test('the upgraded table has the same columns as a new one', () async {
@@ -465,7 +465,7 @@ void main() {
       expect(row.leaveByLeadMinutes, 20);
       expect(row.hasOnboarded, isTrue);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
   });
 
@@ -572,7 +572,7 @@ void main() {
       expect(row.alwaysShowNavigation, isFalse);
       expect(row.leaveByLeadMinutes, 20);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
   });
 
@@ -603,7 +603,7 @@ void main() {
         contains("default_calendar_ids TEXT notnull=1 dflt='{}' pk=0"),
       );
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
 
     test('each source primary becomes its default', () async {
@@ -709,7 +709,7 @@ void main() {
         contains('coach_mark_seen INTEGER notnull=1 dflt=0 pk=0'),
       );
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 11);
+      expect(version.read<int>('user_version'), 12);
     });
 
     test('an onboarded install never sees the coach mark', () async {
