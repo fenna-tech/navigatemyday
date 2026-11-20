@@ -593,7 +593,7 @@ class Events extends Notifier<List<CalendarEvent>> {
   /// else the default setting) and its location; never stored (R19, R20,
   /// D9).
   int? etaMinutes(CalendarEvent event) => etaMinutesFor(
-    location: event.location,
+    location: event.etaDestination,
     mode: effectiveTravelMode(event),
     eventStart: event.isAllDay ? null : event.startsAt,
   );

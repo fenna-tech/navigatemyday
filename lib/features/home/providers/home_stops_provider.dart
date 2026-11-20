@@ -73,7 +73,7 @@ final homeStopsProvider = Provider.autoDispose<HomeStopsState>((ref) {
         final address = event.location!.trim();
         final mode = eventsNotifier.effectiveTravelMode(event);
         final reading = eventsNotifier.etaReadingFor(
-          location: address,
+          location: event.etaDestination,
           mode: mode,
           eventStart: event.startsAt,
         );

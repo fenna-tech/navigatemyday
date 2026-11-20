@@ -712,6 +712,13 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         existing.copyWith(
           title: title,
           location: location,
+          // Edited address text invalidates the stored coordinates.
+          latitude: (existing.location ?? '').trim() == (location ?? '').trim()
+              ? existing.latitude
+              : null,
+          longitude: (existing.location ?? '').trim() == (location ?? '').trim()
+              ? existing.longitude
+              : null,
           startsAt: startsAt,
           endsAt: endsAt,
           calendarId: destination.id,
