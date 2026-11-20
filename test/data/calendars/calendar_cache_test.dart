@@ -24,6 +24,8 @@ CalendarEvent _timed(
   String title = 'Dentist',
   int hour = 14,
   TravelMode? travel,
+  double? latitude,
+  double? longitude,
 }) => CalendarEvent(
   id: id,
   title: title,
@@ -34,6 +36,8 @@ CalendarEvent _timed(
   calendarName: 'Personal',
   colorValue: 0xFF336699,
   travelModeOverride: travel,
+  latitude: latitude,
+  longitude: longitude,
 );
 
 CalendarEvent _allDay(String id) => CalendarEvent(
@@ -457,6 +461,34 @@ void main() {
       expect(back.location, isNull);
       expect(back.groupName, isNull);
     });
+
+    test(
+      'B14-T2: coordinates round-trip exactly and a null stays null',
+      () async {
+        final near = _timed('google:cal-1:a', latitude: 41.9, longitude: 12.5);
+        final none = _timed('google:cal-1:b', hour: 15);
+        final far = _timed(
+          'google:cal-1:c',
+          hour: 16,
+          latitude: -33.8688,
+          longitude: 151.2093,
+        );
+        await cache.applyPage(
+          _google,
+          'cal-1',
+          _full([near, none, far]),
+          window: _window,
+        );
+        final back = await cache.eventsFor(_google, {'cal-1'});
+        expect(back, [near, none, far]);
+        expect(back[0].latitude, 41.9);
+        expect(back[0].longitude, 12.5);
+        expect(back[1].latitude, isNull);
+        expect(back[1].longitude, isNull);
+        expect(back[2].latitude, -33.8688);
+        expect(back[2].longitude, 151.2093);
+      },
+    );
 
     test('rows are stamped with the fetch time in UTC', () async {
       await cache.applyPage(

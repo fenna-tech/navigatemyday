@@ -70,6 +70,8 @@ CalendarEvent homeEvent(
   bool isWritable = true,
   String? groupName,
   TravelMode? travelModeOverride,
+  double? latitude,
+  double? longitude,
 }) => fixtureEvent(
   id: id,
   title: title ?? id,
@@ -82,6 +84,8 @@ CalendarEvent homeEvent(
   isWritable: isWritable,
   groupName: groupName,
   travelModeOverride: travelModeOverride,
+  latitude: latitude,
+  longitude: longitude,
 );
 
 /// Today (relative to [eventsFixtureNow]) at [hour]:[minute] local, with a
@@ -97,6 +101,8 @@ CalendarEvent todayStop(
   String calendarName = 'Primary',
   String? groupName,
   TravelMode? travelModeOverride,
+  double? latitude,
+  double? longitude,
 }) {
   final start = fixtureDay(0, hour, minute);
   return homeEvent(
@@ -109,6 +115,8 @@ CalendarEvent todayStop(
     calendarName: calendarName,
     groupName: groupName,
     travelModeOverride: travelModeOverride,
+    latitude: latitude,
+    longitude: longitude,
   );
 }
 

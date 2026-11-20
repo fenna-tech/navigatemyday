@@ -53,6 +53,8 @@ CalendarEvent fixtureEvent({
   bool isWritable = true,
   String? groupName,
   TravelMode? travelModeOverride,
+  double? latitude,
+  double? longitude,
 }) {
   return CalendarEvent(
     id: id,
@@ -67,6 +69,8 @@ CalendarEvent fixtureEvent({
     isWritable: isWritable,
     groupName: groupName,
     travelModeOverride: travelModeOverride,
+    latitude: latitude,
+    longitude: longitude,
   );
 }
 

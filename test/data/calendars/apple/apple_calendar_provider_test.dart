@@ -39,6 +39,8 @@ EventKitEventDto _timed({
   String? location = '1 A St',
   bool recurring = false,
   DateTime? start,
+  double? latitude,
+  double? longitude,
 }) {
   final s = start ?? _nov20;
   return EventKitEventDto(
@@ -51,6 +53,8 @@ EventKitEventDto _timed({
     occurrenceStartMs: s.millisecondsSinceEpoch,
     startMs: s.millisecondsSinceEpoch,
     endMs: s.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+    latitude: latitude,
+    longitude: longitude,
   );
 }
 
@@ -436,6 +440,91 @@ void main() {
       )).valueOrNull!.upserts.single;
       expect(event.title, '');
       expect(event.location, isNull);
+    });
+
+    test('B14-T1: the ETA destination is the coordinates when both are set, '
+        'else the trimmed location, else none', () async {
+      final rows =
+          <
+            ({
+              String name,
+              String? location,
+              double? latitude,
+              double? longitude,
+              Matcher expLocation,
+              Matcher expLatitude,
+              Matcher expLongitude,
+              Matcher expEta,
+            })
+          >[
+            (
+              name: '(a) location and both coordinates',
+              location: 'Cafe Roma',
+              latitude: 41.9,
+              longitude: 12.5,
+              expLocation: equals('Cafe Roma'),
+              expLatitude: equals(41.9),
+              expLongitude: equals(12.5),
+              expEta: equals('41.9, 12.5'),
+            ),
+            (
+              name: '(b) padded location, no coordinates',
+              location: '  Cafe Roma ',
+              latitude: null,
+              longitude: null,
+              expLocation: anything,
+              expLatitude: isNull,
+              expLongitude: isNull,
+              expEta: equals('Cafe Roma'),
+            ),
+            (
+              name: '(c) blank location, no coordinates',
+              location: '   ',
+              latitude: null,
+              longitude: null,
+              expLocation: anything,
+              expLatitude: isNull,
+              expLongitude: isNull,
+              expEta: isNull,
+            ),
+            (
+              name: '(d) no location, both coordinates',
+              location: null,
+              latitude: 41.9,
+              longitude: 12.5,
+              expLocation: isNull,
+              expLatitude: equals(41.9),
+              expLongitude: equals(12.5),
+              expEta: equals('41.9, 12.5'),
+            ),
+            (
+              name: '(e) latitude only: not half-set',
+              location: 'Cafe Roma',
+              latitude: 41.9,
+              longitude: null,
+              expLocation: anything,
+              expLatitude: isNull,
+              expLongitude: isNull,
+              expEta: equals('Cafe Roma'),
+            ),
+          ];
+      for (final row in rows) {
+        api.eventList = [
+          _timed(
+            location: row.location,
+            latitude: row.latitude,
+            longitude: row.longitude,
+          ),
+        ];
+        final event = (await provider.events(
+          calendarId: 'cal-home',
+          window: _window,
+        )).valueOrNull!.upserts.single;
+        expect(event.location, row.expLocation, reason: row.name);
+        expect(event.latitude, row.expLatitude, reason: row.name);
+        expect(event.longitude, row.expLongitude, reason: row.name);
+        expect(event.etaDestination, row.expEta, reason: row.name);
+      }
     });
 
     test('no events is an empty full snapshot', () async {

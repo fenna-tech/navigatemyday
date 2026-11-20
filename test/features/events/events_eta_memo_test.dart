@@ -437,6 +437,23 @@ void main() {
       await h.settle();
       expect(h.events.etaMinutes(e), 12);
     });
+
+    test('B14-T7: an event with coordinates asks by "lat, lng"', () async {
+      final eta = _ManualEta();
+      final h = await _Harness.start(eta);
+      final e = fixtureEvent(
+        id: 'e',
+        location: '10 Oak Ave',
+        startsAt: fixtureDay(0, 17),
+        endsAt: fixtureDay(0, 18),
+        latitude: 41.9,
+        longitude: 12.5,
+      );
+      h.events.etaMinutes(e);
+      expect(eta.calls.single.destination, '41.9, 12.5');
+      eta.calls.single.answer.complete(7);
+      await h.settle();
+    });
   });
 
   group('Events ETA memo and refresh', () {
