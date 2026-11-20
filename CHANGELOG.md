@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Siri "Next stop in My Day" and CarPlay's Upcoming list no longer send you to an event that has already ended; they move to the following event on their own, and the background refresh keeps the stop list current without opening the app.
 - Home's leave-by and travel time come back within 2 minutes after a failed address lookup (they used to stay hidden for an hour), and address lookups run one at a time so Apple's rate limit no longer drops them.
 - When the next stop's location gives no travel time (for example a room code), Home says "Add a street address for a leave-by time".
+- An Apple Calendar event whose place was picked from Maps now shows a leave-by and travel time on iPhone, while still showing the place name.
 
 ## [0.3.2] - 2026-11-18
 
