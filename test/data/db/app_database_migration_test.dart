@@ -776,16 +776,11 @@ void main() {
       );
     });
 
-    test(
-      'S-R46 (B11-R3): the database is at user_version 11 after the upgrade',
-      () async {
-        db = _openV10();
-        final version = await db
-            .customSelect('PRAGMA user_version')
-            .getSingle();
-        expect(version.read<int>('user_version'), 11);
-      },
-    );
+    test('S-R46 (B11-R3): the database is at the current user_version (12) after the upgrade', () async {
+      db = _openV10();
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 12);
+    });
 
     test('S-R46 (B11-R3): the upgraded row is intact, and autoStartNavigation is false', () async {
       db = _openV10();
