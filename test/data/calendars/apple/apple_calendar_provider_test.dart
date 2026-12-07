@@ -507,6 +507,16 @@ void main() {
               expLongitude: isNull,
               expEta: equals('Cafe Roma'),
             ),
+            (
+              name: '(f) a coordinate below 1e-6 is not in exponent form',
+              location: 'Cafe Roma',
+              latitude: 0.0000001,
+              longitude: 12.5,
+              expLocation: anything,
+              expLatitude: equals(0.0000001),
+              expLongitude: equals(12.5),
+              expEta: equals('0.000000, 12.5'),
+            ),
           ];
       for (final row in rows) {
         api.eventList = [

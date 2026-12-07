@@ -53,8 +53,18 @@ abstract class CalendarEvent with _$CalendarEvent {
   /// set (CachingEtaEstimator uses that text as is), else the trimmed
   /// location; null when blank.
   String? get etaDestination {
-    if (latitude != null && longitude != null) return '$latitude, $longitude';
+    if (latitude != null && longitude != null) {
+      return '${_degrees(latitude!)}, ${_degrees(longitude!)}';
+    }
     final t = location?.trim();
     return (t == null || t.isEmpty) ? null : t;
   }
+}
+
+/// Decimal degrees as plain text. Dart prints values below 1e-6 in
+/// exponent form ("1e-7"), which parseCoordinates rejects, so those fall
+/// back to fixed precision.
+String _degrees(double value) {
+  final text = value.toString();
+  return text.contains('e') ? value.toStringAsFixed(6) : text;
 }

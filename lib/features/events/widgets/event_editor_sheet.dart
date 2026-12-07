@@ -708,17 +708,15 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
         ),
       );
     } else {
+      // Edited address text invalidates the stored coordinates.
+      final keepCoordinates =
+          (existing.location ?? '').trim() == (location ?? '').trim();
       saving = events.updateEvent(
         existing.copyWith(
           title: title,
           location: location,
-          // Edited address text invalidates the stored coordinates.
-          latitude: (existing.location ?? '').trim() == (location ?? '').trim()
-              ? existing.latitude
-              : null,
-          longitude: (existing.location ?? '').trim() == (location ?? '').trim()
-              ? existing.longitude
-              : null,
+          latitude: keepCoordinates ? existing.latitude : null,
+          longitude: keepCoordinates ? existing.longitude : null,
           startsAt: startsAt,
           endsAt: endsAt,
           calendarId: destination.id,
