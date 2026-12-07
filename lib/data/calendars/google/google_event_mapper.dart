@@ -5,7 +5,7 @@ import 'package:navigatemyday/data/events/models/calendar_event.dart';
 
 /// Maps Google Calendar payloads to the app models and back.
 ///
-/// Time rules (AGENTS.md, `CalendarEvent`):
+/// Time rules (`CalendarEvent`):
 /// - timed events: `start.dateTime` / `end.dateTime` carry an offset and become
 ///   UTC instants. The event's own `timeZone` is not needed and not requested;
 ///   the device time zone is never assumed.

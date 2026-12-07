@@ -16,8 +16,8 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
      - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
-   There is no separate `checks` job. Tests are a project process, not a CI job: on every task PR, before the PR opens, the tester agent runs `flutter analyze` and `flutter test` on the branch, and Marcus merges only after that. Release tags run `flutter analyze` only (each build job runs it after `pub get`), and no CI job runs `flutter test`.
-3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes (`release/notes-<version>.md` from release prep) in the "What to Test" field by hand.
+   Release tags run `flutter analyze` only. Run `flutter test` before merging to `main`.
+3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes in the "What to Test" field by hand.
 4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
 ### Version and build number
@@ -37,7 +37,7 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
 
 ## Releasing
 
-Before tagging: the work you want in the build is merged to `main`, and for a beta, release prep (changelog, tester notes, `integration-verifier`) is done.
+Before tagging: the work you want in the build is merged to `main`, and for a beta, the changelog and tester notes are ready.
 
 ```bash
 scripts/release_tag.sh minor --dry-run   # show the plan, create nothing
@@ -66,7 +66,7 @@ The dry run still runs `xcodebuild archive` and `xcodebuild -exportArchive` with
 
 Do not delete and re-push a tag that has already uploaded a build; create a new release instead.
 
-## One-time setup (Marcus)
+## One-time setup
 
 ### 1. App Store Connect API key
 
@@ -104,8 +104,7 @@ No certificates or provisioning profiles go into secrets. Update `ENV_PROD_JSON_
 ### 3. Prerequisites in the Apple Developer account
 
 - The **CarPlay Driving Task** entitlement (`com.apple.developer.carplay-driving-task`, in `ios/Runner/Runner.entitlements`) is approved and enabled on the App ID `tech.fenna.navigatemyday`. Without it, archive or export fails with a provisioning profile error.
-- An app record for `tech.fenna.navigatemyday` exists in App Store Connect (Apple ID 6835274245, team `Q6VDNMF2TC`).
-- No build above v0.1.0 has been uploaded (confirmed by Marcus 2026-11-16).
+- An app record for `tech.fenna.navigatemyday` exists in App Store Connect.
 - `ios/Podfile` and `ios/Podfile.lock` are committed on `main` (the CocoaPods integration). The workflow stops with a clear message if the Podfile is missing.
 
 ### 4. Runner image
@@ -135,15 +134,11 @@ The workflow writes the keystore and `android/key.properties` only for the run a
 
 ### Signing check
 
-Gradle reads `android/key.properties`. If that file is missing, Gradle signs the release with the debug key and does not fail. So the job reads the SHA-1 of the signing certificate in the built bundle and stops unless it is the upload key:
-
-`28:73:64:1D:B0:A1:2A:B4:56:00:99:32:5D:5B:5D:FC:A3:63:43:61`
-
-A debug-signed bundle fails the job before anything is uploaded. The same upload-key SHA-1 is registered for the Android OAuth client (see `docs/integrations/google.md`).
+Gradle reads `android/key.properties`. If that file is missing, Gradle signs the release with the debug key and does not fail. So the job reads the SHA-1 of the signing certificate in the built bundle and stops unless it matches the upload key's SHA-1 set in the workflow. A debug-signed bundle fails the job before anything is uploaded. The same upload-key SHA-1 is registered for the Android OAuth client (see `docs/integrations/google.md`).
 
 ### Gradle memory on CI
 
-The `ubuntu-latest` runner has about 7 GB RAM (GitHub's standard runner for private repos), but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx3g`, metaspace 768m, Kotlin compiled in-process so there is no separate Kotlin daemon, 2 workers, no Gradle daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
+The `ubuntu-latest` runner has limited RAM, but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx3g`, metaspace 768m, Kotlin compiled in-process so there is no separate Kotlin daemon, 2 workers, no Gradle daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
 
 ### Artifact
 
@@ -173,7 +168,7 @@ The job builds and verifies the bundle. Nothing is sent to Google Play. The defa
 
 ## Export compliance
 
-Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, Marcus 2026-11-16) because the app only uses exempt standard encryption (HTTPS/TLS via the Apple, Google and Microsoft SDKs). If custom encryption is ever added, this must be revisited.
+Declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`) because the app only uses exempt standard encryption (HTTPS/TLS via the Apple, Google and Microsoft SDKs). If custom encryption is ever added, this must be revisited.
 
 ## Troubleshooting
 

@@ -1,8 +1,8 @@
 # Background refresh (leave-by reminders)
 
-No account, API key, OAuth scope or backend call of its own. A periodic background task re-syncs the active calendar and reschedules the leave-by reminders while the app is closed. No scopes are requested; it reuses the sessions of `docs/integrations/google.md` and `microsoft.md` silently (no UI).
+A periodic background task re-syncs the active calendar and reschedules the leave-by reminders while the app is closed. It has no account, API key, scope or backend call of its own, and reuses the Google and Microsoft sessions silently ([google.md](google.md), [microsoft.md](microsoft.md)).
 
-Code: `lib/data/background/` (`background_refresh.dart` registration and dispatcher, `background_refresh_runner.dart` the run, `live_overrides.dart` the plugin wiring shared with `main()`), `lib/data/reminders/reminder_sync.dart`. Task: `docs/tasks.md` M14-4.
+Code: `lib/data/background/` (`background_refresh.dart` registration and dispatcher, `background_refresh_runner.dart` the run, `live_overrides.dart` the plugin wiring shared with `main()`), `lib/data/reminders/reminder_sync.dart`.
 
 ## Task
 - Plugin: `workmanager` (federated: `workmanager_android`, `workmanager_apple`).
@@ -14,7 +14,7 @@ Code: `lib/data/background/` (`background_refresh.dart` registration and dispatc
 ## What a run does
 1. Loads the settings. Unreadable: touches nothing. `leaveByReminders` off: cancels every pending reminder (RM-1).
 2. Refreshes the active source into the cache within 12 s, then reads the cache. A failed or timed-out refresh leaves the cache as it was.
-   - Google and Microsoft: silent session restore, then the normal sync (`docs/integrations/calendar-sync.md`).
+   - Google and Microsoft: silent session restore, then the normal sync ([calendar-sync.md](calendar-sync.md)).
    - Apple Calendar: EventKit is a method channel of the main engine only, and no native code is added for the background engine. Apple always reads the cache.
 3. Reschedules with `ReminderSync.sync(authoritative: false)`.
 
