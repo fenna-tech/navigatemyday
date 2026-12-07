@@ -4,8 +4,8 @@
 #
 # Deliberately COMMITTED (do not add ignore rules for these):
 #   pubspec.lock                   app, not a package: pin resolved versions
-#   **/*.g.dart, **/*.freezed.dart generated code is committed (CLAUDE.md:
-#   **/*.mocks.dart                "regenerate, don't edit")
+#   **/*.g.dart, **/*.freezed.dart generated code is committed
+#   **/*.mocks.dart                (regenerate, don't edit)
 #   env/*.example.json              secret-free templates
 # =============================================================================
 
@@ -89,7 +89,7 @@ key.properties
 *.certSigningRequest
 
 # --- Env / secrets ------------------------------------------------------------
-# Values come in via --dart-define-from-file=env/<flavor>.json (see CLAUDE.md).
+# Values come in via --dart-define-from-file=env/<flavor>.json (see README.md).
 .env
 .env.*
 env/*.json
@@ -100,8 +100,7 @@ dart_defines*.json
 *.secrets
 secrets/
 
-# Firebase / Google platform config. PENDING MARCUS'S DECISION: none exist yet.
-# Ignored by default. Delete these lines to commit them (see step-2 tradeoff).
+# Firebase / Google platform config files (none exist yet).
 google-services.json
 **/google-services.json
 GoogleService-Info.plist
@@ -127,12 +126,14 @@ GoogleService-Info.plist
 !.vscode/extensions.json
 !.vscode/launch.json
 
-# --- AI tooling ---------------------------------------------------------------
-# Claude: personal/local files only (CLAUDE.md, .claude/agents, .claude/skills,
-# .claude/settings.json stay tracked)
+# --- Agent files (kept local, never committed) -------------------------------
+CLAUDE.md
 CLAUDE.local.md
-.claude/settings.local.json
-.claude/worktrees/
-
-# --- Agent QA plans (techne test-designer / test-optimizer) ----------------
+AGENTS.md
+.claude/
+.agents/
+skills-lock.json
 .qa/
+docs/tasks.md
+docs/beta-tasks.md
+docs/app-map.md

@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Keep in sync with AGENTS.md and pubspec.yaml (environment.sdk).
+  # Keep in sync with README.md and pubspec.yaml (environment.sdk).
   FLUTTER_VERSION: '3.47.9'
 
 defaults:

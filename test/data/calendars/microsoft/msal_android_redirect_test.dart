@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/calendars/microsoft/msal_client.dart';
 import 'package:navigatemyday/data/places/google_app_identity.dart';
 
-// Signing-certificate SHA-1s of the app (docs/integrations/microsoft-plan.md).
+// Signing-certificate SHA-1s of the app (docs/integrations/microsoft.md).
 const _debugSha1 = '1AB9D78CDDC211B2581DB7F3F76CA1F54244B4E7';
 const _uploadSha1 = '2873641DB0A12AB4560099325D5B5DFCA3634361';
 const _playSha1 = '04FAE40230CBA94F963B6CD980728D662FBAA8A1';

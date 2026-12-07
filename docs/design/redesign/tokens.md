@@ -1,8 +1,8 @@
 # Redesign tokens: Earth default theme plus three alternates
 
-Scope: palette for the redesign (D1-3). Decided by Marcus 2026-11-16: **Earth** is the default; **Forest**, **Coast** and **Dusk** are user-selectable in Settings > Appearance, each in light and dark. Source of truth for role names: `lib/theme/app_palette.dart` (35 roles). No role is renamed or removed. Two roles are proposed (`navSurface`, `navShadow`), for 37 total. Current rules: `docs/design/theme/tokens.md`. All ratios are measured WCAG 2.2 relative-luminance ratios on opaque sRGB hex; OKLCH is `L% C H`.
+Scope: palette for the redesign (D1-3). Decided by: **Earth** is the default; **Forest**, **Coast** and **Dusk** are user-selectable in Settings > Appearance, each in light and dark. Source of truth for role names: `lib/theme/app_palette.dart` (35 roles). No role is renamed or removed. Two roles are proposed (`navSurface`, `navShadow`), for 37 total. Current rules: `docs/design/theme/tokens.md`. All ratios are measured WCAG 2.2 relative-luminance ratios on opaque sRGB hex; OKLCH is `L% C H`.
 
-Figma was not inspected: no Figma file key or variable collection was supplied (and the Figma connector needs authorisation in this session). Section 6 is a proposal for `canvas-designer`; any later mismatch with `lib/theme/` is a `CONFLICT`.
+Figma was not inspected: no Figma file key or variable collection was supplied (and the Figma connector needs authorisation in this session). Section 6 is a proposal for the design pass; any later mismatch with `lib/theme/` is a `CONFLICT`.
 
 ## 0. Summary
 
@@ -473,7 +473,7 @@ Reading it:
 - **Coast and Dusk** (cool or violet accent, green/red support colours) are the most CVD-robust: the accent separates from every status colour and only the status trio is close.
 - **Earth and Forest** (warm accent or green accent beside olive/ochre/brick) collapse toward one yellow-brown under deuteranopia/protanopia. Hue alone does not separate success, warning and error in these two. They are acceptable because the spec rule already forbids colour-only meaning: every status has an icon (check, triangle, octagon) and a text label. Marked "needs icon + label" in the table.
 - **Primary stays distinguishable from error in every scheme and mode**: the primary/error pair measures dE >= 0.044 under both simulations (Earth 0.046 light / 0.044 dark, Forest 0.047 / 0.055, Coast 0.121 / 0.130, Dusk 0.125 / 0.101). The weak pairs above are among success, warning and error, or warning against primary in Earth Light (0.025).
-- If Marcus wants Earth to pass hue-only, the lever is a cooler success (teal-green); this costs the "moss" feel. See Open question 3.
+- If the owner wants Earth to pass hue-only, the lever is a cooler success (teal-green); this costs the "moss" feel. See Open question 3.
 - Selected state in nav and lists is never colour-only: `primaryFill` pill plus filled icon variant plus label weight.
 
 ## 5. States
@@ -493,7 +493,7 @@ Derive from roles; no new literals. Same rules as `theme/tokens.md`, restated fo
 
 ## 6. Figma and code mapping
 
-### 6.1 Figma variables (proposal for `canvas-designer`)
+### 6.1 Figma variables (proposal for the design pass)
 
 - One collection **`Theme`** with **eight modes**: `Earth / Light`, `Earth / Dark`, `Forest / Light`, `Forest / Dark`, `Coast / Light`, `Coast / Dark`, `Dusk / Light`, `Dusk / Dark`. Default mode on every frame = `Earth / Light`; mode-switch a frame to preview others.
 - If eight modes is awkward for the plan's mode limit, use two collections: **`Theme`** with modes `Earth`, `Forest`, `Coast`, `Dusk` (the scheme) and **`Appearance`** with modes `Light`, `Dark`, with each variable aliasing a `Palette` primitive. Primitives collection **`Palette`** (hue-named, no roles) holds raw hex; `Theme` variables are aliases. Frames set both modes.
@@ -522,7 +522,7 @@ Derive from roles; no new literals. Same rules as `theme/tokens.md`, restated fo
 | `color/brand/microsoft` | `brandMicrosoft` |
 | `color/app-icon/<name>` | `appIcon<Name>` |
 
-FIGMA CHANGE (for `canvas-designer`): create the collection(s) above with the values in section 2; add the two NEW nav variables; build the nav pill and selected item from `color/nav/surface`, `color/accent/fill`, `color/accent/on-fill`, `color/text/muted`, `color/nav/shadow`.
+FIGMA CHANGE (for the design pass): create the collection(s) above with the values in section 2; add the two NEW nav variables; build the nav pill and selected item from `color/nav/surface`, `color/accent/fill`, `color/accent/on-fill`, `color/text/muted`, `color/nav/shadow`.
 
 ### 6.2 Code (for the builder; not edited here)
 
@@ -531,13 +531,13 @@ FIGMA CHANGE (for `canvas-designer`): create the collection(s) above with the va
 - `AppTheme.light/dark` become `AppTheme.build(AppThemeId id, Brightness b)` that picks the palette and feeds `ColorScheme` exactly as in `theme/tokens.md` section 7: `primaryFill` -> `ColorScheme.primary`, `primaryForeground` -> `onPrimary`. Mapping is unchanged; only values differ.
 - The appearance picker shows each scheme as a swatch strip of `background`, `surface`, `primaryFill`, `success`, `warning`, `error` (light or dark per current brightness).
 
-## CONFLICT items for the PM
+## CONFLICT items for the team
 
 1. **CONFLICT with `docs/design/theme/tokens.md` (dark `primaryFill`/`primaryForeground`).** Current dark: `primaryFill #2563EB` with white label; `theme/tokens.md` states `onAccent` is equivalent to `primaryForeground` on fills. New dark: `primaryFill` equals the light accent (for example Earth `#E39A74`) with a dark-ink `primaryForeground` (the scheme's dark `background`). Reason: the dark deep-accent model fails the 3:1 filled-control and selected-pill boundary on dark surfaces in all four schemes. Consequence: call sites that use `onAccent` on a `primaryFill` must use `primaryForeground`; the Home hero card on dark becomes a light-peach card with dark text (a visible change). Alternative (PRODUCT DECISION): keep a deep dark fill with cream label and accept that the selected nav pill is identified by its label/icon rather than its fill (WCAG-compliant only if the icon/label meets 3:1, which they do at ~7:1). Recommendation: the new model.
 2. **CONFLICT: badges and `appIconFounders` values change** from `theme/tokens.md` (retuned to the earth family; every ratio still >= 3). If badge hues are brand-critical, keep the old values; they also pass.
 3. **Hero card text alpha** residual from `theme/tokens.md` still applies; not re-measured here.
 
-## Open questions for Marcus
+## Open questions for the owner
 
 1. **PRODUCT DECISION:** dark filled accent model (CONFLICT 1): light accent with dark label (recommended) or deep accent with cream label.
 2. **PRODUCT DECISION:** are the retuned badge hues (and a terracotta `appIconFounders`) approved, or keep the old vivid set?

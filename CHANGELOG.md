@@ -48,7 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Redesigned Home: today's date at the top with the Settings gear; a large card for your next stop that says when to leave ("Leave by 9:27 AM", or "Leave now") when the travel time is known, with "Live ETA" (iPhone, driving) or "ETA" minutes and an "Updating travel time…" line while it is being worked out; "Later today" lists the rest of the day's stops. When nothing is left today, the card offers View Events and Saved Places. A short placeholder shows while your calendar loads, and a banner tells you when you're offline or location is off (with a shortcut to the system settings). With VoiceOver or TalkBack, the app announces the new next stop when one ends, and moving focus keeps the item above the navigation pill.
 - Settings now opens from the gear on Home (and on the Assisted Care screen); Groups is under Settings.
 - Android: back from Places or Events returns to Home.
-- Color schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
+- Colour schemes: choose Earth (new default), Forest, Coast or Dusk in Settings → Appearance; each works in light and dark mode. This picker is temporary until the redesigned Appearance page.
 - "Start directions" and "Go" open the Starting directions sheet first, then Apple Maps (iOS) or Google Maps (Android) with the event's address and travel mode, from Home and from an event's details. Assisted Care still opens Maps directly.
 - Settings redesigned: a root with seven rows (Navigation, Reminders, Calendars, Groups, Assisted Care, Appearance, About & support), each opening its own page.
 - Reminders: lead-time chips (5–30 min) that wrap on small screens, a notification permission status or banner, and a confirmation before turning leave-by alerts off.
@@ -68,7 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - New icon set across the app (Phosphor): outlined icons, filled for the selected tab or option and for status messages. Back and forward arrows mirror in right-to-left languages.
-- New default colors (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colors.
+- New default colours (Earth: warm cream and terracotta). In dark mode, filled buttons are now a light accent with dark text, and Settings and onboarding icon badges use softer, earthier colours.
 - Theme changes apply instantly, with no fade.
 - The calendar permission recovery sheet uses the new sheet style, with a Cancel button. Screen readers read its steps as "Step n of 3".
 - New onboarding: six short steps (welcome, calendar, location, notifications, maps and travel mode, theme). Connecting a calendar now happens during onboarding, and location and notification access are asked for with clear "Not now" options. "Join a shared group" is still on the welcome screen.
@@ -79,7 +79,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Connecting Google Calendar on iPhone no longer sits on "Connecting…" for 10–30 seconds after you approve access: the app no longer asks Google a second time for permissions you just granted.
 - A Google or Microsoft calendar account that needs sign-in can now be disconnected.
 - Microsoft calendar sign-in now works on Android builds installed from Google Play and on CI builds: the app picks its Microsoft sign-in redirect from the key it is signed with (debug, upload or Play App Signing), not always the debug key's.
-- Dependencies upgraded (Riverpod 3, freezed 4, drift 2.35) and the app code migrated to match; no change in behavior.
+- Dependencies upgraded (Riverpod 3, freezed 4, drift 2.35) and the app code migrated to match; no change in behaviour.
 
 ## [0.2.0] - 2026-11-16
 
@@ -119,14 +119,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings: the Simple display option is hidden (it had no effect).
 - Places: a place needs an address; deleting a place asks for confirmation; viewers of a group see its places read-only.
 - Places: the built-in sample places are gone outside the demo.
-- Dark mode: buttons, switches and other filled accent surfaces use a deeper blue so white labels stay readable; accent text is slightly brighter. Status badge colors are darker for contrast.
+- Dark mode: buttons, switches and other filled accent surfaces use a deeper blue so white labels stay readable; accent text is slightly brighter. Status badge colours are darker for contrast.
 - Appearance settings: cards and rows are slightly larger and spacing is more consistent.
 - Next Up shows today's remaining events from your calendars instead of built-in sample stops, and updates when a stop starts or ends.
 - Next Up shows "Starts at" instead of a leave-by time; the "Route all" button is removed.
 - Next Up times follow the 24-hour setting.
 - Shared groups no longer show a built-in sample group outside the demo build.
 - Group errors show short, friendly messages instead of raw error text.
-- The group Day sheet is removed.
+- The group day sheet is removed.
 - Only group owners see the Invite and Members sheet and the member count; editors and viewers can leave a group from its page.
 - Groups buttons and fields are at least 48 dp, with screen-reader labels.
 - Group event times show in your local time, grouped by day.

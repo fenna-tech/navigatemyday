@@ -1,81 +1,54 @@
-# Microsoft integration (project-specific)
+# Microsoft Calendar (Outlook)
 
-No secrets in this file. Client IDs and tenant IDs are fine to record here.
+Users can connect one Microsoft account, work, school or personal, to read their calendars and create, edit or delete events. The code is in `lib/data/calendars/microsoft/`.
 
-**Status: implemented (calendar-integration slice C, 2026-11-15) and wired into the data layer (slice E1: `CalendarAccounts`, `CalendarSyncRepository`, `ProviderCalendarCatalog`; see `calendar-sync.md`) and into the UI (Events and Home read the synced cache and are gated on `calendarAccountsProvider`; the Settings calendar picker has the connect / disconnect controls; `main.dart` calls `restoreAll`); not yet run against a live account.** `MicrosoftCalendarProvider` (`lib/data/calendars/microsoft/`) does sign-in, the calendar list, delta sync and write-back through MSAL and Graph v1.0, with unit tests over a scripted HTTP adapter and a fake MSAL client. Nothing here has run on a device: `integration-verifier` must check the items under "To verify on a device" below. All-day writes use the device's IANA time zone from `flutter_timezone` (`lib/data/calendars/device_time_zone.dart`), falling back to `UTC`. Whether a client ID is configured is `MicrosoftCalendarProvider.isConfigured` (`MSAL_CLIENT_ID` non-empty), shown as `notConfigured` in `CalendarAccounts`; the old compile-time getter `AppEnv.hasMicrosoftCredentials` had no readers left and was removed. Sample data labeled Microsoft exists only in the demo flavor (`lib/data/fakes/sample_calendars.dart`, `FakeCalendarProvider.demo`).
+## Packages
+- Sign-in: `msal_auth` 3.x (native MSAL, `SingleAccountPca`). It needs iOS 16 or later. MSAL keeps the tokens (Keychain group `com.microsoft.adalcache` on iOS, encrypted storage on Android). The app stores no tokens and logs nothing about them.
+- Graph calls: REST over dio through `createProviderDio` (`lib/data/http/provider_dio.dart`). Errors go through `mapProviderError`.
+- Files: `msal_client.dart` (`MsalClient` interface and `PluginMsalClient`), `microsoft_calendar_provider.dart`, `graph_event_mapper.dart`, `ms_event_id.dart`. Tests use `lib/data/fakes/fake_msal_client.dart`.
+- The broker (Authenticator app) is off. Sign-in opens the browser.
 
-## Package choices
-- Auth: `msal_auth` ^3.5.3 (`pubspec.yaml`; native MSAL, `SingleAccountPca`). Chosen 2026-11-15 (Marcus). Requires iOS 16.0 (the app's deployment target was raised from 15.0 to 16.0 in the three project-level build configs of `ios/Runner.xcodeproj/project.pbxproj`) and Android SDK 21 (the app's minSdk is Flutter's default 24, so no bump). Since 3.4.0 the plugin handles the iOS redirect callback itself, so `AppDelegate.swift` / `SceneDelegate.swift` need no change.
-- Graph: REST over dio through `createProviderDio` (`lib/data/http/provider_dio.dart`), separate from the NMD client (bearer token only, one refresh on 401, retries for idempotent methods on 429/502/503/504 honoring `Retry-After`). Errors map through `mapProviderError`.
-- Tokens: MSAL keeps them (Keychain on iOS via group `com.microsoft.adalcache`, encrypted storage on Android). The app persists nothing for Microsoft: `SingleAccountPca` owns the one account, so the Swift app's `nmd.msal.accountID` item is not needed and is not written (changed from the earlier plan in slice C). Access tokens are requested per call with `acquireTokenSilent` and held only in memory for the request; nothing token-related is logged.
-- Code: `msal_client.dart` (`MsalClient` interface, `PluginMsalClient` over `SingleAccountPca`, error mapping), `microsoft_calendar_provider.dart`, `graph_event_mapper.dart`, `ms_event_id.dart`; fake: `lib/data/fakes/fake_msal_client.dart`.
-- `msal_auth` 3.5.3 limits: `acquireTokenSilent` has no force-refresh option on either platform, so after a Graph 401 the one "refresh" is another silent call. If MSAL returns the same token Graph just rejected, the provider reports `needsReauth` (sign in again). iOS reports non-MSAL network errors only as a bare `MsalException` (code dropped), so offline there is recognised by message text.
-- Broker: off, as in the Swift app. iOS: `AppleConfig(broker: Broker.safariBrowser)`; Android: `broker_redirect_uri_registered: false`, `authorization_user_agent: BROWSER` in `assets/msal/android_options.json`.
-- Microsoft Graph v1.0: event id format `ms:<eventId>` (calendar ids are the raw Graph ids); one account; read and write.
+## Configuration
+- `MSAL_CLIENT_ID` and `MSAL_TENANT_ID` come from `env/<name>.json` at build time. An empty tenant means `common`, so any work, school or personal account can sign in. When the client ID is empty, Settings shows Microsoft as not set up.
+- iOS: the `msauth.$(PRODUCT_BUNDLE_IDENTIFIER)` URL type and the `msauthv2` / `msauthv3` query schemes in `Info.plist`, plus the keychain group in `Runner.entitlements`.
+- Android: `BrowserTabActivity` in `AndroidManifest.xml`, with one redirect path per signing key (debug, upload and Play App Signing). `assets/msal/android_options.json` holds the account mode, the authority and the broker setting, but no client ID.
+- Android picks its redirect URI at run time from the APK's signing certificate (`msalAndroidRedirectUri`), because CI signs with the upload key and Google Play re-signs. A new signing key needs a new `data` element in the manifest and a matching redirect URI in the Entra app registration. The hash is `echo <sha1 hex> | xxd -r -p | base64`.
 
-## Registration
-All builds share one app identity; dev/prod/demo differ only in `env/<name>.json` values. Android needs one redirect URI per signing key (debug, upload, Play app signing). IDs are recorded below and are supplied at build time via `env/<name>.json` (read through `--dart-define`; `env/<name>.example.json` lists `MSAL_CLIENT_ID` and `MSAL_TENANT_ID` with no values).
+## Scopes
+| Scope | Why |
+|---|---|
+| `User.Read` | Account label |
+| `Calendars.ReadWrite` | Read calendars and events, and create, edit or delete events |
 
-| Build | Bundle ID / package | Client ID | Authority (common / organizations / consumers / tenant) | iOS redirect | Android redirects (debug / upload / Play hash) |
-|---|---|---|---|---|---|
-| All builds (one identity) | iOS `tech.fenna.navigatemyday` (`ios/Runner.xcodeproj/project.pbxproj`; lowercased from `tech.fenna.NavigateMyDay` in commit fa903cf); Android `tech.fenna.navigatemyday` (`android/app/build.gradle.kts`) | `6c73dc65-375a-455a-9236-3bfd72391a66` (`--dart-define=MSAL_CLIENT_ID`, `app_env.dart`) | `common` (any work/school account + personal Microsoft accounts). `AppEnv.msalTenant` returns `MSAL_TENANT_ID`, or `common` when it is empty. Entra app registered in home tenant `8d4ed423-3d1e-446e-a936-9ba184ae1693`; Supported account types must be "Accounts in any organizational directory and personal Microsoft accounts" (not yet confirmed). Android's `assets/msal/android_options.json` fixes the audience to `AzureADandPersonalMicrosoftAccount` (= `common`); a non-`common` tenant needs that file changed too | `msauth.tech.fenna.navigatemyday://auth` (what MSAL derives from the bundle ID; set as the `msauth.$(PRODUCT_BUNDLE_IDENTIFIER)` URL type in `ios/Runner/Info.plist`). Registered in Entra by Marcus (2026-11-15); the old `msauth.tech.fenna.NavigateMyDay://auth` is no longer used | debug: `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D` (signature hash `GrnXjN3CEbJYHbfz92yh9UJEtOc=`, matches `~/.android/debug.keystore`; `kMsalAndroidDebugRedirectUri`). Registered in Entra by Marcus (2026-11-15). Upload: `msauth://tech.fenna.navigatemyday/KHNkHbChKrRWAJkyXVtd%2FKNjQ2E%3D` (hash `KHNkHbChKrRWAJkyXVtd/KNjQ2E=`, SHA-1 `28:73:64:1D:...:43:61`; CI signs release builds with it; `kMsalAndroidUploadRedirectUri`). Registered in Entra by Marcus (2026-11-17). Play App Signing: `msauth://tech.fenna.navigatemyday/BPrkAjDLqU%2BWO2zZgHKNZi%2B6qKE%3D` (hash `BPrkAjDLqU+WO2zZgHKNZi+6qKE=`, SHA-1 `04:FA:E4:02:...:A8:A1`; Google Play re-signs uploaded builds with it; `kMsalAndroidPlayRedirectUri`). Registered in Entra by Marcus (2026-11-17). The SHA-1s are in `google.md`; each hash is `echo <hex> \| xxd -r -p \| base64` |
+MSAL adds `openid`, `profile` and `offline_access`. Scopes are defined in `kMicrosoftCalendarScopes`. Don't change them without the owner's approval.
 
-Platform config done in slice A:
-- iOS `ios/Runner/Info.plist`: URL type `msauth.$(PRODUCT_BUNDLE_IDENTIFIER)`; `LSApplicationQueriesSchemes` `msauthv2`, `msauthv3`. `ios/Runner/Runner.entitlements` (new, referenced by the three Runner build configs): keychain group `$(AppIdentifierPrefix)com.microsoft.adalcache`; this needs the Keychain Sharing capability on the App ID, which Xcode automatic signing adds.
-- Android `AndroidManifest.xml`: `ACCESS_NETWORK_STATE`; `com.microsoft.identity.client.BrowserTabActivity` (exported) with scheme `msauth`, host `tech.fenna.navigatemyday`, one `data` element per signing key with path `/GrnXjN3CEbJYHbfz92yh9UJEtOc=` (debug), `/KHNkHbChKrRWAJkyXVtd/KNjQ2E=` (upload) and `/BPrkAjDLqU+WO2zZgHKNZi+6qKE=` (Play App Signing), unencoded. Each additional signing key needs its own `data` element and Entra redirect URI.
-- Android redirect chosen at runtime (`msal_auth` takes one redirect per `SingleAccountPca.create`): `PluginMsalClient` reads the APK's signing SHA-1 through the `navigatemyday/app_identity` method channel (`MethodChannelAndroidCertLookup`, `lib/data/places/`) and derives `msauth://tech.fenna.navigatemyday/` + URL-encoded base64 of the SHA-1 bytes (`msalAndroidRedirectUri`), the same value MSAL computes by its own formula (SHA-1, base64 NO_WRAP, URL-encoded). The app reads `apkContentsSigners[0]` while MSAL reads `signingCertificateHistory[0]` for a single signer, so they differ only for a key with a rotation lineage (none of ours has one). MSAL checks the redirect against the signature itself only in broker mode, which is off here, but Microsoft requires the per-key redirect, so it is registered for every signing key. A missing, malformed or failing lookup gives the debug redirect. It is resolved once per PCA creation. A key whose redirect is not declared in the manifest and registered in Entra still fails with MSAL's configuration error. A build-time `--dart-define` was rejected: CI signs with the upload key and Play re-signs afterwards, so the build cannot know the final key.
-- Android MSAL options file `assets/msal/android_options.json` (registered in `pubspec.yaml`): account mode `SINGLE`, authority AAD / `AzureADandPersonalMicrosoftAccount`, broker off, browser sign-in, PII logging off. It holds no client ID or redirect URI (`SingleAccountPca.create` adds them from Dart). It is deliberately not named `msal_config*.json`, which `.gitignore` excludes.
+Some organizations block user consent. MSAL errors `AADSTS65001`, `AADSTS90094` and `AADSTS90095` map to `forbidden` with `serverCode: admin_consent_required`, which the user can't fix by reconnecting. A sign-in that grants fewer scopes than requested maps to `serverCode: declined_scope`, and the account then needs to reconnect.
 
-Note for registration: the Android package and the iOS bundle ID are now the same string, `tech.fenna.navigatemyday` (the iOS one was lowercased in commit fa903cf). Registration changes need Marcus's approval (CLAUDE.md hard rules).
+## Graph calls
+Base URL `https://graph.microsoft.com/v1.0/`. Paging and delta links are followed only on that host, up to 100 pages per call.
 
-Orchestration: which calendars are fetched, when delta links reset, partial failure and write-through live in the sync repository, not in the provider: `docs/integrations/calendar-sync.md`. A `forbidden` with `serverCode: declined_scope` (fewer scopes granted than requested) reaches `CalendarAccounts.markNeedsReauth` like an expired session; `admin_consent_required` does not (the user cannot fix it by connecting again).
+| Call | Endpoint | Notes |
+|---|---|---|
+| Calendar list | `GET me/calendars?$select=id,name,hexColor,canEdit` | Writable means `canEdit`. A missing or bad `hexColor` becomes grey |
+| Events | `GET me/calendars/{id}/calendarView/delta` | Sends `Prefer: outlook.timezone="UTC"`. The final `@odata.deltaLink` is the sync token. `@removed` or `isCancelled` removes the event. A 410, or a 400 while holding a token, triggers one full refetch |
+| Create | `POST me/calendars/{id}/events` | Sends `subject`, `isAllDay`, `start`, `end` and `location`. Never `body` |
+| Edit | `PATCH me/events/{id}` | Same fields. An empty location clears it. Moving an event to another calendar isn't supported |
+| Delete | `DELETE me/events/{id}` | 404 and 410 count as success |
 
-## Account types supported
-DECIDED (2026-11-15): any account. Authority `common`; supports work/school accounts from any tenant and personal Microsoft accounts. Note: some organizations require admin consent for third-party apps; their users may see an approval-required screen.
+GET and DELETE retry on 429 and 502 to 504, and honour `Retry-After`. POST and PATCH never retry. After a 401 the provider makes one more silent token call. `msal_auth` can't force a refresh, so if the token doesn't change, the account needs to reconnect. Event bodies are never read or written.
 
-Evidence (the code does not request a sign-in): the onboarding copy describes the source as "Exchange & Office 365 work accounts" (`lib/features/onboarding/onboarding_flow.dart:295`; this string appears only in onboarding, not in the picker) while the sample calendar account is a personal address `alex@outlook.com` (`app_settings.dart:490`) (context for the decision above).
+## Time
+- Event times arrive as UTC without an offset and are read as UTC.
+- All-day events use only the date part, with Graph's exclusive end.
+- All-day writes send midnight in the device's time zone (`flutter_timezone`, `UTC` as a fallback). Timed writes send UTC.
+- The fetch window is today 00:00 to 31 days later, local time. Delta links reset daily.
 
-## Scopes in use
-Requested by `MicrosoftCalendarProvider` (slice C) on the interactive sign-in the user starts when connecting Microsoft (the point of use), and re-used silently for every Graph call. No scope was added or changed in slice C. MSAL adds `openid`, `profile` and `offline_access` itself (the refresh token).
+## Disconnect
+MSAL's sign-out clears the account and tokens on the device. The grant at Microsoft isn't revoked. The cached events are cleared even if sign-out fails. See [calendar-sync.md](calendar-sync.md).
 
-| Scope | Admin consent? | Personal accounts supported? | Requested where | Why |
-|---|---|---|---|---|
-| `User.Read` | No (user-consentable) | Yes | Calendar integration, Microsoft provider (`kMicrosoftCalendarScopes` in `lib/data/calendars/microsoft/microsoft_calendar_provider.dart`) | Account label (UPN) |
-| `Calendars.ReadWrite` | No by default (user-consentable); a tenant policy can require admin approval | Yes | same | Read calendars and events, create / edit / delete events (write-back, decided 2026-11-15) |
-
-A user in a tenant that blocks user consent gets an admin-approval screen they cannot resolve. MSAL errors containing `AADSTS65001`, `AADSTS90094` or `AADSTS90095` map to `AppFailure.forbidden(serverCode: 'admin_consent_required')`; a sign-in that granted fewer scopes than requested maps to `forbidden(serverCode: 'declined_scope')`. The UI can tell them apart by `serverCode`. (`AppFailure` has no dedicated kind; a distinct one is a PM decision.) `Calendars.ReadWrite.Shared` and `Calendars.Read` are not requested.
-
-## Graph endpoints called
-Base `https://graph.microsoft.com/v1.0/` (`kGraphBaseUrl`), through `createProviderDio` (bearer token, one replay after a 401, retries of GET/DELETE on 429/502/503/504 honoring `Retry-After`, otherwise exponential backoff with jitter; POST and PATCH are never retried). Paging and delta links are followed only when they are `https://graph.microsoft.com/...` (the bearer token is never sent to another host), at most 100 pages per call.
-
-| Endpoint | Query / headers | Paging / delta | Notes |
-|---|---|---|---|
-| `GET me/calendars` | `$select=id,name,hexColor,canEdit&$top=100` | follow `@odata.nextLink` | Writable = `canEdit` (default true). Sorted by name, case-insensitive. `hexColor` empty or not `#rrggbb` becomes neutral grey `0xFF8E8E93` |
-| `GET me/calendars/{id}/calendarView/delta` | `startDateTime`, `endDateTime` (UTC, first request only); header `Prefer: outlook.timezone="UTC", odata.maxpagesize=200` on every request | follow `@odata.nextLink`; the final `@odata.deltaLink` URL is the sync token and is requested as stored on the next sync | No `$select`: Microsoft's `event: delta` page states a calendarView delta cannot be narrowed with `$select` (checked 2026-11-15). `body` and `bodyPreview` are never read. `@removed` or `isCancelled` removes (`ms:<id>`). 410, or 400 while holding a token: one full refetch (`fullResync: true`), a second expiry is `gone`. `@removed` can also name events outside the window; the cache ignores unknown ids |
-| `POST me/calendars/{id}/events` | `Prefer: outlook.timezone="UTC"` | | Body: `subject`, `isAllDay`, `start`, `end`, `location.displayName` (only when set). Never `body` |
-| `PATCH me/events/{id}` | same | | Same fields; `location` is always sent, so an emptied location is cleared (this replaces the whole `location` object at Graph, dropping its address and coordinates, as the Swift app did). Never `body`. An event is never moved: the provider refuses (`badRequest`) an edit whose `calendarId` differs from the one it read the event under this session |
-| `DELETE me/events/{id}` | | | 404 and 410 are success. Calendar ids and event ids are percent-encoded per path segment (`/`, `+`, `=` are escaped) |
-
-Writes check `isWritable` first and fail with `forbidden` before any request. `GET me/calendars/{id}/calendarView/delta` is the form the Swift app used; the `event: delta` page documents only `me/calendarView/delta` (primary calendar) and `users/{id}/calendarView/delta`, so the per-calendar path needs the live check below.
-
-### Time handling
-- Event times arrive as UTC without an offset (`2026-10-24T16:00:00.0000000`) and are read as UTC instants.
-- All-day (`isAllDay`): only the DATE part of `start.dateTime` / `end.dateTime` is used, as written, and becomes a local `DateTime(y, m, d)`; the end is Graph's exclusive next midnight. The zone is never converted. **Needs live-account check:** this assumes Graph returns an all-day event as midnight (`T00:00:00`) when asked for `outlook.timezone="UTC"`. If an all-day event created in a zone east of UTC comes back as e.g. `T15:00:00` on the previous date, the date part is wrong for that event.
-- All-day writes: `{dateTime: 'yyyy-MM-ddT00:00:00', timeZone: <device IANA zone>}` with `isAllDay: true` (Graph requires midnight in one zone). `MicrosoftCalendarProvider` takes the zone from its `deviceTimeZone` callback, which `calendarLiveOverrides()` wires to `deviceTimeZoneName()` (`lib/data/calendars/device_time_zone.dart`, over `flutter_timezone`); when the platform does not report a zone it writes `UTC`. Timed writes are UTC wall time with `timeZone: 'UTC'`.
-- Fetch window: local today 00:00 to local today + 31 days 00:00, sent as UTC by the caller. Synced events are cached on device (`lib/data/calendars/calendar_cache.dart`); delta links are reset daily.
-
-### To verify on a device (`integration-verifier`)
-1. Sign-in with a personal account and with a work/school account (iOS and Android); on Android the redirect is chosen from the signing key: a debug build uses `msauth://tech.fenna.navigatemyday/GrnXjN3CEbJYHbfz92yh9UJEtOc%3D`, a CI-artifact build the upload one, a Play-installed build the Play one (all three are in the manifest and registered in Entra). Check a Play-installed build (Beta 1) and a debug build both connect.
-2. `me/calendars/{id}/calendarView/delta` accepts the per-calendar path, returns a `@odata.deltaLink`, and the stored link works on the next sync.
-3. All-day events created in several zones come back as midnight in UTC (see above); create and edit an all-day event from the app and check it in Outlook.
-4. Edit a recurring occurrence (only that occurrence changes) and an event with a long or HTML body (body untouched).
-5. Offline on iOS maps to `offline` (message-text match), a revoked session maps to `needsReauth`, a tenant that blocks consent maps to `forbidden` with `serverCode: admin_consent_required`.
-
-## Known quirks
-- `CalendarAccounts` reads `notConfigured` when `MSAL_CLIENT_ID` is empty (the provider's `isConfigured`); the Settings account section then shows the "not set up" message. There are no sample Microsoft calendars outside the demo flavor (`FakeCalendarProvider.demo`, `lib/data/fakes/sample_calendars.dart`); dev and prod show only what the signed-in account has.
-- Microsoft is selectable as the active source in Settings -> calendar picker (`calendar_picker_page.dart`), where Connect runs the interactive MSAL sign-in. Disconnect lives in `lib/features/settings/pages/calendars_settings_page.dart` and `lib/features/settings/widgets/disconnect_account_button.dart`, and goes through `CalendarAccounts.disconnect` (`docs/integrations/calendar-sync.md`).
-- Sign-out (`MicrosoftCalendarProvider.signOut`) is best effort. It calls MSAL's sign-out, which clears the account and tokens on the device; the grant at Microsoft is not guaranteed to be revoked. A failure is returned to `CalendarAccounts`, which ignores it (as it does a timeout after 15 s) and forgets the cached events anyway. The in-memory session is cleared on every path (`finally`).
-- `MSAL_TENANT_ID` is read through `AppEnv.msalTenant` (empty -> `common`); `PluginMsalClient` uses it for the iOS authority (Android's authority is fixed in `android_options.json`).
-- All-day and time zone handling are mapped in `graph_event_mapper.dart` (see "Time handling" above); the Swift app parsed all-day events as UTC instants, which put them on the previous local day west of UTC. That is not copied.
-- Read-only calendars (holidays) are modeled via `isWritable` (Graph `canEdit`); the event sheets hide edit and delete for them and the sync repository refuses the write before any request.
-- Decided 2026-11-15 (were open): authority `common`; scopes `User.Read` + `Calendars.ReadWrite`; library `msal_auth`; the account id is the only value the app stores (it is also recorded with the event cache as the owner marker, `calendar-sync.md`); the Microsoft ID token is NOT sent to the NMD backend.
+## Check on a device
+1. Sign in with a personal account and a work or school account, on iOS and Android. On Android, try a debug build and a build installed from Google Play.
+2. The per-calendar delta path returns a delta link, and the next sync works with it.
+3. All-day events created in different time zones show on the right day. Create and edit one in the app and check it in Outlook.
+4. Editing one occurrence of a recurring event changes only that occurrence. An event with a long or HTML body keeps its body.
+5. Offline on iOS reads as offline, a revoked session as needs reauth, and a tenant that blocks consent as `admin_consent_required`.

@@ -1,6 +1,6 @@
-# Theme tokens (M5): app-wide semantic color roles
+# Theme tokens (M5): app-wide semantic colour roles
 
-Source of truth: `AppPalette` `ThemeExtension` in `lib/theme/app_palette.dart` (35 roles after M5). Baseline before M5: 13 roles in `lib/core/theme/app_theme.dart` plus 66 literal color lines in widgets; the tables below record that baseline. All ratios below are measured WCAG 2.x relative-luminance ratios (sRGB hex, opaque). Existing values are kept unless they fail; every change is marked **CHANGED** or **NEW**.
+Source of truth: `AppPalette` `ThemeExtension` in `lib/theme/app_palette.dart` (35 roles after M5). Baseline before M5: 13 roles in `lib/core/theme/app_theme.dart` plus 66 literal colour lines in widgets; the tables below record that baseline. All ratios below are measured WCAG 2.x relative-luminance ratios (sRGB hex, opaque). Existing values are kept unless they fail; every change is marked **CHANGED** or **NEW**.
 
 Naming decision: existing field names are kept (`foreground`, `mutedForeground`, `primary`, ...) to avoid renaming hundreds of call sites in a migration. Aliases (`textPrimary`) are not added.
 
@@ -12,7 +12,7 @@ Legend: CS = Material `ColorScheme` slot it also feeds. EXT = `AppPalette` exten
 |---|---|---|---|
 | `background` | Page/scaffold backdrop | `scaffoldBackgroundColor` (not a CS slot) | existing |
 | `surface` | Cards, sheets, nav bar | CS `surface` | existing |
-| `foreground` | Primary text and icons | CS `onSurface` (+ `textTheme` colors) | existing |
+| `foreground` | Primary text and icons | CS `onSurface` (+ `textTheme` colours) | existing |
 | `mutedForeground` | Secondary text, captions, inactive icons | CS `onSurfaceVariant` | existing |
 | `border` | Hairline dividers, card outlines (decorative) | CS `outlineVariant`, `dividerColor` | existing |
 | `borderStrong` | Boundary of an input/control that must be perceivable | CS `outline` | **NEW** |
@@ -30,16 +30,16 @@ Legend: CS = Material `ColorScheme` slot it also feeds. EXT = `AppPalette` exten
 | `heroButton` | Button fill on the Home hero card (light: white, dark: `surface`) | EXT | **NEW** |
 | `heroButtonForeground` | Label on `heroButton` | EXT | **NEW** |
 | `scrim` | Black overlay for pills/chips on `primaryFill` (alpha applied at the call site) | CS `scrim` | **NEW** (replaces `Colors.black`) |
-| `shadow` | Shadow color (alpha at call site) | CS `shadow` | **NEW** (replaces `Colors.black`) |
+| `shadow` | Shadow colour (alpha at call site) | CS `shadow` | **NEW** (replaces `Colors.black`) |
 | `badgeBlue` / `badgeBlueLight` / `badgeGreen` / `badgeAmber` / `badgeCyan` / `badgePurple` / `badgeRed` / `badgePink` / `badgeIndigo` / `badgeSlate` | Fill of a 28-40 px icon badge that carries a white glyph (`onAccent`). Same value in light and dark | EXT | **NEW** (3 values **CHANGED**, see 2) |
-| `brandMicrosoft` | Microsoft provider badge (brand color) | EXT | **NEW** |
+| `brandMicrosoft` | Microsoft provider badge (brand colour) | EXT | **NEW** |
 | `appIconStandard` / `appIconMonochrome` / `appIconFounders` | App-icon preview swatches; theme-independent | EXT | **NEW** |
 
 Role count: 13 existing + 22 new (`primaryFill`, `borderStrong`, `errorForeground`, `onAccent`, `heroButton`, `heroButtonForeground`, `scrim`, `shadow`, `brandMicrosoft`, 10 badges, 3 app icons) = **35 fields**.
 
-Not roles (leave as is): `Colors.transparent` (18 uses; a "no fill" value, not a color decision), alpha applied to roles via `.withValues(alpha:)`.
+Not roles (leave as is): `Colors.transparent` (18 uses; a "no fill" value, not a colour decision), alpha applied to roles via `.withValues(alpha:)`.
 
-Out of this file: per-event user colors (`Color(event.colorValue)`, `event_detail_sheet.dart:210`) are data, not theme. No travel-mode (`travelWalk` etc.) colors exist in `lib/` today; none added. If travel modes later get colors, that is a new task.
+Out of this file: per-event user colours (`Color(event.colorValue)`, `event_detail_sheet.dart`) are data, not theme. No travel-mode (`travelWalk` etc.) colours exist in `lib/` today; none added. If travel modes later get colours, that is a new task.
 
 ## 2. Values (NEW or CHANGED)
 
@@ -51,10 +51,10 @@ Out of this file: per-event user colors (`Color(event.colorValue)`, `event_detai
 | `errorForeground` | `#FFFFFF` | `#181C24` | white / 22.6% 0.017 264 | White on dark `#F87171` is ~2.8:1; dark ink is 6.17:1. |
 | `borderStrong` | `#7A8394` | `#6C7586` | 60.8% 0.028 263 / 56.1% 0.029 263 | Neutral, same hue as `border`; >=3:1 on its surface (WCAG 1.4.11) for input outlines. |
 | `onAccent` | `#FFFFFF` | `#FFFFFF` | white | Glyph on saturated fills; constant. |
-| `heroButton` | `#FFFFFF` | `#222732` (= `surface`) | - | Today `Colors.white` / `palette.surface` chosen by `isLight` in `next_stop_hero_card.dart:33`. |
+| `heroButton` | `#FFFFFF` | `#222732` (= `surface`) | - | Today `Colors.white` / `palette.surface` chosen by `isLight` in `next_stop_hero_card.dart`. |
 | `heroButtonForeground` | `#2563EB` | `#93C5FD` | - | Today `primary` / `primarySoftForeground` by `isLight` (line 34). |
 | `scrim` | `#000000` | `#000000` | - | Alpha stays at call site (0.2 on ETA pill). |
-| `shadow` | `#000000` | `#000000` | - | Alpha stays at call site (0.04 in `group_invite_members_sheet.dart:367`). |
+| `shadow` | `#000000` | `#000000` | - | Alpha stays at call site (0.04 in `group_invite_members_sheet.dart`). |
 | `badgeBlue` | `#2563EB` | same | 54.6% 0.215 263 | Existing literal. |
 | `badgeBlueLight` | `#3B82F6` | same | 62.3% 0.188 260 | Existing literal. |
 | `badgeGreen` | `#00A770` **CHANGED** from `#10B981` | same | 64.3% 0.143 161 | White on `#10B981` was 2.54:1 (<3:1). |
@@ -65,7 +65,7 @@ Out of this file: per-event user colors (`Color(event.colorValue)`, `event_detai
 | `badgePink` | `#EC4899` | same | 65.6% 0.212 354 | Existing. |
 | `badgeIndigo` | `#6366F1` | same | 58.5% 0.204 277 | Existing. |
 | `badgeSlate` | `#64748B` | same | 55.4% 0.041 257 | Existing. |
-| `brandMicrosoft` | `#0078D4` | same | 56.8% 0.167 251 | Microsoft brand color; do not tune. |
+| `brandMicrosoft` | `#0078D4` | same | 56.8% 0.167 251 | Microsoft brand colour; do not tune. |
 | `appIconStandard` | `#2563EB` | same | - | Preview of the standard icon. |
 | `appIconMonochrome` | `#1E232D` | same | 25.6% 0.020 264 | Preview of the monochrome icon. |
 | `appIconFounders` | `#D97706` | same | 66.6% 0.157 58 | Preview of the founders icon. |
@@ -113,14 +113,14 @@ Thresholds: 4.5 text, 3.0 large text / icons / UI. PASS unless noted.
 | `onAccent` / `brandMicrosoft` | 4.53 | same | PASS |
 
 Residual failures (call-site, not a palette value):
-- **Hero card text at reduced alpha** (`next_stop_hero_card.dart:84,144`): `primaryForeground` at alpha 0.82 on `primaryFill` measures **4.01:1** (FAIL for 11 px overline and caption text). At alpha 0.95 (lines 132) it is 4.82 (PASS). Fix at call site: use alpha >= 0.95 (or solid `primaryForeground`) for text. The gradient end (`primary` at 0.92) was not measured.
+- **Hero card text at reduced alpha**: `primaryForeground` at alpha 0.82 on `primaryFill` measures **4.01:1** (FAIL for 11 px overline and caption text). At alpha 0.95 (lines 132) it is 4.82 (PASS). Fix at call site: use alpha >= 0.95 (or solid `primaryForeground`) for text. The gradient end (`primary` at 0.92) was not measured.
 - **Role misuse**: `primary` on `primarySoft` measures 4.48 light / 3.48 dark. Text on `primarySoft` must use `primarySoftForeground`, never `primary`.
-- Disabled controls (`primary` at alpha 0.4, `groups_hub_page.dart:765`) are exempt from contrast (WCAG 1.4.3 exception for inactive components).
-- Not verified: text on `badge*` at alpha 0.12 tints (`onboarding_flow.dart:869`, `event_detail_sheet.dart:210`) and any `.withValues(alpha:)` blend other than the hero ones above; gradient colors.
+- Disabled controls (`primary` at alpha 0.4, `groups_hub_page.dart`) are exempt from contrast (WCAG 1.4.3 exception for inactive components).
+- Not verified: text on `badge*` at alpha 0.12 tints and any `.withValues(alpha:)` blend other than the hero ones above; gradient colours.
 
 ## 4. Figma <-> code mapping
 
-Figma variables were not checked: no Figma file key or frame link for the theme was supplied in the work order or `docs/design/*/flow.md`. Treat the mapping below as the proposed Figma variable names (Figma variable -> `AppPalette` field); if the file's variables differ, that is a `CONFLICT` for the PM.
+Figma variables were not checked against this file. Treat the mapping below as the proposed Figma variable names (Figma variable -> `AppPalette` field); if the file's variables differ, that is a `CONFLICT` for the team.
 
 | Proposed Figma variable | `AppPalette` field |
 |---|---|
@@ -143,7 +143,7 @@ Figma variables were not checked: no Figma file key or frame link for the theme 
 | `color/brand/microsoft` | `brandMicrosoft` |
 | `color/app-icon/<name>` | `appIcon<Name>` |
 
-FIGMA CHANGE (for `canvas-designer`, if these variables are missing): add the NEW and CHANGED variables above in both Light and Dark modes.
+FIGMA CHANGE (for the design pass, if these variables are missing): add the NEW and CHANGED variables above in both Light and Dark modes.
 
 ## 5. States
 
@@ -152,11 +152,11 @@ Derive from roles; do not add literals.
 | State | Rule |
 |---|---|
 | Pressed (filled button) | `primaryFill` with white overlay 0.12 on dark, black overlay 0.10 on light (use `scrim`/`onAccent`), or Cupertino default opacity 0.7. Label stays `primaryForeground`. |
-| Pressed (row/list) | `primarySoft` at alpha 0.3 (current `app_shell.dart:185`). |
+| Pressed (row/list) | `primarySoft` at alpha 0.3 (current `app_shell.dart`). |
 | Selected | Background `primarySoft`, label/icon `primarySoftForeground` (>=5.81), optional 1 px `primary` border at 0.3 alpha. |
 | Focus ring | 2 px `primary`; >=4.9:1 on `surface` and `background` in both modes (needs >=3). |
-| Disabled | Same role at alpha 0.4 (current `groups_hub_page.dart:765`); exempt from contrast. Never convey disabled by color only. |
-| Error field | Outline `error`, message text `error`; icon alongside, never color alone. |
+| Disabled | Same role at alpha 0.4 (current `groups_hub_page.dart`); exempt from contrast. Never convey disabled by colour only. |
+| Error field | Outline `error`, message text `error`; icon alongside, never colour alone. |
 
 ## 6. Literal -> role mapping
 
@@ -164,34 +164,34 @@ Matched by value and by use context. "Check" = glyph/surface context was only pa
 
 | Literal | Location(s) (path:line) | Role |
 |---|---|---|
-| `Colors.white` as glyph/label on a saturated fill | `settings/calendar_picker_page.dart:211`, `settings/settings_page.dart:364`, `settings/appearance_page.dart:472`, `places/places_page.dart:81`, `groups/groups_hub_page.dart:774,781`, `groups/widgets/group_invite_members_sheet.dart:443,451`, `events/widgets/event_detail_sheet.dart:457,465`, `onboarding/onboarding_flow.dart:457,523,768,952` | `onAccent` (on `primaryFill` fills: `primaryForeground` is equivalent) |
-| `Colors.white` button fill, light theme only | `home/widgets/next_stop_hero_card.dart:33` | `heroButton` (replace the `isLight` branch) |
-| `isLight ? palette.primary : palette.primarySoftForeground` | `home/widgets/next_stop_hero_card.dart:34-36` | `heroButtonForeground` |
-| `Colors.black.withValues(alpha: 0.2)` | `home/widgets/next_stop_hero_card.dart:96` | `scrim` @ 0.2 |
-| `Colors.black.withValues(alpha: 0.04)` | `groups/widgets/group_invite_members_sheet.dart:367` | `shadow` @ 0.04 |
-| `onError: Colors.white` | `lib/core/theme/app_theme.dart:177,204` (baseline; moved to `lib/theme/` in M5) | `errorForeground` |
-| `Color(0xFF2563EB)` badge | `settings/settings_page.dart:136`, `onboarding/onboarding_flow.dart:172,280` | `badgeBlue` |
-| `Color(0xFF2563EB)` app icon swatch | `settings/appearance_page.dart:312` | `appIconStandard` |
-| `Color(0xFF3B82F6)` badge | `settings/settings_page.dart:200,232` | `badgeBlueLight` |
-| `Color(0xFF10B981)` | `settings/settings_page.dart:144,240`, `onboarding/onboarding_flow.dart:450` | `badgeGreen` (CHANGED value) |
-| `Color(0xFFF59E0B)` | `settings/settings_page.dart:152`, `onboarding/onboarding_flow.dart:179,516` | `badgeAmber` (CHANGED value) |
-| `Color(0xFFD97706)` badge | `settings/settings_page.dart:289` | `badgeAmber` |
-| `Color(0xFFD97706)` app icon swatch | `settings/appearance_page.dart:333` | `appIconFounders` |
-| `Color(0xFF06B6D4)` | `settings/settings_page.dart:160` | `badgeCyan` (CHANGED value) |
-| `Color(0xFF8B5CF6)` | `settings/settings_page.dart:168`, `onboarding/onboarding_flow.dart:186` | `badgePurple` |
-| `Color(0xFFEF4444)` | `settings/settings_page.dart:184`, `onboarding/onboarding_flow.dart:270` | `badgeRed` |
-| `Color(0xFFEC4899)` | `settings/settings_page.dart:223`, `onboarding/onboarding_flow.dart:761` | `badgePink` |
-| `Color(0xFF6366F1)` | `settings/settings_page.dart:257` | `badgeIndigo` |
-| `Color(0xFF64748B)` | `settings/settings_page.dart:280` | `badgeSlate` |
-| `Color(0xFF0078D4)` | `onboarding/onboarding_flow.dart:290` | `brandMicrosoft` |
-| `Color(0xFF1E232D)` | `settings/appearance_page.dart:323` | `appIconMonochrome` |
-| `CupertinoColors.systemGrey6` | `groups/groups_hub_page.dart:167` | `background` |
-| `CupertinoColors.systemGrey4` | `groups/groups_hub_page.dart:170` | `border` (or `borderStrong` if it outlines an input; check) |
-| `CupertinoColors.activeBlue` | `groups/groups_hub_page.dart:178` | `primary` |
-| `CupertinoColors.systemBackground.resolveFrom(ctx)` | `events/widgets/event_editor_sheet.dart:214` | `surface` |
+| `Colors.white` as glyph/label on a saturated fill | `settings/calendar_picker_page.dart`, `settings/settings_page.dart`, `settings/appearance_page.dart`, `places/places_page.dart`, `groups/groups_hub_page.dart`, `groups/widgets/group_invite_members_sheet.dart`, `events/widgets/event_detail_sheet.dart`, `onboarding/onboarding_flow.dart` | `onAccent` (on `primaryFill` fills: `primaryForeground` is equivalent) |
+| `Colors.white` button fill, light theme only | `home/widgets/next_stop_hero_card.dart` | `heroButton` (replace the `isLight` branch) |
+| `isLight ? palette.primary : palette.primarySoftForeground` | `home/widgets/next_stop_hero_card.dart` | `heroButtonForeground` |
+| `Colors.black.withValues(alpha: 0.2)` | `home/widgets/next_stop_hero_card.dart` | `scrim` @ 0.2 |
+| `Colors.black.withValues(alpha: 0.04)` | `groups/widgets/group_invite_members_sheet.dart` | `shadow` @ 0.04 |
+| `onError: Colors.white` | `lib/core/theme/app_theme.dart` (baseline; moved to `lib/theme/` in M5) | `errorForeground` |
+| `Color(0xFF2563EB)` badge | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgeBlue` |
+| `Color(0xFF2563EB)` app icon swatch | `settings/appearance_page.dart` | `appIconStandard` |
+| `Color(0xFF3B82F6)` badge | `settings/settings_page.dart` | `badgeBlueLight` |
+| `Color(0xFF10B981)` | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgeGreen` (CHANGED value) |
+| `Color(0xFFF59E0B)` | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgeAmber` (CHANGED value) |
+| `Color(0xFFD97706)` badge | `settings/settings_page.dart` | `badgeAmber` |
+| `Color(0xFFD97706)` app icon swatch | `settings/appearance_page.dart` | `appIconFounders` |
+| `Color(0xFF06B6D4)` | `settings/settings_page.dart` | `badgeCyan` (CHANGED value) |
+| `Color(0xFF8B5CF6)` | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgePurple` |
+| `Color(0xFFEF4444)` | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgeRed` |
+| `Color(0xFFEC4899)` | `settings/settings_page.dart`, `onboarding/onboarding_flow.dart` | `badgePink` |
+| `Color(0xFF6366F1)` | `settings/settings_page.dart` | `badgeIndigo` |
+| `Color(0xFF64748B)` | `settings/settings_page.dart` | `badgeSlate` |
+| `Color(0xFF0078D4)` | `onboarding/onboarding_flow.dart` | `brandMicrosoft` |
+| `Color(0xFF1E232D)` | `settings/appearance_page.dart` | `appIconMonochrome` |
+| `CupertinoColors.systemGrey6` | `groups/groups_hub_page.dart` | `background` |
+| `CupertinoColors.systemGrey4` | `groups/groups_hub_page.dart` | `border` (or `borderStrong` if it outlines an input; check) |
+| `CupertinoColors.activeBlue` | `groups/groups_hub_page.dart` | `primary` |
+| `CupertinoColors.systemBackground.resolveFrom(ctx)` | `events/widgets/event_editor_sheet.dart` | `surface` |
 | `Colors.transparent` | 18 lines in `calendar_picker_page`, `settings_page`, `appearance_page`, `permission_recovery_sheet`, `next_stop_hero_card`, `place_editor_sheet`, `group_invite_members_sheet`, `events_page`, `event_row_card`, `assisted_care_home_page`, `event_detail_sheet`, `onboarding_flow` | Keep `Colors.transparent` (not a role) |
 
-Existing-role migration rule (important): every `palette.primary` that is a **fill under a white/`primaryForeground` label or glyph** must become `palette.primaryFill`; `palette.primary` stays only for text, icons, links, borders and focus. Known fill sites: `places/places_page.dart:80`, `groups/groups_hub_page.dart:770,765` (disabled alpha too), `groups/widgets/group_invite_members_sheet.dart:440`, `home/widgets/next_stop_hero_card.dart` card background and gradient (lines 46-56). The remaining ~100 `palette.primary` call sites need classification during each feature's migration.
+Existing-role migration rule (important): every `palette.primary` that is a **fill under a white/`primaryForeground` label or glyph** must become `palette.primaryFill`; `palette.primary` stays only for text, icons, links, borders and focus. Known fill sites: `places/places_page.dart`, `groups/groups_hub_page.dart` (disabled alpha too), `groups/widgets/group_invite_members_sheet.dart`, `home/widgets/next_stop_hero_card.dart` card background and gradient (lines 46-56). The remaining ~100 `palette.primary` call sites need classification during each feature's migration.
 
 ## 7. ColorScheme vs extension
 
