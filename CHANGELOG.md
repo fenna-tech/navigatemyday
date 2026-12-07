@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Connecting Google Calendar for the first time on iPhone no longer leaves Continue spinning after you allow access. Before, the app sometimes had to be restarted to finish connecting.
 - The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.
 - A calendar account whose silent sign-in restore hangs (seen after an update) no longer stays on "Checking…": after about 15 seconds it shows "Needs sign-in", and Home and Events say "Your Google sign-in expired." with "Sign in again". Signing in again restores your events without running onboarding again.
 - In Settings → Calendars, a connected account whose name isn't known yet reads "Connected" instead of "Checking…".

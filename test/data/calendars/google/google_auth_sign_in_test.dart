@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 // Transitive dependency of google_sign_in; only the test fake needs it.
@@ -19,8 +21,16 @@ class _FakeGoogleSignInPlatform extends GoogleSignInPlatform {
 
   int get promptingCalls => calls.where((p) => p).length;
 
+  /// When set, `authenticate` waits for it (the consent sheet is open).
+  Completer<void>? consent;
+
+  /// The plugin calls in the order they reached the platform.
+  final List<String> log = [];
+
   void reset() {
     calls.clear();
+    log.clear();
+    consent = null;
     silentGranted = (_) => true;
   }
 
@@ -30,15 +40,23 @@ class _FakeGoogleSignInPlatform extends GoogleSignInPlatform {
   @override
   Future<AuthenticationResults?>? attemptLightweightAuthentication(
     AttemptLightweightAuthenticationParameters params,
-  ) async => null;
+  ) async {
+    log.add('restore');
+    return null;
+  }
 
   @override
   Future<AuthenticationResults> authenticate(
     AuthenticateParameters params,
-  ) async => const AuthenticationResults(
-    user: GoogleSignInUserData(email: 'a@example.com', id: 'u1'),
-    authenticationTokens: AuthenticationTokenData(idToken: 'id'),
-  );
+  ) async {
+    log.add('authenticate');
+    await consent?.future;
+    log.add('authenticated');
+    return const AuthenticationResults(
+      user: GoogleSignInUserData(email: 'a@example.com', id: 'u1'),
+      authenticationTokens: AuthenticationTokenData(idToken: 'id'),
+    );
+  }
 
   @override
   bool supportsAuthenticate() => true;
@@ -133,5 +151,40 @@ void main() {
         expect(fake.promptingCalls, 2);
       },
     );
+  });
+
+  group('PluginGoogleAuth call order (MAR-138)', () {
+    test('a restore waits until an open sign-in has finished', () async {
+      fake.consent = Completer<void>();
+      final google = auth();
+
+      final signIn = google.signIn(kGoogleCalendarScopes);
+      // The app resumes while the consent sheet is open.
+      final restore = google.restore();
+      await pumpEventQueue();
+      expect(fake.log, ['authenticate']);
+
+      fake.consent!.complete();
+      final account = await signIn;
+      await restore;
+
+      expect(account.id, 'u1');
+      expect(fake.log, ['authenticate', 'authenticated', 'restore']);
+    });
+
+    test('a failed call does not block the next one', () async {
+      final google = PluginGoogleAuth(
+        iosClientId: 'ios',
+        webClientId: 'web',
+        platform: TargetPlatform.iOS,
+      );
+      fake.silentGranted = (_) => false;
+      await expectLater(
+        google.signIn(kGoogleCalendarScopes),
+        throwsA(isA<ProviderAuthException>()),
+      );
+
+      expect(await google.restore(), isNull);
+    });
   });
 }
