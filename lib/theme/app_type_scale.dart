@@ -1,5 +1,5 @@
-/// Font sizes used by the v2 design (Figma page `v2`,
-/// `docs/design/v2/flow.md`). Weights are set per component. The font is the
+/// Font sizes used by the v2 design (Figma page `v2`). Weights are set per
+/// component. The font is the
 /// platform system font (SF Pro on iOS, Roboto on Android); Inter in Figma is
 /// a stand-in, so no `fontFamily` is set anywhere.
 abstract final class AppFontSize {

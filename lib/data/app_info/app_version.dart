@@ -21,7 +21,7 @@ class AppVersion {
 }
 
 /// Version for the About row only (V-SET-15). Never use package_info_plus for
-/// signatures (see AGENTS.md).
+/// signatures.
 final appVersionProvider = FutureProvider<AppVersion>((ref) async {
   final info = await PackageInfo.fromPlatform();
   return AppVersion(version: info.version, buildNumber: info.buildNumber);

@@ -1,6 +1,6 @@
 # Google Places API (New): address autocomplete
 
-Used by the Places editor (and later Events' location search) to suggest addresses while the user types. Spec: `docs/design/places/spec.md` P-R27..P-R34, section 5. Verified against Google's docs on 2026-11-15 (links at the end).
+The Places editor uses this to suggest addresses while the user types. Spec: `docs/design/places/spec.md` P-R27 to P-R34, section 5. Links to Google's docs are at the end.
 
 No OAuth, no user data, no scope. Authentication is an **API key** sent in a header. Mobile apps are public clients: the key ships in the app binary and can be extracted, so restrictions (below) are the only protection.
 
@@ -17,7 +17,6 @@ No OAuth, no user data, no scope. Authentication is an **API key** sent in a hea
 | Keys | `GOOGLE_PLACES_API_KEY_IOS` and `GOOGLE_PLACES_API_KEY_ANDROID` in `env/<name>.json` (read by `AppEnv.googlePlacesApiKeyIos` / `...Android`). The app uses the one for the platform it runs on; an empty key means `NoAddressSearch`. Example files carry empty values; real files are untracked |
 | 30-day coordinate refresh | `lib/data/places/place_coordinate_refresher.dart` (`PlaceCoordinateRefresher`, `placeCoordinateRefresherProvider`) |
 
-`GOOGLE_MAPS_API_KEY` was a different key that nothing read; it was removed in M15.
 
 ## Endpoints
 Base URL `https://places.googleapis.com`. Both calls use the same session token (a UUID v4, `AddressSearch.newSessionToken()`): many Autocomplete calls, then one Details call that ends the session. A new token starts after a choice or when the editor closes.
@@ -51,17 +50,17 @@ Headers on both: `X-Goog-Api-Key: <key>`, `Content-Type: application/json`, `X-G
 
 The key is never in a URL, a body, a log or a failure message.
 
-## App restriction headers (Q21)
+## App restriction headers
 Google checks an application-restricted key against these request headers:
 - iOS: `X-Ios-Bundle-Identifier: tech.fenna.navigatemyday`. **Sent.**
 - Android: `X-Android-Package: tech.fenna.navigatemyday` **and** `X-Android-Cert: <SHA-1 of the signing certificate, 40 hex characters, no colons>` (Google's docs: "convert the resulting 20-byte digest to a Base16 (hexadecimal) encoded string without any delimiters or prefixes"; the Cloud Console UI shows colons, the header does not). `google_app_identity.dart` accepts a SHA-1 in either form and sends it uppercase without colons; **any other value (for example a SHA-256) is dropped, never sent.** The lookup is injectable (`androidCertLookupProvider`, `AndroidCertLookup`).
-- **The Android certificate is read over a method channel** (chosen 2026-11-15). `package_info_plus` `buildSignature` was rejected: since 8.0.0 it is the SHA-256 of the signing certificate, which Google does not accept. Instead `android/app/src/main/kotlin/tech/fenna/navigatemyday/MainActivity.kt` answers `navigatemyday/app_identity` / `signingCertSha1` with the SHA-1 of the certificate the APK is signed with (`GET_SIGNING_CERTIFICATES` -> `signingInfo.apkContentsSigners` on API 28+, `GET_SIGNATURES` below), as 40 uppercase hex characters, or null on any failure. Dart side: `MethodChannelAndroidCertLookup` (`lib/data/places/method_channel_android_cert_lookup.dart`), wired to `androidCertLookupProvider`; it returns null off Android and on `PlatformException` / `MissingPluginException`, and drops anything that is not a SHA-1. A null means the package header only (an Android-restricted key then answers 403 and the app falls back to manual entry). Checked: `flutter build apk --debug` compiles the Kotlin; the value itself has not been compared on a device.
+- **The Android certificate is read over a method channel.** `package_info_plus` `buildSignature` was rejected: since 8.0.0 it is the SHA-256 of the signing certificate, which Google does not accept. Instead `android/app/src/main/kotlin/tech/fenna/navigatemyday/MainActivity.kt` answers `navigatemyday/app_identity` / `signingCertSha1` with the SHA-1 of the certificate the APK is signed with (`GET_SIGNING_CERTIFICATES` -> `signingInfo.apkContentsSigners` on API 28+, `GET_SIGNATURES` below), as 40 uppercase hex characters, or null on any failure. Dart side: `MethodChannelAndroidCertLookup` (`lib/data/places/method_channel_android_cert_lookup.dart`), wired to `androidCertLookupProvider`; it returns null off Android and on `PlatformException` / `MissingPluginException`, and drops anything that is not a SHA-1. A null means the package header only (an Android-restricted key then answers 403 and the app falls back to manual entry).
 - Debug and release builds are signed differently (`android/key.properties` for release), and Play App Signing re-signs again. Each SHA-1 that ships must be on the Android key.
 
 The constants in `google_app_identity.dart` must match `ios/Runner.xcodeproj` and `android/app/build.gradle.kts`.
 
-## Key setup (Marcus, Google Cloud Console)
-**A key supports only one application-restriction type** (iOS apps *or* Android apps), so there are two keys, one per platform (decided 2026-11-15). Each build gets only its own key; build iOS and Android from env files that fill the matching variable (the other may stay empty).
+## Key setup (Google Cloud Console)
+**A key supports only one application-restriction type** (iOS apps *or* Android apps), so there are two keys, one per platform. Each build gets only its own key; build iOS and Android from env files that fill the matching variable (the other may stay empty).
 
 Common steps, for each key:
 1. Cloud Console -> APIs & Services -> Library -> enable **Places API (New)** (not the legacy "Places API"). Billing must be enabled on the project.
@@ -87,18 +86,18 @@ Never commit a key or paste it in a chat or an issue. Rotate a leaked key: creat
 Before relying on an application restriction, test that a request with a wrong bundle ID or package is rejected (Google's advice for mobile web-service calls: https://developers.google.com/maps/api-security-best-practices). If it is not rejected, proxy the calls through our backend instead.
 
 ## Coordinate refresh (30-day policy)
-Google's policies allow storing a place ID indefinitely but latitude/longitude for at most 30 consecutive calendar days (https://developers.google.com/maps/documentation/places/web-service/policies, "Exceptions from caching restrictions"). Decided 2026-11-15: keep coordinates, refresh them.
+Google's policies allow storing a place ID indefinitely but latitude/longitude for at most 30 consecutive calendar days (https://developers.google.com/maps/documentation/places/web-service/policies, "Exceptions from caching restrictions"). The app keeps coordinates and refreshes them.
 - `SavedPlace.coordinatesFetchedAt` (UTC, nullable, drift column `coordinates_fetched_at`) is set to now when `create` or `update` receives coordinates together with a `googlePlaceId` (they came from Place Details), and when the coordinates or place id change. It is null for typed text and for coordinates with no place id (not Google's: no expiry).
 - `PlaceCoordinateRefresher.refreshExpired()` (the UI calls it when Places loads) finds places whose `coordinatesFetchedAt` is 30 days or more in the past and calls Place Details for the `googlePlaceId` with the Details mask above. On success it stores the new `lat`/`lng` and stamps now (`PlacesRepository.updateCoordinates`, which leaves `updatedAt` alone). On **any** failure (not found, no key, offline, quota, bad response) it clears `lat`, `lng` and `coordinatesFetchedAt` and keeps the address and place id: expired coordinates must not stay on the device.
 - A place is tried at most once per 24 hours (in memory, reset on restart); overlapping calls share one run; the method never throws.
-- Because a failure clears coordinates, a phone that is offline for more than 30 days loses the coordinates until the next successful refresh. They are not used by "Go" (it uses the address text) in M6.
-- The refresh happens only when the app runs. Coordinates are not deleted while the app is closed, so the guarantee is "not kept past 30 days once the app is opened", which Marcus accepted.
+- Because a failure clears coordinates, a phone that is offline for more than 30 days loses the coordinates until the next successful refresh. "Go" doesn't use them (it uses the address text).
+- The refresh happens only when the app runs. Coordinates are not deleted while the app is closed, so the guarantee is "not kept past 30 days once the app is opened".
 
 ## Billing
 Billed per SKU. A session is Autocomplete requests that end in one Place Details request with the same token; an abandoned session (no Details call) or a reused token is billed per request. Debounce (300 ms), min 2 characters and the field masks above keep this small. Check the current prices and any free tier on Google's pricing page; do not rely on this file for numbers.
 
-## Privacy (Q23, accepted)
-Typed address text is sent to Google while the user types (from 2 characters, debounced), together with the language code and the session token. The device's IP address is visible to Google as for any request. No account, device id, group data, or saved places are sent. Marcus updates the privacy policy and the App Store / Play data-safety labels before release. There is no in-app consent screen and no per-user switch: with a key configured, typing in the address field always sends the text, so the policy text must say so plainly. Without a key (`NoAddressSearch`) nothing is sent.
+## Privacy
+Typed address text is sent to Google while the user types (from 2 characters, debounced), together with the language code and the session token. The device's IP address is visible to Google as for any request. No account, device id, group data, or saved places are sent. The privacy policy and the App Store and Play data-safety labels must cover this. There is no in-app consent screen and no per-user switch: with a key configured, typing in the address field always sends the text, so the policy text must say so plainly. Without a key (`NoAddressSearch`) nothing is sent.
 
 ## Google terms
 - **Caching**: handled by the 30-day refresh above.

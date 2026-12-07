@@ -1,6 +1,6 @@
-# Calendar sync orchestration (project-specific)
+# Calendar sync
 
-No secrets in this file. How the data layer combines the three providers (`google.md`, `microsoft.md`, `apple-calendar.md`) into the events the app shows. Written for calendar-integration slice E1 (2026-11-15); not yet verified on a device.
+How the data layer combines the three providers ([google.md](google.md), [microsoft.md](microsoft.md), [apple-calendar.md](apple-calendar.md)) into the events the app shows.
 
 Nothing here changes scopes or provider endpoints. The providers stay pure data sources; everything below lives in `lib/data/calendars/`.
 
@@ -90,7 +90,7 @@ Reads never wait for the network: `watchEvents(source, calendarIds)` streams the
 - Read-only: `Err(forbidden)` before any request (the event, or its cached copy, is not writable).
 - Calendar move guard: if the cached copy's `calendarId` differs from the event's, `Err(badRequest)`. Events are never moved between calendars.
 - Recurring events: only the single (expanded) occurrence is changed; series are never edited. Notes are never read or sent.
-- Write-through: after the provider confirms, the saved event (with the provider's id and the calendar's name, color and writability) is put into the cache in one transaction; on an update whose returned id differs from the sent one (Apple recurring occurrences) the old row is removed in the same transaction and its travel mode override moves to the new row. A delete removes the row. A cache that cannot follow does not turn a confirmed write into a failure; the next refresh converges.
+- Write-through: after the provider confirms, the saved event (with the provider's id and the calendar's name, colour and writability) is put into the cache in one transaction; on an update whose returned id differs from the sent one (Apple recurring occurrences) the old row is removed in the same transaction and its travel mode override moves to the new row. A delete removes the row. A cache that cannot follow does not turn a confirmed write into a failure; the next refresh converges.
 - `setTravelModeOverride(eventId, mode)` is local only: it never reaches a provider and survives refreshes and updates. `null` clears it.
 
 ## Catalog (`ProviderCalendarCatalog`)

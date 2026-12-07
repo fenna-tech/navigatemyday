@@ -1,6 +1,6 @@
 # Theme tokens: spacing, radius, typography (M5)
 
-Scope: whole app. Derived from literal usage in `lib/` (grep of `EdgeInsets` 196 lines, `SizedBox(height|width)` 243, `Radius.circular` 144, `fontSize` 235). Colors are out of scope (`tokens.md`, `color-designer`). Figma: no frames; this is a code-side token spec. Tokens must later match Figma variables (`AGENTS.md` -> Design context); any mismatch is a `CONFLICT`.
+Scope: whole app. Derived from literal usage in `lib/` (grep of `EdgeInsets` 196 lines, `SizedBox(height|width)` 243, `Radius.circular` 144, `fontSize` 235). Colours are out of scope (`tokens.md`, the design pass). Figma: no frames; this is a code-side token spec. Tokens must later match Figma variables (); any mismatch is a `CONFLICT`.
 
 ## 1. Files and naming (decided)
 
@@ -45,7 +45,7 @@ Nesting: outer radius = inner radius + padding (+ border) while padding <= 24 (`
 
 ## 4. Typography: `ThemeData.textTheme` in `lib/theme/app_theme.dart`
 
-Built with `TextStyle(fontSize, fontWeight, height, letterSpacing)` for the default platform family; colors remain applied by the existing `.apply(bodyColor, displayColor)` (do not set color here). `height` is a unitless multiplier so line height scales with text. Sizes are logical px, scaled by `MediaQuery.textScaler`; never clamp the scaler below 2.0 and never wrap text in a fixed-height box (see section 5). `display*` slots and `headlineSmall` stay at Material defaults (unused today).
+Built with `TextStyle(fontSize, fontWeight, height, letterSpacing)` for the default platform family; colours remain applied by the existing `.apply(bodyColor, displayColor)` (do not set colour here). `height` is a unitless multiplier so line height scales with text. Sizes are logical px, scaled by `MediaQuery.textScaler`; never clamp the scaler below 2.0 and never wrap text in a fixed-height box (see section 5). `display*` slots and `headlineSmall` stay at Material defaults (unused today).
 
 | Slot | Size | Weight | Line height | Letter spacing | Replaces literal sizes (count) / use |
 |---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Slots used: 11 of 15. Letter-spacing values off-scale (-0.2, -0.6, 0.3, 0.6, 2, 
 
 ## 5. Responsive rules
 
-- Compact width (<= 600 dp) is the only layout today. Page margin `lg`; on expanded widths (> 600 dp) constrain content to max 640 dp, centered, keep margin `lg`. No new breakpoints are introduced by the token change.
+- Compact width (<= 600 dp) is the only layout today. Page margin `lg`; on expanded widths (> 600 dp) constrain content to max 640 dp, centreed, keep margin `lg`. No new breakpoints are introduced by the token change.
 - Text scaling to 200 %: rows use `minHeight` (never fixed `height`) and let text wrap; titles may wrap to 2 lines before truncating, with a path to the full value. Existing `SizedBox(height: 44/48)` around text rows is a finding to fix when each feature is migrated.
 - Long/translated strings: label containers `Expanded` or `Flexible` with `minWidth: 0`; German-length (+40 %) one-word buttons must wrap or ellipsize, never overflow.
 - RTL: replace `EdgeInsets.only(left/right)` and `symmetric` asymmetries with `EdgeInsetsDirectional.only(start/end)`; `Alignment`/`CrossAxisAlignment.start` stays logical. Chevrons mirror, check marks and the compass do not.
@@ -95,7 +95,7 @@ Counts are numeric occurrences across `lib/` (EdgeInsets args + SizedBox height/
 | 2.5 | 1 | `xxs` | nearest |
 | 28/30/44 (SizedBox) | 3 | stay literal | sizes, not gaps; review per feature |
 
-Rounding rules for off-scale values: (1) nearest token; (2) ties round up, which keeps tap areas and breathing room (10 -> `md`, 14 -> `lg`, 6 -> `sm`); (3) values within a 1-3 dp range that are intentional optical nudges (icon-side `-2`) stay literal with a comment; (4) a value > 4 dp from any token stays literal and is reported to the PM.
+Rounding rules for off-scale values: (1) nearest token; (2) ties round up, which keeps tap areas and breathing room (10 -> `md`, 14 -> `lg`, 6 -> `sm`); (3) values within a 1-3 dp range that are intentional optical nudges (icon-side `-2`) stay literal with a comment; (4) a value > 4 dp from any token stays literal and is reported to the team.
 
 Radius literals (`Radius.circular`, 144 lines): 14 (32) -> `lg`; 12 (31) -> `md`; 16 (25) -> `lg`; 10 (14) -> `md`; 20 (13) -> `xl`; 8 (6) -> `sm`; 2 (6) -> `pill` when it is a bar/dot, else `xs`; 6 (3) -> `sm`; 18 (3) -> `xl`; 4 (2) -> `xs`; 2.5 (2) -> `pill`; 7 -> `sm`; 22 -> `xl`; 13 -> `md`.
 
@@ -141,7 +141,7 @@ Visual change accepted by the rounding: card radius 14 -> 16, row padding 14/10 
 | 479-483 | `fontSize 13, w700/w500` | `textTheme.labelMedium.copyWith(fontWeight: isSelected ? w700 : w500)` |
 | 486 | `SizedBox(height: 6)` | `AppSpacing.sm` |
 | 488-492 | icon `size: 16` | stays |
-| 312, 323, 333 | `Color(0xFF...)`, 472 `Colors.white` | out of scope (colors) |
+| 312, 323, 333 | `Color(0xFF...)`, 472 `Colors.white` | out of scope (colours) |
 
 ### User-facing strings -> l10n keys (`lib/l10n/app_en.arb`)
 
@@ -167,37 +167,37 @@ Visual change accepted by the rounding: card radius 14 -> 16, row padding 14/10 
 | 294 | `Show page bar` | `appearanceShowPageBarTitle` |
 | 295 | `Display floating step scrubber during travel` | `appearanceShowPageBarSubtitle` |
 | 305 | `APP ICON` | `appearanceSectionAppIcon` (store `App icon`) |
-| 478 (enum `app_settings.dart:60`) | `Default` | `appearanceIconStandard` |
-| 478 (enum `app_settings.dart:61`) | `Monochrome` | `appearanceIconMonochrome` |
-| 478 (enum `app_settings.dart:62`) | `Founder's` | `appearanceIconFounders` |
+| 478 (enum `app_settings.dart`) | `Default` | `appearanceIconStandard` |
+| 478 (enum `app_settings.dart`) | `Monochrome` | `appearanceIconMonochrome` |
+| 478 (enum `app_settings.dart`) | `Founder's` | `appearanceIconFounders` |
 
 `AppIconOption.label` becomes a localized lookup (switch on the enum in the widget), not a stored `String`.
 
 ## 8. States
 
-Token change only; no screen gains or loses a state. Appearance has no loading/empty/error/offline/permission states (local settings). Selected app icon card: border 2 + `primary` + bold label + filled check (static cues beyond color).
+Token change only; no screen gains or loses a state. Appearance has no loading/empty/error/offline/permission states (local settings). Selected app icon card: border 2 + `primary` + bold label + filled check (static cues beyond colour).
 
 ## 9. Interaction and motion
 
-Unchanged. Existing `150 ms` selection animation stays; reduced-motion handling is a later pass (`a11y-designer`).
+Unchanged. Existing `150 ms` selection animation stays; reduced-motion handling is a later pass (the design pass).
 
-## 10. Behavior rules
+## 10. Behaviour rules
 
 | ID | Rule | Edge cases | Status |
 |---|---|---|---|
 | R1 | `AppSpacing` exposes exactly xxs 2, xs 4, sm 8, md 12, lg 16, xl 20, xxl 24, xxxl 32, huge 48 as `static const double` | | DECIDED |
 | R2 | `AppRadius` exposes exactly xs 4, sm 8, md 12, lg 16, xl 20, pill 999 | | DECIDED |
-| R3 | `AppTheme.light`/`dark` set `textTheme` slots per section 4 (size, weight, height, letterSpacing); color comes from palette | Same values in both modes | DECIDED |
+| R3 | `AppTheme.light`/`dark` set `textTheme` slots per section 4 (size, weight, height, letterSpacing); colour comes from palette | Same values in both modes | DECIDED |
 | R4 | Text sizes scale with `TextScaler` up to 2.0; no clamp, no fixed-height text container | Rows use `minHeight` | DECIDED |
 | R5 | Widgets use tokens, not numeric literals, for padding, gaps and radius (sizes, strokes, shadows excepted) | Off-scale literals round per section 6 | DECIDED |
 | R6 | Left/right padding in migrated widgets uses `EdgeInsetsDirectional` | | DECIDED |
-| R7 | Card/row radius 14 -> `lg` 16 and row padding 14/10 -> 16/12 app-wide | Slightly larger cards and rows; no layout break expected | DECIDED (Marcus 2026-11-15) (recommended: accept) |
+| R7 | Card/row radius 14 -> `lg` 16 and row padding 14/10 -> 16/12 app-wide | Slightly larger cards and rows; no layout break expected | DECIDED (recommended: accept) |
 
 ## 11. Token counts
 
 Spacing 9, radius 6, text slots 11 (of 15 Material slots), size/stroke/motion tokens 4 (`AppSizes.minTapTarget`, `AppStroke.hairline`, `AppStroke.selected`, `AppMotion.fast`), all added in M5.
 
-## 12. Decisions log (Marcus, 2026-11-15)
+## 12. Decisions log
 
 Folded in from the former theme questions file (deleted with the Gemini-era docs cleanup).
 
