@@ -1,8 +1,8 @@
-import 'dart:async' show TimeoutException;
+import 'dart:async' show Completer, TimeoutException;
 import 'dart:io' show SocketException;
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:navigatemyday/core/config/app_env.dart';
@@ -86,6 +86,13 @@ abstract interface class GoogleAuth {
 /// `initialize` runs once, with the iOS client id on iOS (null on Android,
 /// where the Android client is matched by package and SHA-1) and the web client
 /// id as `serverClientId` (required on Android).
+///
+/// Every call runs one at a time (MAR-138). The iOS SDK keeps a single
+/// "current sign-in" slot: a silent restore (`restorePreviousSignIn`, which
+/// `attemptLightweightAuthentication` calls) that starts while an interactive
+/// sign-in is open clears that slot, and the interactive sign-in then never
+/// completes (google/GoogleSignIn-iOS#378). The app's restore on resume and
+/// its token lookups could do exactly that while the consent sheet was open.
 class PluginGoogleAuth implements GoogleAuth {
   PluginGoogleAuth({
     this._iosClientId = AppEnv.googleIosClientId,
@@ -99,6 +106,14 @@ class PluginGoogleAuth implements GoogleAuth {
 
   // `GoogleSignIn.instance` is a singleton that must be initialized once.
   static Future<void>? _initialization;
+
+  // The tail of the queue of plugin calls, shared by every instance (they all
+  // drive the same `GoogleSignIn.instance`). See the class comment.
+  static Future<void> _queue = Future<void>.value();
+
+  /// How long the silent scope check after the consent may take. It needs no
+  /// UI, so a longer wait means the SDK lost the answer: fail, do not spin.
+  static const Duration silentStepTimeout = Duration(seconds: 30);
 
   GoogleSignInAccount? _account;
   String? _lastToken;
@@ -117,6 +132,7 @@ class PluginGoogleAuth implements GoogleAuth {
 
   @override
   Future<GoogleAccountInfo?> restore() => _guard(() async {
+    _log('restore');
     final GoogleSignInAccount? found;
     try {
       found = await GoogleSignIn.instance.attemptLightweightAuthentication(
@@ -137,7 +153,9 @@ class PluginGoogleAuth implements GoogleAuth {
 
   @override
   Future<GoogleAccountInfo> signIn(List<String> scopes) => _guard(() async {
+    _log('signIn: authenticate');
     final account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
+    _log('signIn: authenticated');
     final client = account.authorizationClient;
     // Silent check first: `authenticate(scopeHint:)` normally grants the scopes
     // already, and on iOS the prompting `authorizeScopes` then costs several
@@ -145,18 +163,27 @@ class PluginGoogleAuth implements GoogleAuth {
     // refresh) for nothing. A scope the user unticked is still asked for, at
     // most twice, then we give up (the account is not usable for the calendar
     // feature).
-    if (await client.authorizationForScopes(scopes) == null) {
-      var granted = false;
-      for (var attempt = 0; attempt < 2 && !granted; attempt++) {
+    Future<bool> granted() async {
+      final authorization = await client
+          .authorizationForScopes(scopes)
+          .timeout(silentStepTimeout);
+      return authorization != null;
+    }
+
+    if (!await granted()) {
+      var ok = false;
+      for (var attempt = 0; attempt < 2 && !ok; attempt++) {
+        _log('signIn: authorizeScopes (attempt ${attempt + 1})');
         await client.authorizeScopes(scopes);
-        granted = await client.authorizationForScopes(scopes) != null;
+        ok = await granted();
       }
-      if (!granted) {
+      if (!ok) {
         throw const ProviderAuthException(
           AppFailure.needsReauth(debugMessage: 'calendar scope not granted'),
         );
       }
     }
+    _log('signIn: scopes granted');
     _account = account;
     _lastToken = null;
     return _info(account)!;
@@ -229,20 +256,39 @@ class PluginGoogleAuth implements GoogleAuth {
     }
   }
 
-  Future<T> _guard<T>(Future<T> Function() body, {bool silent = false}) async {
+  Future<T> _guard<T>(Future<T> Function() body, {bool silent = false}) {
     if (!isConfigured) {
-      throw const ProviderAuthException(
-        AppFailure.notConfigured(debugMessage: 'Google client id missing'),
+      return Future<T>.error(
+        const ProviderAuthException(
+          AppFailure.notConfigured(debugMessage: 'Google client id missing'),
+        ),
       );
     }
-    try {
-      await _ensureInitialized();
-      return await body();
-    } on ProviderAuthException {
-      rethrow;
-    } on Object catch (e) {
-      throw ProviderAuthException(mapGoogleAuthError(e, silent: silent));
-    }
+    return _serialized(() async {
+      try {
+        await _ensureInitialized();
+        return await body();
+      } on ProviderAuthException {
+        rethrow;
+      } on Object catch (e) {
+        _log('failed: ${e.runtimeType}');
+        throw ProviderAuthException(mapGoogleAuthError(e, silent: silent));
+      }
+    });
+  }
+
+  /// Runs [body] after every plugin call queued before it has finished.
+  static Future<T> _serialized<T>(Future<T> Function() body) {
+    final previous = _queue;
+    final done = Completer<void>();
+    _queue = done.future;
+    return previous.then((_) => body()).whenComplete(done.complete);
+  }
+
+  /// Debug builds only, and never the account: the steps of a sign-in, so a
+  /// hang shows which call did not answer.
+  static void _log(String message) {
+    if (kDebugMode) debugPrint('[GoogleAuth] $message');
   }
 
   static GoogleAccountInfo? _info(GoogleSignInAccount? account) =>
