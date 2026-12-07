@@ -355,10 +355,13 @@ class _NavPillItem extends StatelessWidget {
         borderRadius: radius,
         focusNode: focusNode,
         ringInside: true,
+        // AppPressable lays its child out in a Stack, which loosens the
+        // slot's tight width. Fill the slot so the capsule is the full item
+        // width (Figma 121:105), not a box hugging the icon and label.
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minHeight: math.max(minHeight, AppSizes.minTapTarget),
-            minWidth: AppSizes.minTapTarget,
+            minWidth: double.infinity,
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
