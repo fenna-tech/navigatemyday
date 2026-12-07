@@ -89,7 +89,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh</string>
+				<string>com.googleusercontent.apps.79315160334-5ep1k32l1c0pogei94ik1vh72mj7obcu</string>
 			</array>
 		</dict>
 		<dict>
@@ -114,9 +114,9 @@
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
 	<key>GIDClientID</key>
-	<string>218065211822-cf4mbrmbp8af4on9r3ut63i5nndi2oeh.apps.googleusercontent.com</string>
+	<string>79315160334-5ep1k32l1c0pogei94ik1vh72mj7obcu.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
-	<string>218065211822-q4spo34bmo39vs63235gg8d3iq76tubh.apps.googleusercontent.com</string>
+	<string>79315160334-r2utlbu73bbtlo9pcsr3kb93plumkfjo.apps.googleusercontent.com</string>
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>
