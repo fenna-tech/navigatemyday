@@ -8,7 +8,9 @@ Users can connect one Google account to read their calendars and create, edit or
 - The plugin sits behind the `GoogleAuth` interface (`PluginGoogleAuth`). Tests use `lib/data/fakes/fake_google_auth.dart`.
 
 ## Configuration
-Client IDs come from `env/<name>.json` at build time (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`). `env/<name>.example.json` lists the keys. iOS also needs `GIDClientID`, `GIDServerClientID` and the reversed client ID URL scheme in `ios/Runner/Info.plist`. Android needs no manifest entry, but each signing key (debug, upload, Play App Signing) needs its own Android OAuth client with that key's SHA-1.
+Client IDs come from `env/<name>.json` at build time (`GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`). `env/<name>.example.json` lists the keys. iOS also needs `GIDClientID`, `GIDServerClientID` and the reversed client ID URL scheme in `ios/Runner/Info.plist`. Android needs no manifest entry, but each signing key needs its own Android OAuth client with that key's SHA-1: debug, upload, and both Play App Signing keys (classical and post-quantum).
+
+The Google Cloud project is `navigatemyday-app` (since December 2026). The server accepts ID tokens for the iOS and web client IDs (fenna.tech `GOOGLE_CLIENT_IDS`). A package and SHA-1 pair can belong to only one Google Cloud project, so moving projects means deleting the old Android clients first.
 
 When the client ID for the platform is empty, `GoogleAuth.isConfigured` is false and Settings shows Google as not set up.
 
