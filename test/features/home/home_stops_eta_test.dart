@@ -111,6 +111,34 @@ void main() {
       expect(byDestination['6 Pine St']!.eventStart, events[1].startsAt);
     });
 
+    test('B14-T4: the ETA is asked by coordinates when the event has them, '
+        'and the stop still shows its place name', () async {
+      final eta = _ManualEta();
+      final h = HomeHarness(
+        events: [
+          todayStop(
+            'map',
+            10,
+            0,
+            location: 'Cafe Roma',
+            latitude: 41.9,
+            longitude: 12.5,
+          ),
+          todayStop('plain', 11, 0, location: ' 6 Pine St'),
+        ],
+        eta: eta,
+      );
+      await h.ready();
+
+      await eta.answerAll((c) => c.destination == '41.9, 12.5' ? 7 : 9);
+
+      final destinations = [for (final c in eta.calls) c.destination];
+      expect(destinations, containsAll(['41.9, 12.5', '6 Pine St']));
+      expect(destinations, isNot(contains('Cafe Roma')));
+      expect(h.state.stops.map((s) => s.etaMinutes), [7, 9]);
+      expect(h.state.stops.first.address, 'Cafe Roma');
+    });
+
     test('the stop list itself does not wait for the estimator', () async {
       final eta = _ManualEta();
       final h = HomeHarness(events: threeStopsToday(), eta: eta);

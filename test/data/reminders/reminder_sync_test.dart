@@ -226,6 +226,30 @@ void main() {
       );
     });
 
+    test('B14-T5: the estimator gets the coordinates, the reminder keeps the '
+        'place name, and the 12-minute answer sets the time', () async {
+      eta = RecordingEtaEstimator(answers: {'41.9, 12.5': 12});
+      sync = ReminderSync(
+        scheduler: scheduler,
+        eta: eta,
+        clock: FixedClock(now),
+      );
+      final start = inHours(5);
+      await run([
+        reminderEvent(
+          'a',
+          startsAtUtc: start,
+          location: 'Cafe Roma',
+          latitude: 41.9,
+          longitude: 12.5,
+        ),
+      ]);
+      expect(eta.calls.single.destination, '41.9, 12.5');
+      final r = scheduler.scheduled[reminderIdFor('a')]!;
+      expect(r.body, endsWith('trip to Cafe Roma'));
+      expect(r.fireAtUtc, start.subtract(const Duration(minutes: 22)));
+    });
+
     test('the event start is passed to the estimator', () async {
       final start = inHours(5);
       await run([reminderEvent('a', startsAtUtc: start)]);

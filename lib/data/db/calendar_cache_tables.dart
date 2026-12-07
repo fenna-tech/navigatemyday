@@ -56,6 +56,13 @@ class CachedEvents extends Table {
   /// UTC instant the row was last written from a provider.
   IntColumn get fetchedAt => integer().map(const UtcMillisConverter())();
 
+  /// Coordinates of the event's place when the source supplied them (Apple
+  /// Maps-picked places), else null. Declared last so an upgraded table (columns
+  /// appended by `addColumn`) matches a new one.
+  RealColumn get latitude => real().nullable()();
+
+  RealColumn get longitude => real().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

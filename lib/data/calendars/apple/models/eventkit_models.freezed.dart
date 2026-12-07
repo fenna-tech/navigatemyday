@@ -305,7 +305,9 @@ as int,
 mixin _$EventKitEventDto {
 
 /// `EKEvent.eventIdentifier`. Shared by every occurrence of a series.
- String get eventIdentifier; String get calendarId; String get title; String? get location; bool get isAllDay;/// True for a series occurrence or a detached one, so the id must carry
+ String get eventIdentifier; String get calendarId; String get title; String? get location;/// `EKStructuredLocation.geoLocation` of a Maps-picked place; the channel
+/// sends both or neither, and only when valid.
+ double? get latitude; double? get longitude; bool get isAllDay;/// True for a series occurrence or a detached one, so the id must carry
 /// the occurrence start to stay unique.
  bool get isRecurring;/// This occurrence's `startDate` (UTC epoch ms).
  int get occurrenceStartMs; int? get startMs; int? get endMs; int? get startY; int? get startM; int? get startD; int? get endY; int? get endM; int? get endD;
@@ -322,20 +324,20 @@ $EventKitEventDtoCopyWith<EventKitEventDto> get copyWith => _$EventKitEventDtoCo
 @override
 bool operator ==(Object other) {
   final _this = this as EventKitEventDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventDto&&(identical(other.eventIdentifier, _this.eventIdentifier) || other.eventIdentifier == _this.eventIdentifier)&&(identical(other.calendarId, _this.calendarId) || other.calendarId == _this.calendarId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.isAllDay, _this.isAllDay) || other.isAllDay == _this.isAllDay)&&(identical(other.isRecurring, _this.isRecurring) || other.isRecurring == _this.isRecurring)&&(identical(other.occurrenceStartMs, _this.occurrenceStartMs) || other.occurrenceStartMs == _this.occurrenceStartMs)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs)&&(identical(other.startY, _this.startY) || other.startY == _this.startY)&&(identical(other.startM, _this.startM) || other.startM == _this.startM)&&(identical(other.startD, _this.startD) || other.startD == _this.startD)&&(identical(other.endY, _this.endY) || other.endY == _this.endY)&&(identical(other.endM, _this.endM) || other.endM == _this.endM)&&(identical(other.endD, _this.endD) || other.endD == _this.endD));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventKitEventDto&&(identical(other.eventIdentifier, _this.eventIdentifier) || other.eventIdentifier == _this.eventIdentifier)&&(identical(other.calendarId, _this.calendarId) || other.calendarId == _this.calendarId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.latitude, _this.latitude) || other.latitude == _this.latitude)&&(identical(other.longitude, _this.longitude) || other.longitude == _this.longitude)&&(identical(other.isAllDay, _this.isAllDay) || other.isAllDay == _this.isAllDay)&&(identical(other.isRecurring, _this.isRecurring) || other.isRecurring == _this.isRecurring)&&(identical(other.occurrenceStartMs, _this.occurrenceStartMs) || other.occurrenceStartMs == _this.occurrenceStartMs)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs)&&(identical(other.startY, _this.startY) || other.startY == _this.startY)&&(identical(other.startM, _this.startM) || other.startM == _this.startM)&&(identical(other.startD, _this.startD) || other.startD == _this.startD)&&(identical(other.endY, _this.endY) || other.endY == _this.endY)&&(identical(other.endM, _this.endM) || other.endM == _this.endM)&&(identical(other.endD, _this.endD) || other.endD == _this.endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as EventKitEventDto;
-  return Object.hash(runtimeType,_this.eventIdentifier,_this.calendarId,_this.title,_this.location,_this.isAllDay,_this.isRecurring,_this.occurrenceStartMs,_this.startMs,_this.endMs,_this.startY,_this.startM,_this.startD,_this.endY,_this.endM,_this.endD);
+  return Object.hash(runtimeType,_this.eventIdentifier,_this.calendarId,_this.title,_this.location,_this.latitude,_this.longitude,_this.isAllDay,_this.isRecurring,_this.occurrenceStartMs,_this.startMs,_this.endMs,_this.startY,_this.startM,_this.startD,_this.endY,_this.endM,_this.endD);
 }
 
 @override
 String toString() {
   final _this = this as EventKitEventDto;
-  return 'EventKitEventDto(eventIdentifier: ${_this.eventIdentifier}, calendarId: ${_this.calendarId}, title: ${_this.title}, location: ${_this.location}, isAllDay: ${_this.isAllDay}, isRecurring: ${_this.isRecurring}, occurrenceStartMs: ${_this.occurrenceStartMs}, startMs: ${_this.startMs}, endMs: ${_this.endMs}, startY: ${_this.startY}, startM: ${_this.startM}, startD: ${_this.startD}, endY: ${_this.endY}, endM: ${_this.endM}, endD: ${_this.endD})';
+  return 'EventKitEventDto(eventIdentifier: ${_this.eventIdentifier}, calendarId: ${_this.calendarId}, title: ${_this.title}, location: ${_this.location}, latitude: ${_this.latitude}, longitude: ${_this.longitude}, isAllDay: ${_this.isAllDay}, isRecurring: ${_this.isRecurring}, occurrenceStartMs: ${_this.occurrenceStartMs}, startMs: ${_this.startMs}, endMs: ${_this.endMs}, startY: ${_this.startY}, startM: ${_this.startM}, startD: ${_this.startD}, endY: ${_this.endY}, endM: ${_this.endM}, endD: ${_this.endD})';
 }
 
 
@@ -346,7 +348,7 @@ abstract mixin class $EventKitEventDtoCopyWith<$Res>  {
   factory $EventKitEventDtoCopyWith(EventKitEventDto value, $Res Function(EventKitEventDto) _then) = _$EventKitEventDtoCopyWithImpl;
 @useResult
 $Res call({
- String eventIdentifier, String calendarId, String title, String? location, bool isAllDay, bool isRecurring, int occurrenceStartMs, int? startMs, int? endMs, int? startY, int? startM, int? startD, int? endY, int? endM, int? endD
+ String eventIdentifier, String calendarId, String title, String? location, double? latitude, double? longitude, bool isAllDay, bool isRecurring, int occurrenceStartMs, int? startMs, int? endMs, int? startY, int? startM, int? startD, int? endY, int? endM, int? endD
 });
 
 
@@ -363,13 +365,15 @@ class _$EventKitEventDtoCopyWithImpl<$Res>
 
 /// Create a copy of EventKitEventDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? eventIdentifier = null,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? isAllDay = null,Object? isRecurring = null,Object? occurrenceStartMs = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? eventIdentifier = null,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? latitude = freezed,Object? longitude = freezed,Object? isAllDay = null,Object? isRecurring = null,Object? occurrenceStartMs = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
   return _then(EventKitEventDto(
 eventIdentifier: null == eventIdentifier ? _self.eventIdentifier : eventIdentifier // ignore: cast_nullable_to_non_nullable
 as String,calendarId: null == calendarId ? _self.calendarId : calendarId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as String?,isAllDay: null == isAllDay ? _self.isAllDay : isAllDay // ignore: cast_nullable_to_non_nullable
+as String?,latitude: freezed == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double?,longitude: freezed == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double?,isAllDay: null == isAllDay ? _self.isAllDay : isAllDay // ignore: cast_nullable_to_non_nullable
 as bool,isRecurring: null == isRecurring ? _self.isRecurring : isRecurring // ignore: cast_nullable_to_non_nullable
 as bool,occurrenceStartMs: null == occurrenceStartMs ? _self.occurrenceStartMs : occurrenceStartMs // ignore: cast_nullable_to_non_nullable
 as int,startMs: freezed == startMs ? _self.startMs : startMs // ignore: cast_nullable_to_non_nullable
@@ -465,10 +469,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String eventIdentifier,  String calendarId,  String title,  String? location,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String eventIdentifier,  String calendarId,  String title,  String? location,  double? latitude,  double? longitude,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EventKitEventDto() when $default != null:
-return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
+return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.latitude,_that.longitude,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
   return orElse();
 
 }
@@ -486,10 +490,10 @@ return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.locatio
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String eventIdentifier,  String calendarId,  String title,  String? location,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String eventIdentifier,  String calendarId,  String title,  String? location,  double? latitude,  double? longitude,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)  $default,) {final _that = this;
 switch (_that) {
 case _EventKitEventDto():
-return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
+return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.latitude,_that.longitude,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -506,10 +510,10 @@ return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.locatio
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String eventIdentifier,  String calendarId,  String title,  String? location,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String eventIdentifier,  String calendarId,  String title,  String? location,  double? latitude,  double? longitude,  bool isAllDay,  bool isRecurring,  int occurrenceStartMs,  int? startMs,  int? endMs,  int? startY,  int? startM,  int? startD,  int? endY,  int? endM,  int? endD)?  $default,) {final _that = this;
 switch (_that) {
 case _EventKitEventDto() when $default != null:
-return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
+return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.location,_that.latitude,_that.longitude,_that.isAllDay,_that.isRecurring,_that.occurrenceStartMs,_that.startMs,_that.endMs,_that.startY,_that.startM,_that.startD,_that.endY,_that.endM,_that.endD);case _:
   return null;
 
 }
@@ -521,7 +525,7 @@ return $default(_that.eventIdentifier,_that.calendarId,_that.title,_that.locatio
 @JsonSerializable()
 
 class _EventKitEventDto implements EventKitEventDto {
-  const _EventKitEventDto({required this.eventIdentifier, required this.calendarId, this.title = '', this.location, required this.isAllDay, this.isRecurring = false, required this.occurrenceStartMs, this.startMs, this.endMs, this.startY, this.startM, this.startD, this.endY, this.endM, this.endD});
+  const _EventKitEventDto({required this.eventIdentifier, required this.calendarId, this.title = '', this.location, this.latitude, this.longitude, required this.isAllDay, this.isRecurring = false, required this.occurrenceStartMs, this.startMs, this.endMs, this.startY, this.startM, this.startD, this.endY, this.endM, this.endD});
   factory _EventKitEventDto.fromJson(Map<String, dynamic> json) => _$EventKitEventDtoFromJson(json);
 
 /// `EKEvent.eventIdentifier`. Shared by every occurrence of a series.
@@ -529,6 +533,10 @@ class _EventKitEventDto implements EventKitEventDto {
 @override final  String calendarId;
 @override@JsonKey() final  String title;
 @override final  String? location;
+/// `EKStructuredLocation.geoLocation` of a Maps-picked place; the channel
+/// sends both or neither, and only when valid.
+@override final  double? latitude;
+@override final  double? longitude;
 @override final  bool isAllDay;
 /// True for a series occurrence or a detached one, so the id must carry
 /// the occurrence start to stay unique.
@@ -557,18 +565,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventDto&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventKitEventDto&&(identical(other.eventIdentifier, eventIdentifier) || other.eventIdentifier == eventIdentifier)&&(identical(other.calendarId, calendarId) || other.calendarId == calendarId)&&(identical(other.title, title) || other.title == title)&&(identical(other.location, location) || other.location == location)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.isAllDay, isAllDay) || other.isAllDay == isAllDay)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.occurrenceStartMs, occurrenceStartMs) || other.occurrenceStartMs == occurrenceStartMs)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.startY, startY) || other.startY == startY)&&(identical(other.startM, startM) || other.startM == startM)&&(identical(other.startD, startD) || other.startD == startD)&&(identical(other.endY, endY) || other.endY == endY)&&(identical(other.endM, endM) || other.endM == endM)&&(identical(other.endD, endD) || other.endD == endD));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,eventIdentifier,calendarId,title,location,isAllDay,isRecurring,occurrenceStartMs,startMs,endMs,startY,startM,startD,endY,endM,endD);
+    return Object.hash(runtimeType,eventIdentifier,calendarId,title,location,latitude,longitude,isAllDay,isRecurring,occurrenceStartMs,startMs,endMs,startY,startM,startD,endY,endM,endD);
 }
 
 @override
 String toString() {
-    return 'EventKitEventDto(eventIdentifier: $eventIdentifier, calendarId: $calendarId, title: $title, location: $location, isAllDay: $isAllDay, isRecurring: $isRecurring, occurrenceStartMs: $occurrenceStartMs, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
+    return 'EventKitEventDto(eventIdentifier: $eventIdentifier, calendarId: $calendarId, title: $title, location: $location, latitude: $latitude, longitude: $longitude, isAllDay: $isAllDay, isRecurring: $isRecurring, occurrenceStartMs: $occurrenceStartMs, startMs: $startMs, endMs: $endMs, startY: $startY, startM: $startM, startD: $startD, endY: $endY, endM: $endM, endD: $endD)';
 }
 
 
@@ -579,7 +587,7 @@ abstract mixin class _$EventKitEventDtoCopyWith<$Res> implements $EventKitEventD
   factory _$EventKitEventDtoCopyWith(_EventKitEventDto value, $Res Function(_EventKitEventDto) _then) = __$EventKitEventDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String eventIdentifier, String calendarId, String title, String? location, bool isAllDay, bool isRecurring, int occurrenceStartMs, int? startMs, int? endMs, int? startY, int? startM, int? startD, int? endY, int? endM, int? endD
+ String eventIdentifier, String calendarId, String title, String? location, double? latitude, double? longitude, bool isAllDay, bool isRecurring, int occurrenceStartMs, int? startMs, int? endMs, int? startY, int? startM, int? startD, int? endY, int? endM, int? endD
 });
 
 
@@ -596,13 +604,15 @@ class __$EventKitEventDtoCopyWithImpl<$Res>
 
 /// Create a copy of EventKitEventDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? eventIdentifier = null,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? isAllDay = null,Object? isRecurring = null,Object? occurrenceStartMs = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? eventIdentifier = null,Object? calendarId = null,Object? title = null,Object? location = freezed,Object? latitude = freezed,Object? longitude = freezed,Object? isAllDay = null,Object? isRecurring = null,Object? occurrenceStartMs = null,Object? startMs = freezed,Object? endMs = freezed,Object? startY = freezed,Object? startM = freezed,Object? startD = freezed,Object? endY = freezed,Object? endM = freezed,Object? endD = freezed,}) {
   return _then(_EventKitEventDto(
 eventIdentifier: null == eventIdentifier ? _self.eventIdentifier : eventIdentifier // ignore: cast_nullable_to_non_nullable
 as String,calendarId: null == calendarId ? _self.calendarId : calendarId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as String?,isAllDay: null == isAllDay ? _self.isAllDay : isAllDay // ignore: cast_nullable_to_non_nullable
+as String?,latitude: freezed == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double?,longitude: freezed == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double?,isAllDay: null == isAllDay ? _self.isAllDay : isAllDay // ignore: cast_nullable_to_non_nullable
 as bool,isRecurring: null == isRecurring ? _self.isRecurring : isRecurring // ignore: cast_nullable_to_non_nullable
 as bool,occurrenceStartMs: null == occurrenceStartMs ? _self.occurrenceStartMs : occurrenceStartMs // ignore: cast_nullable_to_non_nullable
 as int,startMs: freezed == startMs ? _self.startMs : startMs // ignore: cast_nullable_to_non_nullable

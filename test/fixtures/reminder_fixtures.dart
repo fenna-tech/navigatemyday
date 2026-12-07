@@ -47,6 +47,8 @@ CalendarEvent reminderEvent(
   bool isAllDay = false,
   TravelMode? travelModeOverride,
   Duration duration = const Duration(hours: 1),
+  double? latitude,
+  double? longitude,
 }) {
   if (isAllDay) {
     final start = DateTime(
@@ -65,6 +67,8 @@ CalendarEvent reminderEvent(
       calendarName: 'Primary',
       colorValue: 0xFF2563EB,
       travelModeOverride: travelModeOverride,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
   return CalendarEvent(
@@ -77,6 +81,8 @@ CalendarEvent reminderEvent(
     calendarName: 'Primary',
     colorValue: 0xFF2563EB,
     travelModeOverride: travelModeOverride,
+    latitude: latitude,
+    longitude: longitude,
   );
 }
 

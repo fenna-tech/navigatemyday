@@ -31,7 +31,7 @@ Registered in `AppDelegate.didInitializeImplicitFlutterEngine` (`EventKitChannel
 
 Errors are `FlutterError` codes: `denied` (access not granted), `notFound`, `readOnly` (calendar does not allow changes), `badRequest` (invalid arguments, or the event would move to another calendar), `failed` (EventKit error). `MissingPluginException` on the Dart side is reported as `unavailable`, and a wrongly shaped answer as `malformed`. Neither `PlatformException` nor any message text leaves `MethodChannelEventKitApi`.
 
-Event map (both directions): `eventIdentifier`, `calendarId`, `title`, `location?`, `isAllDay`, `isRecurring`, `occurrenceStartMs`, and either `startMs`/`endMs` (timed) or `startY/M/D` and `endY/M/D` (all-day). `save` additionally takes the same keys minus `isRecurring`. **Notes are neither read nor written.**
+Event map (both directions): `eventIdentifier`, `calendarId`, `title`, `location?`, `latitude?`/`longitude?` (read only, see Structured locations), `isAllDay`, `isRecurring`, `occurrenceStartMs`, and either `startMs`/`endMs` (timed) or `startY/M/D` and `endY/M/D` (all-day). `save` additionally takes the same keys minus `isRecurring`. **Notes are neither read nor written.**
 
 ## Mapping
 | Topic | Behaviour |
@@ -46,6 +46,13 @@ Event map (both directions): `eventIdentifier`, `calendarId`, `title`, `location
 | Calendars | `store.calendars(for: .event)`, sorted by name; `allowsContentModifications` = writable (subscribed and birthday calendars are read-only) |
 | Calendar move | never. `save` with a `calendarId` different from the stored event's fails with `badRequest` |
 | Sync | none. Every `events` call is a full snapshot (`fullResync: true`, `nextSyncToken: null`, no `removedIds`) |
+
+## Structured locations (B14)
+- A place picked from Maps is an `EKStructuredLocation` (title plus coordinates). `location` in the event map is the structured title, else the plain text. `latitude`/`longitude` are sent only when `geoLocation` is valid and not (0, 0); both or neither.
+- `CalendarEvent` keeps both (Apple only; Google and Microsoft leave them null). `etaDestination` is `"lat, lng"` when both are set, else the trimmed `location` (null when blank).
+- The ETA for Events, Home and leave-by reminders uses `etaDestination`, so no geocoding is needed. Row text, detail, notification body and directions keep `location`. Siri/CarPlay stops and directions still use the text (open item).
+- Cache: `cached_events.latitude`/`longitude` (nullable REAL), schema v11 → v12 (`addColumn`). Older rows read null.
+- Editing the location text drops both coordinates; the channel also drops the structured location on a text change.
 
 ## Account model
 `restore()`: `fullAccess` -> account `{source: apple, accountId: 'eventkit', label: 'iCloud'}` (label is data; the UI localizes); `notDetermined` -> no account; `denied`/`restricted`/`writeOnly` -> `forbidden`. `signIn()` = `requestFullAccess` with the same mapping (an unanswered prompt -> `cancelled`). `signOut()` always succeeds and changes nothing: access cannot be revoked from the app, so the caller clears the cache and the user turns access off in iOS Settings. Other calls without access: `signedOut` (never asked) or `forbidden`.

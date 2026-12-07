@@ -173,7 +173,7 @@ class ReminderSync {
   Future<int?> _estimate(CalendarEvent event, AppSettings settings) async {
     try {
       return await _eta.estimateMinutes(
-        destination: event.location!.trim(),
+        destination: event.etaDestination!,
         mode: event.travelModeOverride ?? settings.defaultTravelMode, // RM-9
         eventStart: event.startsAt,
       );

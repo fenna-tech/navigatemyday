@@ -1132,6 +1132,54 @@ void main() {
       expect(h.events.events.where((x) => x.id == 'unknown'), isEmpty);
     });
 
+    _widgets('B14-T6: editing the title keeps the coordinates; retyping the '
+        'same place keeps them; a new location text clears them', (
+      tester,
+    ) async {
+      final coords = fixtureEvent(
+        id: 'coords',
+        title: 'Coords Event',
+        location: '123 Main St',
+        startsAt: fixtureDay(6, 10, 0),
+        endsAt: fixtureDay(6, 11, 0),
+        latitude: 41.9,
+        longitude: 12.5,
+      );
+      final h = _harness(events: [coords]);
+      await _pump(tester, h);
+
+      // (a) Title only: the coordinates are kept.
+      await _openEdit(tester, h, 'Coords Event');
+      await _enterTitle(tester, 'Coords Renamed');
+      await _tapButton(tester, 'Save');
+      var saved = _byId(h, 'coords');
+      expect(saved.title, 'Coords Renamed');
+      expect(saved.latitude, 41.9);
+      expect(saved.longitude, 12.5);
+
+      // (c) The same place, typed again with only whitespace changed: kept.
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+      await _tapButton(tester, 'Edit');
+      await tester.enterText(_locationField, '  123 Main St ');
+      await tester.pump();
+      await _tapButton(tester, 'Save');
+      saved = _byId(h, 'coords');
+      expect(saved.latitude, 41.9);
+      expect(saved.longitude, 12.5);
+
+      // (b) A different place: the old coordinates are cleared.
+      expect(find.byType(EventDetailSheet), findsOneWidget);
+      await _tapButton(tester, 'Edit');
+      await tester.enterText(_locationField, '9 Oak Ave');
+      await tester.pump();
+      await _tapButton(tester, 'Save');
+      saved = _byId(h, 'coords');
+      expect(saved.latitude, isNull);
+      expect(saved.longitude, isNull);
+      expect(saved.location, '9 Oak Ave');
+      expect(saved.etaDestination, '9 Oak Ave');
+    });
+
     _widgets('R40: a group-destination event is a local tag kept in the '
         'events state', (tester) async {
       final h = _harness(events: const []);

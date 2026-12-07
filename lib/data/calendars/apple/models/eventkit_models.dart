@@ -55,6 +55,11 @@ abstract class EventKitEventDto with _$EventKitEventDto {
     required String calendarId,
     @Default('') String title,
     String? location,
+
+    /// `EKStructuredLocation.geoLocation` of a Maps-picked place; the channel
+    /// sends both or neither, and only when valid.
+    double? latitude,
+    double? longitude,
     required bool isAllDay,
 
     /// True for a series occurrence or a detached one, so the id must carry
