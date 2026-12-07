@@ -178,6 +178,25 @@ void main() {
             find.byWidget(shown[selected.index]),
           );
           expect(capsuleRect.contains(selectedIcon), isTrue);
+          // MAR-136: the capsule fills its slot (Figma 121:105), inset by the
+          // pill padding on every side, so it reads as a pill and not a
+          // narrow box hugging the icon and label.
+          const inset = AppSizes.navPillPadding;
+          final pillRect = tester.getRect(_pillFinder);
+          final slotWidth = (pillRect.width - 2 * inset) / 3;
+          expect(capsuleRect.width, closeTo(slotWidth, 0.01));
+          expect(
+            capsuleRect.left,
+            closeTo(pillRect.left + inset + selected.index * slotWidth, 0.01),
+          );
+          expect(capsuleRect.top, closeTo(pillRect.top + inset, 0.01));
+          expect(capsuleRect.bottom, closeTo(pillRect.bottom - inset, 0.01));
+          expect(capsuleRect.width, greaterThan(capsuleRect.height));
+          expect(
+            capsuleRect.center.dx,
+            closeTo(selectedIcon.dx, 0.01),
+            reason: 'icon centred in the capsule',
+          );
           // Each item has icon and label.
           final l10n = lookupAppLocalizations(const Locale('en'));
           for (final label in [
