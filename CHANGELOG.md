@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-08
+
+### Fixed
+
+- Google sign-in works in the store builds again. 0.4.0 was built with the sign-in settings of the old Google Cloud project.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
