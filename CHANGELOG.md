@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 
 - "Auto-start navigation" switch in Settings → Navigation. When on, Directions, Go, Siri and CarPlay open Google Maps, or Apple Maps on iOS 18.4 and later, straight into turn-by-turn guidance; when off (the default), they show the route preview first.
@@ -13,9 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Settings polish: rows show a value only when it needs attention (for example "Needs sign-in" for a calendar, or "Notifications off" for reminders), with better contrast in dark mode. In Settings → Calendars, Google and Microsoft accounts have a Disconnect button under "Accounts" that tells you what happens to your calendar source before you confirm.
+- Google sign-in now goes through NavigateMyDay's new Google Cloud project, so the consent screen shows the app's current name and details.
 
 ### Fixed
 
+- The highlight behind the selected tab in the navigation pill fills the whole tab again, instead of shrinking to fit the icon and label.
 - Connecting Google Calendar for the first time on iPhone no longer leaves Continue spinning after you allow access. Before, the app sometimes had to be restarted to finish connecting.
 - The Places, Home and Events labels in the navigation pill, and the first-run tip above it, no longer show a yellow double underline.
 - A calendar account whose silent sign-in restore hangs (seen after an update) no longer stays on "Checking…": after about 15 seconds it shows "Needs sign-in", and Home and Events say "Your Google sign-in expired." with "Sign in again". Signing in again restores your events without running onboarding again.
@@ -25,11 +29,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Home's leave-by and travel time come back within 2 minutes after a failed address lookup (they used to stay hidden for an hour), and address lookups run one at a time so Apple's rate limit no longer drops them.
 - When the next stop's location gives no travel time (for example a room code), Home says "Add a street address for a leave-by time".
 - An Apple Calendar event whose place was picked from Maps now shows a leave-by and travel time on iPhone, while still showing the place name.
-
-## [0.3.2] - 2026-11-18
-
-### Fixed
-
 - iOS: added the location permission description App Store Connect requires for the "always" location API; the app still only uses your location while it is open.
 
 ## [0.3.1] - 2026-11-17
