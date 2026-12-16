@@ -1,0 +1,85 @@
+# Keep a Gradle dependency cache on main for the Android release build (MAR-158).
+#
+# android-play.yml runs on release tags. GitHub only lets a tag run read caches saved on the
+# default branch, so a cache saved by one release tag is never seen by the next one. This
+# workflow builds the release app bundle on main (no secrets, debug-signed, nothing kept or
+# uploaded) so setup-gradle saves ~/.gradle/caches and ~/.gradle/wrapper where every tag
+# run can restore them.
+#
+# Triggers: a push to main that changes the Android build, a weekly run so the entry isn't
+# evicted (GitHub drops caches unused for 7 days), or "Run workflow" from main.
+name: Android Gradle cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/android-gradle-cache.yml'
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-gradle-cache
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with android-play.yml.
+  FLUTTER_VERSION: '3.47.9'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  warm:
+    name: Build on main to save the Gradle cache
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Same provider and key (a hash of the Gradle files) as android-play.yml. Runs on main
+      # save the cache; if an entry with that key already exists it is restored and kept.
+      - name: Restore and save the Gradle cache
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      # Same limits as android-play.yml: the project asks for an 8 GB Gradle heap, more than
+      # the runner has.
+      - name: Limit Gradle memory for the CI runner
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/gradle.properties <<'EOF2'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError
+          kotlin.compiler.execution.strategy=in-process
+          org.gradle.workers.max=2
+          org.gradle.daemon=false
+          EOF2
+
+      # No key.properties here, so Gradle signs with the debug key. The bundle is thrown away.
+      - name: Build release app bundle
+        run: flutter build appbundle --release
