@@ -137,3 +137,6 @@ skills-lock.json
 docs/tasks.md
 docs/beta-tasks.md
 docs/app-map.md
+
+# Golden test failure images
+test/**/failures/
