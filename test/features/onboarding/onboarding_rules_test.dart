@@ -186,8 +186,8 @@ void main() {
   group('V-ONB-2 chrome and step changes', () {
     onbTest(
       'V-ONB-2: Back is absent on Welcome and present on steps 2 to 6; the '
-      'Calendar step offers Skip, Location and Notifications Not now, Maps '
-      'and Theme no secondary action; the last action is Finish',
+      'Calendar step offers Skip; Location, Notifications, Maps and Theme '
+      'have no secondary action; the last action is Finish',
       (tester) async {
         final h = OnboardingHarness();
         await h.pumpFlow(tester);
@@ -196,8 +196,8 @@ void main() {
         final expected = <int, List<String>>{
           1: [l10n.onboardingContinue, l10n.onboardingJoinGroup],
           2: [l10n.onboardingContinue, l10n.onbSkip],
-          3: [l10n.onbAllowLocation, l10n.onbNotNow],
-          4: [l10n.onbAllowNotifications, l10n.onbNotNow],
+          3: [l10n.onboardingContinue],
+          4: [l10n.onboardingContinue],
           5: [l10n.onboardingContinue],
           6: [l10n.onbFinish],
         };
@@ -219,13 +219,13 @@ void main() {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
 
-      // Continue (Welcome, Calendar), Not now (Location, Notifications),
-      // Continue (Maps): each lands on the next heading.
+      // Continue on Welcome, Calendar, Location, Notifications and Maps: each
+      // lands on the next heading.
       final forward = <(String, int)>[
         (l10n.onboardingContinue, 2),
         (l10n.onboardingContinue, 3),
-        (l10n.onbNotNow, 4),
-        (l10n.onbNotNow, 5),
+        (l10n.onboardingContinue, 4),
+        (l10n.onboardingContinue, 5),
         (l10n.onboardingContinue, 6),
       ];
       for (final (label, step) in forward) {
@@ -258,14 +258,14 @@ void main() {
       expect(_messages(log), [_announcement(3)]);
     });
 
-    onbTest('V-ONB-2: Allow location and Allow notifications also announce the '
+    onbTest('V-ONB-2: Continue on Location and Notifications announces the '
         'next step once the prompt is answered', (tester) async {
       final log = AnnouncementLog(tester);
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
       log.clear();
-      await tapButton(tester, l10n.onbAllowLocation);
+      await tapButton(tester, l10n.onboardingContinue);
       expect(_messages(log), [_announcement(4)]);
       expect(_focusedHeadingStep(), 4);
     });
@@ -554,13 +554,11 @@ void main() {
 
   // ---------------------------------------------------------------------------
   group('V-ONB-5 Location', () {
-    onbTest('V-ONB-5: "Allow location" requests location and advances', (
-      tester,
-    ) async {
+    onbTest('V-ONB-5: Continue requests location and advances', (tester) async {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
-      await tapButton(tester, l10n.onbAllowLocation);
+      await tapButton(tester, l10n.onboardingContinue);
       expect(h.permissions.requests, [FakePermissionRequest.location]);
       expectStep(tester, 4);
     });
@@ -576,44 +574,54 @@ void main() {
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
       log.clear();
-      await tapButton(tester, l10n.onbAllowLocation);
+      await tapButton(tester, l10n.onboardingContinue);
       expect(h.permissions.location, AppPermissionStatus.denied);
       expectStep(tester, 4);
       expect(_messages(log), [_announcement(4)], reason: 'only the step');
     });
 
-    onbTest('V-ONB-5: "Not now" does not request and advances', (tester) async {
+    onbTest('V-ONB-5: Continue is the only action, so the step cannot be '
+        'left forward without the OS prompt', (tester) async {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
-      await tapButton(tester, l10n.onbNotNow);
-      expect(h.permissions.requests, isEmpty);
-      expectStep(tester, 4);
+      final labels = tester
+          .widgetList<AppButton>(find.byType(AppButton))
+          .map((b) => b.label)
+          .toList();
+      expect(labels, [l10n.onboardingContinue]);
+      expect(find.text('Not now'), findsNothing);
+      expect(find.text('Skip'), findsNothing);
     });
   });
 
   // ---------------------------------------------------------------------------
   group('V-ONB-6 Notifications', () {
-    onbTest(
-      'V-ONB-6: "Allow notifications" requests notifications and advances',
-      (tester) async {
-        final h = OnboardingHarness();
-        await h.pumpFlow(tester);
-        await advanceTo(tester, 4);
-        await tapButton(tester, l10n.onbAllowNotifications);
-        expect(h.permissions.requests, [FakePermissionRequest.notifications]);
-        expectStep(tester, 5);
-      },
-    );
+    onbTest('V-ONB-6: Continue requests notifications and advances', (
+      tester,
+    ) async {
+      final h = OnboardingHarness();
+      await h.pumpFlow(tester);
+      await advanceTo(tester, 4);
+      h.permissions.requests.clear();
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.permissions.requests, [FakePermissionRequest.notifications]);
+      expectStep(tester, 5);
+    });
 
-    onbTest('V-ONB-6: "Not now" skips the request, advances and leaves '
+    onbTest('V-ONB-6: Continue is the only action and a grant leaves '
         'leaveByReminders unchanged', (tester) async {
       final h = OnboardingHarness();
       final before = h.settings.leaveByReminders;
       await h.pumpFlow(tester);
       await advanceTo(tester, 4);
-      await tapButton(tester, l10n.onbNotNow);
-      expect(h.permissions.requests, isEmpty);
+      final labels = tester
+          .widgetList<AppButton>(find.byType(AppButton))
+          .map((b) => b.label)
+          .toList();
+      expect(labels, [l10n.onboardingContinue]);
+      await tapButton(tester, l10n.onboardingContinue);
+      expect(h.permissions.notifications, AppPermissionStatus.granted);
       expectStep(tester, 5);
       expect(h.settings.leaveByReminders, before);
       expect(before, isTrue, reason: 'reminders default to on');
@@ -629,7 +637,7 @@ void main() {
         );
         await h.pumpFlow(tester);
         await advanceTo(tester, 4);
-        await tapButton(tester, l10n.onbAllowNotifications);
+        await tapButton(tester, l10n.onboardingContinue);
         expectStep(tester, 5);
         expect(h.settings.leaveByReminders, isTrue);
         expect(h.stored?.leaveByReminders, isTrue);
@@ -882,7 +890,7 @@ void main() {
       final h = OnboardingHarness(permissions: permissions);
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
-      await tester.tap(buttonLabelled(l10n.onbAllowLocation));
+      await tester.tap(buttonLabelled(l10n.onboardingContinue));
       await tester.pump();
       await tester.tap(find.bySemanticsLabel(l10n.onboardingBackTooltip));
       await tester.pump();
@@ -906,7 +914,7 @@ void main() {
         await _tapRow(tester, l10n.settingsMapsGoogleMaps);
         await tapBack(tester);
         expectStep(tester, 4);
-        await tapButton(tester, l10n.onbNotNow);
+        await tapButton(tester, l10n.onboardingContinue);
         expectStep(tester, 5);
         expect(h.settings.defaultTravelMode, TravelMode.walking);
         expect(h.settings.mapsApp, MapsAppPreference.googleMaps);
@@ -1068,8 +1076,8 @@ void main() {
       );
       expect(microsoft.where(_checked), isNotEmpty, reason: 'source');
       await tapButton(tester, l10n.onbSkip);
-      await tapButton(tester, l10n.onbNotNow);
-      await tapButton(tester, l10n.onbNotNow);
+      await tapButton(tester, l10n.onboardingContinue);
+      await tapButton(tester, l10n.onboardingContinue);
       expectStep(tester, 5);
       expect(
         _nodesLabelled(tester, l10n.settingsMapsGoogleMaps).where(_checked),
@@ -1297,8 +1305,8 @@ void main() {
         final steps = <(String, String?)>[
           (l10n.onboardingContinue, l10n.onboardingJoinGroup),
           (l10n.onboardingContinue, l10n.onbSkip),
-          (l10n.onbAllowLocation, l10n.onbNotNow),
-          (l10n.onbAllowNotifications, l10n.onbNotNow),
+          (l10n.onboardingContinue, null),
+          (l10n.onboardingContinue, null),
           (l10n.onboardingContinue, null),
           (l10n.onbFinish, null),
         ];
@@ -1626,13 +1634,13 @@ void main() {
         await h.pumpFlow(tester);
         await advanceTo(tester, 3);
 
-        await tester.tap(buttonLabelled(l10n.onbAllowLocation));
+        await tester.tap(buttonLabelled(l10n.onboardingContinue));
         await tester.pump();
         expect(
           semanticsNodesWhere(
             tester,
             (_, d) =>
-                d.label == l10n.onbAllowLocation && d.value == l10n.uiLoading,
+                d.label == l10n.onboardingContinue && d.value == l10n.uiLoading,
           ),
           hasLength(1),
           reason: 'location busy',
@@ -1647,7 +1655,7 @@ void main() {
         // The gate is open now: Notifications answers at once. Not asserting
         // busy here (it has no time to show); denial is silent again.
         log.clear();
-        await tapButton(tester, l10n.onbAllowNotifications);
+        await tapButton(tester, l10n.onboardingContinue);
         expectStep(tester, 5);
         expect(_messages(log), [_announcement(5)]);
       },
@@ -1664,25 +1672,24 @@ void main() {
       );
     });
 
-    onbTest('A11Y-ONB-6: Not now is at least 52 dp high on the Location step', (
-      tester,
-    ) async {
+    onbTest('A11Y-ONB-6: Continue is at least 52 dp high on the Location '
+        'step', (tester) async {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
       await advanceTo(tester, 3);
       expect(
-        tester.getSize(buttonLabelled(l10n.onbNotNow)).height,
+        tester.getSize(buttonLabelled(l10n.onboardingContinue)).height,
         greaterThanOrEqualTo(52),
       );
     });
 
-    onbTest('A11Y-ONB-6: Not now is at least 52 dp high on the Notifications '
+    onbTest('A11Y-ONB-6: Continue is at least 52 dp high on the Notifications '
         'step', (tester) async {
       final h = OnboardingHarness();
       await h.pumpFlow(tester);
       await advanceTo(tester, 4);
       expect(
-        tester.getSize(buttonLabelled(l10n.onbNotNow)).height,
+        tester.getSize(buttonLabelled(l10n.onboardingContinue)).height,
         greaterThanOrEqualTo(52),
       );
     });

@@ -12,8 +12,9 @@ import 'package:navigatemyday/ui/app_button.dart';
 const double _iconTileSize = 72;
 const double _iconGlyphSize = 40;
 
-/// Step 4 of 6: Notifications (V-ONB-6). "Allow notifications" asks the OS and
-/// moves on whatever the answer; "Not now" moves on without asking. The
+/// Step 4 of 6: Notifications (V-ONB-6). The only action, "Continue", always
+/// opens the OS prompt and moves on whatever the answer. There is no way to
+/// skip the prompt from here (App Store guideline 5.1.1(iv)). The
 /// `leaveByReminders` setting is never changed here.
 class NotificationsStep extends ConsumerStatefulWidget {
   const NotificationsStep({
@@ -40,7 +41,7 @@ class NotificationsStep extends ConsumerStatefulWidget {
 class _NotificationsStepState extends ConsumerState<NotificationsStep> {
   bool _requesting = false;
 
-  Future<void> _allow() async {
+  Future<void> _continue() async {
     if (_requesting) return;
     setState(() => _requesting = true);
     widget.onBusyChanged?.call(true);
@@ -52,11 +53,6 @@ class _NotificationsStepState extends ConsumerState<NotificationsStep> {
       // A failed request counts as not granted; the step moves on either way.
     }
     if (!mounted) return;
-    widget.onNext();
-  }
-
-  void _notNow() {
-    if (_requesting) return;
     widget.onNext();
   }
 
@@ -92,16 +88,10 @@ class _NotificationsStepState extends ConsumerState<NotificationsStep> {
         ),
       ),
       primaryAction: AppButton(
-        label: l10n.onbAllowNotifications,
+        label: l10n.onboardingContinue,
         expand: true,
         loading: _requesting,
-        onPressed: _allow,
-      ),
-      secondaryAction: AppButton(
-        label: l10n.onbNotNow,
-        kind: AppButtonKind.text,
-        expand: true,
-        onPressed: _notNow,
+        onPressed: _continue,
       ),
     );
   }

@@ -611,7 +611,7 @@ Settings is a pushed route tree under `/home/settings` (V-NAV-7). Every page has
 | S-R4 | changed | "Join a shared group" completes onboarding and opens the Groups hub with the Join sheet (V-ONB-3). Supersedes the stale rule |
 | S-R5, S-R6, S-R7 | kept | Replay is session-only; startup reads settings first; root keeps l10n, theme, `initializeDateFormatting` |
 | S-R8 | changed | 6 steps instead of 4 (V-ONB-1) |
-| S-R9 | changed | chrome: progress, Back, Continue, Skip / Not now; Android back = previous step (V-ONB-2, V-ONB-10) |
+| S-R9 | changed | chrome: progress, Back, Continue, Skip on Calendar; Android back = previous step (V-ONB-2, V-ONB-10) |
 | S-R10 | changed | Welcome keeps three feature cards and the Join link; copy reworded to what ships (Q6) |
 | S-R11 | changed | Continue connects the source (V-ONB-4); default Apple on iOS, Google on Android; Apple hidden on Android |
 | S-R12 | kept | the debug recovery preview moves out of onboarding (flavor-gated, About page) |
@@ -742,8 +742,8 @@ Fresh install flow: native launch screen (no in-app splash, R9), then 6 counted 
 | Splash | `124:618` (branding `122:118`) | F1 icon, wordmark; no controls | native launch screens carry F1 (R9-1) |
 | 1 Welcome | `124:644` | progress > app icon > headline > one line > three feature cards > Continue > "Join a shared group" text button | `onboarding_flow.dart` (rewrite per step widget) |
 | 2 Calendar | `124:699`, prompt n/a (OS) | progress, Back > headline, text > source rows (Apple on iOS, Google, Microsoft; official logos) > Continue, Skip | `CalendarAccounts.connect` |
-| 3 Location | `124:776` | progress, Back > icon, headline "Live travel time", text > "Allow location" (primary), "Not now" | `PermissionService.requestLocation` |
-| 4 Notifications | new (FIGMA CHANGE 10) | progress, Back > icon, headline, text about leave-by alerts > "Allow notifications" (primary), "Not now" | `requestNotifications` |
+| 3 Location | `124:776` | progress, Back > icon, headline "Live travel time", text > "Continue" (primary, the only action) | `PermissionService.requestLocation` |
+| 4 Notifications | new (FIGMA CHANGE 10) | progress, Back > icon, headline, text about leave-by alerts > "Continue" (primary, the only action) | `requestNotifications` |
 | 5 Maps and mode | `124:829` | progress, Back > Maps app radio rows (iOS only) > Default travel mode segmented/4 > Continue | `AppRadioRow`, `AppSegmented` |
 | 6 Theme | `124:884` | progress, Back > 4 `theme-card`s (Earth preselected) > Light/Dark/System segmented/3 > "Finish" | `ThemeCard` |
 | Coach mark | `124:969` | Home with a dark bubble above the pill: "Tap anywhere to bring it back" and "Got it" | `CoachMark` |
@@ -754,7 +754,7 @@ Chrome: `progress` `119:108` (segments plus the text "Step n of 6" for assistive
 
 | State | What the user sees | What the user can do |
 |---|---|---|
-| Default | the step as in the frame | Continue, Back, Skip / Not now |
+| Default | the step as in the frame | Continue, Back, Skip (Calendar only) |
 | Loading | Calendar Continue shows a spinner while the OS prompt or sign-in sheet is open; Location and Notifications buttons show a spinner during the prompt | wait |
 | Error | Calendar: inline message under the rows ("Couldn't connect <source>. Try again or skip.") for a failed sign-in; the step stays. A cancelled prompt shows no message | retry, Skip |
 | Permission denied | Location and Notifications: the step moves on after a denied answer; the result is visible later (Home location banner, Reminders warning) | continue |
@@ -767,11 +767,11 @@ Chrome: `progress` `119:108` (segments plus the text "Step n of 6" for assistive
 | ID | Rule | Source | Testable how | Status |
 |---|---|---|---|---|
 | V-ONB-1 | The flow has the native launch screen and six counted steps in this order: Welcome, Calendar, Location, Notifications, Maps and mode, Theme. Step state is local and not persisted; relaunching restarts at Welcome. Choices made on earlier steps apply and persist immediately | D:R0 Onboarding, S-R8 | widget: step order and count | DECIDED |
-| V-ONB-2 | Chrome on steps 2 to 6: Back chevron (48), progress ("Step n of 6" semantics and segments), a primary Continue (or the named action) and, where optional, a text secondary: Calendar "Skip", Location and Notifications "Not now"; Maps and Theme have none. The last step's action is "Finish" On every step change (Continue, Back, Skip, Not now) focus moves to the new step's heading and "Step <n> of 6: <heading>" is announced once; progress is one node "Step <n> of 6" read before the heading (segments excluded) | brief, frames, a11y SC12, A11Y-ONB-2 | widget per step | DECIDED |
+| V-ONB-2 | Chrome on steps 2 to 6: Back chevron (48), progress ("Step n of 6" semantics and segments), a primary Continue (or the named action) and, where optional, a text secondary: Calendar "Skip"; Location, Notifications, Maps and Theme have none. The last step's action is "Finish" On every step change (Continue, Back, Skip) focus moves to the new step's heading and "Step <n> of 6: <heading>" is announced once; progress is one node "Step <n> of 6" read before the heading (segments excluded) | brief, frames, a11y SC12, A11Y-ONB-2 | widget per step | DECIDED |
 | V-ONB-3 | Welcome: three feature cards (copy reworded to what ships), Continue, and the "Join a shared group" text button, which completes onboarding and then opens the Groups hub with the Join sheet; the router goes `/home/settings/groups` after `completeOnboarding()` (guarded against a double tap) | D:R0 Onboarding, S-R4, NC-4 | widget + router; fake settings sees `hasOnboarded` true | DECIDED |
 | V-ONB-4 | Calendar: rows Apple (iOS only), Google, Microsoft with official logos; the default selection is Apple on iOS and Google on Android; Continue calls `CalendarAccounts.connect(source)` (Apple: OS calendar prompt; Google and Microsoft: provider sign-in). `Ok` advances. `Err(CancelledFailure)` (a dismissed prompt or sign-in) keeps the step with **no message** (a cancel is not a failure). Any other `Err` keeps the step and shows the inline message. Skip advances without connecting. This is new wiring: onboarding has no connect call today | D:R0, O3, S-R11, Q7, bridge answer | widget with fake accounts: ok advances, cancelled stays silent, failure shows the message | DECIDED |
-| V-ONB-5 | Location: "Allow location" calls the real location request; "Not now" does not; both advance whatever the answer. A denied answer is not an error here | D:R0, O4, M13 | widget with fake permission service | DECIDED |
-| V-ONB-6 | Notifications: "Allow notifications" requests the notification permission; "Not now" skips it; both advance. The `leaveByReminders` setting is not changed by this step: after "Not now" or a denial reminders stay on and Settings > Reminders shows the "Allow notifications" banner (V-SET-6) | D:R0 Onboarding, O5, D:spec open items | widget: setting unchanged; Reminders banner after a denial | DECIDED |
+| V-ONB-5 | Location: the only action is "Continue", which always calls the real location request and advances whatever the answer. There is no "Not now" or other way forward that skips the OS prompt (App Store guideline 5.1.1(iv), MAR-152). A denied answer is not an error here | D:R0, O4, M13, MAR-152 | widget with fake permission service | DECIDED |
+| V-ONB-6 | Notifications: the only action is "Continue", which always requests the notification permission and advances whatever the answer. There is no "Not now" or other way forward that skips the OS prompt (App Store guideline 5.1.1(iv), MAR-152). The `leaveByReminders` setting is not changed by this step: after a denial reminders stay on and Settings > Reminders shows the "Allow notifications" banner (V-SET-6) | D:R0 Onboarding, O5, D:spec open items, MAR-152 | widget: setting unchanged; Reminders banner after a denial | DECIDED |
 | V-ONB-7 | Maps and mode: Maps app radio rows (hidden on Android, S-R31), default travel mode segmented in the order Drive, Transit, Walk, Bike; both preselected with the platform maps app and Driving; changes apply at once | O6, S-R15, brief | widget per platform | DECIDED |
 | V-ONB-8 | Theme: four theme cards with Earth preselected (the default value, not a stored choice until the user taps), Light/Dark/System; choosing a card re-themes the screen at once (no animation); "Finish" calls `completeOnboarding()` and the router goes to `/home` | O7, brief | widget: theme changes live; finish routes home | DECIDED |
 | V-ONB-9 | Coach mark: shown once on Home after onboarding, only on fresh installs (not after Replay and not for existing installs), and **only when auto-hide can happen**: it is suppressed and `coachMarkSeen` is set when `accessibleNavigation` or "Always show navigation" is on. It is a non-modal bubble above the pill with "Tap anywhere to bring it back", "You can keep it on screen in Settings." and a 48 dp "Got it"; announced once politely, no initial focus, in the traversal just before the pill; "Got it", Escape or any pointer down dismisses it and sets `coachMarkSeen`; while it is visible the pill is held visible and the idle timer is stopped. A migration sets `coachMarkSeen` true for rows with `has_onboarded = 1` | D:R0 Onboarding, O8, M-6, PD-12, a11y SC10, SC25, A11Y-ONB-9 | widget; migration test; widget with the flag: not shown and flag set | DECIDED |
@@ -788,7 +788,7 @@ Chrome: `progress` `119:108` (segments plus the text "Step n of 6" for assistive
 | Old rule | Status | Note |
 |---|---|---|
 | S-R8 | changed | 6 steps: Welcome, Calendar, Location, Notifications, Maps and mode, Theme |
-| S-R9 | changed | progress, Back, Skip / Not now, Android back = previous step |
+| S-R9 | changed | progress, Back, Skip on Calendar, Android back = previous step |
 | S-R10 | changed | copy reworded; Join link kept |
 | S-R11 | changed | real connect, platform defaults |
 | S-R12 | kept | debug recovery preview moves to About (dev/demo) |
@@ -1034,7 +1034,7 @@ Items 1 to 13 refine the list in the design notes with the decisions; 14 to 22 a
 
 ### 14.1 PRODUCT DECISION
 
-None, and no vetoes are open: the three accessibility vetoes (pill semantics, native date pickers, hero ETA chip fill) and PD-A1 and PD-A2 are accepted and applied (V-NAV-10, V-NAV-11, V-NAV-28, V-EV-14, V-HOME-6, V-SYS-6, V-DIR-11), and the privacy URL is decided (V-SET-15). the owner decided every item the first version listed (hero ETA wording, default calendar, Places Save, filter chips, empty pick-a-place sheet, onboarding "Not now", the "Always show navigation" toggle, pending-delete visibility); they are now `DECIDED` rules (V-HOME-5, V-HOME-8, V-SET-10, V-PL-7, V-PL-14, V-ONB-6, V-NAV-12, V-NAV-28, V-SET-21, V-EV-20). Tests for V-SET-10 are not skipped.
+None, and no vetoes are open: the three accessibility vetoes (pill semantics, native date pickers, hero ETA chip fill) and PD-A1 and PD-A2 are accepted and applied (V-NAV-10, V-NAV-11, V-NAV-28, V-EV-14, V-HOME-6, V-SYS-6, V-DIR-11), and the privacy URL is decided (V-SET-15). the owner decided every item the first version listed (hero ETA wording, default calendar, Places Save, filter chips, empty pick-a-place sheet, onboarding "Not now" (since removed by MAR-152), the "Always show navigation" toggle, pending-delete visibility); they are now `DECIDED` rules (V-HOME-5, V-HOME-8, V-SET-10, V-PL-7, V-PL-14, V-ONB-6, V-NAV-12, V-NAV-28, V-SET-21, V-EV-20). Tests for V-SET-10 are not skipped.
 
 ### 14.2 Dependencies the builds need (not product decisions)
 
