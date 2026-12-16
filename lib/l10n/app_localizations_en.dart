@@ -2100,17 +2100,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow location so NavigateMyDay can show how long the trip takes and when to leave.';
 
   @override
-  String get onbAllowLocation => 'Allow location';
-
-  @override
   String get onbNotificationsTitle => 'Leave-by alerts';
 
   @override
   String get onbNotificationsBody =>
       'Get a reminder when it\'s time to leave for your next stop.';
-
-  @override
-  String get onbAllowNotifications => 'Allow notifications';
 
   @override
   String get onbMapsTitle => 'Getting there';
@@ -2138,9 +2132,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbSkip => 'Skip';
-
-  @override
-  String get onbNotNow => 'Not now';
 
   @override
   String onbStepAnnouncement(int step, int total, String heading) {

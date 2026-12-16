@@ -367,12 +367,12 @@ void main() {
       // Step 3: Location
       expect(find.bySemanticsLabel('Step 3 of 6'), findsOneWidget);
       expect(find.text('Live travel time'), findsOneWidget);
-      await tapAndSettle('Not now');
+      await tapAndSettle('Continue');
 
       // Step 4: Notifications
       expect(find.bySemanticsLabel('Step 4 of 6'), findsOneWidget);
       expect(find.text('Leave-by alerts'), findsOneWidget);
-      await tapAndSettle('Not now');
+      await tapAndSettle('Continue');
 
       // Step 5: Maps and mode
       expect(find.bySemanticsLabel('Step 5 of 6'), findsOneWidget);

@@ -167,13 +167,14 @@ void expectStep(WidgetTester tester, int n) {
 }
 
 /// Walks a fresh flow forward from step 1 to step [n] with the default
-/// choices (Continue on Welcome, Calendar, Maps; Not now on the permissions).
+/// choices (Continue on every step; on Location and Notifications it answers
+/// the fake OS prompt).
 Future<void> advanceTo(WidgetTester tester, int n) async {
   final actions = <String>[
     l10n.onboardingContinue, // Welcome
     l10n.onboardingContinue, // Calendar (connects)
-    l10n.onbNotNow, // Location
-    l10n.onbNotNow, // Notifications
+    l10n.onboardingContinue, // Location (requests)
+    l10n.onboardingContinue, // Notifications (requests)
     l10n.onboardingContinue, // Maps
   ];
   for (var i = shownStep(tester); i < n; i++) {

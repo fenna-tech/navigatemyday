@@ -3596,12 +3596,6 @@ abstract class AppLocalizations {
   /// **'Allow location so NavigateMyDay can show how long the trip takes and when to leave.'**
   String get onbLocationBody;
 
-  /// Button that requests location permission during onboarding.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow location'**
-  String get onbAllowLocation;
-
   /// Onboarding notifications step title.
   ///
   /// In en, this message translates to:
@@ -3613,12 +3607,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get a reminder when it\'s time to leave for your next stop.'**
   String get onbNotificationsBody;
-
-  /// Button that requests notification permission during onboarding.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow notifications'**
-  String get onbAllowNotifications;
 
   /// Onboarding maps step title.
   ///
@@ -3673,12 +3661,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip'**
   String get onbSkip;
-
-  /// Text button on the onboarding location and notifications steps that moves on without asking for the permission.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get onbNotNow;
 
   /// Screen reader announcement when an onboarding step appears.
   ///

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The location and notification steps in setup now have one Continue button, which always shows the system permission prompt. "Not now" is gone. If you choose not to allow access in the prompt, setup carries on as before, and you can turn it on later in Settings.
+
 ## [0.4.1] - 2026-12-08
 
 ### Fixed
