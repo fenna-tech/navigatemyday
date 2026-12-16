@@ -96,7 +96,9 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
           .connect(source);
     } on Object catch (error) {
       // A thrown platform error counts as a failed connect.
-      debugPrint('Calendar connect for ${source.name} threw: $error');
+      debugPrint(
+        'Calendar connect for ${source.name} threw: ${error.runtimeType}',
+      );
       if (mounted) {
         setState(() => _connecting = null);
         _showError(l10n.calendarConnectFailed);
@@ -110,7 +112,9 @@ class _CalendarsSettingsPageState extends ConsumerState<CalendarsSettingsPage> {
       }
     } on Object catch (error) {
       // The connect result decides; the status re-reads on the next resume.
-      debugPrint('Permission refresh after connect threw: $error');
+      debugPrint(
+        'Permission refresh after connect threw: ${error.runtimeType}',
+      );
     } finally {
       if (mounted) setState(() => _connecting = null);
     }

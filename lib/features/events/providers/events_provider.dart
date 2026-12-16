@@ -253,7 +253,7 @@ class Events extends Notifier<List<CalendarEvent>> {
             _publish();
           },
           onError: (Object error) {
-            debugPrint('Calendar events stream failed: $error');
+            debugPrint('Calendar events stream failed: ${error.runtimeType}');
             // Do not leave Home on the skeleton when the cache never loads.
             if (!_alive || !identical(current, _subscription)) return;
             if (!_hasLoadedCache) {
@@ -395,7 +395,7 @@ class Events extends Notifier<List<CalendarEvent>> {
     try {
       outcome = await _repository.refresh(source, ids, nowUtc: nowUtc);
     } on Object catch (error) {
-      debugPrint('Calendar refresh failed: $error');
+      debugPrint('Calendar refresh failed: ${error.runtimeType}');
       _endRefreshing();
       return null;
     }
@@ -907,7 +907,7 @@ class Events extends Notifier<List<CalendarEvent>> {
     try {
       result = await _repository.deleteEvent(event);
     } on Object catch (error) {
-      debugPrint('Calendar event delete failed: $error');
+      debugPrint('Calendar event delete failed: ${error.runtimeType}');
       result = const Err<void, AppFailure>(AppFailure.unknown());
     }
     if (!_alive) return result;

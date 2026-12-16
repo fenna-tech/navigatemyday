@@ -23,7 +23,7 @@ Base URL `https://places.googleapis.com`. Both calls use the same session token 
 
 | Call | Request | Response read |
 |---|---|---|
-| Autocomplete | `POST /v1/places:autocomplete`, JSON body `{"input": <trimmed text>, "sessionToken": <uuid>, "languageCode": <app locale, optional>}`. No `locationBias`, `locationRestriction`, `regionCode` (the app has no location access). Sent only for 2 or more characters (after trimming) | `suggestions[].placePrediction`: `placeId`, `text.text` (-> `fullText`), `structuredFormat.mainText.text` (-> `primaryText`), `structuredFormat.secondaryText.text`. `queryPrediction` entries are skipped. At most 5 predictions come back; the UI shows 4 |
+| Autocomplete | `POST /v1/places:autocomplete`, JSON body `{"input": <trimmed text>, "sessionToken": <uuid>, "languageCode": <app locale, optional>}`. When location access is on, the device position is also sent as `locationBias` (a 50 km circle) and `origin`, and the field mask adds `distanceMeters` so the closest suggestions are listed first (MAR-159). Without location access neither is sent. No `locationRestriction` or `regionCode`. Sent only for 2 or more characters (after trimming) | `suggestions[].placePrediction`: `placeId`, `text.text` (-> `fullText`), `structuredFormat.mainText.text` (-> `primaryText`), `structuredFormat.secondaryText.text`. `queryPrediction` entries are skipped. At most 5 predictions come back; the UI shows 4 |
 | Place Details | `GET /v1/places/{placeId}?sessionToken=<uuid>&languageCode=<optional>` | `id`, `formattedAddress`, `location.latitude`, `location.longitude` |
 
 Headers on both: `X-Goog-Api-Key: <key>`, `Content-Type: application/json`, `X-Goog-FieldMask`, plus the app-restriction headers below.
@@ -97,7 +97,7 @@ Google's policies allow storing a place ID indefinitely but latitude/longitude f
 Billed per SKU. A session is Autocomplete requests that end in one Place Details request with the same token; an abandoned session (no Details call) or a reused token is billed per request. Debounce (300 ms), min 2 characters and the field masks above keep this small. Check the current prices and any free tier on Google's pricing page; do not rely on this file for numbers.
 
 ## Privacy
-Typed address text is sent to Google while the user types (from 2 characters, debounced), together with the language code and the session token. The device's IP address is visible to Google as for any request. No account, device id, group data, or saved places are sent. The privacy policy and the App Store and Play data-safety labels must cover this. There is no in-app consent screen and no per-user switch: with a key configured, typing in the address field always sends the text, so the policy text must say so plainly. Without a key (`NoAddressSearch`) nothing is sent.
+Typed address text is sent to Google while the user types (from 2 characters, debounced), together with the language code and the session token. When location access is on, the device's position is sent too, to rank nearby places first. The device's IP address is visible to Google as for any request. No account, device id, group data, or saved places are sent. The privacy policy and the App Store and Play data-safety labels must cover this. There is no in-app consent screen and no per-user switch: with a key configured, typing in the address field always sends the text, so the policy text must say so plainly. Without a key (`NoAddressSearch`) nothing is sent.
 
 ## Google terms
 - **Caching**: handled by the 30-day refresh above.

@@ -155,7 +155,7 @@ class SiriSnapshotSync {
         try {
           await _publishIfChanged();
         } catch (e) {
-          debugPrint('Siri snapshot sync failed: $e');
+          debugPrint('Siri snapshot sync failed: ${e.runtimeType}');
         }
       } while (_dirty && !_disposed);
     } finally {

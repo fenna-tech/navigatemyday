@@ -70,7 +70,7 @@ Characters after trimming.
 | Sync `tokens` | max 100 groups; 500 rows per table per page |
 
 ## Known gaps
-- After a 401 the retry reuses the same `Idempotency-Key`. If the server stored the 401, the retry replays it. A fresh key for the retry would be safer.
+- After a 401 and a restore, the retry is sent with a fresh `Idempotency-Key`, so a stored 401 is never replayed.
 - If an expired token on `/sync` is reported as `revoked` rather than 401, the app drops the group without trying a restore.
 - The repository doesn't check that the end is after the start, so the form has to.
 - A create's `id` must be a UUID (`uuidV4()` in `lib/data/http/uuid_v4.dart`) or null.

@@ -75,6 +75,19 @@ void main() {
       expect(results.toSet(), hasLength(1));
     });
 
+    test(
+      'two stores on the same secure store share one id on first use',
+      () async {
+        final store = FakeSecureStore();
+        final results = await Future.wait([
+          DeviceIdStore(store, random: Random(1)).get(),
+          DeviceIdStore(store, random: Random(2)).get(),
+        ]);
+        expect(results.toSet(), hasLength(1));
+        expect(store.values['nmd.deviceID'], results.first);
+      },
+    );
+
     test('a broken store throws and a later call retries', () async {
       final store = FakeSecureStore()..failAll = true;
       final ids = DeviceIdStore(store);

@@ -92,12 +92,33 @@ void main() {
       expect(event.startsAt.isUtc, isFalse);
     });
 
-    test('the zone is never converted: a non-midnight time keeps its date', () {
+    test('a midnight west of UTC, read in UTC, keeps its date', () {
+      // Toronto (UTC-4 in October): local midnight is 04:00 UTC the same
+      // day. The all-day tests here hold for device zones from UTC-10 to
+      // UTC+7 (CI runs in UTC).
       final event = upsert(
-        allDay('2026-10-24T15:00:00.0000000', '2026-10-25T15:00:00.0000000'),
+        allDay('2026-10-24T04:00:00.0000000', '2026-10-25T04:00:00.0000000'),
       );
       expect(event.startsAt, DateTime(2026, 10, 24));
       expect(event.endsAt, DateTime(2026, 10, 25));
+    });
+
+    test('a midnight east of UTC, read in UTC, rounds to the next day', () {
+      // Berlin (UTC+2): local midnight on Oct 24 is 22:00 UTC on Oct 23.
+      final event = upsert(
+        allDay('2026-10-23T22:00:00.0000000', '2026-10-24T22:00:00.0000000'),
+      );
+      expect(event.startsAt, DateTime(2026, 10, 24));
+      expect(event.endsAt, DateTime(2026, 10, 25));
+    });
+
+    test('rounding up crosses month and year ends', () {
+      // Berlin (UTC+1): midnight on Jan 1 is 23:00 UTC on Dec 31.
+      final event = upsert(
+        allDay('2026-12-31T23:00:00.0000000', '2027-01-01T23:00:00.0000000'),
+      );
+      expect(event.startsAt, DateTime(2027, 1, 1));
+      expect(event.endsAt, DateTime(2027, 1, 2));
     });
 
     test('multi-day', () {

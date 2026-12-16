@@ -39,7 +39,7 @@ GET and DELETE retry on 429 and 502 to 504, and honour `Retry-After`. POST and P
 
 ## Time
 - Event times arrive as UTC without an offset and are read as UTC.
-- All-day events use only the date part, with Graph's exclusive end.
+- All-day events keep their date when Graph returns 00:00. Graph can convert an all-day midnight to the preferred zone (UTC), so any other time is moved to the device's zone and rounded to the nearest midnight. Graph's end is exclusive.
 - All-day writes send midnight in the device's time zone (`flutter_timezone`, `UTC` as a fallback). Timed writes send UTC.
 - The fetch window is today 00:00 to 31 days later, local time. Delta links reset daily.
 
