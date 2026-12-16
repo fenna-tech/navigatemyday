@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings > About & support has a Contact support row that starts an email to us.
+- Each group now has a Report a problem button. It starts an email to us with the group's ID, so you can tell us about anything in a group that shouldn't be there.
+
 ## [0.4.3] - 2026-12-16
 
 ### Changed

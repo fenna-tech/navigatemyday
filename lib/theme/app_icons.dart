@@ -364,7 +364,14 @@ abstract final class AppIcons {
     IconData(0xe44a, fontFamily: _fill),
   );
 
-  /// Mail; Microsoft calendar source.
+  /// Report a problem (groups).
+  static const AppIcon flag = AppIcon(
+    // Phosphor 'flag'
+    IconData(0xe244, fontFamily: _regular),
+    IconData(0xe244, fontFamily: _fill),
+  );
+
+  /// Mail; Microsoft calendar source, Contact support.
   static const AppIcon mail = AppIcon(
     // Phosphor 'envelope'
     IconData(0xe214, fontFamily: _regular),

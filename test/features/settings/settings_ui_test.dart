@@ -265,9 +265,7 @@ void main() {
       settingsController = TestSettings();
     });
 
-    testWidgetsOn('renders the seven root rows', (
-      tester,
-    ) async {
+    testWidgetsOn('renders the seven root rows', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
