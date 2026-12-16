@@ -1,11 +1,12 @@
 // AC-R29, AC-R31..AC-R34: the assisted-group selector on the Settings >
 // Assisted Care page (M8, V-SET-13).
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Scaffold;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
+import 'package:navigatemyday/features/settings/widgets/assisted_care_section.dart';
 
 import '../../fixtures/places_fixtures.dart';
 import '../../fixtures/settings_fixtures.dart';
@@ -34,7 +35,13 @@ void main() {
       overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
     );
     await useTallSurface(tester);
-    await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+    await tester.pumpWidget(
+      t.app(
+        const Scaffold(
+          body: SingleChildScrollView(child: AssistedCareSection()),
+        ),
+      ),
+    );
     await t.container.read(groupsNotifierProvider.notifier).syncAll();
     await tester.pumpAndSettle();
     return t;

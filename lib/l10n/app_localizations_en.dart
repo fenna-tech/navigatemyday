@@ -1876,9 +1876,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRowGroups => 'Groups';
 
   @override
-  String get settingsRowAssistedCare => 'Assisted Care';
-
-  @override
   String get settingsRowAppearance => 'Appearance';
 
   @override

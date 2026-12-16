@@ -48,7 +48,7 @@ import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/models/app_settings.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
+import 'package:navigatemyday/features/settings/widgets/assisted_care_section.dart';
 import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
@@ -306,7 +306,13 @@ void main() {
         'reveals Show later today (on) and Show navigation pill (off); Simple '
         'display is gone (AC-R31)', (tester) async {
       final controller = _controller();
-      await _pumpPage(tester, controller, const AssistedCareSettingsPage());
+      await _pumpPage(
+        tester,
+        controller,
+        const Scaffold(
+          body: SingleChildScrollView(child: AssistedCareSection()),
+        ),
+      );
 
       expect(toggleValue(tester, 'Assisted Care'), isFalse);
       expect(find.text('Simple display'), findsNothing);
@@ -1000,7 +1006,13 @@ void main() {
       tester,
     ) async {
       final controller = _controller()..setAssistedCareEnabled(true);
-      await _pumpPage(tester, controller, const AssistedCareSettingsPage());
+      await _pumpPage(
+        tester,
+        controller,
+        const Scaffold(
+          body: SingleChildScrollView(child: AssistedCareSection()),
+        ),
+      );
 
       expect(toggleValue(tester, 'Show navigation pill'), isFalse);
       expect(controller.showPageBar, isFalse);

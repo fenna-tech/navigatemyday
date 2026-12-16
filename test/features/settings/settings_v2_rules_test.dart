@@ -62,7 +62,6 @@ const Map<String, String> _rootRoutes = {
   'Navigation': '/home/settings/navigation',
   'Reminders': '/home/settings/reminders',
   'Calendars': '/home/settings/calendars',
-  'Assisted Care': '/home/settings/assisted-care',
   'Appearance': '/home/settings/appearance',
   'About & support': '/home/settings/about',
 };
@@ -224,14 +223,15 @@ void main() {
 
   group('Root', () {
     settingsTest(
-      'V-SET-1: seven root rows in order, each one button >= 56 dp that '
-      'pushes its page',
+      'V-SET-1: six page rows and the Assisted Care toggle in order, each '
+      'row one button >= 56 dp that pushes its page',
       (tester) async {
         final h = SettingsV2Harness();
         await withHarness(tester, h, (h) async {
-          expect(find.byType(SettingRow), findsNWidgets(7));
+          expect(find.byType(SettingRow), findsNWidgets(6));
+          expect(find.byType(SettingsToggleRow), findsOneWidget);
           expect(verticalOrder(tester, _rootTitles), _rootTitles);
-          for (var i = 0; i < 7; i++) {
+          for (var i = 0; i < 6; i++) {
             final size = tester.getSize(find.byType(SettingRow).at(i));
             expect(size.height, greaterThanOrEqualTo(AppSizes.rowSetting));
             expect(size.width, greaterThanOrEqualTo(AppSizes.minTapTarget));
@@ -1140,10 +1140,10 @@ void main() {
     );
   });
 
-  // -- Assisted Care page -----------------------------------------------------
+  // -- Assisted Care (on the root since MAR-165) ------------------------------
 
-  group('Assisted Care page', () {
-    const care = '/home/settings/assisted-care';
+  group('Assisted Care on the root', () {
+    const care = '/home/settings';
 
     settingsTest(
       'V-SET-13: off shows only the master toggle; on shows "Show later '
@@ -1153,13 +1153,13 @@ void main() {
         final h = SettingsV2Harness();
         await withHarness(tester, h, location: care, (h) async {
           expect(h.state.assistedCareEnabled, isFalse);
-          expect(find.text('Assisted Care'), findsNWidgets(2)); // title + row
+          expect(find.text('Assisted Care'), findsOneWidget); // the toggle
           expect(find.text('Show later today'), findsNothing);
           expect(find.text('Show navigation pill'), findsNothing);
           expect(find.text('Assisted group'), findsNothing);
           expect(find.text('Simple display'), findsNothing);
 
-          await tapText(tester, 'Assisted Care', index: 1);
+          await tapText(tester, 'Assisted Care');
           expect(h.state.assistedCareEnabled, isTrue);
           expect(find.text('Show later today'), findsOneWidget);
           expect(find.text('Show navigation pill'), findsOneWidget);
@@ -1187,7 +1187,7 @@ void main() {
           expect(lastSaved(h)?.showPageBar, isTrue);
 
           // Off hides the dependent rows again.
-          await tapText(tester, 'Assisted Care', index: 1);
+          await tapText(tester, 'Assisted Care');
           expect(h.state.assistedCareEnabled, isFalse);
           expect(find.text('Show later today'), findsNothing);
           expect(find.text('Show navigation pill'), findsNothing);
@@ -1613,21 +1613,16 @@ void main() {
           expect(hasTap(data), isTrue);
         });
         final care = SettingsV2Harness(settings: _settings(assistedCare: true));
-        await withHarness(
-          tester,
-          care,
-          location: '/home/settings/assisted-care',
-          (h) async {
-            for (final title in ['Show later today', 'Show navigation pill']) {
-              expect(
-                semanticsNodesLabelled(tester, title),
-                hasLength(1),
-                reason: title,
-              );
-            }
-            expect(isToggledNode(nodeData(tester, 'Show later today')), isTrue);
-          },
-        );
+        await withHarness(tester, care, location: '/home/settings', (h) async {
+          for (final title in ['Show later today', 'Show navigation pill']) {
+            expect(
+              semanticsNodesLabelled(tester, title),
+              hasLength(1),
+              reason: title,
+            );
+          }
+          expect(isToggledNode(nodeData(tester, 'Show later today')), isTrue);
+        });
       },
     );
 

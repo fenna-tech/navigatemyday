@@ -15,7 +15,6 @@ import 'package:navigatemyday/features/places/places_page.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
@@ -211,12 +210,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                                 page(state, const CalendarPickerPage()),
                           ),
                         ],
-                      ),
-                      GoRoute(
-                        path: 'assisted-care',
-                        parentNavigatorKey: rootNavigatorKey,
-                        pageBuilder: (context, state) =>
-                            page(state, const AssistedCareSettingsPage()),
                       ),
                       GoRoute(
                         path: 'appearance',

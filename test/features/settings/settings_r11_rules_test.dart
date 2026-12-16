@@ -430,7 +430,6 @@ void main() {
     final titles = [
       _l10n.settingsRowNavigation,
       _l10n.settingsRowGroups,
-      _l10n.settingsRowAssistedCare,
       _l10n.settingsRowAppearance,
       _l10n.settingsRowAbout,
     ];

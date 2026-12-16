@@ -3236,12 +3236,6 @@ abstract class AppLocalizations {
   /// **'Groups'**
   String get settingsRowGroups;
 
-  /// Settings root row and subpage large title: Assisted Care.
-  ///
-  /// In en, this message translates to:
-  /// **'Assisted Care'**
-  String get settingsRowAssistedCare;
-
   /// Settings root row and subpage large title: appearance.
   ///
   /// In en, this message translates to:

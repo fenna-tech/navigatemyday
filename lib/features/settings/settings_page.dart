@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/features/settings/providers/root_attention_provider.dart';
+import 'package:navigatemyday/features/settings/widgets/assisted_care_section.dart';
 import 'package:navigatemyday/features/settings/widgets/settings_scaffold.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
@@ -10,9 +11,10 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/setting_row.dart';
 
-/// Settings v2 root (V-SET-1, V-SET-2, V-SET-12): a large title and seven
-/// grouped rows, each opening its own page. Rows show a value only when they
-/// need attention (R11-R1, R11-R25).
+/// Settings v2 root (V-SET-1, V-SET-2, V-SET-12, V-SET-13): a large title and
+/// three groups. The first and last hold rows that open their own pages; rows
+/// show a value only when they need attention (R11-R1, R11-R25). The middle
+/// group is Assisted Care, set right here (MAR-165).
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -34,7 +36,7 @@ class SettingsPage extends ConsumerWidget {
 
     final remindersNeedsAttention = attention.remindersNotificationsOff;
 
-    final rows = <Widget>[
+    final pageRows = <Widget>[
       SettingRow(
         icon: AppIcons.navigation,
         badgeColor: palette.badgeBlue,
@@ -65,12 +67,8 @@ class SettingsPage extends ConsumerWidget {
         title: l10n.settingsRowGroups,
         onTap: () => context.go(AppRoutes.groups),
       ),
-      SettingRow(
-        icon: AppIcons.assistedCare,
-        badgeColor: palette.badgePink,
-        title: l10n.settingsRowAssistedCare,
-        onTap: () => context.push(AppRoutes.settingsAssistedCare),
-      ),
+    ];
+    final appRows = <Widget>[
       SettingRow(
         icon: AppIcons.appearance,
         badgeColor: palette.badgeIndigo,
@@ -89,11 +87,20 @@ class SettingsPage extends ConsumerWidget {
       title: l10n.settingsTitle,
       fallbackLocation: AppRoutes.home,
       children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.sm),
-          rows[i],
-        ],
+        ..._spaced(pageRows),
+        const SizedBox(height: AppSpacing.xxl),
+        const AssistedCareSection(),
+        const SizedBox(height: AppSpacing.xxl),
+        ..._spaced(appRows),
       ],
     );
   }
+
+  /// [rows] with the 8 dp gap between them.
+  static List<Widget> _spaced(List<Widget> rows) => [
+    for (var i = 0; i < rows.length; i++) ...[
+      if (i > 0) const SizedBox(height: AppSpacing.sm),
+      rows[i],
+    ],
+  ];
 }

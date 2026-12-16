@@ -37,7 +37,6 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
@@ -229,7 +228,6 @@ class SettingsV2Harness {
                   const MaterialPage<void>(child: CalendarsSettingsPage()),
               routes: [_page('choose', const CalendarPickerPage())],
             ),
-            _page('assisted-care', const AssistedCareSettingsPage()),
             _page('appearance', const AppearancePage()),
             _page('about', const AboutSettingsPage()),
             _page(

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/features/settings/widgets/settings_scaffold.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
@@ -11,12 +10,13 @@ import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/ui/ui.dart';
 
-/// Settings -> Assisted Care page (V-SET-13, V-NAV-23, V-SET-17).
+/// Assisted Care on the Settings root (V-SET-13, V-NAV-23, V-SET-17): the
+/// master toggle, then its options in the same group.
 ///
 /// The sub-rows, including "Show navigation pill", appear only while the
 /// master toggle is on. Switching it on announces the new rows (A11Y-SET-11).
-class AssistedCareSettingsPage extends ConsumerWidget {
-  const AssistedCareSettingsPage({super.key});
+class AssistedCareSection extends ConsumerWidget {
+  const AssistedCareSection({super.key});
 
   void _showAssistedGroupSheet(
     BuildContext context,
@@ -76,10 +76,11 @@ class AssistedCareSettingsPage extends ConsumerWidget {
       if (g.id == settings.assistedGroupId) assistedGroup = g;
     }
 
-    return SettingsScaffold(
-      title: l10n.settingsRowAssistedCare,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsToggleRow(
+          card: true,
           icon: AppIcons.assistedCare,
           badgeColor: palette.badgePink,
           title: l10n.settingsAssistedCareTitle,
@@ -100,6 +101,7 @@ class AssistedCareSettingsPage extends ConsumerWidget {
         if (settings.assistedCareEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingsToggleRow(
+            card: true,
             icon: AppIcons.clock,
             badgeColor: palette.badgeGreen,
             title: l10n.settingsShowLaterTodayTitle,
@@ -108,6 +110,7 @@ class AssistedCareSettingsPage extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           SettingsToggleRow(
+            card: true,
             icon: AppIcons.navigation,
             badgeColor: palette.badgeBlueLight,
             title: l10n.appearanceShowPageBarTitle,

@@ -157,9 +157,9 @@ void main() {
 
   group('A11Y-SET-1 root', () {
     settingsTest(
-      'A11Y-SET-1: the root has a title heading, a 48 dp Back button and '
-      'seven rows that are each one "<title>" button of >= 56 dp '
-      '(badge and chevron excluded)',
+      'A11Y-SET-1: the root has a title heading, a 48 dp Back button, six '
+      'rows that are each one "<title>" button of >= 56 dp (badge and '
+      'chevron excluded) and the Assisted Care switch',
       (tester) async {
         final h = SettingsV2Harness();
         await withHarness(tester, h, size: kPhone, (h) async {
@@ -180,7 +180,6 @@ void main() {
             'Reminders',
             'Calendars',
             'Groups',
-            'Assisted Care',
             'Appearance',
           ];
           for (final title in rows) {
@@ -283,7 +282,7 @@ void main() {
       (tester) async {
         final pages = {
           '/home/settings/reminders': ['Leave-by alerts'],
-          '/home/settings/assisted-care': [
+          '/home/settings': [
             'Assisted Care',
             'Show later today',
             'Show navigation pill',
@@ -915,55 +914,51 @@ void main() {
       (tester) async {
         final h = SettingsV2Harness();
         await h.addGroup('Family');
-        await withHarness(
-          tester,
+        await withHarness(tester, h, location: '/home/settings', size: kPhone, (
           h,
-          location: '/home/settings/assisted-care',
-          size: kPhone,
-          (h) async {
-            final log = AnnouncementLog(tester);
-            log.clear();
-            await tester.tap(
-              find.text('Assisted Care').last,
-              warnIfMissed: false,
-            );
-            await tester.pumpAndSettle();
-            const message =
-                'Show later today, Show navigation pill and Assisted group '
-                'are now available';
-            expect(log.entries.map((e) => e.message), [message]);
-            expect(log.entries.single.assertive, isFalse);
+        ) async {
+          final log = AnnouncementLog(tester);
+          log.clear();
+          await tester.tap(
+            find.text('Assisted Care').last,
+            warnIfMissed: false,
+          );
+          await tester.pumpAndSettle();
+          const message =
+              'Show later today, Show navigation pill and Assisted group '
+              'are now available';
+          expect(log.entries.map((e) => e.message), [message]);
+          expect(log.entries.single.assertive, isFalse);
 
-            // Dependent rows directly after the toggle, in order (the page
-            // heading is skipped by the helper).
-            expect(
-              _traversal(tester, [
-                'Assisted Care',
-                'Show later today',
-                'Show navigation pill',
-                'Assisted group',
-              ]),
-              [
-                'Assisted Care',
-                'Show later today',
-                'Show navigation pill',
-                'Assisted group',
-              ],
-            );
+          // Dependent rows directly after the toggle, in order (the page
+          // heading is skipped by the helper).
+          expect(
+            _traversal(tester, [
+              'Assisted Care',
+              'Show later today',
+              'Show navigation pill',
+              'Assisted group',
+            ]),
+            [
+              'Assisted Care',
+              'Show later today',
+              'Show navigation pill',
+              'Assisted group',
+            ],
+          );
 
-            // Off: nothing is announced.
-            log.clear();
-            await tester.tap(
-              find.text('Assisted Care').last,
-              warnIfMissed: false,
-            );
-            await tester.pumpAndSettle();
-            expect(log.entries, isEmpty);
-          },
-        );
+          // Off: nothing is announced.
+          log.clear();
+          await tester.tap(
+            find.text('Assisted Care').last,
+            warnIfMissed: false,
+          );
+          await tester.pumpAndSettle();
+          expect(log.entries, isEmpty);
+        });
         await _expectGuidelinesOnPage(
           tester,
-          '/home/settings/assisted-care',
+          '/home/settings',
           settings: _settings(assistedCare: true),
         );
       },
@@ -976,26 +971,22 @@ void main() {
       'Show later today and Show navigation pill',
       (tester) async {
         final h = SettingsV2Harness();
-        await withHarness(
-          tester,
+        await withHarness(tester, h, location: '/home/settings', size: kPhone, (
           h,
-          location: '/home/settings/assisted-care',
-          size: kPhone,
-          (h) async {
-            final log = AnnouncementLog(tester);
-            log.clear();
-            await tester.tap(
-              find.text('Assisted Care').last,
-              warnIfMissed: false,
-            );
-            await tester.pumpAndSettle();
-            expect(find.text('Assisted group'), findsNothing);
-            expect(log.entries.map((e) => e.message), [
-              'Show later today and Show navigation pill are now available',
-            ]);
-            expect(log.entries.single.assertive, isFalse);
-          },
-        );
+        ) async {
+          final log = AnnouncementLog(tester);
+          log.clear();
+          await tester.tap(
+            find.text('Assisted Care').last,
+            warnIfMissed: false,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Assisted group'), findsNothing);
+          expect(log.entries.map((e) => e.message), [
+            'Show later today and Show navigation pill are now available',
+          ]);
+          expect(log.entries.single.assertive, isFalse);
+        });
       },
     );
   });
@@ -1099,7 +1090,7 @@ void main() {
           '/home/settings/navigation',
           '/home/settings/calendars',
           '/home/settings/calendars/choose',
-          '/home/settings/assisted-care',
+          '/home/settings',
           '/home/settings/about',
         ]) {
           final h = SettingsV2Harness(

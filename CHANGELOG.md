@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings > About & support has a Contact support row that starts an email to us.
 - Each group now has a Report a problem button. It starts an email to us with the group's ID, so you can tell us about anything in a group that shouldn't be there.
 
+### Changed
+
+- Assisted Care is now switched on and set up right on the main Settings screen, instead of on its own page.
+
 ## [0.4.3] - 2026-12-16
 
 ### Changed
