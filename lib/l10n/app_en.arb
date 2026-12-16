@@ -2250,6 +2250,23 @@
   "@groupsLeaveGroup": {
     "description": "Action to leave a group."
   },
+  "groupsReportProblem": "Report a problem",
+  "@groupsReportProblem": {
+    "description": "Group detail action: opens a mail draft to support to report a problem or content in this group."
+  },
+  "groupsReportMailSubject": "Report a problem with a group",
+  "@groupsReportMailSubject": {
+    "description": "Subject of the Report a problem mail draft."
+  },
+  "groupsReportMailBody": "Tell us what's wrong, such as content in this group that shouldn't be there:\n\n\n\nGroup ID: {groupId}",
+  "@groupsReportMailBody": {
+    "description": "Body of the Report a problem mail draft: space for the message, then the group ID so support can find it. No group content is included.",
+    "placeholders": {
+      "groupId": {
+        "type": "String"
+      }
+    }
+  },
   "groupsLeaveTitle": "Leave {name}?",
   "@groupsLeaveTitle": {
     "description": "Title of the leave confirmation.",
@@ -2724,6 +2741,35 @@
   "settingsPrivacy": "Privacy",
   "@settingsPrivacy": {
     "description": "About page row: opens the privacy page in the browser."
+  },
+  "settingsContactSupport": "Contact support",
+  "@settingsContactSupport": {
+    "description": "About page row: opens a mail draft to the support address."
+  },
+  "settingsSupportMailSubject": "NavigateMyDay support",
+  "@settingsSupportMailSubject": {
+    "description": "Subject of the Contact support mail draft."
+  },
+  "settingsSupportMailBody": "Tell us what happened:\n\n\n\nNavigateMyDay {version} ({build})",
+  "@settingsSupportMailBody": {
+    "description": "Body of the Contact support mail draft: space for the message, then the app version and build.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "supportMailUnavailable": "No mail app found. Email us at {email}.",
+  "@supportMailUnavailable": {
+    "description": "Toast when no mail app can open the support mail draft.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
   },
   "settingsVersion": "Version {version} ({build})",
   "@settingsVersion": {

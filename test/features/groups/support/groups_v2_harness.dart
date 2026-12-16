@@ -14,6 +14,7 @@ import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/links/external_url_launcher.dart';
 import 'package:navigatemyday/data/links/invite_share_service.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/settings/models/app_theme_preference.dart';
@@ -146,6 +147,18 @@ class RecordingShare implements InviteShareService {
   }
 }
 
+/// Records every URL the app asked to open; [result] is what `open` answers.
+class RecordingLauncher implements ExternalUrlLauncher {
+  final List<Uri> opened = [];
+  bool result = true;
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return result;
+  }
+}
+
 /// Handles the platform clipboard channel for the test and returns the texts
 /// written to it.
 List<String> mockClipboard(WidgetTester tester) {
@@ -180,6 +193,7 @@ Future<ShellHarness> pumpGroups(
   double textScale = 1.0,
   bool use24Hour = false,
   RecordingShare? share,
+  RecordingLauncher? launcher,
   bool settle = true,
   double bottomInset = 0,
   bool dark = false,
@@ -188,6 +202,9 @@ Future<ShellHarness> pumpGroups(
     overrides: [
       groupsRepositoryProvider.overrideWithValue(repo ?? V2GroupsRepository()),
       inviteShareServiceProvider.overrideWithValue(share ?? RecordingShare()),
+      externalUrlLauncherProvider.overrideWithValue(
+        launcher ?? RecordingLauncher(),
+      ),
     ],
   );
   if (textScale != 1.0) {
@@ -234,6 +251,7 @@ Future<ShellHarness> pumpDetail(
   bool use24Hour = false,
   bool settle = true,
   RecordingShare? share,
+  RecordingLauncher? launcher,
   bool dark = false,
 }) async {
   final h = await pumpGroups(
@@ -243,6 +261,7 @@ Future<ShellHarness> pumpDetail(
     textScale: textScale,
     use24Hour: use24Hour,
     share: share,
+    launcher: launcher,
     dark: dark,
   );
   h.router.push(AppRoutes.groupDetail(groupId));

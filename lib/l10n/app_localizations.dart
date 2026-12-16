@@ -2882,6 +2882,24 @@ abstract class AppLocalizations {
   /// **'Leave group'**
   String get groupsLeaveGroup;
 
+  /// Group detail action: opens a mail draft to support to report a problem or content in this group.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get groupsReportProblem;
+
+  /// Subject of the Report a problem mail draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem with a group'**
+  String get groupsReportMailSubject;
+
+  /// Body of the Report a problem mail draft: space for the message, then the group ID so support can find it. No group content is included.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what\'s wrong, such as content in this group that shouldn\'t be there:\n\n\n\nGroup ID: {groupId}'**
+  String groupsReportMailBody(String groupId);
+
   /// Title of the leave confirmation.
   ///
   /// In en, this message translates to:
@@ -3487,6 +3505,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Privacy'**
   String get settingsPrivacy;
+
+  /// About page row: opens a mail draft to the support address.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get settingsContactSupport;
+
+  /// Subject of the Contact support mail draft.
+  ///
+  /// In en, this message translates to:
+  /// **'NavigateMyDay support'**
+  String get settingsSupportMailSubject;
+
+  /// Body of the Contact support mail draft: space for the message, then the app version and build.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened:\n\n\n\nNavigateMyDay {version} ({build})'**
+  String settingsSupportMailBody(String version, String build);
+
+  /// Toast when no mail app can open the support mail draft.
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app found. Email us at {email}.'**
+  String supportMailUnavailable(String email);
 
   /// About page static row; version is the app version, build is the build number.
   ///

@@ -1265,6 +1265,68 @@ void main() {
     }
   });
 
+  group('V-GR-22 report a problem', () {
+    for (final role in ['owner', 'editor', 'viewer']) {
+      shellTest(
+        'V-GR-22: a $role can report a problem; it opens a mail draft to '
+        'support with the group ID and no group content',
+        (tester) async {
+          final (repo, group) = role == 'owner'
+              ? await ownerRepo()
+              : await memberRepo(viewer: role == 'viewer');
+          final launcher = RecordingLauncher();
+          await pumpDetail(
+            tester,
+            repo,
+            group.id,
+            launcher: launcher,
+            size: const Size(393, 2000),
+          );
+          final report = _button(l10n.groupsReportProblem);
+          expect(report, findsOneWidget);
+          expect(
+            tester.widget<AppButton>(report).kind,
+            AppButtonKind.secondary,
+          );
+          await tester.tap(report);
+          await tester.pumpAndSettle();
+
+          expect(launcher.opened, hasLength(1));
+          final mail = launcher.opened.single;
+          expect(mail.scheme, 'mailto');
+          expect(mail.path, 'support@fenna.tech');
+          expect(mail.queryParameters['subject'], l10n.groupsReportMailSubject);
+          final body = mail.queryParameters['body']!;
+          expect(body, contains('Group ID: ${group.id}'));
+          expect(body, isNot(contains(group.name)));
+          expect(mail.query, isNot(contains('+')));
+        },
+      );
+    }
+
+    shellTest('V-GR-22: with no mail app, a toast shows the support address', (
+      tester,
+    ) async {
+      final (repo, group) = await memberRepo();
+      final launcher = RecordingLauncher()..result = false;
+      await pumpDetail(
+        tester,
+        repo,
+        group.id,
+        launcher: launcher,
+        size: const Size(393, 2000),
+      );
+      await tester.tap(_button(l10n.groupsReportProblem));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text(l10n.supportMailUnavailable('support@fenna.tech')),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
+
   group('V-GR-12 leave', () {
     Finder confirm(String label) => find.descendant(
       of: find.byType(SheetWithActions),
