@@ -1,0 +1,74 @@
+# Check every pull request (and every push to main): generated files are current, code is
+# formatted, flutter analyze is clean and the test suite passes, goldens included.
+#
+# Goldens are compared on Linux only, so this runs on ubuntu-latest. To refresh them after
+# an intended UI change, run `flutter test --update-goldens --tags golden` on Linux (or in
+# a cloud session), never on a Mac.
+#
+# Release builds live in android-play.yml and ios-testflight.yml and are not touched here.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with the release workflows, README.md and pubspec.yaml (environment.sdk).
+  FLUTTER_VERSION: '3.47.9'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Generated files are up to date
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          if ! git diff --exit-code --stat; then
+            echo "::error::Generated files are out of date. Run 'dart run build_runner build --delete-conflicting-outputs' and commit the result."
+            exit 1
+          fi
+
+      - name: dart format
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: flutter analyze
+        run: flutter analyze
+
+      - name: flutter test
+        run: flutter test --reporter=github
+
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/**/failures/
+          if-no-files-found: ignore
+          retention-days: 7

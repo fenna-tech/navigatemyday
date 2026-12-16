@@ -278,62 +278,56 @@ void main() {
       mode: mode,
     );
 
-    test(
-      'B9-R2: geocoder lookups run one at a time in FIFO order; identical destinations share one',
-      () async {
-        final gated = _GatedGeocoder();
-        final e = gatedEstimator(gated);
-        final results = [
-          askGated(e, 'A St'),
-          askGated(e, 'B St'),
-          askGated(e, 'C St'),
-          askGated(e, 'A St', mode: TravelMode.walking),
-        ];
+    test('B9-R2: geocoder lookups run one at a time in FIFO order; identical destinations share one', () async {
+      final gated = _GatedGeocoder();
+      final e = gatedEstimator(gated);
+      final results = [
+        askGated(e, 'A St'),
+        askGated(e, 'B St'),
+        askGated(e, 'C St'),
+        askGated(e, 'A St', mode: TravelMode.walking),
+      ];
 
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st']);
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st']);
 
-        gated.gates['a st']!.complete(point);
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st', 'b st']);
+      gated.gates['a st']!.complete(point);
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st', 'b st']);
 
-        gated.gates['b st']!.complete(point);
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st', 'b st', 'c st']);
+      gated.gates['b st']!.complete(point);
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st', 'b st', 'c st']);
 
-        gated.gates['c st']!.complete(point);
-        expect(await Future.wait(results), [20, 20, 20, 20]);
-        expect(gated.maxInFlight, 1);
-      },
-    );
+      gated.gates['c st']!.complete(point);
+      expect(await Future.wait(results), [20, 20, 20, 20]);
+      expect(gated.maxInFlight, 1);
+    });
 
-    test(
-      'B9-R2: a thrown or null lookup releases the slot',
-      () async {
-        final gated = _GatedGeocoder();
-        final e = gatedEstimator(gated);
-        final results = [
-          askGated(e, 'A St'),
-          askGated(e, 'B St'),
-          askGated(e, 'C St'),
-        ];
+    test('B9-R2: a thrown or null lookup releases the slot', () async {
+      final gated = _GatedGeocoder();
+      final e = gatedEstimator(gated);
+      final results = [
+        askGated(e, 'A St'),
+        askGated(e, 'B St'),
+        askGated(e, 'C St'),
+      ];
 
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st']);
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st']);
 
-        gated.gates['a st']!.completeError(StateError('geocoder down'));
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st', 'b st']);
+      gated.gates['a st']!.completeError(StateError('geocoder down'));
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st', 'b st']);
 
-        gated.gates['b st']!.complete(null);
-        await pumpEventQueue();
-        expect(gated.startedOrder, ['a st', 'b st', 'c st']);
+      gated.gates['b st']!.complete(null);
+      await pumpEventQueue();
+      expect(gated.startedOrder, ['a st', 'b st', 'c st']);
 
-        gated.gates['c st']!.complete(point);
-        expect(await Future.wait(results), [null, null, 20]);
-        expect(gated.maxInFlight, 1);
-      },
-    );
+      gated.gates['c st']!.complete(point);
+      expect(await Future.wait(results), [null, null, 20]);
+      expect(gated.maxInFlight, 1);
+    });
   });
 
   group('CachingEtaEstimator origin cells', () {

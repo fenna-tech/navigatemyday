@@ -99,7 +99,7 @@ jobs:
       XCODE_VERSION: '27.2'
     steps:
       - name: Check out the tagged commit with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.preflight.outputs.tag }}
           fetch-depth: 0
@@ -307,7 +307,7 @@ jobs:
 
       - name: Upload logs and dSYMs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-build-diagnostics-${{ env.RELEASE_TAG }}
           path: |

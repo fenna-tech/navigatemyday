@@ -16,7 +16,7 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
      - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
-   Release tags run `flutter analyze` only. Run `flutter test` before merging to `main`.
+   Release tags run `flutter analyze` only. The CI workflow (`.github/workflows/ci.yml`) runs the full test suite on every pull request, so merge only when it is green.
 3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes in the "What to Test" field by hand.
 4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
@@ -140,6 +140,14 @@ Gradle reads `android/key.properties`. If that file is missing, Gradle signs the
 
 The `ubuntu-latest` runner has limited RAM, but `android/gradle.properties` asks for an 8 GB Gradle heap (kept for local builds). The step "Limit Gradle memory for the CI runner" writes `~/.gradle/gradle.properties` (`-Xmx3g`, metaspace 768m, Kotlin compiled in-process so there is no separate Kotlin daemon, 2 workers, no Gradle daemon), which overrides the project file on CI only. It also prints `free -h` and `df -h`.
 
+### Gradle cache
+
+The step "Restore the Gradle cache" (`gradle/actions/setup-gradle`, basic provider) restores `~/.gradle/caches` and `~/.gradle/wrapper`, so the build doesn't fetch every dependency from Maven Central again. Maven Central once answered 429 Too Many Requests and failed a release (MAR-158).
+
+A tag run can only read caches saved on `main`, never one saved by an earlier tag. So the release job only reads the cache, and the **Android Gradle cache** workflow (`.github/workflows/android-gradle-cache.yml`) saves it: it builds a debug-signed release bundle on `main` with no secrets, when the Android build files or `pubspec.*` change, every Monday so GitHub doesn't evict the entry after 7 days unused, and on **Run workflow**. The cache key is a hash of the Gradle files, so a change to them starts a new entry.
+
+If a release log says the Gradle cache was not found, run **Android Gradle cache** from `main` before tagging. A miss isn't an error; the build just downloads everything.
+
 ### Artifact
 
 The signed bundle `app-release.aab` is kept as the workflow artifact `android-aab-<tag>` for 7 days. This is also true for a dry run.
@@ -164,6 +172,7 @@ The job builds and verifies the bundle. Nothing is sent to Google Play. The defa
 - **Play error: "Only releases with status draft may be created on draft app".** The app is still in draft in Play Console. In `.github/workflows/android-play.yml`, change `status: completed` to `status: draft` in the upload step until the app leaves draft. Then promote the release by hand in Play Console.
 - **"The bundle is not signed with the expected upload key".** The keystore secret is wrong, or the build fell back to debug signing. Check `ANDROID_UPLOAD_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` in the `playconsole` environment.
 - **"Build release app bundle" is canceled after several minutes, or the job hangs in "Complete job".** The runner ran out of memory. Check the settings written by the "Limit Gradle memory for the CI runner" step (and its `free -h` output).
+- **Gradle fails with 429 Too Many Requests from Maven Central.** Re-run the job. To make it less likely, check the "Restore the Gradle cache" step found an entry (see Gradle cache above).
 - **"Secret ... is missing" or "does not decode to valid JSON"**: see the table below.
 
 ## Export compliance
