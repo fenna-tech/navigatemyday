@@ -144,6 +144,24 @@ void main() {
       expect(launched, [googleDirectionsUri(address, TravelMode.cycling)]);
     });
 
+    test('P-R61: openDirections passes the place id to Google Maps, and the '
+        'geo fallback searches the address', () async {
+      final l = make(
+        TargetPlatform.android,
+        (uri) async => uri.scheme == 'geo',
+      );
+      expect(
+        await l.openDirections(
+          address: address,
+          mode: TravelMode.driving,
+          googlePlaceId: 'ChIJ_x',
+        ),
+        isTrue,
+      );
+      expect(launched.first.queryParameters['destination_place_id'], 'ChIJ_x');
+      expect(launched.last, geoUri(address));
+    });
+
     test('Android falls back to geo when https returns false', () async {
       final l = make(
         TargetPlatform.android,

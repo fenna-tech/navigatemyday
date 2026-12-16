@@ -78,7 +78,7 @@ class AnnouncedDirections {
   bool get isInFlight => _flight != null;
 
   /// [target] decides what is said; [address] is the raw text handed to the
-  /// maps app, unchanged.
+  /// maps app, unchanged, with [googlePlaceId] when the place has one.
   ///
   /// [sentence] is the already-built sentence (the one the sheet displayed);
   /// when null and the setting is on it is built from [target]. An empty
@@ -95,6 +95,7 @@ class AnnouncedDirections {
     required AppLocalizations l10n,
     String? sentence,
     void Function(String sentence)? screenReaderAnnounce,
+    String? googlePlaceId,
   }) async {
     if (_flight != null) return AnnouncedOpenResult.busy;
     final flight = _flight = _Flight();
@@ -139,6 +140,7 @@ class AnnouncedDirections {
         mode: mode,
         app: settings.mapsApp,
         autoStart: settings.autoStartNavigation,
+        googlePlaceId: googlePlaceId,
       );
       return opened ? AnnouncedOpenResult.opened : AnnouncedOpenResult.failed;
     } on Object {

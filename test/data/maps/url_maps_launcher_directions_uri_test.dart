@@ -63,6 +63,44 @@ void main() {
       expect(uri, googleDirectionsUri(address, TravelMode.cycling));
     });
 
+    test('P-R61: Google Maps gets the place id after the address text', () {
+      final uri = make(TargetPlatform.android).directionsUri(
+        address: '1150 Dundas St, London, ON N5W 3A7, Canada',
+        mode: TravelMode.driving,
+        googlePlaceId: 'ChIJ_pizza',
+      )!;
+      expect(uri.host, 'www.google.com');
+      expect(uri.queryParameters, {
+        'api': '1',
+        'destination': '1150 Dundas St, London, ON N5W 3A7, Canada',
+        'destination_place_id': 'ChIJ_pizza',
+        'travelmode': 'driving',
+      });
+    });
+
+    test('P-R61: a blank place id is left out of the Google URL', () {
+      final uri = make(TargetPlatform.android).directionsUri(
+        address: address,
+        mode: TravelMode.driving,
+        googlePlaceId: '  ',
+      );
+      expect(uri, googleDirectionsUri(address, TravelMode.driving));
+      expect(uri!.query, isNot(contains('place_id')));
+    });
+
+    test('P-R61: Apple Maps never gets a Google place id', () {
+      for (final os in ['Version 18.4 (Build 1)', 'Version 17.4 (Build 1)']) {
+        final uri = make(TargetPlatform.iOS, osVersion: os).directionsUri(
+          address: address,
+          mode: TravelMode.driving,
+          app: MapsAppPreference.appleMaps,
+          googlePlaceId: 'ChIJ_pizza',
+        );
+        expect(uri!.host, 'maps.apple.com');
+        expect(uri.query, isNot(contains('ChIJ_pizza')), reason: os);
+      }
+    });
+
     test('Android ignores an Apple Maps preference and returns Google', () {
       final uri = make(TargetPlatform.android).directionsUri(
         address: address,

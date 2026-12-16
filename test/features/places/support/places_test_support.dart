@@ -13,6 +13,7 @@ import 'package:navigatemyday/data/fakes/fake_groups_repository.dart';
 import 'package:navigatemyday/data/fakes/fake_maps_launcher.dart';
 import 'package:navigatemyday/data/fakes/fake_places_repository.dart';
 import 'package:navigatemyday/data/fakes/fixed_clock.dart';
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/groups_repository.dart';
 import 'package:navigatemyday/data/groups/groups_repository_provider.dart';
@@ -342,6 +343,7 @@ class ScriptedAddressSearch implements AddressSearch {
     String query, {
     required String sessionToken,
     String? languageCode,
+    GeoPoint? near,
     CancelToken? cancelToken,
   }) {
     suggestCalls.add((query: query, token: sessionToken, cancel: cancelToken));

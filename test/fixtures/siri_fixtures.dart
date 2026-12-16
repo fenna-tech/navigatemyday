@@ -13,12 +13,14 @@ Uri? fakeUri({
   required TravelMode mode,
   MapsAppPreference? app,
   bool autoStart = false,
+  String? googlePlaceId,
 }) {
   final trimmed = address.trim();
   if (trimmed.isEmpty) return null;
   return Uri.parse(
     'https://maps.test/?a=${Uri.encodeComponent(trimmed)}'
-    '&m=${mode.name}&app=${app?.name}${autoStart ? '&as=1' : ''}',
+    '&m=${mode.name}&app=${app?.name}${autoStart ? '&as=1' : ''}'
+    '${googlePlaceId == null ? '' : '&pid=$googlePlaceId'}',
   );
 }
 

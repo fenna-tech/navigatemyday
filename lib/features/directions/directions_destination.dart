@@ -16,6 +16,7 @@ class DirectionsDestination {
     this.etaMinutes,
     this.etaPending = false,
     this.leaveBy,
+    this.googlePlaceId,
   });
 
   /// A Home stop: its effective mode and ETA; leave-by derived from [now].
@@ -42,6 +43,7 @@ class DirectionsDestination {
     mode: defaultMode,
     target: PlaceAnnounceTarget(place.name),
     leaveBy: const LeaveNow(),
+    googlePlaceId: place.googlePlaceId,
   );
 
   /// An event; [mode] is the effective mode already resolved by the caller.
@@ -78,4 +80,8 @@ class DirectionsDestination {
 
   /// Null: no Leave by cell.
   final LeaveBy? leaveBy;
+
+  /// A saved place's Google place id, so Google Maps opens that exact place;
+  /// null for events and places without one.
+  final String? googlePlaceId;
 }

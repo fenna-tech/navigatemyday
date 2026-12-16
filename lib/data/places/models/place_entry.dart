@@ -80,3 +80,14 @@ sealed class PlaceEntry with _$PlaceEntry {
     SharedPlaceEntry(:final groupName) => groupName,
   };
 }
+
+/// Google place id helpers for the Maps hand-off.
+extension PlaceEntryGooglePlaceId on PlaceEntry {
+  /// The Google place id of a private place chosen from address suggestions;
+  /// null for typed addresses and for shared places (the server geocodes
+  /// those and keeps no Google id).
+  String? get googlePlaceId => switch (this) {
+    PrivatePlaceEntry(:final place) => place.googlePlaceId,
+    _ => null,
+  };
+}

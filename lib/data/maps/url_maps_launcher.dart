@@ -16,13 +16,17 @@ String _enc(String value) => Uri.encodeComponent(value);
 
 /// Google Maps directions URL (Maps URLs `dir` action). No `origin` (current
 /// location). [autoStart] appends `dir_action=navigate`, so Maps starts
-/// guidance; off opens the route preview (B11).
+/// guidance; off opens the route preview (B11). [placeId] (a Google place
+/// id) adds `destination_place_id`, which Maps prefers over the
+/// `destination` text, so a business opens as itself; a blank id is left out.
 @visibleForTesting
 Uri googleDirectionsUri(
   String address,
   TravelMode mode, {
   bool autoStart = false,
+  String? placeId,
 }) {
+  final id = placeId?.trim() ?? '';
   final travelMode = switch (mode) {
     TravelMode.driving => 'driving',
     TravelMode.walking => 'walking',
@@ -34,7 +38,9 @@ Uri googleDirectionsUri(
     host: 'www.google.com',
     path: '/maps/dir/',
     query:
-        'api=1&destination=${_enc(address)}&travelmode=$travelMode'
+        'api=1&destination=${_enc(address)}'
+        '${id.isEmpty ? '' : '&destination_place_id=${_enc(id)}'}'
+        '&travelmode=$travelMode'
         '${autoStart ? '&dir_action=navigate' : ''}',
   );
 }
@@ -121,12 +127,14 @@ class UrlMapsLauncher implements MapsLauncher {
   /// [mode] and [app] on this launcher's platform (Apple Maps unified or
   /// legacy form by iOS version, else Google Maps). Pure: nothing is launched.
   /// Returns `null` for a blank address. The Android `geo:` fallback is not
-  /// included. [autoStart] reaches the Google and Apple unified forms only.
+  /// included. [autoStart] reaches the Google and Apple unified forms only;
+  /// [googlePlaceId] reaches the Google form only.
   Uri? directionsUri({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) {
     final trimmed = address.trim();
     if (trimmed.isEmpty) return null;
@@ -136,7 +144,12 @@ class UrlMapsLauncher implements MapsLauncher {
           ? appleDirectionsUri(trimmed, mode, autoStart: autoStart)
           : appleLegacyDirectionsUri(trimmed, mode);
     }
-    return googleDirectionsUri(trimmed, mode, autoStart: autoStart);
+    return googleDirectionsUri(
+      trimmed,
+      mode,
+      autoStart: autoStart,
+      placeId: googlePlaceId,
+    );
   }
 
   @override
@@ -145,12 +158,14 @@ class UrlMapsLauncher implements MapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) async {
     final uri = directionsUri(
       address: address,
       mode: mode,
       app: app,
       autoStart: autoStart,
+      googlePlaceId: googlePlaceId,
     );
     if (uri == null) return false;
     if (uri.host == 'maps.apple.com') return _tryLaunch(uri);

@@ -41,6 +41,7 @@ _PlacePredictionDto _$PlacePredictionDtoFromJson(Map<String, dynamic> json) =>
           : PlacesStructuredFormatDto.fromJson(
               json['structuredFormat'] as Map<String, dynamic>,
             ),
+      distanceMeters: (json['distanceMeters'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$PlacePredictionDtoToJson(_PlacePredictionDto instance) =>
@@ -48,6 +49,7 @@ Map<String, dynamic> _$PlacePredictionDtoToJson(_PlacePredictionDto instance) =>
       'placeId': instance.placeId,
       'text': instance.text,
       'structuredFormat': instance.structuredFormat,
+      'distanceMeters': instance.distanceMeters,
     };
 
 _PlacesSuggestionDto _$PlacesSuggestionDtoFromJson(Map<String, dynamic> json) =>

@@ -14,6 +14,7 @@ typedef DirectionsUriBuilder = Uri? Function({
   required TravelMode mode,
   MapsAppPreference? app,
   bool autoStart,
+  String? googlePlaceId,
 });
 
 /// CarPlay shows at most this many stops under "Upcoming" (M10).
@@ -175,6 +176,7 @@ SiriSnapshot buildSiriSnapshot({
       mode: settings.defaultTravelMode,
       app: settings.mapsApp,
       autoStart: settings.autoStartNavigation,
+      googlePlaceId: place.googlePlaceId,
     );
     if (uri == null) continue;
     siriPlaces.add(

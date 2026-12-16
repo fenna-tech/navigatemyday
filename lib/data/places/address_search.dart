@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/http/uuid_v4.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
@@ -23,12 +24,16 @@ abstract interface class AddressSearch {
   /// no match. A cancelled request returns `Err(AppFailure.unknown)`; callers
   /// ignore it.
   ///
-  /// [languageCode] is the app locale as a BCP-47 tag (`en`, `en-US`); there
-  /// is no location bias (the app has no location access).
+  /// [languageCode] is the app locale as a BCP-47 tag (`en`, `en-US`).
+  ///
+  /// [near] is the user's position when known (P-R59): results are biased
+  /// towards it and come back nearest first. Null (no permission, location
+  /// off, no fix yet) gives the provider's own order with no bias.
   Future<Result<List<AddressSuggestion>, AppFailure>> suggest(
     String query, {
     required String sessionToken,
     String? languageCode,
+    GeoPoint? near,
     CancelToken? cancelToken,
   });
 
@@ -55,6 +60,7 @@ class NoAddressSearch implements AddressSearch {
     String query, {
     required String sessionToken,
     String? languageCode,
+    GeoPoint? near,
     CancelToken? cancelToken,
   }) async => const Ok(<AddressSuggestion>[]);
 

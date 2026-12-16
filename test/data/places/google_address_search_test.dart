@@ -108,8 +108,9 @@ void main() {
         'sessionToken': _token,
         'languageCode': 'en-US',
       });
-      // No location bias or restriction (the app has no location access).
+      // No position: no location bias, origin or restriction (P-R59).
       expect(body.keys, isNot(contains('locationBias')));
+      expect(body.keys, isNot(contains('origin')));
       expect(body.keys, isNot(contains('locationRestriction')));
 
       final suggestions = result.valueOrNull!;
@@ -120,6 +121,75 @@ void main() {
       // Without structuredFormat the full text is the primary text.
       expect(suggestions[1].primaryText, 'Evergreen Park');
       expect(suggestions[1].secondaryText, isNull);
+    });
+
+    test('P-R59: with a position the request is biased towards it and '
+        'asks for distances', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      await _client(adapter).suggest(
+        'pizza pizza',
+        sessionToken: _token,
+        near: (latitude: 42.9849, longitude: -81.2453),
+      );
+      final request = adapter.requests.single;
+      expect(
+        request.header('X-Goog-FieldMask'),
+        contains('suggestions.placePrediction.distanceMeters'),
+      );
+      final body = jsonDecode(request.body as String) as Map<String, dynamic>;
+      const point = {'latitude': 42.9849, 'longitude': -81.2453};
+      expect(body['locationBias'], {
+        'circle': {'center': point, 'radius': kAutocompleteBiasRadiusMeters},
+      });
+      expect(body['origin'], point);
+      // A bias, never a restriction: farther places can still be found.
+      expect(body.keys, isNot(contains('locationRestriction')));
+    });
+
+    test('P-R59: an out-of-range position is ignored', () async {
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, '{}'));
+      await _client(adapter).suggest(
+        'pizza',
+        sessionToken: _token,
+        near: (latitude: double.nan, longitude: 0),
+      );
+      await _client(adapter).suggest(
+        'pizza',
+        sessionToken: _token,
+        near: (latitude: 91, longitude: 0),
+      );
+      for (final request in adapter.requests) {
+        final body = jsonDecode(request.body as String) as Map;
+        expect(body.keys, isNot(contains('locationBias')));
+        expect(body.keys, isNot(contains('origin')));
+      }
+    });
+
+    test('P-R59: suggestions come back nearest first', () async {
+      const body = '''
+{
+  "suggestions": [
+    {"placePrediction": {"placeId": "far", "text": {"text": "Pizza Pizza, Dundas St W, Toronto, ON"}, "distanceMeters": 170000}},
+    {"placePrediction": {"placeId": "none", "text": {"text": "Pizza Pizza, somewhere"}}},
+    {"placePrediction": {"placeId": "near", "text": {"text": "Pizza Pizza, Dundas Street, London, ON"}, "distanceMeters": 900}},
+    {"placePrediction": {"placeId": "mid", "text": {"text": "Pizza Pizza, Wellington Rd, London, ON"}, "distanceMeters": 4200}}
+  ]
+}
+''';
+      final adapter = ScriptedAdapter((_, _) => const Reply(200, body));
+      final result = await _client(adapter).suggest(
+        'pizza pizza',
+        sessionToken: _token,
+        near: (latitude: 42.98, longitude: -81.24),
+      );
+      final suggestions = result.valueOrNull!;
+      expect(suggestions.map((s) => s.placeId), ['near', 'mid', 'far', 'none']);
+      expect(suggestions.map((s) => s.distanceMeters), [
+        900,
+        4200,
+        170000,
+        null,
+      ]);
     });
 
     test('the key is only in a header, never in the URL or body', () async {

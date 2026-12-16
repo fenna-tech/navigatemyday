@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/groups/models/group_models.dart';
+import 'package:navigatemyday/data/location/location_service_provider.dart';
+import 'package:navigatemyday/data/location/search_origin.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -210,6 +213,7 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
       _googlePlaceId = entry.place.googlePlaceId;
     }
     _search = ref.read(addressSearchProvider);
+    unawaited(_loadSearchOrigin());
     _sessionToken = _search.newSessionToken();
     _addressFocus.addListener(_onAddressFocusChanged);
   }
@@ -302,12 +306,22 @@ class _PlaceEditorSheetState extends ConsumerState<PlaceEditorSheet> {
     });
   }
 
+  /// The user's position for nearest-first suggestions (P-R59), read once
+  /// when the editor opens; null until it arrives or when there is none.
+  GeoPoint? _searchOrigin;
+
+  Future<void> _loadSearchOrigin() async {
+    final origin = await searchOriginFrom(ref.read(locationServiceProvider));
+    if (mounted) _searchOrigin = origin;
+  }
+
   Future<void> _runSuggest(String query, int epoch) async {
     final cancel = _suggestCancel = CancelToken();
     final result = await _search.suggest(
       query,
       sessionToken: _sessionToken,
       languageCode: Localizations.localeOf(context).languageCode,
+      near: _searchOrigin,
       cancelToken: cancel,
     );
     // A cancelled request answers with an Err; it is dropped here too.

@@ -36,6 +36,7 @@ class _ThrowingLauncher implements MapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) => throw StateError('no maps');
 }
 
@@ -842,6 +843,23 @@ void main() {
       );
       await s.actions.go(s.sharedEntry(group.id, 'sp'));
       expect(s.maps.calls.single.address, '450 Oak Ave');
+    });
+
+    test('P-R61: a place picked from suggestions passes its Google place id; '
+        'typed and shared places pass none', () async {
+      final s = _Setup();
+      await s.actions.go(
+        PlaceEntry.private(fxHome.copyWith(googlePlaceId: 'ChIJ_home')),
+      );
+      await s.actions.go(
+        PlaceEntry.private(fxHome.copyWith(googlePlaceId: null)),
+      );
+      final group = await s.addGroup(
+        'Family',
+        places: [(id: 'sp', name: 'Clinic', address: '450 Oak Ave')],
+      );
+      await s.actions.go(s.sharedEntry(group.id, 'sp'));
+      expect(s.maps.googlePlaceIds, ['ChIJ_home', null, null]);
     });
 
     test('P-R16: a blank address returns badRequest and the launcher is never called', () async {

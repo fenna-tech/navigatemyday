@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:navigatemyday/data/fakes/sample_places.dart';
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
@@ -31,7 +32,9 @@ class FakeAddressSearch implements AddressSearch {
   int _tokens = 0;
 
   /// Calls in order, for assertions.
-  final List<({String query, String sessionToken, String? languageCode})>
+  final List<
+    ({String query, String sessionToken, String? languageCode, GeoPoint? near})
+  >
   suggestCalls = [];
   final List<({String placeId, String sessionToken, String? languageCode})>
   detailsCalls = [];
@@ -48,12 +51,14 @@ class FakeAddressSearch implements AddressSearch {
     String query, {
     required String sessionToken,
     String? languageCode,
+    GeoPoint? near,
     CancelToken? cancelToken,
   }) async {
     suggestCalls.add((
       query: query,
       sessionToken: sessionToken,
       languageCode: languageCode,
+      near: near,
     ));
     final text = query.trim().toLowerCase();
     if (text.length < kMinAddressQueryLength) {

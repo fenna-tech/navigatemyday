@@ -37,6 +37,9 @@ abstract class PlacePredictionDto with _$PlacePredictionDto {
     String? placeId,
     PlacesTextDto? text,
     PlacesStructuredFormatDto? structuredFormat,
+
+    /// Metres from the request's `origin`; absent without one.
+    int? distanceMeters,
   }) = _PlacePredictionDto;
 
   factory PlacePredictionDto.fromJson(Map<String, dynamic> json) =>

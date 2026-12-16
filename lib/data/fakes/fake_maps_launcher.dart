@@ -20,16 +20,21 @@ class FakeMapsLauncher implements MapsLauncher {
   /// caller passed none (B11).
   final List<bool> autoStarts = [];
 
+  /// The `googlePlaceId` argument of each call, parallel to [calls].
+  final List<String?> googlePlaceIds = [];
+
   @override
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) async {
     calls.add((address: address, mode: mode));
     apps.add(app);
     autoStarts.add(autoStart);
+    googlePlaceIds.add(googlePlaceId);
     return result;
   }
 }
