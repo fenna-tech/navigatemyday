@@ -59,7 +59,7 @@ Future<void> main() async {
     container.read(calendarAccountsProvider.notifier).restoreAll().catchError((
       Object e,
     ) {
-      debugPrint('Calendar account restore failed: $e');
+      debugPrint('Calendar account restore failed: ${e.runtimeType}');
     }),
   );
 
@@ -102,7 +102,8 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
         .links
         .listen(
           _onLink,
-          onError: (Object e) => debugPrint('Deep link stream failed: $e'),
+          onError: (Object e) =>
+              debugPrint('Deep link stream failed: ${e.runtimeType}'),
         );
   }
 
@@ -123,7 +124,9 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
             .read(permissionStatusNotifierProvider.notifier)
             .onAppResumed()
             .catchError((Object e) {
-              debugPrint('Permission refresh on resume failed: $e');
+              debugPrint(
+                'Permission refresh on resume failed: ${e.runtimeType}',
+              );
             }),
       );
       unawaited(_refreshCalendars());
@@ -137,14 +140,14 @@ class _NavigateMyDayAppState extends ConsumerState<NavigateMyDayApp>
     try {
       await ref.read(calendarAccountsProvider.notifier).restoreAll();
     } on Object catch (e) {
-      debugPrint('Calendar account restore on resume failed: $e');
+      debugPrint('Calendar account restore on resume failed: ${e.runtimeType}');
     }
     // Events exist from the shell on; not while onboarding is shown.
     if (!mounted || !ref.read(settingsNotifierProvider).hasOnboarded) return;
     try {
       await ref.read(eventsProvider.notifier).refresh();
     } on Object catch (e) {
-      debugPrint('Calendar refresh on resume failed: $e');
+      debugPrint('Calendar refresh on resume failed: ${e.runtimeType}');
     }
   }
 

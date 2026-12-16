@@ -86,7 +86,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       final failure = (await _repository.save(toStore)).errorOrNull;
       if (failure != null) debugPrint('Settings not saved: $failure');
     } on Object catch (error) {
-      debugPrint('Settings not saved: $error');
+      debugPrint('Settings not saved: ${error.runtimeType}');
     }
   }
 

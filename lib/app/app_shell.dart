@@ -164,7 +164,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         try {
           pending.state = null;
         } on Object catch (e) {
-          debugPrint('Dropping the pending reminder failed: $e');
+          debugPrint('Dropping the pending reminder failed: ${e.runtimeType}');
         }
       });
     }
@@ -268,7 +268,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         try {
           await ref.read(eventsProvider.notifier).refresh();
         } on Object catch (e) {
-          debugPrint('Event refresh for a reminder failed: $e');
+          debugPrint('Event refresh for a reminder failed: ${e.runtimeType}');
         }
         // Disposed meanwhile: `dispose` already dropped the request.
         if (!mounted) return;

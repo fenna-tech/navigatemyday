@@ -38,7 +38,7 @@ class AssistedCareSync extends Notifier<bool> {
       }
       _clearStaleGroupId();
     } on Object catch (error) {
-      debugPrint('Assisted Care group sync failed: $error');
+      debugPrint('Assisted Care group sync failed: ${error.runtimeType}');
     }
   }
 

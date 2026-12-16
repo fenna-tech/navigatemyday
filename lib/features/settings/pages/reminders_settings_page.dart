@@ -83,7 +83,7 @@ class _RemindersSettingsPageState extends ConsumerState<RemindersSettingsPage> {
       );
     } on Object catch (error) {
       // The prompt failed: nothing to announce; the banner keeps its state.
-      debugPrint('Notification permission request threw: $error');
+      debugPrint('Notification permission request threw: ${error.runtimeType}');
     } finally {
       _requesting = false;
     }

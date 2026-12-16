@@ -6,6 +6,10 @@ import 'package:navigatemyday/data/storage/secure_store.dart';
 /// The install's device id (`X-Device-Id`): a random UUID v4 created on first
 /// use, kept in secure storage under [storageKey] and never regenerated.
 ///
+/// Every [DeviceIdStore] on the same [SecureStore] shares one load, so two
+/// clients asking at once on a first launch get the same new id instead of
+/// each writing their own.
+///
 /// If storage cannot be read or written, [get] throws
 /// [SecureStoreException] and nothing is cached, so a later call retries.
 class DeviceIdStore {
@@ -13,14 +17,16 @@ class DeviceIdStore {
 
   static const storageKey = 'nmd.deviceID';
 
+  /// The load in flight or done, per secure store.
+  static final Expando<Future<String>> _loads = Expando('nmd.deviceID');
+
   final SecureStore _store;
   final Random? _random;
-  Future<String>? _pending;
 
   Future<String> get() {
-    final pending = _pending ??= _load();
+    final pending = _loads[_store] ??= _load();
     return pending.catchError((Object error) {
-      _pending = null;
+      if (identical(_loads[_store], pending)) _loads[_store] = null;
       throw error;
     });
   }

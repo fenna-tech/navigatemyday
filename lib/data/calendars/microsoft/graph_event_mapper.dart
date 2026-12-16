@@ -31,10 +31,12 @@ final class GraphSkipped extends GraphEventChange {
 ///
 /// - Timed events: `start.dateTime` / `end.dateTime` have no offset
 ///   (`2026-10-24T16:00:00.0000000`) and are read as UTC instants.
-/// - All-day events (`isAllDay`): only the DATE part of `dateTime` is used,
-///   as written, and becomes a local calendar date (`DateTime(y, m, d)`). The
-///   zone is never converted. Graph's end is already the exclusive next
-///   midnight.
+/// - All-day events (`isAllDay`): become a local calendar date
+///   (`DateTime(y, m, d)`). Graph can convert an all-day midnight into the
+///   preferred zone (an event made at UTC+2 comes back as 22:00 the day
+///   before), so a non-midnight time is moved to the device's zone and
+///   rounded to the nearest midnight (see [parseDatePart]). Graph's end is
+///   already the exclusive next midnight.
 /// - Notes (`body`, `bodyPreview`) are never read or written.
 ///
 /// The all-day mapping has not been checked against a live account (see
@@ -130,8 +132,14 @@ abstract final class GraphEventMapper {
     return utc.subtract(_offset(m.group(7)));
   }
 
-  /// The date part of a Graph `dateTime`, as written, as a local calendar
-  /// date (local 00:00). Any time or offset is ignored. Null when invalid.
+  /// The date of an all-day Graph `dateTime`, as a local calendar date
+  /// (local 00:00). Null when invalid.
+  ///
+  /// A time of exactly 00:00 keeps its date. Any other time is a midnight
+  /// that Graph converted to UTC: it is read as a UTC instant, moved to the
+  /// device's zone and rounded to the nearest local midnight. That is exact
+  /// when the event was made in the device's zone, and right for any zone
+  /// within 12 hours of it. Any offset in the text is ignored.
   static DateTime? parseDatePart(String text) {
     final m = _dateTime.firstMatch(text.trim());
     if (m == null) return null;
@@ -139,7 +147,17 @@ abstract final class GraphEventMapper {
     final month = int.parse(m.group(2)!);
     final day = int.parse(m.group(3)!);
     if (!_valid(year, month, day)) return null;
-    return DateTime(year, month, day);
+    final hour = int.tryParse(m.group(4) ?? '') ?? 0;
+    final minute = int.tryParse(m.group(5) ?? '') ?? 0;
+    if (hour == 0 && minute == 0) return DateTime(year, month, day);
+    if (hour > 23 || minute > 59) return null;
+    final local = DateTime.utc(year, month, day, hour, minute).toLocal();
+    // DateTime normalizes day + 1 across month and year ends.
+    return DateTime(
+      local.year,
+      local.month,
+      local.hour >= 12 ? local.day + 1 : local.day,
+    );
   }
 
   static bool _valid(int year, int month, int day) {

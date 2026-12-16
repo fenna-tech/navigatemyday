@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Assisted Care is now switched on and set up right on the main Settings screen, instead of on its own page.
 
+### Fixed
+
+- All-day events from an Outlook calendar no longer show a day early when they were made in a time zone east of UTC, like in Europe or Asia.
+
 ## [0.4.3] - 2026-12-16
 
 ### Changed
