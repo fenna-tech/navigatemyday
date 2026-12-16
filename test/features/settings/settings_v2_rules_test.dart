@@ -1497,6 +1497,38 @@ void main() {
     );
 
     settingsTest(
+      'V-SET-22: Contact support opens a mail draft to support with the app '
+      'version; with no mail app a toast shows the address',
+      (tester) async {
+        final h = SettingsV2Harness();
+        await withHarness(tester, h, location: about, (h) async {
+          expect(find.text('Contact support'), findsOneWidget);
+          await tapText(tester, 'Contact support');
+          expect(h.launcher.opened, hasLength(1));
+          final mail = h.launcher.opened.single;
+          expect(mail.scheme, 'mailto');
+          expect(mail.path, 'support@fenna.tech');
+          expect(mail.queryParameters['subject'], 'NavigateMyDay support');
+          expect(
+            mail.queryParameters['body'],
+            endsWith('NavigateMyDay 1.2.3 (45)'),
+          );
+          expect(mail.query, isNot(contains('+')));
+
+          h.launcher.result = false;
+          await tester.tap(find.text('Contact support'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(
+            find.text('No mail app found. Email us at support@fenna.tech.'),
+            findsOneWidget,
+          );
+          await tester.pumpAndSettle(const Duration(seconds: 5));
+        });
+      },
+    );
+
+    settingsTest(
       'V-SET-15: debug rows (permission recovery preview) show only for the '
       'dev and demo flavors',
       (tester) async {

@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:navigatemyday/app/app_router.dart';
 import 'package:navigatemyday/app/app_routes.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/links/external_url_launcher.dart';
 import 'package:navigatemyday/features/groups/group_failure_message.dart';
 import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/groups/widgets/group_invite_sheet.dart';
 import 'package:navigatemyday/features/groups/widgets/group_members_card.dart';
 import 'package:navigatemyday/features/groups/widgets/group_shared_sections.dart';
 import 'package:navigatemyday/l10n/app_localizations.dart';
+import 'package:navigatemyday/theme/app_icons.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
+import 'package:navigatemyday/ui/support_mail.dart';
 import 'package:navigatemyday/ui/ui.dart';
 
 /// Group detail (V-GR-10..15, A11Y-GR-9, A11Y-GR-10).
@@ -194,6 +197,23 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   ],
                   GroupSharedSections(groupId: group.id),
                   const SizedBox(height: AppSpacing.xxl),
+                  // Group content is user-generated: every role can report
+                  // it (V-GR-22). The mail carries the group ID, no content.
+                  AppButton(
+                    kind: AppButtonKind.secondary,
+                    expand: true,
+                    leading: AppIcons.flag,
+                    label: l10n.groupsReportProblem,
+                    onPressed: () => openSupportMail(
+                      context,
+                      ref,
+                      ExternalLinks.supportMail(
+                        subject: l10n.groupsReportMailSubject,
+                        body: l10n.groupsReportMailBody(group.id),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   if (isOwner)
                     AppButton(
                       kind: AppButtonKind.destructive,

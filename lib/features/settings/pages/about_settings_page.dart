@@ -13,10 +13,12 @@ import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/theme/app_type_scale.dart';
+import 'package:navigatemyday/ui/support_mail.dart';
 import 'package:navigatemyday/ui/ui.dart';
 
-/// Settings > About & support (V-SET-15, V-SET-19, A11Y-SET-10): replay
-/// onboarding, privacy link, static version row, and flavor-gated debug rows.
+/// Settings > About & support (V-SET-15, V-SET-19, V-SET-22, A11Y-SET-10):
+/// replay onboarding, contact support, privacy link, static version row, and
+/// flavor-gated debug rows.
 class AboutSettingsPage extends ConsumerWidget {
   const AboutSettingsPage({super.key});
 
@@ -35,6 +37,25 @@ class AboutSettingsPage extends ConsumerWidget {
           badgeColor: palette.badgeSlate,
           title: l10n.settingsReplayOnboardingTitle,
           onTap: ref.read(settingsNotifierProvider.notifier).replayOnboarding,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SettingRow(
+          icon: AppIcons.mail,
+          badgeColor: palette.badgeGreen,
+          title: l10n.settingsContactSupport,
+          onTap: () => openSupportMail(
+            context,
+            ref,
+            ExternalLinks.supportMail(
+              subject: l10n.settingsSupportMailSubject,
+              body: version == null
+                  ? ''
+                  : l10n.settingsSupportMailBody(
+                      version.version,
+                      version.buildNumber,
+                    ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(

@@ -1679,6 +1679,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupsLeaveGroup => 'Leave group';
 
   @override
+  String get groupsReportProblem => 'Report a problem';
+
+  @override
+  String get groupsReportMailSubject => 'Report a problem with a group';
+
+  @override
+  String groupsReportMailBody(String groupId) {
+    return 'Tell us what\'s wrong, such as content in this group that shouldn\'t be there:\n\n\n\nGroup ID: $groupId';
+  }
+
+  @override
   String groupsLeaveTitle(String name) {
     return 'Leave $name?';
   }
@@ -2036,6 +2047,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsContactSupport => 'Contact support';
+
+  @override
+  String get settingsSupportMailSubject => 'NavigateMyDay support';
+
+  @override
+  String settingsSupportMailBody(String version, String build) {
+    return 'Tell us what happened:\n\n\n\nNavigateMyDay $version ($build)';
+  }
+
+  @override
+  String supportMailUnavailable(String email) {
+    return 'No mail app found. Email us at $email.';
+  }
 
   @override
   String settingsVersion(String version, String build) {
