@@ -92,7 +92,7 @@ jobs:
       UPLOAD: ${{ needs.preflight.outputs.upload }}
     steps:
       - name: Check out the tagged commit with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.preflight.outputs.tag }}
           fetch-depth: 0
@@ -120,7 +120,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Tag $RELEASE_TAG -> version $BUILD_NAME, version code $BUILD_NUMBER, commit $(git rev-parse HEAD)"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -236,7 +236,7 @@ jobs:
           echo "Bundle signature matches the upload key."
 
       - name: Upload the bundle as a workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-aab-${{ env.RELEASE_TAG }}
           path: build/app/outputs/bundle/release/app-release.aab
@@ -272,7 +272,7 @@ jobs:
           serviceAccountJson: ${{ runner.temp }}/play-service-account.json
           packageName: tech.fenna.navigatemyday
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          track: internal
+          tracks: internal
           # Switch to "draft" if Play reports "Only releases with status draft may be created on draft app".
           status: completed
 
