@@ -125,6 +125,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Restore ~/.gradle/caches and ~/.gradle/wrapper so the build doesn't download every
+      # dependency from Maven Central again (a 429 there failed the v0.4.2 run, MAR-158).
+      # A tag run can only read caches saved on main, never one from an earlier tag, so
+      # android-gradle-cache.yml builds on main to save the entry and this job only reads it.
+      # The basic provider is plain actions/cache (MIT); its key is a hash of the Gradle files.
+      - name: Restore the Gradle cache
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
