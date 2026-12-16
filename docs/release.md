@@ -16,7 +16,7 @@ Pushing a version tag builds the apps on GitHub Actions and uploads them: iOS to
    - **Android Play** (`android-play.yml`):
      - `preflight`: checks the tag is `vMAJOR.MINOR.PATCH`.
      - `android` (Ubuntu runner, environment `playconsole`): checks the tagged commit is on `main`, derives the version, runs `flutter pub get` and `flutter analyze`, writes `env/prod.json` and the upload keystore (`android/key.properties`) from secrets, writes CI-only Gradle memory limits to `~/.gradle/gradle.properties` (see below), runs `flutter build appbundle --release`, checks the bundle is signed with the upload key, keeps the bundle as a workflow artifact, then uploads it to the internal testing track with `r0adkll/upload-google-play`.
-   Release tags run `flutter analyze` only. Run `flutter test` before merging to `main`.
+   Release tags run `flutter analyze` only. The CI workflow (`.github/workflows/ci.yml`) runs the full test suite on every pull request, so merge only when it is green.
 3. The iOS build appears in App Store Connect under TestFlight after processing (usually 5 to 20 minutes). Add the tester notes in the "What to Test" field by hand.
 4. The Android build appears in Play Console under Testing, **Internal testing**, after processing (a few minutes).
 
