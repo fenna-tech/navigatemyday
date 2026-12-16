@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Assisted Care is now switched on and set up right on the main Settings screen, instead of on its own page.
+
 ## [0.4.3] - 2026-12-16
 
 ### Changed

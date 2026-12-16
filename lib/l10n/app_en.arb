@@ -2520,10 +2520,6 @@
   "@settingsRowGroups": {
     "description": "Settings root row title: opens the groups hub."
   },
-  "settingsRowAssistedCare": "Assisted Care",
-  "@settingsRowAssistedCare": {
-    "description": "Settings root row and subpage large title: Assisted Care."
-  },
   "settingsRowAppearance": "Appearance",
   "@settingsRowAppearance": {
     "description": "Settings root row and subpage large title: appearance."

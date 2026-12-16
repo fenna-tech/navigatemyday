@@ -16,7 +16,6 @@ import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/settings/appearance_page.dart';
 import 'package:navigatemyday/features/settings/calendar_picker_page.dart';
 import 'package:navigatemyday/features/settings/pages/about_settings_page.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/calendars_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/navigation_settings_page.dart';
 import 'package:navigatemyday/features/settings/pages/reminders_settings_page.dart';
@@ -42,11 +41,6 @@ final List<({String path, Type page, String title})> _routes = [
     path: AppRoutes.settingsCalendars,
     page: CalendarsSettingsPage,
     title: 'Calendars',
-  ),
-  (
-    path: AppRoutes.settingsAssistedCare,
-    page: AssistedCareSettingsPage,
-    title: 'Assisted Care',
   ),
   (
     path: AppRoutes.settingsAppearance,

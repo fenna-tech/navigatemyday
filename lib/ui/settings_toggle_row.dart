@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
+import 'package:navigatemyday/theme/app_radius.dart';
 import 'package:navigatemyday/theme/app_sizes.dart';
 import 'package:navigatemyday/theme/app_spacing.dart';
+import 'package:navigatemyday/theme/app_stroke.dart';
 import 'package:navigatemyday/theme/app_theme.dart';
 import 'package:navigatemyday/theme/app_type_scale.dart';
 import 'package:navigatemyday/ui/app_pressable.dart';
@@ -21,6 +23,7 @@ class SettingsToggleRow extends StatelessWidget {
     required this.onChanged,
     this.disabledHint,
     this.focusNode,
+    this.card = false,
   });
 
   final AppIcon? icon;
@@ -36,6 +39,10 @@ class SettingsToggleRow extends StatelessWidget {
   /// Optional focus node of the row's pressable area, so a caller can return
   /// focus to the control (for example after a confirmation sheet).
   final FocusNode? focusNode;
+
+  /// Draws the same surface and hairline outline as a [SettingRow] card, for
+  /// toggles that sit between card rows (the Settings root, V-SET-13).
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +89,7 @@ class SettingsToggleRow extends StatelessWidget {
         ),
       ),
     );
-    return MergeSemantics(
+    final Widget row = MergeSemantics(
       child: Semantics(
         toggled: value,
         enabled: onChanged != null,
@@ -99,12 +106,23 @@ class SettingsToggleRow extends StatelessWidget {
                 focusNode: focusNode,
                 scaleOnPress: false,
                 ringInside: true,
+                borderRadius: card ? BorderRadius.circular(AppRadius.md) : null,
                 child: const SizedBox.shrink(),
               ),
             ),
           ],
         ),
       ),
+    );
+    if (!card) return row;
+    return DecoratedBox(
+      key: const ValueKey('settings-toggle-row-card'),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.border, width: AppStroke.hairline),
+      ),
+      child: row,
     );
   }
 }

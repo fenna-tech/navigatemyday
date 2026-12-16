@@ -26,7 +26,7 @@ import 'package:navigatemyday/features/groups/providers/groups_notifier.dart';
 import 'package:navigatemyday/features/home/home_page.dart';
 import 'package:navigatemyday/features/places/providers/places_providers.dart';
 import 'package:navigatemyday/features/settings/providers/settings_notifier.dart';
-import 'package:navigatemyday/features/settings/pages/assisted_care_settings_page.dart';
+import 'package:navigatemyday/features/settings/widgets/assisted_care_section.dart';
 import 'package:navigatemyday/features/settings/settings_page.dart';
 import 'package:navigatemyday/theme/app_icons.dart';
 
@@ -1212,7 +1212,13 @@ void main() {
     ) async {
       final t = TestSettings();
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+      await tester.pumpWidget(
+        t.app(
+          const Scaffold(
+            body: SingleChildScrollView(child: AssistedCareSection()),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       // V-SET-13: the toggle row sits under the page's own title.
       expect(toggleRowTitled('Assisted Care'), findsOneWidget);
@@ -1233,7 +1239,13 @@ void main() {
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+      await tester.pumpWidget(
+        t.app(
+          const Scaffold(
+            body: SingleChildScrollView(child: AssistedCareSection()),
+          ),
+        ),
+      );
       t.notifier.setAssistedCareEnabled(true);
       await t.container.read(groupsNotifierProvider.notifier).syncAll();
       await tester.pumpAndSettle();
@@ -1248,7 +1260,13 @@ void main() {
       settings: fxDemoSettings().copyWith(assistedCareEnabled: true),
     );
     await useTallSurface(tester);
-    await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+    await tester.pumpWidget(
+      t.app(
+        const Scaffold(
+          body: SingleChildScrollView(child: AssistedCareSection()),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(t.state.showLaterToday, isTrue);
     await tapToggleRow(tester, find.text('Show later today'));
@@ -1272,7 +1290,13 @@ void main() {
         settings: fxDemoSettings().copyWith(assistedCareEnabled: true),
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+      await tester.pumpWidget(
+        t.app(
+          const Scaffold(
+            body: SingleChildScrollView(child: AssistedCareSection()),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Show later today'), findsOneWidget);
       expect(find.text('Simple display'), findsNothing);
@@ -1297,7 +1321,13 @@ void main() {
         overrides: [groupsRepositoryProvider.overrideWithValue(repo)],
       );
       await useTallSurface(tester);
-      await tester.pumpWidget(t.app(const AssistedCareSettingsPage()));
+      await tester.pumpWidget(
+        t.app(
+          const Scaffold(
+            body: SingleChildScrollView(child: AssistedCareSection()),
+          ),
+        ),
+      );
       await t.container.read(groupsNotifierProvider.notifier).syncAll();
       await tester.pumpAndSettle();
       return t;
