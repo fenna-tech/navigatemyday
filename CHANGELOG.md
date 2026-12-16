@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Address suggestions in Places and Events now favour places near you and list the closest first, when location access is on. Without it, search works as before.
+
+### Fixed
+
+- Picking a business, like a restaurant, as an event's location now saves its full street address with the name, so Maps can find it. Before, the location had no street number and Maps often couldn't find it.
+- Directions to a saved place you picked from the suggestions now open that exact place in Google Maps.
+
 ## [0.4.2] - 2026-12-15
 
 ### Changed

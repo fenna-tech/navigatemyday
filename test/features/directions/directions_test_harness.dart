@@ -52,12 +52,14 @@ class ThrowingMapsLauncher extends FakeMapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) async {
     await super.openDirections(
       address: address,
       mode: mode,
       app: app,
       autoStart: autoStart,
+      googlePlaceId: googlePlaceId,
     );
     throw StateError('no maps');
   }
@@ -76,12 +78,14 @@ class GatedMapsLauncher extends FakeMapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) async {
     await super.openDirections(
       address: address,
       mode: mode,
       app: app,
       autoStart: autoStart,
+      googlePlaceId: googlePlaceId,
     );
     return gate.future;
   }

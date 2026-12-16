@@ -5,7 +5,8 @@ The app opens a directions URL in the device's maps app through `url_launcher`. 
 Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, `mapsLauncherProvider`, `CarMapsUrls`), fake `lib/data/fakes/fake_maps_launcher.dart`. Spec: `docs/design/home/spec.md` H-R23..H-R26, H-R28; `docs/design/settings/spec.md` S-R30, S-R31, section 3.
 
 ## Behaviour
-- Destination is the address text only (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location.
+- Destination is the address text (percent-encoded with `Uri.encodeComponent`, spaces as `%20`). Origin omitted: the maps app uses the current location.
+- `openDirections(..., googlePlaceId: String?)` (Places P-R61): a private place picked from address suggestions passes its Google place id. Only the Google Maps https URL uses it, as `destination_place_id` next to the address `destination`; Google Maps prefers the id, so a business opens as itself, and falls back to the text. Apple Maps, the Android `geo:` fallback and CarPlay's `comgooglemaps://` URL ignore it (Google place ids mean nothing to Apple, and the iOS URL scheme has no place-id parameter). Coordinates are never sent: the stored ones come from Google Places, whose terms don't allow using them on another map.
 - `openDirections(..., autoStart: bool = false)` (Settings S-R48, S-R49) decides whether the maps app starts guidance or shows the route preview; callers pass `settings.autoStartNavigation` at the moment of the tap.
 - `openDirections(..., app: MapsAppPreference?)` takes the user's Maps preference from Settings. `null` keeps the platform default.
 - iOS: Apple Maps by default; with `googleMaps` the Google Maps https link (opens the Maps app if installed, else Safari, which counts as success; no `comgooglemaps://` scheme, so no `LSApplicationQueriesSchemes`). Everything else: Google Maps (https link; opens the Maps app if installed, else the browser, which counts as success).
@@ -21,7 +22,7 @@ Code: `lib/data/maps/` (`MapsLauncher`, `UrlMapsLauncher`, `MapsAppPreference`, 
 | transit | `transit` | `transit` |
 | cycling | `bicycling` | `cycling` |
 
-- Google: `https://www.google.com/maps/dir/?api=1&destination=<enc>&travelmode=<mode>`
+- Google: `https://www.google.com/maps/dir/?api=1&destination=<enc>[&destination_place_id=<id>]&travelmode=<mode>` (`destination_place_id` only with a Google place id, P-R61; Maps URLs docs: "destination_place_id" needs `destination` too)
   Source: https://developers.google.com/maps/documentation/urls/get-started (Directions action: `destination`, `travelmode` = driving, walking, bicycling, two-wheeler, transit; `dir_action=navigate` starts guidance; added only when auto-start is on).
 - Apple, iOS 18.4 and later: `https://maps.apple.com/directions?destination=<enc>&mode=<mode>&start=0` (auto-start off) or the same without `start=0` (auto-start on).
   Source: https://developer.apple.com/documentation/mapkit/unified-map-urls ("Request directions": `destination`, `mode` = driving, walking, transit, cycling). Omitting `source` uses the current location. `start=0` keeps the route preview. Whether omitting `start` starts guidance is to be verified on a device.

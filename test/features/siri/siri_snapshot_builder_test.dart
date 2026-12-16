@@ -526,6 +526,7 @@ void main() {
       required TravelMode mode,
       MapsAppPreference? app,
       bool autoStart = false,
+      String? googlePlaceId,
     }) {
       seenAutoStart.add(autoStart);
       return fakeUri(

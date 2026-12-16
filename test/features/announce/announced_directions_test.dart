@@ -23,6 +23,7 @@ class _ThrowingLauncher implements MapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) => throw StateError('no maps');
 }
 
@@ -37,6 +38,7 @@ class _OrderedLauncher implements MapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) async {
     log.add('open:$address');
     return true;
@@ -373,5 +375,6 @@ class _GatedLauncher implements MapsLauncher {
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   }) => gate;
 }

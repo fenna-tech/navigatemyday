@@ -304,6 +304,7 @@ class PlacesActions extends Notifier<void> {
         // English only (l10n decision); the notifier has no BuildContext.
         l10n: lookupAppLocalizations(const Locale('en')),
         screenReaderAnnounce: screenReaderAnnounce,
+        googlePlaceId: entry.googlePlaceId,
       );
       // `busy` (double tap) and `cancelled` are Ok so the UI stays silent.
       return result == AnnouncedOpenResult.failed

@@ -19,11 +19,18 @@ abstract interface class MapsLauncher {
   /// platform cannot open (Apple Maps on Android) also falls back to the
   /// platform default (S-R31).
   ///
+  /// [googlePlaceId] is the saved place's Google place id, when it has one.
+  /// Google Maps then opens that exact place (`destination_place_id`), with
+  /// [address] as the fallback if the id is unknown to it. Apple Maps and the
+  /// Android `geo:` fallback use [address] only: Google place ids mean
+  /// nothing to them.
+  ///
   /// Returns `true` when a maps app (or browser) was launched.
   Future<bool> openDirections({
     required String address,
     required TravelMode mode,
     MapsAppPreference? app,
     bool autoStart = false,
+    String? googlePlaceId,
   });
 }

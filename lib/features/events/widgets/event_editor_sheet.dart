@@ -4,7 +4,10 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/location/location_service_provider.dart';
+import 'package:navigatemyday/data/location/search_origin.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
 import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/places/models/place_entry.dart';
@@ -177,6 +180,12 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
   CancelToken? _suggestCancel;
   int _epoch = 0;
   List<String> _remoteSuggestions = const <String>[];
+
+  /// The provider suggestions behind [_remoteSuggestions], by lower-cased
+  /// full text, so a pick can fetch the place's address (P-R60).
+  Map<String, AddressSuggestion> _remoteByText =
+      const <String, AddressSuggestion>{};
+  CancelToken? _detailsCancel;
   bool _locationFocused = false;
 
   /// True after a pick, until the user types again: the picked address would
@@ -193,6 +202,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
       ..addListener(_onFormChanged);
     _locationFocus.addListener(_onLocationFocusChanged);
     _search = ref.read(addressSearchProvider);
+    unawaited(_loadSearchOrigin());
     _sessionToken = _search.newSessionToken();
 
     // Default start is the next whole hour (V-EV-3, R27).
@@ -243,6 +253,7 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     _blurTimer?.cancel();
     _countTimer?.cancel();
     _suggestCancel?.cancel();
+    _detailsCancel?.cancel();
     _locationFocus.removeListener(_onLocationFocusChanged);
     _locationFocus.dispose();
     _startDateFocus.dispose();
@@ -351,7 +362,9 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     _debounce?.cancel();
     _countTimer?.cancel();
     _suggestCancel?.cancel();
+    _detailsCancel?.cancel();
     _remoteSuggestions = const <String>[];
+    _remoteByText = const <String, AddressSuggestion>{};
   }
 
   void _onLocationChanged(String text) {
@@ -366,18 +379,31 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     });
   }
 
+  /// The user's position for nearest-first suggestions (P-R59), read once
+  /// when the editor opens; null until it arrives or when there is none.
+  GeoPoint? _searchOrigin;
+
+  Future<void> _loadSearchOrigin() async {
+    final origin = await searchOriginFrom(ref.read(locationServiceProvider));
+    if (mounted) _searchOrigin = origin;
+  }
+
   Future<void> _runSuggest(String query, int epoch) async {
     final cancel = _suggestCancel = CancelToken();
     final result = await _search.suggest(
       query,
       sessionToken: _sessionToken,
       languageCode: Localizations.localeOf(context).languageCode,
+      near: _searchOrigin,
       cancelToken: cancel,
     );
     if (!mounted || epoch != _epoch || cancel.isCancelled) return;
     if (result case Ok<List<AddressSuggestion>, AppFailure>(:final value)) {
       setState(() {
         _remoteSuggestions = [for (final s in value) s.fullText];
+        _remoteByText = {
+          for (final s in value) s.fullText.trim().toLowerCase(): s,
+        };
       });
       _scheduleCountAnnouncement(epoch);
     }
@@ -398,17 +424,45 @@ class _EventEditorSheetState extends ConsumerState<EventEditorSheet> {
     });
   }
 
-  /// Choosing a suggestion only sets the location text (no coordinates on an
-  /// event), ends the autocomplete session and returns focus to the field.
+  /// Choosing a suggestion sets the location text at once, ends the
+  /// autocomplete session and returns focus to the field. For a provider
+  /// suggestion, Place Details then swaps in the full address (with the
+  /// place's name in front for a business), unless the user has typed since
+  /// (P-R60). Events keep no coordinates; a Details failure keeps the
+  /// suggestion text and says nothing. A saved place's address is used as is.
   void _pickAddress(String address) {
+    final suggestion = _remoteByText[address.trim().toLowerCase()];
+    final token = _sessionToken;
     _resetSearch();
     _sessionToken = _search.newSessionToken();
-    _location.value = TextEditingValue(
-      text: address,
-      selection: TextSelection.collapsed(offset: address.length),
-    );
+    _setLocationText(address);
     setState(() => _suggestionsHidden = true);
     _locationFocus.requestFocus();
+    if (suggestion != null) unawaited(_resolvePick(suggestion, token));
+  }
+
+  Future<void> _resolvePick(AddressSuggestion suggestion, String token) async {
+    final epoch = _epoch;
+    final cancel = _detailsCancel = CancelToken();
+    final result = await _search.details(
+      suggestion.placeId,
+      sessionToken: token,
+      languageCode: Localizations.localeOf(context).languageCode,
+      cancelToken: cancel,
+    );
+    // Typed or picked again since: the answer no longer describes the text.
+    if (!mounted || epoch != _epoch || cancel.isCancelled) return;
+    if (result case Ok<AddressDetails, AppFailure>(:final value)) {
+      final text = resolvedLocationText(suggestion, value);
+      if (text.isNotEmpty && text != _location.text) _setLocationText(text);
+    }
+  }
+
+  void _setLocationText(String text) {
+    _location.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   List<PlaceEntry> get _savedPlaces => _savedPlacesForPicker(

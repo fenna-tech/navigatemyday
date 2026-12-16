@@ -38,6 +38,36 @@ void main() {
     expect(d.etaPending, isFalse);
   });
 
+  test('P-R61: a private place carries its Google place id; an event none', () {
+    final place = PlaceEntry.private(
+      SavedPlace(
+        id: 'p1',
+        name: 'Pizza Pizza',
+        address: '1150 Dundas St, London, ON N5W 3A7, Canada',
+        googlePlaceId: 'ChIJ_pizza',
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+    expect(
+      DirectionsDestination.fromPlace(
+        place,
+        defaultMode: TravelMode.driving,
+      ).googlePlaceId,
+      'ChIJ_pizza',
+    );
+    expect(
+      DirectionsDestination.fromEvent(
+        title: 'Lunch',
+        address: 'Pizza Pizza, 1150 Dundas St, London, ON',
+        startsAt: _now.add(const Duration(hours: 2)),
+        mode: TravelMode.driving,
+        now: _now,
+      ).googlePlaceId,
+      isNull,
+    );
+  });
+
   group('D2: fromEvent leave-by', () {
     final cases = <({String name, int? eta, DateTime start, LeaveBy? leaveBy})>[
       (

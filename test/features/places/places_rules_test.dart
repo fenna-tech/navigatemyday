@@ -1615,14 +1615,15 @@ void main() {
         );
         expect(find.text('4 Oak St, Boston'), findsNothing, reason: 'cap of 4');
 
-        // Choosing sets only the location text and ends the session.
+        // Choosing sets the location text and ends the session; Details is
+        // then asked for the full address with that session's token (P-R60).
         await tester.tap(find.text('1 Oak St, Boston'));
         await tester.pump();
         expect(
           tester.widget<TextField>(location).controller!.text,
           '1 Oak St, Boston',
         );
-        expect(search.detailsCalls, isEmpty);
+        expect(search.detailsCalls.map((c) => c.token), ['tok-1']);
         expect(find.byIcon(AppIcons.place.regular), findsNothing);
       },
     );

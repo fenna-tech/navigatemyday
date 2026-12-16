@@ -19,7 +19,9 @@ mixin _$AddressSuggestion {
  String get placeId;/// E.g. `742 Evergreen Ter`.
  String get primaryText;/// E.g. `Boston, MA, USA`.
  String? get secondaryText;/// What fills the address field when chosen (P-R29).
- String get fullText;
+ String get fullText;/// Straight-line distance from the user, in metres; null when the search
+/// had no position (P-R59).
+ int? get distanceMeters;
 /// Create a copy of AddressSuggestion
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +33,20 @@ $AddressSuggestionCopyWith<AddressSuggestion> get copyWith => _$AddressSuggestio
 @override
 bool operator ==(Object other) {
   final _this = this as AddressSuggestion;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressSuggestion&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.primaryText, _this.primaryText) || other.primaryText == _this.primaryText)&&(identical(other.secondaryText, _this.secondaryText) || other.secondaryText == _this.secondaryText)&&(identical(other.fullText, _this.fullText) || other.fullText == _this.fullText));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddressSuggestion&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.primaryText, _this.primaryText) || other.primaryText == _this.primaryText)&&(identical(other.secondaryText, _this.secondaryText) || other.secondaryText == _this.secondaryText)&&(identical(other.fullText, _this.fullText) || other.fullText == _this.fullText)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AddressSuggestion;
-  return Object.hash(runtimeType,_this.placeId,_this.primaryText,_this.secondaryText,_this.fullText);
+  return Object.hash(runtimeType,_this.placeId,_this.primaryText,_this.secondaryText,_this.fullText,_this.distanceMeters);
 }
 
 @override
 String toString() {
   final _this = this as AddressSuggestion;
-  return 'AddressSuggestion(placeId: ${_this.placeId}, primaryText: ${_this.primaryText}, secondaryText: ${_this.secondaryText}, fullText: ${_this.fullText})';
+  return 'AddressSuggestion(placeId: ${_this.placeId}, primaryText: ${_this.primaryText}, secondaryText: ${_this.secondaryText}, fullText: ${_this.fullText}, distanceMeters: ${_this.distanceMeters})';
 }
 
 
@@ -55,7 +57,7 @@ abstract mixin class $AddressSuggestionCopyWith<$Res>  {
   factory $AddressSuggestionCopyWith(AddressSuggestion value, $Res Function(AddressSuggestion) _then) = _$AddressSuggestionCopyWithImpl;
 @useResult
 $Res call({
- String placeId, String primaryText, String? secondaryText, String fullText
+ String placeId, String primaryText, String? secondaryText, String fullText, int? distanceMeters
 });
 
 
@@ -72,13 +74,14 @@ class _$AddressSuggestionCopyWithImpl<$Res>
 
 /// Create a copy of AddressSuggestion
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? primaryText = null,Object? secondaryText = freezed,Object? fullText = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? primaryText = null,Object? secondaryText = freezed,Object? fullText = null,Object? distanceMeters = freezed,}) {
   return _then(AddressSuggestion(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,primaryText: null == primaryText ? _self.primaryText : primaryText // ignore: cast_nullable_to_non_nullable
 as String,secondaryText: freezed == secondaryText ? _self.secondaryText : secondaryText // ignore: cast_nullable_to_non_nullable
 as String?,fullText: null == fullText ? _self.fullText : fullText // ignore: cast_nullable_to_non_nullable
-as String,
+as String,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -163,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String placeId,  String primaryText,  String? secondaryText,  String fullText)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String placeId,  String primaryText,  String? secondaryText,  String fullText,  int? distanceMeters)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AddressSuggestion() when $default != null:
-return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText);case _:
+return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText,_that.distanceMeters);case _:
   return orElse();
 
 }
@@ -184,10 +187,10 @@ return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullTe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String placeId,  String primaryText,  String? secondaryText,  String fullText)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String placeId,  String primaryText,  String? secondaryText,  String fullText,  int? distanceMeters)  $default,) {final _that = this;
 switch (_that) {
 case _AddressSuggestion():
-return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText);case _:
+return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText,_that.distanceMeters);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +207,10 @@ return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullTe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String placeId,  String primaryText,  String? secondaryText,  String fullText)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String placeId,  String primaryText,  String? secondaryText,  String fullText,  int? distanceMeters)?  $default,) {final _that = this;
 switch (_that) {
 case _AddressSuggestion() when $default != null:
-return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText);case _:
+return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullText,_that.distanceMeters);case _:
   return null;
 
 }
@@ -219,7 +222,7 @@ return $default(_that.placeId,_that.primaryText,_that.secondaryText,_that.fullTe
 
 
 class _AddressSuggestion implements AddressSuggestion {
-  const _AddressSuggestion({required this.placeId, required this.primaryText, this.secondaryText, required this.fullText});
+  const _AddressSuggestion({required this.placeId, required this.primaryText, this.secondaryText, required this.fullText, this.distanceMeters});
   
 
 /// Google place id; pass it to `AddressSearch.details`.
@@ -230,6 +233,9 @@ class _AddressSuggestion implements AddressSuggestion {
 @override final  String? secondaryText;
 /// What fills the address field when chosen (P-R29).
 @override final  String fullText;
+/// Straight-line distance from the user, in metres; null when the search
+/// had no position (P-R59).
+@override final  int? distanceMeters;
 
 /// Create a copy of AddressSuggestion
 /// with the given fields replaced by the non-null parameter values.
@@ -241,18 +247,18 @@ _$AddressSuggestionCopyWith<_AddressSuggestion> get copyWith => __$AddressSugges
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressSuggestion&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.primaryText, primaryText) || other.primaryText == primaryText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText)&&(identical(other.fullText, fullText) || other.fullText == fullText));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddressSuggestion&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.primaryText, primaryText) || other.primaryText == primaryText)&&(identical(other.secondaryText, secondaryText) || other.secondaryText == secondaryText)&&(identical(other.fullText, fullText) || other.fullText == fullText)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,placeId,primaryText,secondaryText,fullText);
+    return Object.hash(runtimeType,placeId,primaryText,secondaryText,fullText,distanceMeters);
 }
 
 @override
 String toString() {
-    return 'AddressSuggestion(placeId: $placeId, primaryText: $primaryText, secondaryText: $secondaryText, fullText: $fullText)';
+    return 'AddressSuggestion(placeId: $placeId, primaryText: $primaryText, secondaryText: $secondaryText, fullText: $fullText, distanceMeters: $distanceMeters)';
 }
 
 
@@ -263,7 +269,7 @@ abstract mixin class _$AddressSuggestionCopyWith<$Res> implements $AddressSugges
   factory _$AddressSuggestionCopyWith(_AddressSuggestion value, $Res Function(_AddressSuggestion) _then) = __$AddressSuggestionCopyWithImpl;
 @override @useResult
 $Res call({
- String placeId, String primaryText, String? secondaryText, String fullText
+ String placeId, String primaryText, String? secondaryText, String fullText, int? distanceMeters
 });
 
 
@@ -280,13 +286,14 @@ class __$AddressSuggestionCopyWithImpl<$Res>
 
 /// Create a copy of AddressSuggestion
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? placeId = null,Object? primaryText = null,Object? secondaryText = freezed,Object? fullText = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? placeId = null,Object? primaryText = null,Object? secondaryText = freezed,Object? fullText = null,Object? distanceMeters = freezed,}) {
   return _then(_AddressSuggestion(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,primaryText: null == primaryText ? _self.primaryText : primaryText // ignore: cast_nullable_to_non_nullable
 as String,secondaryText: freezed == secondaryText ? _self.secondaryText : secondaryText // ignore: cast_nullable_to_non_nullable
 as String?,fullText: null == fullText ? _self.fullText : fullText // ignore: cast_nullable_to_non_nullable
-as String,
+as String,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

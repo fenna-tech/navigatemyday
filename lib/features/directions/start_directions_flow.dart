@@ -159,6 +159,7 @@ Future<void> showStartDirections(
     settings: settings,
     l10n: l10n,
     sentence: announce ? sentence : null,
+    googlePlaceId: destination.googlePlaceId,
     screenReaderAnnounce: screenReader && announce
         ? (s) => A11yAnnouncer.announce(announcerContext, s)
         : null,

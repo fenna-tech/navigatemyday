@@ -607,7 +607,8 @@ $PlacesTextDtoCopyWith<$Res>? get secondaryText {
 /// @nodoc
 mixin _$PlacePredictionDto {
 
- String? get placeId; PlacesTextDto? get text; PlacesStructuredFormatDto? get structuredFormat;
+ String? get placeId; PlacesTextDto? get text; PlacesStructuredFormatDto? get structuredFormat;/// Metres from the request's `origin`; absent without one.
+ int? get distanceMeters;
 /// Create a copy of PlacePredictionDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -621,20 +622,20 @@ $PlacePredictionDtoCopyWith<PlacePredictionDto> get copyWith => _$PlacePredictio
 @override
 bool operator ==(Object other) {
   final _this = this as PlacePredictionDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacePredictionDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.structuredFormat, _this.structuredFormat) || other.structuredFormat == _this.structuredFormat));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlacePredictionDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.structuredFormat, _this.structuredFormat) || other.structuredFormat == _this.structuredFormat)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlacePredictionDto;
-  return Object.hash(runtimeType,_this.placeId,_this.text,_this.structuredFormat);
+  return Object.hash(runtimeType,_this.placeId,_this.text,_this.structuredFormat,_this.distanceMeters);
 }
 
 @override
 String toString() {
   final _this = this as PlacePredictionDto;
-  return 'PlacePredictionDto(placeId: ${_this.placeId}, text: ${_this.text}, structuredFormat: ${_this.structuredFormat})';
+  return 'PlacePredictionDto(placeId: ${_this.placeId}, text: ${_this.text}, structuredFormat: ${_this.structuredFormat}, distanceMeters: ${_this.distanceMeters})';
 }
 
 
@@ -645,7 +646,7 @@ abstract mixin class $PlacePredictionDtoCopyWith<$Res>  {
   factory $PlacePredictionDtoCopyWith(PlacePredictionDto value, $Res Function(PlacePredictionDto) _then) = _$PlacePredictionDtoCopyWithImpl;
 @useResult
 $Res call({
- String? placeId, PlacesTextDto? text, PlacesStructuredFormatDto? structuredFormat
+ String? placeId, PlacesTextDto? text, PlacesStructuredFormatDto? structuredFormat, int? distanceMeters
 });
 
 
@@ -662,12 +663,13 @@ class _$PlacePredictionDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlacePredictionDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? placeId = freezed,Object? text = freezed,Object? structuredFormat = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? placeId = freezed,Object? text = freezed,Object? structuredFormat = freezed,Object? distanceMeters = freezed,}) {
   return _then(PlacePredictionDto(
 placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as PlacesTextDto?,structuredFormat: freezed == structuredFormat ? _self.structuredFormat : structuredFormat // ignore: cast_nullable_to_non_nullable
-as PlacesStructuredFormatDto?,
+as PlacesStructuredFormatDto?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of PlacePredictionDto
@@ -776,10 +778,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat,  int? distanceMeters)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlacePredictionDto() when $default != null:
-return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
+return $default(_that.placeId,_that.text,_that.structuredFormat,_that.distanceMeters);case _:
   return orElse();
 
 }
@@ -797,10 +799,10 @@ return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat,  int? distanceMeters)  $default,) {final _that = this;
 switch (_that) {
 case _PlacePredictionDto():
-return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
+return $default(_that.placeId,_that.text,_that.structuredFormat,_that.distanceMeters);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -817,10 +819,10 @@ return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? placeId,  PlacesTextDto? text,  PlacesStructuredFormatDto? structuredFormat,  int? distanceMeters)?  $default,) {final _that = this;
 switch (_that) {
 case _PlacePredictionDto() when $default != null:
-return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
+return $default(_that.placeId,_that.text,_that.structuredFormat,_that.distanceMeters);case _:
   return null;
 
 }
@@ -832,12 +834,14 @@ return $default(_that.placeId,_that.text,_that.structuredFormat);case _:
 @JsonSerializable()
 
 class _PlacePredictionDto implements PlacePredictionDto {
-  const _PlacePredictionDto({this.placeId, this.text, this.structuredFormat});
+  const _PlacePredictionDto({this.placeId, this.text, this.structuredFormat, this.distanceMeters});
   factory _PlacePredictionDto.fromJson(Map<String, dynamic> json) => _$PlacePredictionDtoFromJson(json);
 
 @override final  String? placeId;
 @override final  PlacesTextDto? text;
 @override final  PlacesStructuredFormatDto? structuredFormat;
+/// Metres from the request's `origin`; absent without one.
+@override final  int? distanceMeters;
 
 /// Create a copy of PlacePredictionDto
 /// with the given fields replaced by the non-null parameter values.
@@ -852,18 +856,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacePredictionDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.text, text) || other.text == text)&&(identical(other.structuredFormat, structuredFormat) || other.structuredFormat == structuredFormat));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlacePredictionDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.text, text) || other.text == text)&&(identical(other.structuredFormat, structuredFormat) || other.structuredFormat == structuredFormat)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,placeId,text,structuredFormat);
+    return Object.hash(runtimeType,placeId,text,structuredFormat,distanceMeters);
 }
 
 @override
 String toString() {
-    return 'PlacePredictionDto(placeId: $placeId, text: $text, structuredFormat: $structuredFormat)';
+    return 'PlacePredictionDto(placeId: $placeId, text: $text, structuredFormat: $structuredFormat, distanceMeters: $distanceMeters)';
 }
 
 
@@ -874,7 +878,7 @@ abstract mixin class _$PlacePredictionDtoCopyWith<$Res> implements $PlacePredict
   factory _$PlacePredictionDtoCopyWith(_PlacePredictionDto value, $Res Function(_PlacePredictionDto) _then) = __$PlacePredictionDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String? placeId, PlacesTextDto? text, PlacesStructuredFormatDto? structuredFormat
+ String? placeId, PlacesTextDto? text, PlacesStructuredFormatDto? structuredFormat, int? distanceMeters
 });
 
 
@@ -891,12 +895,13 @@ class __$PlacePredictionDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlacePredictionDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? placeId = freezed,Object? text = freezed,Object? structuredFormat = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? placeId = freezed,Object? text = freezed,Object? structuredFormat = freezed,Object? distanceMeters = freezed,}) {
   return _then(_PlacePredictionDto(
 placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as PlacesTextDto?,structuredFormat: freezed == structuredFormat ? _self.structuredFormat : structuredFormat // ignore: cast_nullable_to_non_nullable
-as PlacesStructuredFormatDto?,
+as PlacesStructuredFormatDto?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

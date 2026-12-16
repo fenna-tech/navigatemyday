@@ -33,6 +33,7 @@ Uri? _throwingDirections({
   required TravelMode mode,
   MapsAppPreference? app,
   bool autoStart = false,
+  String? googlePlaceId,
 }) => throw StateError('directions');
 
 CalendarEvent _event(

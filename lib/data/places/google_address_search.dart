@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import 'package:navigatemyday/data/geocoding/geo_point.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
 import 'package:navigatemyday/data/http/uuid_v4.dart';
 import 'package:navigatemyday/data/places/address_search.dart';
@@ -18,7 +19,12 @@ const String kAutocompleteFieldMask =
     'suggestions.placePrediction.placeId,'
     'suggestions.placePrediction.text.text,'
     'suggestions.placePrediction.structuredFormat.mainText.text,'
-    'suggestions.placePrediction.structuredFormat.secondaryText.text';
+    'suggestions.placePrediction.structuredFormat.secondaryText.text,'
+    'suggestions.placePrediction.distanceMeters';
+
+/// Radius of the location bias circle, in metres: the largest Autocomplete
+/// accepts. A bias, not a restriction: farther matches still come back.
+const double kAutocompleteBiasRadiusMeters = 50000;
 
 /// Place Details fields: `id` is Essentials IDs Only, `formattedAddress` and
 /// `location` are Essentials. Nothing from the Pro SKU or above (no
@@ -93,6 +99,7 @@ class GooglePlacesAddressSearch implements AddressSearch {
     String query, {
     required String sessionToken,
     String? languageCode,
+    GeoPoint? near,
     CancelToken? cancelToken,
   }) async {
     final input = query.trim();
@@ -101,12 +108,22 @@ class GooglePlacesAddressSearch implements AddressSearch {
     }
     try {
       final language = _clean(languageCode);
+      final point = _validPoint(near);
       final response = await _dio.post<String>(
         '/v1/places:autocomplete',
         data: jsonEncode({
           'input': input,
           'sessionToken': sessionToken,
           'languageCode': ?language,
+          if (point != null) ...{
+            'locationBias': {
+              'circle': {
+                'center': point,
+                'radius': kAutocompleteBiasRadiusMeters,
+              },
+            },
+            'origin': point,
+          },
         }),
         options: Options(
           headers: {
@@ -117,7 +134,7 @@ class GooglePlacesAddressSearch implements AddressSearch {
         cancelToken: cancelToken,
       );
       final dto = PlacesAutocompleteResponseDto.fromJson(_object(response));
-      return Ok(_suggestionsOf(dto));
+      return Ok(sortByDistance(_suggestionsOf(dto)));
     } on Object catch (e) {
       return Err(mapGooglePlacesError(e));
     }
@@ -181,6 +198,19 @@ class GooglePlacesAddressSearch implements AddressSearch {
     }
   }
 
+  /// [near] as a Places `LatLng`, or null when it is missing or out of range.
+  static Map<String, double>? _validPoint(GeoPoint? near) {
+    if (near == null) return null;
+    final (:latitude, :longitude) = near;
+    if (!latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude.abs() > 90 ||
+        longitude.abs() > 180) {
+      return null;
+    }
+    return {'latitude': latitude, 'longitude': longitude};
+  }
+
   static String? _clean(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
@@ -217,9 +247,29 @@ class GooglePlacesAddressSearch implements AddressSearch {
             prediction.structuredFormat?.secondaryText?.text,
           ),
           fullText: fullText,
+          distanceMeters: switch (prediction.distanceMeters) {
+            final int d when d >= 0 => d,
+            _ => null,
+          },
         ),
       );
     }
     return result;
   }
+}
+
+/// [suggestions] nearest first (P-R59). Stable: equal distances keep the
+/// provider's order, and entries without a distance follow, in the provider's
+/// order. Without any distance the list is returned unchanged.
+List<AddressSuggestion> sortByDistance(List<AddressSuggestion> suggestions) {
+  final indexed = suggestions.indexed.toList();
+  indexed.sort((a, b) {
+    final da = a.$2.distanceMeters;
+    final db = b.$2.distanceMeters;
+    if (da != null && db != null && da != db) return da.compareTo(db);
+    if (da == null && db != null) return 1;
+    if (da != null && db == null) return -1;
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, s) in indexed) s];
 }

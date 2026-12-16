@@ -13,11 +13,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:navigatemyday/app/toast_controller_provider.dart';
 import 'package:navigatemyday/data/calendars/sync/calendar_sync_repository_provider.dart';
+import 'package:navigatemyday/data/fakes/fake_address_search.dart';
+import 'package:navigatemyday/data/fakes/fake_location_service.dart';
 import 'package:navigatemyday/data/groups/app_failure.dart';
+import 'package:navigatemyday/data/location/location_service.dart';
+import 'package:navigatemyday/data/location/location_service_provider.dart';
+import 'package:navigatemyday/data/places/address_search.dart';
+import 'package:navigatemyday/data/places/models/address_models.dart';
 import 'package:navigatemyday/data/result.dart';
 import 'package:navigatemyday/data/travel/travel_mode.dart';
 import 'package:navigatemyday/features/events/events_page.dart';
@@ -99,14 +106,18 @@ HomeHarness _harness({
   List<CalendarEvent>? events,
   _GatedRepository? repository,
   void Function(SettingsNotifier settings)? configure,
+  AddressSearch? search,
+  LocationService? location,
 }) {
   final list = events ?? [_dentist];
   final h = HomeHarness(
     events: list,
     configure: configure,
+    search: search,
     overrides: [
       if (repository != null)
         calendarSyncRepositoryProvider.overrideWithValue(repository),
+      if (location != null) locationServiceProvider.overrideWithValue(location),
     ],
   );
   _live.add(h);
@@ -1288,6 +1299,115 @@ void main() {
     });
   });
 
+  group('P-R59, P-R60: nearby suggestions and the full address', () {
+    _widgets('P-R59: suggestions are asked for near the user', (tester) async {
+      final search = FakeAddressSearch();
+      final h = _harness(
+        events: const [],
+        search: search,
+        location: FakeLocationService(),
+      );
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      await tester.enterText(_locationField, 'Oak');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      final fixed = FakeLocationService.fixed;
+      expect(search.suggestCalls.last.near, (
+        latitude: fixed.latitude,
+        longitude: fixed.longitude,
+      ));
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    _widgets('P-R59: without a position suggestions still come, unbiased', (
+      tester,
+    ) async {
+      final search = FakeAddressSearch();
+      final h = _harness(
+        events: const [],
+        search: search,
+        location: FakeLocationService()..position = null,
+      );
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      await tester.enterText(_locationField, 'Oak');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(search.suggestCalls.last.near, isNull);
+      expect(find.text('450 Oak Ave, Boston, MA'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    _widgets('P-R60: choosing a business swaps in its name and full address', (
+      tester,
+    ) async {
+      final search = _BusinessSearch();
+      final h = _harness(events: const [], search: search);
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      await tester.enterText(_locationField, 'Pizza');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.tap(find.text(_BusinessSearch.suggestion));
+      await tester.pump();
+      await tester.pump();
+      expect(search.detailsCalls.single.placeId, 'fake-place-0');
+      expect(
+        tester.widget<TextField>(_locationField).controller!.text,
+        'Pizza Pizza, 1150 Dundas St, London, ON N5W 3A7, Canada',
+      );
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    _widgets('P-R60: typing before Details answers keeps the typed text', (
+      tester,
+    ) async {
+      final search = _BusinessSearch()..delay = const Duration(seconds: 1);
+      final h = _harness(events: const [], search: search);
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      await tester.enterText(_locationField, 'Pizza');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(_BusinessSearch.suggestion));
+      await tester.pump();
+      await tester.enterText(_locationField, 'My own text');
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        tester.widget<TextField>(_locationField).controller!.text,
+        'My own text',
+      );
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    _widgets('P-R60: a Details failure keeps the suggestion text', (
+      tester,
+    ) async {
+      final search = _BusinessSearch()
+        ..detailsFailure = const AppFailure.offline();
+      final h = _harness(events: const [], search: search);
+      await _pump(tester, h);
+      await _openCreate(tester, h);
+
+      await tester.enterText(_locationField, 'Pizza');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.tap(find.text(_BusinessSearch.suggestion));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(_locationField).controller!.text,
+        _BusinessSearch.suggestion,
+      );
+      await tester.pump(const Duration(seconds: 2));
+    });
+  });
+
   // ---------------------------------------------------------------------
   group('V-EV-17: saving', () {
     _widgets('V-EV-17: creating shows the "Event added" toast and closes '
@@ -1932,3 +2052,30 @@ void main() {
 
 /// "Sat, Mar 7" as the date chips read it (en).
 String _dateLabel(DateTime d) => DateFormat('EEE, MMM d', 'en').format(d);
+
+/// One business suggestion whose Details answer is its street address.
+class _BusinessSearch extends FakeAddressSearch {
+  _BusinessSearch() : super(addresses: const [suggestion]);
+
+  static const String suggestion = 'Pizza Pizza, Dundas Street, London, ON';
+
+  @override
+  Future<Result<AddressDetails, AppFailure>> details(
+    String placeId, {
+    required String sessionToken,
+    String? languageCode,
+    CancelToken? cancelToken,
+  }) async {
+    final result = await super.details(
+      placeId,
+      sessionToken: sessionToken,
+      languageCode: languageCode,
+      cancelToken: cancelToken,
+    );
+    return result.map(
+      (d) => d.copyWith(
+        formattedAddress: '1150 Dundas St, London, ON N5W 3A7, Canada',
+      ),
+    );
+  }
+}
