@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+NavigateMyDay 1.0 is here, on the App Store and Google Play.
+
 ### Added
 
 - Settings > About & support has a Contact support row that starts an email to us.
