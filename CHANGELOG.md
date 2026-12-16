@@ -6,9 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-15
+
 ### Changed
 
 - The location and notification steps in setup now have one Continue button, which always shows the system permission prompt. "Not now" is gone. If you choose not to allow access in the prompt, setup carries on as before, and you can turn it on later in Settings.
+
+### Fixed
+
+- On iPhone, this is the first TestFlight build with the Google sign-in fix from 0.4.1. The 0.4.1 iPhone build never finished uploading.
 
 ## [0.4.1] - 2026-12-08
 
